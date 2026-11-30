@@ -12,6 +12,10 @@ Fork de [DaveHomeAssist/lansdowne-lighting-plot](https://github.com/DaveHomeAssi
 | `og-card.svg` | Image de partage. |
 | `favicon.svg` | Favicon. |
 
+## Implantation sol (groupes accueillis)
+
+Onglet **Sol** → **Mode implantation sol** : déplacer (glisser), tourner (R / Maj+R), dupliquer, supprimer, ajouter des projecteurs du parc ou des « sources du groupe » nommées, saisir le nom du groupe et la date, puis **Exporter PNG** (avec cartouche et récapitulatif du parc utilisé). Les modifications restent dans le navigateur ; « Réinitialiser » revient à l'encodage de base.
+
 ## Utilisation
 
 Ouvrir `index.html` dans un navigateur (ou activer GitHub Pages sur `main`). Aucune dépendance hormis Google Fonts.

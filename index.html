@@ -63,6 +63,15 @@ svg.plot[hidden]{display:none}
 .ipreview{margin:0 0 7px;height:38px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:var(--fn);font-size:10px;letter-spacing:.07em;border:1px solid var(--rule);text-transform:uppercase}
 .modes{margin:0 16px 14px;background:var(--paper);border:1px solid var(--rule);padding:8px 12px;font-family:var(--fn);font-size:11px;color:var(--ink-mid);display:flex;gap:18px;flex-wrap:wrap}
 .modes b{color:var(--ink);font-weight:500}
+.pltools{display:none;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 4px 8px;border-bottom:1px dashed var(--rule);margin-bottom:4px;font-family:var(--fn);font-size:11px}
+.pltools.vis{display:flex}
+.pltools button,.pltools select,.pltools input{font-family:var(--fn);font-size:11px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:3px 7px;border-radius:2px}
+.pltools button.on{background:var(--ink);color:var(--paper)}
+.pltools button.go{background:var(--gold);border-color:var(--gold);color:#fff}
+.pltools .grp{display:none;gap:6px;align-items:center;flex-wrap:wrap}
+.pltools.edit .grp{display:flex}
+.pltools .hint{color:var(--ink-light);font-size:10px;width:100%}
+.plitem{cursor:grab}.plitem.sel .fr{stroke-width:3;stroke-dasharray:3 2}
 .nav{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;background:var(--paper);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5}
 .nav a{font-family:var(--fn);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink);text-decoration:none;border:1px solid var(--rule);padding:4px 9px;border-radius:2px;background:var(--paper-dark)}
 .nav a:hover{border-color:var(--ink)}
@@ -153,6 +162,16 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 </div>
 <div class="plot-wrap">
   <div class="plot-area">
+    <div class="pltools" id="pltools">
+      <button id="plToggle">✎ Mode implantation sol</button>
+      <span class="grp">
+        <select id="plType"></select><input id="plLabel" placeholder="Nom (source du groupe)" size="16"><button id="plAdd">+ Ajouter</button>
+        <button id="plRotL" title="Tourner -15°">⟲</button><button id="plRotR" title="Tourner +15°">⟳</button><button id="plDup">Dupliquer</button><button id="plDel">Supprimer</button>
+        <input id="plGroup" placeholder="Nom du groupe / compagnie" size="22"><input id="plDate" type="date">
+        <button id="plReset">Réinitialiser</button><button class="go" id="plExport">⬇ Exporter PNG</button>
+        <span class="hint">Glisser pour déplacer · R / Maj+R pour tourner · Suppr pour retirer · les modifs restent dans ce navigateur.</span>
+      </span>
+    </div>
     <div class="orient"><span>← Jardin</span><span>↑ Lointain</span><span>Cour →</span></div>
     <svg id="plot-grill" class="plot" viewBox="10 55 1150 755" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plan feu grill"></svg>
     <svg id="plot-sol" class="plot" viewBox="10 55 1150 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plan feu sol" hidden></svg>
@@ -196,6 +215,7 @@ var UC={
   6:{c:'#0F6E6E',b:'rgba(15,110,110,0.16)',t:'#064A4A',lbl:'U6',d:'Sol (beam, Atomic, fumée)'},
   7:{c:'#A0522D',b:'rgba(160,82,45,0.16)',t:'#6B3010',lbl:'U7',d:'Sol (Painte, Funstripe)'},
   8:{c:'#555555',b:'rgba(85,85,85,0.12)',t:'#333333',lbl:'U8',d:'×2 guest'},
+  X:{c:'#6A1B9A',b:'rgba(106,27,154,0.14)',t:'#4A0E70',lbl:'GROUPE',d:'Sources du groupe'},
   G:{c:'#C62828',b:'rgba(198,40,40,0.12)',t:'#8B1010',lbl:'GRAD',d:'Circuits gradués'}
 };
 
@@ -214,6 +234,7 @@ var T={
   funstripe:{n:'OXO Funstrip DMX',mode:'CH:15 (8 bits)',fp:15,sym:'strip',mfr:'OXO',gdtf:'Funstrip',doc:'https://manualslib.fr/manual/948975/Oxo-Funstrip-2R.html?page=8',inst:'Main (canaux de contrôle) + 10 sous-fixtures .1 à .10 (une par lampe). Le mode CH:15 est celui de la Funstrip DMX (2R) ; la Funstrip LED n\'a pas de mode 15 canaux, à vérifier sur la machine.',sub:10,chInst:[1,2,3,4,5,6,7,8,9,10,0,0,0,0,0],
     ch:['Lampe 1','Lampe 2','Lampe 3','Lampe 4','Lampe 5','Lampe 6','Lampe 7','Lampe 8','Lampe 9','Lampe 10','Contrôle (chase)','Contrôle (vitesse)','Contrôle (dimmer)','Contrôle','Contrôle']},
   blinder:{n:'Blinder LED WW/CW',mode:'à confirmer',fp:0,sym:'blinder',inst:'Modèle et mode à confirmer'},
+  ext:{n:'Source du groupe',mode:'—',sym:'ext'},
   smoke:{n:'Machine à fumée',mode:'DMX',fp:1,sym:'smoke',inst:'Modèle à confirmer'},
   par64:{n:'PAR 64',mode:'Gradateur',sym:'trad'},
   acl:{n:'Rampe ACL (4× PAR 64)',mode:'Gradateur',sym:'acl'},
@@ -353,6 +374,7 @@ function sym(g,f){
   else if(s==='smoke'){both('rect',{x:x-14,y:y-10,width:28,height:20,rx:3});txt(g,x,y+3,'≈',{fs:12,fill:c});}
   else if(s==='trad'){both('rect',{x:x-9,y:y-13,width:18,height:26,rx:3});e('path',{d:'M'+(x-9)+','+(y+7)+' l3,-3 l3,3 l3,-3 l3,3 l3,-3 l3,3',fill:'none',stroke:c,'stroke-width':'0.8'},g);}
   else if(s==='acl'){var vert=(f.v==='grill');for(var k=0;k<4;k++){var ox=vert?0:(k-1.5)*19,oy=vert?(k-1.5)*19:0;both('rect',{x:x+ox-8,y:y+oy-8,width:16,height:16,rx:3});}}
+  else if(s==='ext'){both('circle',{cx:x,cy:y,r:11});e('path',{d:'M'+(x-6)+','+(y-6)+' L'+(x+6)+','+(y+6)+' M'+(x+6)+','+(y-6)+' L'+(x-6)+','+(y+6),stroke:c,'stroke-width':'1.4'},g);}
   else if(s==='dec'){both('rect',{x:x-8,y:y-20,width:16,height:12,rx:2});both('rect',{x:x-6,y:y-8,width:12,height:28,rx:1});e('line',{x1:x-8,y1:y-8,x2:x+8,y2:y-8,stroke:c,'stroke-width':'1'},g);}
   else if(s==='pc'){var big=f.t==='pc1000';both('rect',{x:x-(big?10:9),y:y-(big?18:12),width:big?20:18,height:big?36:24,rx:2});e('line',{x1:x-7,y1:y-(big?10:5),x2:x+7,y2:y-(big?10:5),stroke:c,'stroke-width':'0.8'},g);}
   else if(s==='versa'){both('path',{d:'M'+(x-22)+','+(y+4)+' L'+(x-16)+','+(y-8)+' L'+(x+16)+','+(y-8)+' L'+(x+22)+','+(y+4)+' Z'});for(var j=0;j<6;j++)e('circle',{cx:x-17.5+j*7,cy:y+8,r:3.2,fill:c,'class':'fb'},g);}
@@ -382,7 +404,7 @@ function meters(f){var x=(f.x-OX)/PPM,y=(f.y-OY)/PPM;return (x<0?'J ':x>0?'C ':'
 
 // ── INSPECTEUR ──
 var tabs={grill:document.getElementById('tab-grill'),sol:document.getElementById('tab-sol')};
-function show(v){for(var k in svgs){if(k===v)svgs[k].removeAttribute('hidden');else svgs[k].setAttribute('hidden','');tabs[k].setAttribute('aria-selected',k===v?'true':'false');}}
+function show(v){var tb=document.getElementById('pltools');if(tb)tb.classList.toggle('vis',v==='sol');if(v!=='sol'&&window.PL&&PL.on)plSet(false);for(var k in svgs){if(k===v)svgs[k].removeAttribute('hidden');else svgs[k].setAttribute('hidden','');tabs[k].setAttribute('aria-selected',k===v?'true':'false');}}
 tabs.grill.onclick=function(){show('grill');};tabs.sol.onclick=function(){show('sol');};
 
 function pick(idx){
@@ -481,6 +503,71 @@ Object.keys(T).forEach(function(k){
   if(ty.ch){var gr=document.createElement('div');gr.className='chg';ty.ch.forEach(function(n,i){var d=document.createElement('div');var s=document.createElement('span');s.textContent=i+1;d.appendChild(s);var ci=ty.chInst?ty.chInst[i]:0;var t=document.createElement('em');t.style.cssText='font-style:normal;color:var(--gold);min-width:22px';t.textContent=ci?'.'+ci:'main';d.appendChild(t);d.appendChild(document.createTextNode(n));gr.appendChild(d);});c.appendChild(gr);}
   tcs.appendChild(c);
 });
+
+// ── MODE IMPLANTATION SOL ──
+var PL={on:false,items:[],sel:-1,layer:null,KEY:'jj-implantation-sol'};
+var PLTYPES=['ledbeam','painte','funstripe','atomic','acl','versa','par64','pc650','pc1000','dec','quartz','smoke','ext'];
+function plBase(){return F.filter(function(f){return f.v==='sol';}).map(function(f){return {t:f.t,uni:f.uni,addr:f.addr,fid:f.fid||null,x:f.x,y:f.y,rot:0,lbl:''};});}
+function plLoad(){try{var d=JSON.parse(localStorage.getItem(PL.KEY)||'null');if(d&&d.items){PL.items=d.items;document.getElementById('plGroup').value=d.group||'';document.getElementById('plDate').value=d.date||'';return;}}catch(e){}PL.items=plBase();}
+function plSave(){try{localStorage.setItem(PL.KEY,JSON.stringify({items:PL.items,group:document.getElementById('plGroup').value,date:document.getElementById('plDate').value}));}catch(e){}}
+function plLabel(it){if(it.t==='ext')return it.lbl||'Source';var base=it.addr||T[it.t].n.replace(/^(Robe|Chauvet|Martin|OXO) /,'');return it.lbl?it.lbl:base;}
+function plDraw(){
+  if(PL.layer)PL.layer.remove();
+  PL.layer=e('g',{id:'pl-layer'},svgs.sol);
+  PL.items.forEach(function(it,i){
+    var fake={t:it.t,uni:it.t==='ext'?'X':(it.uni||'G'),x:it.x,y:it.y,v:'sol'};
+    var g=e('g',{'class':'plitem fixture-group'+(i===PL.sel?' sel':'')},PL.layer);
+    var gr=e('g',{transform:'rotate('+(it.rot||0)+' '+it.x+' '+it.y+')'},g);sym(gr,fake);
+    var u=UC[fake.uni],sy=T[it.t].sym,dy=LABEL_DY[sy]||22;if(sy==='acl')dy=-14;
+    txt(g,it.x,it.y+dy,plLabel(it),{fs:it.t==='ext'?10:(fake.uni==='G'?12:10),fill:u.c,fw:500});
+    if(it.fid&&fake.uni!=='G')txt(g,it.x,it.y+(dy>0?dy+11:dy-11),'#'+it.fid,{fs:9,fill:'#B8860B',fw:500});
+    g.addEventListener('pointerdown',function(ev){ev.stopPropagation();ev.preventDefault();PL.sel=i;var pt=svgPt(ev),ox=it.x-pt.x,oy=it.y-pt.y;
+      function mv(e2){var p=svgPt(e2);it.x=Math.round(p.x+ox);it.y=Math.round(p.y+oy);plDraw();}
+      function up(){window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);plSave();plDraw();}
+      window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);plDraw();});
+    g.addEventListener('click',function(ev){ev.stopPropagation();});
+  });
+}
+function svgPt(ev){var pt=svgs.sol.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svgs.sol.getScreenCTM().inverse());}
+function plSet(on){PL.on=on;var tb=document.getElementById('pltools');tb.classList.toggle('edit',on);document.getElementById('plToggle').classList.toggle('on',on);
+  groups.forEach(function(g,i){if(F[i].v==='sol')g.style.display=on?'none':'';});
+  if(on){clear();plLoad();PL.sel=-1;plDraw();}else if(PL.layer){PL.layer.remove();PL.layer=null;}}
+(function(){
+  var sel=document.getElementById('plType');PLTYPES.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=T[k].n;sel.appendChild(o);});sel.value='ext';
+  document.getElementById('plToggle').onclick=function(){plSet(!PL.on);};
+  document.getElementById('plAdd').onclick=function(){var k=sel.value,l=document.getElementById('plLabel').value.trim();PL.items.push({t:k,uni:k==='ext'?'X':(T[k].mode==='Gradateur'?'G':6),addr:'',fid:null,x:OX,y:330,rot:0,lbl:l});PL.sel=PL.items.length-1;plSave();plDraw();};
+  function rot(d){if(PL.sel<0)return;var it=PL.items[PL.sel];it.rot=((it.rot||0)+d+360)%360;plSave();plDraw();}
+  document.getElementById('plRotL').onclick=function(){rot(-15);};document.getElementById('plRotR').onclick=function(){rot(15);};
+  document.getElementById('plDup').onclick=function(){if(PL.sel<0)return;var c=JSON.parse(JSON.stringify(PL.items[PL.sel]));c.x+=30;c.y+=20;c.fid=null;c.addr='';PL.items.push(c);PL.sel=PL.items.length-1;plSave();plDraw();};
+  function del(){if(PL.sel<0)return;PL.items.splice(PL.sel,1);PL.sel=-1;plSave();plDraw();}
+  document.getElementById('plDel').onclick=del;
+  document.getElementById('plReset').onclick=function(){PL.items=plBase();PL.sel=-1;plSave();plDraw();};
+  ['plGroup','plDate'].forEach(function(id){document.getElementById(id).addEventListener('input',plSave);});
+  svgs.sol.addEventListener('click',function(){if(PL.on){PL.sel=-1;plDraw();}});
+  document.addEventListener('keydown',function(ev){if(!PL.on||PL.sel<0||/INPUT|SELECT/.test(document.activeElement.tagName))return;
+    if(ev.key==='Delete'||ev.key==='Backspace'){ev.preventDefault();del();}else if(ev.key==='r'||ev.key==='R'){rot(ev.shiftKey?-15:15);}});
+  document.getElementById('plExport').onclick=plExport;
+})();
+function plExport(){
+  var keepSel=PL.sel;PL.sel=-1;plDraw();
+  var c=svgs.sol.cloneNode(true);c.removeAttribute('hidden');c.removeAttribute('class');
+  var grp=document.getElementById('plGroup').value.trim()||'Groupe',dt=document.getElementById('plDate').value;
+  var dts=dt?dt.split('-').reverse().join('/'):'';
+  var W=1150,H=640;c.setAttribute('viewBox','10 0 '+W+' '+H);c.setAttribute('width',W*2);c.setAttribute('height',H*2);c.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  var bg=document.createElementNS(ns,'rect');bg.setAttribute('x',10);bg.setAttribute('y',0);bg.setAttribute('width',W);bg.setAttribute('height',H);bg.setAttribute('fill','#F2EDE0');c.insertBefore(bg,c.firstChild);
+  function t(x,y,str,fs,fw,fill,anchor){var n=document.createElementNS(ns,'text');n.setAttribute('x',x);n.setAttribute('y',y);n.setAttribute('font-family','DM Mono, Menlo, Consolas, monospace');n.setAttribute('font-size',fs);n.setAttribute('font-weight',fw||400);n.setAttribute('fill',fill||'#1C1408');n.setAttribute('text-anchor',anchor||'start');n.textContent=str;c.appendChild(n);}
+  t(24,30,'JACK JACK — PROPOSITION D\'IMPLANTATION SOL',16,700);
+  t(24,48,grp+(dts?'  ·  '+dts:'')+'  ·  saison 26-27  ·  échelle 1/35',11,400,'#5C4A28');
+  var cnt={};PL.items.forEach(function(it){var k=it.t==='ext'?'Groupe : '+(it.lbl||'source'):T[it.t].n;cnt[k]=(cnt[k]||0)+1;});
+  var lines=Object.keys(cnt).map(function(k){return cnt[k]+'× '+k;});
+  t(24,572,'Parc utilisé :',10,700);
+  lines.forEach(function(l,i){t(24+Math.floor(i/4)*285,588+(i%4)*13,l,10,400,'#3A2A10');});
+  var xml=new XMLSerializer().serializeToString(c);
+  var img=new Image();img.onload=function(){var cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;var cx=cv.getContext('2d');cx.fillStyle='#F2EDE0';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);
+    cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='JackJack_implantation_sol_'+grp.replace(/[^\w-]+/g,'_')+(dt?'_'+dt:'')+'.png';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);},'image/png');};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+  PL.sel=keepSel;plDraw();
+}
 </script>
 </body>
 </html>
