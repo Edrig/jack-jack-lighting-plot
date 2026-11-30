@@ -592,7 +592,7 @@
     return fetch(MVR.dir + 'scene.xml').then(function(r){ if (!r.ok) throw new Error('scene.xml introuvable'); return r.text(); }).then(function(xml){
       var doc = new DOMParser().parseFromString(xml, 'application/xml'), fx = Array.prototype.slice.call(doc.getElementsByTagName('Fixture'));
       var byFid = {}; F.forEach(function(f){ if (f.fid) (byFid[f.fid] = byFid[f.fid] || []).push(f); });
-      var specOf = {}, seen = {}, placed = 0, removed = 0, created = 0, skipped = [], groupings = 0, renum = 0;
+      var specOf = {}, seen = {}, placed = 0, removed = 0, created = 0, skipped = [], groupings = 0, renum = 0, newNodes = {};
       // projecteurs retirés du grill
       var hidden = {}, fo = loadFO(); Object.keys(fo).forEach(function(k){ if (fo[k] && fo[k].hide){ var a = k.split('|'); if (a[0] === 'grill' && typeof FID !== 'undefined' && FID[a[1]]) hidden[FID[a[1]]] = 1; } });
       fx.forEach(function(n){
@@ -612,8 +612,29 @@
         kid(n, 'FixtureID').textContent = fid; var fn = kid(n, 'FixtureIDNumeric'); if (fn) fn.textContent = fid;
         var ad = kid(n, 'Addresses'), pa = f.addr.split('.'); if (ad){ ad.textContent = ''; var a = doc.createElement('Address'); a.setAttribute('break', '0'); a.textContent = String((+pa[0] - 1) * 512 + (+pa[1])); ad.appendChild(a); }
         var cl = kid(n, 'ChildList'); if (cl) n.removeChild(cl);
-        setMatrix(doc, n, matrixOf(list)); mdl.node.parentNode.appendChild(n); created++; });
+        setMatrix(doc, n, matrixOf(list)); var root = doc.getElementsByTagName('Layer')[0]; root = root && kid(root, 'ChildList'); (root || mdl.node.parentNode).appendChild(n); newNodes[fid] = n; created++; });
       var extra = [], ndec = 0; var lay = doc.getElementsByTagName('Layers')[0]; if (lay && MVR.decor !== false) ndec = addDecor(doc, lay, extra, MVR.gz);
+      // sous-groupings absents du show (projecteurs créés) : on les crée
+      var allFx = function(){ return Array.prototype.slice.call(doc.getElementsByTagName('Fixture')); };
+      var gModel = allFx().find(function(n){ var sp = kid(n, 'GDTFSpec'); return sp && /Grouping/.test(sp.textContent); });
+      if (typeof GRP !== 'undefined' && gModel) GRP.forEach(function(g){
+        if (g[2] === 'G' || allFx().some(function(n){ return n.getAttribute('name') === g[0]; })) return;
+        var mem = g[2].map(function(id){ return newNodes[id]; }).filter(Boolean); if (!mem.length) return;
+        var gn = gModel.cloneNode(true); gn.setAttribute('uuid', uuid()); gn.setAttribute('name', g[0]);
+        var gi = kid(gn, 'FixtureID'); if (gi) gi.textContent = g[1];
+        var gcl = kid(gn, 'ChildList'); if (gcl) gn.removeChild(gcl); gcl = doc.createElement('ChildList'); gn.appendChild(gcl);
+        mem[0].parentNode.insertBefore(gn, mem[0]); mem.forEach(function(n){ gcl.appendChild(n); }); groupings++;
+      });
+      // groupings de famille (x00) : on regroupe les sous-groupings dedans
+      if (typeof GFAM !== 'undefined') GFAM.forEach(function(fm){
+        var subs = allFx().filter(function(n){ var sp = kid(n, 'GDTFSpec'); return n.parentNode && sp && /Grouping/.test(sp.textContent) && fm[2].indexOf(n.getAttribute('name')) >= 0; });
+        if (!subs.length) return;
+        var par = subs[0].cloneNode(true); par.setAttribute('uuid', uuid()); par.setAttribute('name', fm[0]);
+        var pid = kid(par, 'FixtureID'); if (pid) pid.textContent = fm[1];
+        var pcl = kid(par, 'ChildList'); if (pcl) par.removeChild(pcl); pcl = doc.createElement('ChildList'); par.appendChild(pcl);
+        subs[0].parentNode.insertBefore(par, subs[0]);
+        subs.forEach(function(n){ pcl.appendChild(n); }); groupings++;
+      });
       var out = new XMLSerializer().serializeToString(doc);
       if (!/^<\?xml/.test(out)) out = '<?xml version="1.0" encoding="UTF-8"?>\n' + out;
       var specs = {}; Array.prototype.forEach.call(doc.getElementsByTagName('GDTFSpec'), function(s){ var t = s.textContent.trim(); if (t) specs[t] = 1; });
