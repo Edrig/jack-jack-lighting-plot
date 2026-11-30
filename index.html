@@ -512,7 +512,7 @@ Object.keys(T).forEach(function(k){
   var h=document.createElement('h3');h.textContent=ty.n;c.appendChild(h);
   var sb=document.createElement('div');sb.className='sub';sb.textContent=(ty.mfr?ty.mfr+' · ':'')+ty.mode+' · '+inst.length+' fixture'+(inst.length>1?'s':'');c.appendChild(sb);
   var lk=document.createElement('div');lk.className='links';
-  var g=document.createElement('a');g.href=gdtfUrl(k);g.target='_blank';g.rel='noopener';g.textContent='GDTF Share : « '+(GQ[k]||ty.gdtf||ty.n)+' » ↗';g.title='Recherche GDTF Share (connexion gratuite pour télécharger)';lk.appendChild(g);
+  if(GQ[k]){var g=document.createElement('a');g.href=gdtfUrl(k);g.target='_blank';g.rel='noopener';g.textContent='GDTF Share : « '+(GQ[k]||ty.gdtf||ty.n)+' » ↗';g.title='Recherche GDTF Share (connexion gratuite pour télécharger)';lk.appendChild(g);}
   if(ty.doc){var dc=document.createElement('a');dc.href=ty.doc;dc.target='_blank';dc.rel='noopener';dc.textContent='Table DMX fabricant ↗';lk.appendChild(dc);}
   c.appendChild(lk);
   var ids=document.createElement('div');ids.className='ids';ids.textContent=inst.map(function(f){return (f.fid?'#'+(ty.sub?f.fid+'(.1–.'+ty.sub+')':f.fid):'')+' '+f.addr;}).join(' · ');c.appendChild(ids);
