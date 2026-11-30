@@ -201,17 +201,17 @@ var UC={
 
 // ── TYPES ──  (modes repris du cartouche « MODES Machines » des plans)
 var T={
-  ledbeam:{n:'Robe LEDBeam 350',mode:'Mode 1 · 22 ch (RGBW 16 bit)',fp:22,sym:'beam',mfr:'Robe Lighting',gdtf:'Robin LEDBeam 350',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_LedBeam_350_Robin_LEDBeam_350_FW_DMX_charts.pdf',inst:'1 instance (pas de pixel)',
+  ledbeam:{n:'Robe LEDBeam 350',mode:'Mode 1 · 22 ch (RGBW 16 bit)',fp:22,sym:'beam',mfr:'Robe Lighting',gdtf:'Robin LEDBeam 350',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_LedBeam_350_Robin_LEDBeam_350_FW_DMX_charts.pdf',inst:'Main uniquement (pas de sous-fixture)',
     ch:['Pan','Pan fine','Tilt','Tilt fine','Pan/Tilt speed','Power / special','Virtual colour wheel','Red','Red fine','Green','Green fine','Blue','Blue fine','White','White fine','CTC','Colour mix control','Zoom','Zoom fine','Shutter / strobe','Dimmer','Dimmer fine']},
-  painte:{n:'Robe Painte',mode:'Mode 2 · 45 ch (enhanced gobo)',fp:45,sym:'spot',mfr:'Robe Lighting',gdtf:'Robin Painte',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_Painte_DMX_charts.pdf',inst:'1 instance · le show utilise le type « Robin iPainte » (même protocole)',
+  painte:{n:'Robe Painte',mode:'Mode 2 · 45 ch (enhanced gobo)',fp:45,sym:'spot',mfr:'Robe Lighting',gdtf:'Robin Painte',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_Painte_DMX_charts.pdf',inst:'Main uniquement · le show utilise le type « Robin iPainte » (même protocole)',
     ch:['Pan','Pan fine','Tilt','Tilt fine','Pan/Tilt speed','Power / special','LED frequency','LED frequency fine','Max intensity','Colour wheel','Colour wheel fine','Cyan','Magenta','Yellow','Virtual CTO','Green correction','Virtual colour wheel','CMY / CW time','Framing/zoom/focus… time','Static gobo','Rot. gobo','Rot. gobo fine','Gobo index/rot.','Gobo index/rot. fine','Prism','Prism index/rot.','Frost','Iris','Iris fine','Zoom','Zoom fine','Focus','Focus fine','Framing module rot.','Blade 1','Blade 1 swivel','Blade 2','Blade 2 swivel','Blade 3','Blade 3 swivel','Blade 4','Blade 4 swivel','Shutter / strobe','Dimmer','Dimmer fine']},
-  quad:{n:'Chauvet COLORado 3 Quad Zoom',mode:'16 Ch (RGBL 16 bit)',fp:16,sym:'ledpar',mfr:'Chauvet Professional',gdtf:'COLORado 3 Quad Zoom',doc:'https://www.chauvetprofessional.com/wp-content/uploads/2024/12/COLORado_3_Quad_Zoom_UM_Rev3.pdf',inst:'1 instance (RGB + Lime, pas de pixel)',
+  quad:{n:'Chauvet COLORado 3 Quad Zoom',mode:'16 Ch (RGBL 16 bit)',fp:16,sym:'ledpar',mfr:'Chauvet Professional',gdtf:'COLORado 3 Quad Zoom',doc:'https://www.chauvetprofessional.com/wp-content/uploads/2024/12/COLORado_3_Quad_Zoom_UM_Rev3.pdf',inst:'Main uniquement (RGB + Lime)',
     ch:['Dimmer','Dimmer fine','Red','Red fine','Green','Green fine','Blue','Blue fine','Lime','Lime fine','Strobe','Virtual colour wheel','Colour temp.','Hue','Control','Zoom']},
-  csm:{n:'Chauvet Color STRIKE M',mode:'30CH',fp:30,sym:'strobe',mfr:'Chauvet Professional',gdtf:'Color STRIKE M',doc:'https://chauvetprofessional.com/wp-content/uploads/2021/09/Color_STRIKE_M_UM_Rev13.pdf',inst:'Pas de pixel en 30CH : 2 zones plaque (px 1–7 / 8–14) et 2 zones beam (px 1–14 / 15–28) pilotées par FX',
+  csm:{n:'Chauvet Color STRIKE M',mode:'30CH',fp:30,sym:'strobe',mfr:'Chauvet Professional',gdtf:'Color STRIKE M',doc:'https://chauvetprofessional.com/wp-content/uploads/2021/09/Color_STRIKE_M_UM_Rev13.pdf',inst:'Main uniquement en 30CH : les 2 zones plaque et 2 zones beam sont pilotées par FX, sans sous-fixture',
     ch:['Tilt','Tilt fine','Master dimmer','Plate dimmer','Beam dimmer','Plate flash duration','Plate flash rate','Beam flash duration','Beam flash rate','Plates red','Plates green','Plates blue','Beam FX','Plates foreground','Plates foreground dim.','Plates background','Plates background dim.','Plate 1 FX select','Plate 1 FX speed/dir','Plate 1 FX crossfade','Plate 2 FX select','Plate 2 FX speed/dir','Plate 2 FX crossfade','Beams 1 FX select','Beams 1 FX speed/dir','Beams 1 FX crossfade','Beams 2 FX select','Beams 2 FX speed/dir','Beams 2 FX crossfade','Control']},
-  atomic:{n:'Martin Atomic 3000 DMX',mode:'4 ch',fp:4,sym:'strobe',mfr:'Martin',gdtf:'Atomic 3000 DMX',doc:'https://manualmachine.com/martin/atomic3000dmx/8115393-user-manual',inst:'1 instance',
+  atomic:{n:'Martin Atomic 3000 DMX',mode:'4 ch',fp:4,sym:'strobe',mfr:'Martin',gdtf:'Atomic 3000 DMX',doc:'https://manualmachine.com/martin/atomic3000dmx/8115393-user-manual',inst:'Main uniquement',
     ch:['Intensity','Flash duration','Flash rate','Effects']},
-  funstripe:{n:'OXO Funstrip DMX',mode:'CH:15 (8 bits)',fp:15,sym:'strip',mfr:'OXO',gdtf:'Funstrip',doc:'https://manualslib.fr/manual/948975/Oxo-Funstrip-2R.html?page=8',inst:'10 instances (1 par lampe) + 5 canaux de contrôle. Le mode CH:15 est celui de la Funstrip DMX (2R) ; la Funstrip LED n\'a pas de mode 15 canaux, à vérifier sur la machine.',
+  funstripe:{n:'OXO Funstrip DMX',mode:'CH:15 (8 bits)',fp:15,sym:'strip',mfr:'OXO',gdtf:'Funstrip',doc:'https://manualslib.fr/manual/948975/Oxo-Funstrip-2R.html?page=8',inst:'Main (canaux de contrôle) + 10 sous-fixtures .1 à .10 (une par lampe). Le mode CH:15 est celui de la Funstrip DMX (2R) ; la Funstrip LED n\'a pas de mode 15 canaux, à vérifier sur la machine.',sub:10,chInst:[1,2,3,4,5,6,7,8,9,10,0,0,0,0,0],
     ch:['Lampe 1','Lampe 2','Lampe 3','Lampe 4','Lampe 5','Lampe 6','Lampe 7','Lampe 8','Lampe 9','Lampe 10','Contrôle (chase)','Contrôle (vitesse)','Contrôle (dimmer)','Contrôle','Contrôle']},
   blinder:{n:'Blinder LED WW/CW',mode:'à confirmer',fp:0,sym:'blinder',inst:'Modèle et mode à confirmer'},
   smoke:{n:'Machine à fumée',mode:'DMX',fp:1,sym:'smoke',inst:'Modèle à confirmer'},
@@ -399,10 +399,11 @@ function pick(idx){
   function r(l,v,cls){var d=document.createElement('div');d.className='ir';var a=document.createElement('span');a.className='ilb';a.textContent=l;var b=document.createElement('span');b.className='iv'+(cls?' '+cls:'');b.textContent=v;d.appendChild(a);d.appendChild(b);ib.appendChild(d);return b;}
   var ut=r('Univers','');var tg=document.createElement('span');tg.className='itag';tg.style.background=u.b;tg.style.borderColor=u.c;tg.style.color=u.t;tg.textContent=u.lbl;ut.appendChild(tg);
   if(f.fid)r('Fixture ID',String(f.fid),'addr');
+  if(f.fid&&ty.sub)r('Instances',instRange(f));
   if(f.uni==='G')r('Circuit',f.addr,'addr');else r('Adresse DMX',addrRange(f),'addr');
   r('Mode',ty.mode);r('Plan',f.v==='grill'?'Grill':'Sol');r('Position',f.pos);r('X / Y (m)',meters(f));
   if(f.v==='sol'&&f.t!=='smoke'){f._n=f._n||'';}
-  if(ty.ch&&f.uni!=='G'){var p=f.addr.split('.'),box=document.createElement('div');box.className='ichs';ty.ch.forEach(function(c,k){var d=document.createElement('div');var a=document.createElement('span');a.textContent=p[0]+'.'+String(+p[1]+k).padStart(3,'0');d.appendChild(a);d.appendChild(document.createTextNode((k+1)+' · '+c));box.appendChild(d);});ib.appendChild(box);}
+  if(ty.ch&&f.uni!=='G'){var p=f.addr.split('.'),box=document.createElement('div');box.className='ichs';ty.ch.forEach(function(c,k){var d=document.createElement('div');var a=document.createElement('span');a.textContent=p[0]+'.'+String(+p[1]+k).padStart(3,'0');d.appendChild(a);var ins=document.createElement('span');ins.style.color=UC[f.uni].c;ins.style.minWidth='52px';ins.textContent=instOf(f,k);d.appendChild(ins);d.appendChild(document.createTextNode((k+1)+' · '+c));box.appendChild(d);});ib.appendChild(box);}
   if(ty.gdtf){var lk=document.createElement('div');lk.className='inote';lk.innerHTML='';var a1=document.createElement('a');a1.href='#type-'+f.t;a1.textContent='Fiche type / GDTF →';lk.appendChild(a1);ib.appendChild(lk);}
   var notes=[f.note];if(f.v==='sol')notes.push('Emplacement sol fictif (encodage de base).');
   notes.filter(Boolean).forEach(function(n){var d=document.createElement('div');d.className='inote';d.textContent=n;ib.appendChild(d);});
@@ -436,6 +437,8 @@ order.forEach(function(i){
 });
 
 // ── VUES COMPACTES ──
+function instOf(f,k){var ty=T[f.t];var n=ty.chInst?ty.chInst[k]:0;var id=f.fid?String(f.fid):'?';return n?id+'.'+n:id;}
+function instRange(f){var ty=T[f.t];if(!f.fid)return '';return ty.sub?f.fid+' + '+f.fid+'.1–'+f.fid+'.'+ty.sub:String(f.fid);}
 function startCh(f){return +f.addr.split('.')[1];}
 var dmxF=F.filter(function(f){return f.uni!=='G';});
 function seg(f){var ty=T[f.t];return Math.max(ty.fp||1,1);}
@@ -457,7 +460,7 @@ var sc=document.createElement('div');sc.className='uscale';[1,65,129,193,257,321
 var cl=document.getElementById('clist');
 dmxF.slice().sort(function(a,b){return (a.fid||1e9)-(b.fid||1e9)||addrKey(a)-addrKey(b);}).forEach(function(f){
   var d=document.createElement('div');d.className='ci';d.style.borderLeftColor=UC[f.uni].c;
-  var b=document.createElement('b');b.textContent=f.fid?'#'+f.fid:'—';d.appendChild(b);
+  var b=document.createElement('b');b.textContent=f.fid?'#'+f.fid:'—';d.appendChild(b);if(T[f.t].sub){var sb=document.createElement('span');sb.style.color='var(--ink-light)';sb.textContent='.1–.'+T[f.t].sub;d.appendChild(sb);}
   d.appendChild(document.createTextNode(T[f.t].n.replace(/^(Robe|Chauvet|Martin) /,'')));
   var a=document.createElement('span');a.className='a';a.style.color=UC[f.uni].c;a.textContent=addrRange(f);d.appendChild(a);
   d.onclick=function(){pick(F.indexOf(f));document.getElementById('plan').scrollIntoView({behavior:'smooth'});};cl.appendChild(d);
@@ -473,9 +476,9 @@ Object.keys(T).forEach(function(k){
   if(ty.gdtf){var bt=document.createElement('button');bt.textContent='Copier « '+ty.gdtf+' »';bt.onclick=function(){var t=ty.gdtf;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){bt.textContent='Copié ✓';setTimeout(function(){bt.textContent='Copier « '+t+' »';},1500);}).catch(function(){prompt('Nom à chercher :',t);});};lk.appendChild(bt);}
   if(ty.doc){var dc=document.createElement('a');dc.href=ty.doc;dc.target='_blank';dc.rel='noopener';dc.textContent='Table DMX fabricant ↗';lk.appendChild(dc);}
   c.appendChild(lk);
-  var ids=document.createElement('div');ids.className='ids';ids.textContent=inst.map(function(f){return (f.fid?'#'+f.fid:'')+' '+f.addr;}).join(' · ');c.appendChild(ids);
+  var ids=document.createElement('div');ids.className='ids';ids.textContent=inst.map(function(f){return (f.fid?'#'+(ty.sub?f.fid+'(.1–.'+ty.sub+')':f.fid):'')+' '+f.addr;}).join(' · ');c.appendChild(ids);
   if(ty.inst){var ins=document.createElement('div');ins.className='inst';ins.textContent='Instances : '+ty.inst;c.appendChild(ins);}
-  if(ty.ch){var gr=document.createElement('div');gr.className='chg';ty.ch.forEach(function(n,i){var d=document.createElement('div');var s=document.createElement('span');s.textContent=i+1;d.appendChild(s);d.appendChild(document.createTextNode(n));gr.appendChild(d);});c.appendChild(gr);}
+  if(ty.ch){var gr=document.createElement('div');gr.className='chg';ty.ch.forEach(function(n,i){var d=document.createElement('div');var s=document.createElement('span');s.textContent=i+1;d.appendChild(s);var ci=ty.chInst?ty.chInst[i]:0;var t=document.createElement('em');t.style.cssText='font-style:normal;color:var(--gold);min-width:22px';t.textContent=ci?'.'+ci:'main';d.appendChild(t);d.appendChild(document.createTextNode(n));gr.appendChild(d);});c.appendChild(gr);}
   tcs.appendChild(c);
 });
 </script>
