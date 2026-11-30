@@ -197,7 +197,7 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 
 <div class="modes" id="modes"></div>
 
-<section class="box" id="stock"><h2>Parc LED en stock (bon Novelty DC606044, 03/09/26)</h2><div id="stockt" style="padding:8px 12px"></div></section>
+<section class="box" id="stock"><h2>Parc LED en stock</h2><div id="stockt" style="padding:8px 12px"></div></section>
 <section class="box" id="carte"><h2>Carte DMX par univers</h2><div class="dmx" id="dmx"></div></section>
 <section class="box" id="liste"><h2>Liste compacte des fixtures</h2><div class="clist" id="clist"></div></section>
 <section class="box" id="types"><h2>Types de projecteurs — canaux, instances, GDTF</h2><div class="types" id="tcards"></div></section>
@@ -694,12 +694,11 @@ document.getElementById('patchCsv').onclick=function(){
 
 // ── STOCK ──
 var STOCK={quad:16,ledbeam:12,painte:7,beamspot:4,nonabeam:4,tenore:6,funstripe:6,csm:2};
-var STOCK_REF={quad:'COLORADO3QZL',ledbeam:'1007137',painte:'10018041',beamspot:'B05507',nonabeam:'B05513',tenore:'DTSTEN1PCVW',funstripe:'OFUNSTRIP180LH',csm:'COLORSTRIKEMV2'};
 function usedOn(v,k){return F.filter(function(f){return f.v===v&&f.t===k;}).length;}
 (function(){var tb=document.createElement('table');tb.className='p';tb.style.minWidth='0';
-  tb.innerHTML='<thead><tr><th>Réf.</th><th>Produit</th><th>Stock</th><th>Grill</th><th>Sol (base)</th><th>Disponible</th></tr></thead>';
+  tb.innerHTML='<thead><tr><th>Produit</th><th>Stock</th><th>Grill</th><th>Sol (base)</th><th>Disponible</th></tr></thead>';
   var bd=document.createElement('tbody');Object.keys(STOCK).forEach(function(k){var g=usedOn('grill',k),so=usedOn('sol',k),d=STOCK[k]-g-so;var tr=document.createElement('tr');
-    [STOCK_REF[k],T[k].n,STOCK[k],g,so,d].forEach(function(v,i){var td=document.createElement('td');td.className=i===1?'':'m';td.textContent=v;if(i===5){td.style.fontWeight='500';td.style.color=d<0?'#C62828':(d>0?'#1A6B1A':'var(--ink-mid)');}tr.appendChild(td);});bd.appendChild(tr);});
+    [T[k].n,STOCK[k],g,so,d].forEach(function(v,i){var td=document.createElement('td');td.className=i===0?'':'m';td.textContent=v;if(i===4){td.style.fontWeight='500';td.style.color=d<0?'#C62828':(d>0?'#1A6B1A':'var(--ink-mid)');}tr.appendChild(td);});bd.appendChild(tr);});
   tb.appendChild(bd);document.getElementById('stockt').appendChild(tb);
   var n=document.createElement('div');n.className='inote';n.textContent='Console : grandMA3 compact XT. Les modes DMX des Tenore 1, Beamspot 4BAR WW et Nonabeam restent à définir.';document.getElementById('stockt').appendChild(n);
 })();
