@@ -461,7 +461,7 @@
   (function(){ var m = null; try { m = sessionStorage.getItem('x-msg'); sessionStorage.removeItem('x-msg'); } catch(e){} if (m) toast(esc(m)); })();
 
   /* ════════ 6. EXPORT MVR (grandMA3) ════════ */
-  var MVR = SHORT === 'Jack Jack' ? { dir: BASE + 'mvr/', gz: 6, sz: .2, tz: 1.5 } : null;
+  var MVR = SHORT === 'Jack Jack' ? { dir: BASE + 'mvr/', gz: 5.5, cz: 6.5, hang: .25, sz: .2, tz: 1.5 } : null;
   var CRC = (function(){ var t = new Uint32Array(256); for (var n = 0; n < 256; n++){ var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crc32(u){ var c = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
   function zipStore(files){ // [{name, data:Uint8Array}] → Blob (sans compression)
@@ -485,7 +485,7 @@
   function uuid(){ var b = crypto.getRandomValues(new Uint8Array(16)), h = Array.prototype.map.call(b, function(x){ return ('0' + x.toString(16)).slice(-2); }).join('').toUpperCase(); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20); }
   function vnorm(v){ var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
   function cross(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
-  function mm(f){ return [(f.x - OX) / PPM * 1000, -(f.y - OY) / PPM * 1000, (f.v === 'grill' ? MVR.gz : MVR.sz) * 1000]; }
+  function mm(f){ return [(f.x - OX) / PPM * 1000, -(f.y - OY) / PPM * 1000, (f.v === 'grill' ? MVR.gz - MVR.hang : MVR.sz) * 1000]; }
   function matrixOf(list){
     var p = [0, 0, 0]; list.forEach(function(f){ var q = mm(f); p[0] += q[0]; p[1] += q[1]; p[2] += q[2]; }); p = p.map(function(v){ return v / list.length; });
     var f = list[0], u, v, w;
@@ -500,6 +500,82 @@
     }
     function q(a){ return '{' + a.map(function(x){ return (Math.round(x * 1e6) / 1e6).toString(); }).join(',') + '}'; }
     return q(u) + q(v) + q(w) + q(p);
+  }
+  /* ── décor 3D de la salle (glTF binaire, en mètres, Y vers le haut comme le veut glTF) ── */
+  function glb(boxes, rgba){
+    // boxes : [[x0,y0,z0,x1,y1,z1], …] en coordonnées MVR (m, Z vers le haut) → glTF (x, z, −y)
+    var P = [], N = [], I = [];
+    var faces = [[0, 0, -1], [0, 0, 1], [0, -1, 0], [0, 1, 0], [-1, 0, 0], [1, 0, 0]];
+    boxes.forEach(function(b){
+      var x0 = Math.min(b[0], b[3]), x1 = Math.max(b[0], b[3]), y0 = Math.min(b[1], b[4]), y1 = Math.max(b[1], b[4]), z0 = Math.min(b[2], b[5]), z1 = Math.max(b[2], b[5]);
+      faces.forEach(function(n){
+        var ax = n[0] ? 0 : n[1] ? 1 : 2, s = n[ax] > 0, base = P.length / 3, pts = [];
+        var lo = [x0, y0, z0], hi = [x1, y1, z1], fix = s ? hi[ax] : lo[ax], o = [0, 1, 2].filter(function(k){ return k !== ax; });
+        [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(function(c){ var v = [0, 0, 0]; v[ax] = fix; v[o[0]] = c[0] ? hi[o[0]] : lo[o[0]]; v[o[1]] = c[1] ? hi[o[1]] : lo[o[1]]; pts.push(v); });
+        pts.forEach(function(v){ P.push(v[0], v[2], -v[1]); N.push(n[0], n[2], -n[1]); });
+        // ordre des sommets : face tournée vers l'extérieur
+        var e1 = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]], e2 = [pts[2][0] - pts[0][0], pts[2][1] - pts[0][1], pts[2][2] - pts[0][2]];
+        var cr = cross(e1, e2), out = cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] > 0;
+        // la conversion (x, z, −y) est une rotation : l'orientation des faces est conservée
+        if (out) I.push(base, base + 1, base + 2, base, base + 2, base + 3); else I.push(base, base + 2, base + 1, base, base + 3, base + 2);
+      });
+    });
+    var pos = new Float32Array(P), nor = new Float32Array(N), idx = new Uint32Array(I);
+    var mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (var i = 0; i < pos.length; i += 3) for (var k = 0; k < 3; k++){ mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); }
+    var bin = new Uint8Array(pos.byteLength + nor.byteLength + idx.byteLength);
+    bin.set(new Uint8Array(pos.buffer), 0); bin.set(new Uint8Array(nor.buffer), pos.byteLength); bin.set(new Uint8Array(idx.buffer), pos.byteLength + nor.byteLength);
+    var json = { asset: { version: '2.0', generator: 'plan feu Jack Jack' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material: 0 }] }],
+      materials: [{ pbrMetallicRoughness: { baseColorFactor: rgba, metallicFactor: 0, roughnessFactor: .9 } }],
+      buffers: [{ byteLength: bin.length }],
+      bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: pos.byteLength, target: 34962 }, { buffer: 0, byteOffset: pos.byteLength, byteLength: nor.byteLength, target: 34962 }, { buffer: 0, byteOffset: pos.byteLength + nor.byteLength, byteLength: idx.byteLength, target: 34963 }],
+      accessors: [{ bufferView: 0, componentType: 5126, count: pos.length / 3, type: 'VEC3', min: mn, max: mx }, { bufferView: 1, componentType: 5126, count: nor.length / 3, type: 'VEC3' }, { bufferView: 2, componentType: 5125, count: idx.length, type: 'SCALAR' }] };
+    var js = new TextEncoder().encode(JSON.stringify(json)), jl = Math.ceil(js.length / 4) * 4, bl = Math.ceil(bin.length / 4) * 4;
+    var out = new Uint8Array(12 + 8 + jl + 8 + bl), dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+    dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); out.set(js, 20); for (var j = js.length; j < jl; j++) out[20 + j] = 0x20;
+    dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); out.set(bin, 28 + jl);
+    return out;
+  }
+  // d'après la fiche technique Jack Jack (2023) : scène 12 × 5,20 m, hauteur 0,80 m, cadre 8,25 m,
+  // hauteur sous perche 5,50 m, 6 perches fixes, américaine face motorisée 9,40 m, perche backdrop 3,70 m.
+  // Z = 0 au niveau du plateau ; la salle est à −0,80 m.
+  function decorJJ(gz, cz){
+    function X(px){ return (px - OX) / PPM; } function Y(py){ return -(py - OY) / PPM; }
+    var objs = [], th = .2, ep = .02, nez = Y(524), fond = nez + 5.2, pz = gz + .025;
+    var tube = [.75, .75, .78, 1], noir = [.06, .06, .07, 1], mur = [.12, .12, .13, 1];
+    function tubeX(name, x0, x1, y, z){ objs.push({ n: name, c: tube, b: [[x0, y - .025, z - .025, x1, y + .025, z + .025]] }); }
+    objs.push({ n: 'Plateau', c: [.16, .14, .12, 1], b: [[-6, fond, -.8, 6, nez, 0]] });
+    objs.push({ n: 'Salle', c: [.22, .22, .24, 1], b: [[-6.2, nez, -.85, 6.2, nez - 11.25, -.8]] });
+    objs.push({ n: 'Murs plateau', c: mur, b: [[-6.2, fond, 0, -6, nez, cz], [6, fond, 0, 6.2, nez, cz], [-6.2, fond + .2, 0, 6.2, fond, cz]] });
+    // cadre de scène : ouverture 8,25 m
+    objs.push({ n: 'Cadre de scène', c: mur, b: [[-6.2, nez + th / 2, 0, -4.125, nez - th / 2, cz], [4.125, nez + th / 2, 0, 6.2, nez - th / 2, cz], [-4.125, nez + th / 2, gz + .3, 4.125, nez - th / 2, cz]] });
+    // pendrillons, rideau de fond sur perche (ouverture au mitard)
+    objs.push({ n: 'Pendrillons', c: noir, b: [[105, 1090, 107], [113, 206, 279], [979, 1091, 249], [979, 1091, 358], [105, 270, 513], [930, 1095, 513]].map(function(p){ return [X(p[0]), Y(p[2]) - ep, 0, X(p[1]), Y(p[2]) + ep, gz]; }) });
+    // 6 perches fixes à 5,50 m (P1 à P5 + service) et perche backdrop 3,70 m
+    [[113, 'P1'], [202, 'P2'], [279, 'P3'], [358, 'P4'], [458, 'P5'], [498, 'Service']].forEach(function(p){ tubeX('Perche ' + p[1], X(100), X(1095), Y(p[0]), pz); });
+    tubeX('Perche backdrop', -1.85, 1.85, Y(100), pz);
+    // américaine face motorisée 9,40 m (mobile de 0 à 3,30 m du nez de scène)
+    tubeX('Américaine face', -4.7, 4.7, Y(762), pz);
+    objs.push({ n: 'Porteurs grill', c: [.42, .4, .36, 1], b: [305, 503, 700, 897].map(function(px){ return [X(px) - .05, Y(80), gz + .2, X(px) + .05, Y(708), gz + .4]; }) });
+    objs.push({ n: 'Subs', c: [.05, .05, .05, 1], b: [[274, 468], [869, 468]].map(function(q){ return [X(q[0]), Y(q[1]), 0, X(q[0] + 56), Y(q[1] + 56), .6]; }) });
+    return objs;
+  }
+  function addDecor(doc, layers, files, gz){
+    var cz = Math.max(gz + 1, MVR.cz || 0), objs = decorJJ(gz, cz);
+    var L = doc.createElement('Layer'); L.setAttribute('uuid', uuid()); L.setAttribute('name', 'Salle (décor)');
+    var CL = doc.createElement('ChildList'); L.appendChild(CL);
+    objs.forEach(function(o, i){
+      var fn = 'decor_' + String(i + 1).padStart(2, '0') + '_' + o.n.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '_') + '.glb';
+      files.push({ name: fn, data: glb(o.b, o.c) });
+      var so = doc.createElement('SceneObject'); so.setAttribute('uuid', uuid()); so.setAttribute('name', o.n);
+      var m = doc.createElement('Matrix'); m.textContent = '{1,0,0}{0,1,0}{0,0,1}{0,0,0}'; so.appendChild(m);
+      var gs = doc.createElement('Geometries'), g3 = doc.createElement('Geometry3D'); g3.setAttribute('fileName', fn); gs.appendChild(g3); so.appendChild(gs);
+      CL.appendChild(so);
+    });
+    layers.appendChild(L);
+    return objs.length;
   }
   function kid(n, tag){ for (var c = n.firstElementChild; c; c = c.nextElementSibling) if (c.localName === tag) return c; return null; }
   function setMatrix(doc, fx, val){ var m = kid(fx, 'Matrix'); if (!m){ m = doc.createElement('Matrix'); fx.insertBefore(m, fx.firstElementChild); } m.textContent = val; }
@@ -527,25 +603,30 @@
         var ad = kid(n, 'Addresses'), pa = f.addr.split('.'); if (ad){ ad.textContent = ''; var a = doc.createElement('Address'); a.setAttribute('break', '0'); a.textContent = String((+pa[0] - 1) * 512 + (+pa[1])); ad.appendChild(a); }
         var cl = kid(n, 'ChildList'); if (cl) n.removeChild(cl);
         setMatrix(doc, n, matrixOf(list)); mdl.node.parentNode.appendChild(n); created++; });
+      var extra = [], ndec = 0; var lay = doc.getElementsByTagName('Layers')[0]; if (lay && MVR.decor !== false) ndec = addDecor(doc, lay, extra, MVR.gz);
       var out = new XMLSerializer().serializeToString(doc);
       if (!/^<\?xml/.test(out)) out = '<?xml version="1.0" encoding="UTF-8"?>\n' + out;
       var specs = {}; Array.prototype.forEach.call(doc.getElementsByTagName('GDTFSpec'), function(s){ var t = s.textContent.trim(); if (t) specs[t] = 1; });
       return Promise.all(Object.keys(specs).map(function(nm){ return fetch(MVR.dir + encodeURIComponent(nm)).then(function(r){ if (!r.ok) throw new Error(nm + ' introuvable'); return r.arrayBuffer(); }).then(function(b){ return { name: nm, data: new Uint8Array(b) }; }); }))
-        .then(function(gd){ return { blob: zipStore([{ name: 'GeneralSceneDescription.xml', data: new TextEncoder().encode(out) }].concat(gd)), placed: placed, removed: removed, created: created, skipped: skipped, groupings: groupings }; });
+        .then(function(gd){ return { blob: zipStore([{ name: 'GeneralSceneDescription.xml', data: new TextEncoder().encode(out) }].concat(gd, extra)), decor: ndec, placed: placed, removed: removed, created: created, skipped: skipped, groupings: groupings }; });
     });
   }
   window.buildMvr = buildMvr;
   function mvrDialog(){
-    var g0 = 6; try { g0 = +localStorage.getItem('mvr-grill-z') || 6; } catch(e){}
-    var t = toast('<b>Export MVR</b> · hauteur du grill (m) :', [], 0);
+    var g0 = 5.5; try { g0 = +localStorage.getItem('mvr-pipe-z') || 5.5; } catch(e){}
+    var t = toast('<b>Export MVR</b> · hauteur sous perche (m) :', [], 0);
+    var c0 = 6.5; try { c0 = +localStorage.getItem('mvr-ceil-z') || 6.5; } catch(e){}
     var inp = el('input', { type: 'number', step: '0.1', value: g0, style: 'flex:0;min-width:70px;width:70px' }); t.insertBefore(inp, t.lastChild);
+    var lc = el('span'); lc.textContent = 'plafond (m) :'; t.insertBefore(lc, t.lastChild);
+    var inc = el('input', { type: 'number', step: '0.1', value: c0, style: 'flex:0;min-width:70px;width:70px' }); t.insertBefore(inc, t.lastChild);
+    var ld = el('label', { style: 'display:flex;gap:4px;align-items:center' }); var cd = el('input', { type: 'checkbox', checked: '', style: 'flex:0;min-width:0' }, ld); ld.appendChild(document.createTextNode('décor 3D')); t.insertBefore(ld, t.lastChild);
     var go = el('button', { 'class': 'go', type: 'button' }); go.textContent = '⬇ Télécharger'; t.insertBefore(go, t.lastChild);
     go.onclick = function(){
-      MVR.gz = parseFloat(inp.value) || 6; try { localStorage.setItem('mvr-grill-z', MVR.gz); } catch(e){}
+      MVR.gz = parseFloat(inp.value) || 5.5; MVR.cz = parseFloat(inc.value) || MVR.gz + 1; MVR.decor = cd.checked; try { localStorage.setItem('mvr-pipe-z', MVR.gz); localStorage.setItem('mvr-ceil-z', MVR.cz); } catch(e){}
       go.disabled = true; go.textContent = '…';
       buildMvr().then(function(r){
         var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'JackJack_' + new Date().toISOString().slice(0, 10) + '.mvr'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-        toast('MVR exporté : ' + r.placed + ' projecteurs placés' + (r.created ? ', ' + r.created + ' ajoutés' : '') + (r.removed ? ', ' + r.removed + ' retirés' : '') + (r.groupings ? ', ' + r.groupings + ' groupings numérotés' : '') + (r.skipped.length ? '. Non exportés (type absent du show) : ' + esc(r.skipped.join(', ')) : '') + '. Grill à ' + MVR.gz + ' m, focus visés à ' + MVR.tz + ' m.', [], 12000);
+        toast('MVR exporté : ' + r.placed + ' projecteurs placés' + (r.created ? ', ' + r.created + ' ajoutés' : '') + (r.removed ? ', ' + r.removed + ' retirés' : '') + (r.groupings ? ', ' + r.groupings + ' groupings numérotés' : '') + (r.skipped.length ? '. Non exportés (type absent du show) : ' + esc(r.skipped.join(', ')) : '') + (r.decor ? ', décor 3D (' + r.decor + ' éléments)' : '') + '. Perches à ' + MVR.gz + ' m, focus visés à ' + MVR.tz + ' m au-dessus du plateau.', [], 12000);
       }).catch(function(e){ toast('Export MVR impossible : ' + esc(e.message)); });
     };
   }
