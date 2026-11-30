@@ -27,6 +27,7 @@ textarea{min-height:110px;font:13px var(--fn)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{font:13px var(--fb);border:1px solid var(--rule);background:#fff;color:var(--ink-mid);padding:8px 12px;border-radius:18px;cursor:pointer}
 .chips button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chips button.add{border-style:dashed;color:var(--gold)}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
 .bar button,.btn{font:500 15px var(--fb);border:none;border-radius:8px;padding:13px 18px;cursor:pointer;background:var(--gold);color:#fff}
 .bar button.sec,.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--ink)}
@@ -67,7 +68,7 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
   <section>
     <h2>Lumière</h2>
-    <label>Consignes (touche pour choisir)</label>
+    <label>Consignes (touche pour choisir, ou ajoute les tiennes)</label>
     <div class="chips" id="f-tags"></div>
     <label for="f-n">Notes pour la lumière</label>
     <textarea id="f-n" style="min-height:70px" placeholder="ex. couleurs du groupe, pas de face blanche sur la chanteuse, morceau calme en 4e position…"></textarea>
@@ -137,8 +138,14 @@ textarea{min-height:110px;font:13px var(--fn)}
   if (q.get('d')) $('#f-date').value = q.get('d');
   var KEY = 'fiche-groupe:' + (q.get('g') || '');
   var tags = [], tg = $('#f-tags');
-  function drawTags(){ tg.innerHTML = ''; TAGS.forEach(function(t){ var b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (tags.indexOf(t) >= 0) b.className = 'on';
-    b.onclick = function(){ var i = tags.indexOf(t); if (i >= 0) tags.splice(i, 1); else tags.push(t); drawTags(); keep(); }; tg.appendChild(b); }); }
+  function drawTags(){ tg.innerHTML = ''; TAGS.concat(tags.filter(function(t){ return TAGS.indexOf(t) < 0; })).forEach(function(t){ var b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (tags.indexOf(t) >= 0) b.className = 'on';
+    b.onclick = function(){ var i = tags.indexOf(t); if (i >= 0) tags.splice(i, 1); else tags.push(t); drawTags(); keep(); }; tg.appendChild(b); });
+    // consigne libre, absente de la liste
+    var ad = document.createElement('button'); ad.type = 'button'; ad.className = 'add'; ad.textContent = '+ Autre consigne…'; tg.appendChild(ad);
+    ad.onclick = function(){ var inp = document.createElement('input'); inp.placeholder = 'ex. lumière rouge sur le dernier morceau'; inp.style.cssText = 'width:auto;flex:1;min-width:220px;padding:8px 10px;border-radius:18px';
+      tg.replaceChild(inp, ad); inp.focus(); var done = false;
+      function end(){ if (done) return; done = true; var v = inp.value.trim().replace(/\s+/g, ' ').slice(0, 60); if (v && tags.indexOf(v) < 0) tags.push(v); drawTags(); keep(); }
+      inp.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); end(); } else if (e.key === 'Escape'){ inp.value = ''; end(); } }; inp.onblur = end; }; }
   var F = ['name', 'date', 'ct', 'tel', 'mail', 'in', 'w', 'bl', 'pw', 'n', 'sl'];
   // brouillon gardé sur l'appareil du groupe
   try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && q.get('g')) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; } } catch(e){}

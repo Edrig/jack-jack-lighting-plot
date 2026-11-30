@@ -162,6 +162,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
+<script src="consignes.js?v=2612010059"></script>
 <script>
 (function(){
   'use strict';
@@ -214,6 +215,9 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   function durF(s){ return Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0'); }
   function tmin(s){ var m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); if (!m) return null; var v = (+m[1]) * 60 + (+m[2]); return +m[1] < 8 ? v + 1440 : v; }
   function hm(v){ v = ((Math.round(v) % 1440) + 1440) % 1440; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); }
+  function GAP(){ var g = LT.gap || {}; return { p: g.p != null ? +g.p : 20, t: g.t != null ? +g.t : 60, n: g.n != null ? +g.n : 10 }; }
+  function gapOf(r, G){ G = G || GAP(); return r[6] === 'enchaîné' ? 0 : r[6] === 'parlé' ? G.t : r[6] === 'noir' ? G.n : G.p; }
+  function gapsFrom(sl, i){ var G = GAP(), s = 0; for (var k = i; k < sl.length - 1; k++) s += gapOf(sl[k], G); return s; }
   function toast(m, btn, f){ var o = $('.toast'); if (o) o.remove(); var t = el('div', { 'class': 'toast' }, document.body); el('span', null, t).textContent = m;
     if (btn){ var b = el('button', null, t); b.textContent = btn; b.onclick = function(){ t.remove(); f(); }; } setTimeout(function(){ t.remove(); }, btn ? 7000 : 3500); }
   function slot(){ var R = J(KR), nm = grpName().toLowerCase(); if (!R || !R.h) return null; var r = R.h.filter(function(x){ return /^set/i.test(x[3] || '') && (x[3] || '').toLowerCase().indexOf(nm) >= 0; })[0];
@@ -232,17 +236,23 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   function renderTabs(){ tabs.innerHTML = ''; if (!SO) { tabs.style.display = 'none'; return; } tabs.style.display = '';
     SO.groups.forEach(function(g, i){ var b = el('button', { type: 'button', 'class': i === CUR ? 'on' : '' }, tabs); var v = norm(i === CUR ? LT : (i === SO.cur ? J(KC) || g.lt : g.lt));
       b.innerHTML = esc((i + 1) + ' · ' + (g.name || 'Groupe ' + (i + 1))) + '<i>' + (v.sl.length ? v.sl.length + ' ♪' : '—') + '</i>'; b.onclick = function(){ if (i === CUR) return; HIST = []; load(i); render(); }; }); }
-  function renderHead(){ gh.innerHTML = ''; var sl = LT.sl, tot = sl.reduce(function(a, r){ return a + durS(r[1]); }, 0), gaps = sl.slice(0, -1).reduce(function(a, r){ return a + (r[6] === 'enchaîné' ? 0 : r[6] === 'parlé' ? 60 : 20); }, 0), s = slot();
+  function renderHead(){ gh.innerHTML = ''; var sl = LT.sl, tot = sl.reduce(function(a, r){ return a + durS(r[1]); }, 0), gaps = gapsFrom(sl, 0), s = slot();
     var h = el('div', { 'class': 'gh' }, gh); el('b', null, h).textContent = grpName();
     el('span', { 'class': 'k' }, h).textContent = sl.length + ' morceau' + (sl.length > 1 ? 'x' : '') + (tot ? ' · ' + durF(tot) + ' de musique' + (gaps ? ' · ≈ ' + Math.round((tot + gaps) / 60) + ' min avec les transitions' : '') : '');
+    var gw = el('div', { 'class': 'k gapw', style: 'font:12px var(--fn);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, gh), G = GAP();
+    el('span', null, gw).textContent = 'Entre les morceaux :';
+    [['p', 'pause'], ['n', 'noir'], ['t', 'parlé / annonce']].forEach(function(x){ var l = el('label', null, gw); l.textContent = x[1] + ' '; var i = el('input', { type: 'number', min: 0, max: 600, step: 5, value: G[x[0]], style: 'width:58px;padding:3px 4px;border:1px solid var(--rule);border-radius:3px' }, l); l.appendChild(document.createTextNode(' s'));
+      i.onfocus = snap; i.onchange = function(){ LT.gap = GAP(); LT.gap[x[0]] = Math.max(0, +i.value || 0); save(); renderHead(); }; });
+    el('span', { style: 'color:var(--ink-light)' }, gw).textContent = 'enchaîné = 0 s';
     if (s && s.a != null && s.b != null){ var len = (s.b - s.a) * 60, k = el('span', { 'class': 'k' }, h); k.textContent = 'set ' + hm(s.a) + '–' + hm(s.b) + ' (' + Math.round(len / 60) + ' min)';
       var over = tot + gaps - len; var g = el('div', { 'class': 'gauge' + (over > 0 ? ' over' : '') }, gh); el('span', { style: 'width:' + Math.min(100, (tot + gaps) / len * 100) + '%' }, g);
       if (tot) el('div', { 'class': 'k', style: 'font:12px var(--fn);margin-top:3px;color:' + (over > 0 ? 'var(--bad)' : 'var(--ok)') }, gh).textContent = over > 0 ? 'Dépasse le créneau de ' + Math.ceil(over / 60) + ' min' : 'Reste ' + Math.floor(-over / 60) + ' min sur le créneau'; }
     if (sl.length){ var fr = el('div', { 'class': 'frise', title: 'Toucher un morceau pour y aller' }, gh);
       sl.forEach(function(r, i){ var c = colorsOf(r[2]), d = el('div', { style: 'flex:' + (durS(r[1]) || 200) }, fr); (c.length ? c : [[0, '#ddd']]).forEach(function(x){ el('i', { style: 'background:' + x[1] }, d); }); el('b', null, d).textContent = (i + 1) + ' ' + (r[0] || '');
         d.onclick = function(){ var c2 = list.children[i * 2]; if (c2) c2.scrollIntoView({ behavior: 'smooth', block: 'center' }); }; }); } }
-  function renderTags(){ var t = $('#tags'); t.innerHTML = ''; $('#tsum').textContent = LT.tags.length ? LT.tags.join(' · ') : (LT.n ? 'notes' : 'aucune'); if (renderTags.first !== CUR){ renderTags.first = CUR; $('#cons').open = !LT.tags.length && !LT.n && innerWidth > 640; } TAGS.forEach(function(x){ var b = el('button', { type: 'button', 'class': LT.tags.indexOf(x) >= 0 ? 'on' : '' }, t); b.textContent = x;
-    b.onclick = function(){ snap(); var k = LT.tags.indexOf(x); if (k >= 0) LT.tags.splice(k, 1); else { LT.tags.push(x); Object.keys(OPP).forEach(function(a){ var o = x === a ? OPP[a] : x === OPP[a] ? a : null; if (o){ var j = LT.tags.indexOf(o); if (j >= 0) LT.tags.splice(j, 1); } }); } save(); renderTags(); }; }); }
+  function renderTags(){ $('#tsum').textContent = LT.tags.length ? LT.tags.join(' · ') : (LT.n ? 'notes' : 'aucune'); if (renderTags.first !== CUR){ renderTags.first = CUR; $('#cons').open = !LT.tags.length && !LT.n && innerWidth > 640; }
+    TAGCAT.render($('#tags'), { salle: SALLE, implKey: K, selected: LT.tags, onChange: function(){ save(); $('#tsum').textContent = LT.tags.length ? LT.tags.join(' · ') : 'aucune'; } }); }
+  var _snapTags = null; $('#tags').addEventListener('pointerdown', function(){ snap(); }, true);
   $('#notes').addEventListener('focus', snap); $('#notes').addEventListener('input', function(){ LT.n = this.value; save(); });
   function renderSongs(){
     list.innerHTML = '';
@@ -370,7 +380,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     function tick(){ if (!o.isConnected) return; var t = Date.now();
       if (!SC.t0){ clk.innerHTML = '<span>' + new Date().toTimeString().slice(0, 5) + '</span>' + (st && st.a != null ? '<span>set prévu ' + hm(st.a) + (st.b != null ? '–' + hm(st.b) : '') + '</span>' : ''); return; }
       var se = t - SC.s0, r = sl[SCI] || [], dur = durS(r[1]) * 1000, h = '<span class="big">' + mmss(se) + (dur ? ' <span style="color:#888;font-size:14px">/ ' + r[1] + '</span>' : '') + '</span><span>set ' + mmss(t - SC.t0) + '</span>';
-      var rest = Math.max(0, dur - se) / 60000 + sl.slice(SCI + 1).reduce(function(a, q){ return a + durS(q[1]) / 60; }, 0), endP = nowMin() + rest;
+      var rest = Math.max(0, dur - se) / 60000 + sl.slice(SCI + 1).reduce(function(a, q){ return a + durS(q[1]) / 60; }, 0) + gapsFrom(sl, SCI) / 60, endP = nowMin() + rest;
       if (st && st.b != null){ var dl = Math.round(endP - st.b), left = st.b - nowMin(); h += '<span class="' + (dl > 2 ? 'late' : dl < -2 ? 'early' : '') + '">fin ≈ ' + hm(endP) + ' (' + (dl > 0 ? '+' : '') + dl + ' min)</span>'; if (left <= 10 && left > 0 && !SC.warn){ SC.warn = true; flash('Plus que 10 min de set prévues'); } }
       clk.innerHTML = h; cues(r[3]).forEach(function(c){ if (SC.done[c[0]]) return; if (se >= (c[0] - 5) * 1000){ SC.done[c[0]] = 1; flash(c[1]); } }); }
     var tm = setInterval(tick, 1000), bt = setInterval(function(){ if (!beat) return; var r = sl[SCI], b = +((r || [])[4]) || 0; if (!b) return; var ph = ((Date.now() - (SC.s0 || 0)) / (60000 / b)) % 1; beat.style.opacity = ph < .25 ? 1 : .15; }, 40);

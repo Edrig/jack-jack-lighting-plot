@@ -1093,8 +1093,8 @@
       var ch = el('div', { 'class': 'chips' }, lb), folded = LT.tags.length && !LT_EDIT;
       if (folded){ LT.tags.forEach(function(t){ el('button', { type: 'button', 'class': 'on' }, ch).textContent = t; }); var ed = el('button', { type: 'button', 'class': 'ed' }, ch); ed.textContent = '✎ modifier'; ch.onclick = function(){ LT_EDIT = true; ltRender(); }; }
       else if (LT.tags.length){ var ok2 = el('button', { type: 'button', 'class': 'ed' }, ch); ok2.textContent = '✓ ok'; ok2.onclick = function(){ LT_EDIT = false; ltRender(); }; }
-      if (!folded) LT_TAGS.forEach(function(t){ var b = el('button', { type: 'button', 'class': LT.tags.indexOf(t) >= 0 ? 'on' : '' }, ch); b.textContent = t;
-        b.onclick = function(){ var k = LT.tags.indexOf(t); if (k >= 0) LT.tags.splice(k, 1); else { LT.tags.push(t); var opp = { 'Strobe OK': 'Pas de strobe', 'Fumée OK': 'Pas de fumée', 'Blinders OK': 'Pas de blinders', 'Noir entre les morceaux': 'Pas de noir', 'Ambiance chaude': 'Ambiance froide' }; Object.keys(opp).forEach(function(a){ var x = t === a ? opp[a] : (t === opp[a] ? a : null); if (x){ var j = LT.tags.indexOf(x); if (j >= 0) LT.tags.splice(j, 1); } }); } ltSave(); ltRender(); }; });
+      if (!folded && window.TAGCAT){ var tcb = el('div', null, ch); tcb.style.width = '100%'; TAGCAT.render(tcb, { salle: SHORT, implKey: PL.KEY, selected: LT.tags, onChange: function(ren){ ltSave(); if (ren) ltRender(); } }); }
+      else if (!folded) LT_TAGS.forEach(function(t){ var b = el('button', { type: 'button', 'class': LT.tags.indexOf(t) >= 0 ? 'on' : '' }, ch); b.textContent = t; b.onclick = function(){ var k = LT.tags.indexOf(t); if (k >= 0) LT.tags.splice(k, 1); else LT.tags.push(t); ltSave(); ltRender(); }; });
       el('h3', null, lb).textContent = 'Notes';
       var ta = el('textarea', { placeholder: 'ex. couleurs du groupe, morceaux calmes, demandes du chanteur…' }, lb); ta.value = LT.n || ''; ta.oninput = function(){ LT.n = ta.value; ltSave(); };
       el('h3', null, lb).textContent = 'Setlist';
@@ -1162,7 +1162,8 @@
         var se = t - SC.s0, r = sl[SC_I] || [], dur = durS(r[1]) * 1000;
         h += '<span class="big">' + mmss(se) + (dur ? ' <i>/ ' + r[1] + '</i>' : '') + '</span><span>set ' + mmss(t - SC.t0) + '</span>';
         // fin projetée = maintenant + reste du morceau + morceaux suivants
-        var rest = Math.max(0, dur - se) / 60000 + sl.slice(SC_I + 1).reduce(function(a, q){ return a + durS(q[1]) / 60; }, 0), endP = nowMin() + rest;
+        var G = LT.gap || {}, gp = function(q){ return q[6] === 'enchaîné' ? 0 : q[6] === 'parlé' ? (G.t != null ? +G.t : 60) : q[6] === 'noir' ? (G.n != null ? +G.n : 10) : (G.p != null ? +G.p : 20); };
+        var rest = Math.max(0, dur - se) / 60000 + sl.slice(SC_I + 1).reduce(function(a, q){ return a + durS(q[1]) / 60; }, 0) + sl.slice(SC_I, -1).reduce(function(a, q){ return a + gp(q); }, 0) / 60, endP = nowMin() + rest;
         if (slot && slot.b != null){ var dl = Math.round(endP - slot.b), left = slot.b - nowMin();
           h += '<span class="' + (dl > 2 ? 'late' : dl < -2 ? 'early' : 'ok') + '">fin ≈ ' + hm(Math.round(endP)) + ' (' + (dl > 0 ? '+' : '') + dl + ' min)</span>';
           if (left <= 10 && left > 0 && !SC.warn10){ SC.warn10 = true; flash('Plus que 10 min de set prévues'); } }

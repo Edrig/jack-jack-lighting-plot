@@ -74,3 +74,5 @@ Le dossier `toitoi/` contient la même appli adaptée au Toï Toï Le Zinc (plan
 - **Export console** (« 🎛 ») : une cue par morceau (nommée d'après la setlist) en macro XML grandMA2 / grandMA3 ou en lignes de commande.
 - **Éditeur de setlist** (`setlist.html`, bouton « ✎ Éditeur de setlist » dans Consignes) : tous les groupes de la soirée, ordre au doigt, durée, BPM (avec point qui bat en mode concert), couleurs, effets, enchaînement, pense-bêtes, créneau de set, frise colorée, coller / CSV, export console, impression d'une page par groupe, mode concert. Synchronisé avec la page lumière.
 - **Bibliothèque** : « ⬇ Exporter » / « ⬆ Importer » en fichier `.json` pour la sauvegarder ou la passer d'un appareil à l'autre.
+- **Consignes** : liste propre à chaque salle (« + Consigne », « ✎ Gérer la liste » : renommer partout, retirer, liste par défaut). Un groupe peut avoir ses propres consignes hors liste, y compris celles ajoutées dans le formulaire groupe.
+- **Minutage** : pause entre morceaux réglable (pause, noir, parlé ; enchaîné = 0 s), prise en compte dans le créneau et dans la fin projetée du mode concert.
