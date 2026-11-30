@@ -1219,14 +1219,15 @@
     function sonMap(){ var m = {}, so = jget(SPK + '-soiree');
       if (so && so.groups) so.groups.forEach(function(g, i){ var v = pack(g.impl && g.impl.items, i === so.cur ? (jget(SPK.replace('-plateau', '')) || g.son) : g.son); m['#' + i] = v; if (g.name) m[g.name.toLowerCase()] = v; });
       else { var cur = jget(SPK); if (cur && cur.items){ m['#0'] = pack(cur.items, jget(SPK.replace('-plateau', ''))); if (cur.group) m[cur.group.toLowerCase()] = m['#0']; } }
-      if (!Object.keys(m).length){ var r = jget(SREF); if (r) m = r; }
-      Object.keys(m).forEach(function(k){ if (Array.isArray(m[k])) m[k] = { it: m[k], mc: [] }; });
-      return m; }
-    window.SONREF = { get: function(){ var m = sonMap(); return Object.keys(m).length ? m : null; }, put: function(v){ try { if (v) localStorage.setItem(SREF, JSON.stringify(v)); } catch(e){} } };
+      return norm(m); }
+    function norm(m){ Object.keys(m || {}).forEach(function(k){ if (Array.isArray(m[k])) m[k] = { it: m[k], mc: [] }; }); return m || {}; }
+    function refMap(){ return norm(jget(SREF)); }
+    window.SONREF = { get: function(){ var m = sonMap(), r = refMap(); Object.keys(r).forEach(function(k){ if (!m[k]) m[k] = r[k]; }); return Object.keys(m).length ? m : null; }, put: function(v){ try { if (v) localStorage.setItem(SREF, JSON.stringify(v)); } catch(e){} } };
     var sonOn = true; try { sonOn = localStorage.getItem('son-ghost') !== '0'; } catch(e){}
     function sonItems(){ var m = sonMap(), so = soLoad(), name = so ? (so.groups[so.cur].name || '') : ($('#plGroup') && $('#plGroup').value || ''), idx = so ? so.cur : 0;
       if (window.SON_FOR){ name = SON_FOR.n; idx = SON_FOR.i; }
-      return m[name.toLowerCase()] || m['#' + idx] || null; }
+      // priorité : même nom (page son de ce navigateur, puis lien reçu), puis même place dans la soirée
+      var r = refMap(), k = name.toLowerCase(); return (k && (m[k] || r[k])) || r['#' + idx] || m['#' + idx] || null; }
     function sonLayer(){
       var old = svgs.sol.querySelector('#son-ghost'); if (old) old.remove();
       if (!sonOn) return; var so0 = sonItems(); if (!so0 || (!so0.it.length && !so0.mc.length)) return; var items = so0.it;
