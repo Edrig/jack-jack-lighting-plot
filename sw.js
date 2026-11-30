@@ -1,5 +1,5 @@
 /* Service worker : plans consultables hors ligne (Jack Jack + Toï Toï) */
-var V = 'plans-v3';
+var V = 'plans-v4';
 var CORE = ['./', 'index.html', 'tour.js', 'extras.js', 'son.js', 'favicon.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
             'toitoi/', 'toitoi/index.html', 'toitoi/son.html', 'toitoi/manifest.webmanifest'];
 self.addEventListener('install', function(e){
@@ -13,7 +13,7 @@ self.addEventListener('fetch', function(e){
   var url = new URL(r.url);
   // fichiers du site : réseau d'abord (toujours à jour en ligne), cache si hors ligne
   if (url.origin === location.origin){
-    e.respondWith(fetch(r).then(function(res){ if (res.ok){ var cp = res.clone(); caches.open(V).then(function(c){ c.put(r, cp); }); } return res; })
+    e.respondWith(fetch(r, { cache: 'no-cache' }).then(function(res){ if (res.ok){ var cp = res.clone(); caches.open(V).then(function(c){ c.put(r, cp); }); } return res; })
       .catch(function(){ return caches.match(r, { ignoreSearch: true }).then(function(m){ return m || (r.mode === 'navigate' ? caches.match(url.pathname.replace(/[^\/]*$/, '') + 'index.html') : undefined); }); }));
     return;
   }
