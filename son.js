@@ -128,6 +128,7 @@
   function check(){
     var used = {}, ko = [], info = [];
     D.inputs.forEach(function(r){ if (r.mic) used[r.mic] = (used[r.mic] || 0) + 1; });
+    Object.keys(used).forEach(function(k){ if (/stéréo/i.test(k)) used[k] = Math.ceil(used[k] / 2); }); // une DI stéréo = 2 entrées
     C.mics.concat(C.dis).forEach(function(m){ if ((used[m[0]] || 0) > m[1]) ko.push(m[0] + ' : ' + used[m[0]] + ' / ' + m[1]); });
     var pg = D.inputs.filter(function(r){ return r.pied === 'Grand'; }).length, pp = D.inputs.filter(function(r){ return r.pied === 'Petit'; }).length, pb = D.inputs.filter(function(r){ return r.pied === 'Batterie'; }).length;
     if (pg > C.stands.g) ko.push('pieds grands : ' + pg + ' / ' + C.stands.g); if (pp > C.stands.p) ko.push('pieds petits : ' + pp + ' / ' + C.stands.p); if (pb > C.stands.b) ko.push('pieds batterie : ' + pb + ' / ' + C.stands.b);
@@ -178,7 +179,7 @@
       var pos = r.x != null ? { x: r.x, y: r.y } : park(fi++, free.length), placed = r.x != null;
       var g = e('g', { 'class': 'mic' + (placed ? '' : ' mic-park'), transform: 'translate(' + pos.x + ' ' + pos.y + ')' }, ML);
       e('circle', { cx: 0, cy: 0, r: 9, fill: placed ? '#00695C' : 'none', stroke: '#00695C', 'stroke-width': 1.4, 'stroke-dasharray': placed ? '' : '3 2' }, g);
-      txt(g, 0, 3.5, String(i + 1), { fs: 9, fill: placed ? '#fff' : '#00695C', fw: 500 });
+      txt(g, 0, 3.5, String(i + 1), { fs: 9, fill: placed ? '#fff' : '#00695C', fw: 500 }).setAttribute('style', 'stroke:none');
       var lb = txt(g, 0, 20, (r.src || '').slice(0, 16), { fs: 8, fill: '#004D40' }); lb.setAttribute('class', 'mic-lbl');
       var t = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t.textContent = (i + 1) + ' · ' + (r.src || '') + (r.mic ? ' · ' + r.mic : '') + (r.sb ? ' · ' + r.sb + ' ' + (r['in'] || '') : ''); g.appendChild(t);
       g.addEventListener('pointerdown', function(ev){
