@@ -54,6 +54,8 @@
       h: '<b>+ Ligne</b> ou <b>Modèle groupe rock</b>, puis source, micro / DI (stock de la salle), pied, stage box et entrée. Le 48 V se coche tout seul pour les statiques et les DI actives. En dessous, les 6 lignes de retours.' },
     { el: '.son-warn', t: 'Contrôle',
       h: 'Vert si tout va bien. En rouge : micros, pieds ou retours au-delà du stock, entrée de stage box en double ou inexistante, plus de 40 entrées sur la PRO1.' },
+    { el: '#changements', t: 'Changements de plateau',
+      h: 'Entre deux groupes : ce qu’il faut retirer, installer, déplacer ou laisser en place, les entrées à débrancher / câbler / repatcher et les retours qui changent. Dans la barre Soirée, « voir … » affiche le plateau précédent en transparence.' },
     { el: '#route', t: 'Feuille de route',
       h: 'Date, horaires (le bouton ajoute balances et sets de la soirée), contacts, besoins électriques par zone. Commune avec la page lumière.' },
     { el: '#ficheBtn', t: 'Fiche PDF',

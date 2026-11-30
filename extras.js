@@ -829,6 +829,83 @@
     return h;
   };
 
+  /* ════════ 10. CHANGEMENTS DE PLATEAU (entre deux groupes de la soirée) ════════ */
+  function nm(it){ return (it.t === 'ext' ? (it.lbl || 'Source') : T[it.t] ? T[it.t].n : it.t) + (it.lbl && it.t !== 'ext' ? ' « ' + it.lbl + ' »' : ''); }
+  function itemDiff(A, B){
+    A = (A || []).slice(); B = (B || []).slice(); var stay = [], move = [], add = [], rem = [];
+    var key = function(it){ return it.t === 'ext' ? 'ext:' + (it.lbl || '') : it.t; };
+    B.forEach(function(b){
+      var best = -1, bd = Infinity; A.forEach(function(a, i){ if (key(a) !== key(b)) return; var d = Math.hypot(a.x - b.x, a.y - b.y); if (d < bd){ bd = d; best = i; } });
+      if (best < 0){ add.push(b); return; }
+      var a = A.splice(best, 1)[0]; if (bd < 25 && ((a.rot || 0) === (b.rot || 0))) stay.push(b); else move.push({ a: a, b: b, d: bd });
+    });
+    rem = A; return { stay: stay, move: move, add: add, rem: rem };
+  }
+  function inDiff(A, B){
+    var out = [], k = function(r){ return (r.sb || '') + ' ' + (r['in'] || ''); };
+    var ma = {}; (A || []).forEach(function(r){ ma[k(r)] = r; });
+    var mb = {}; (B || []).forEach(function(r){ mb[k(r)] = r; });
+    Object.keys(Object.assign({}, ma, mb)).sort(function(x, y){ return x.localeCompare(y, 'fr', { numeric: true }); }).forEach(function(key){
+      var a = ma[key], b = mb[key];
+      if (a && b){ if (a.mic === b.mic && a.src === b.src) return; out.push(['repatch', key, a.src + ' (' + (a.mic || '—') + ')', b.src + ' (' + (b.mic || '—') + ')']); }
+      else if (a) out.push(['débrancher', key, a.src + ' (' + (a.mic || '—') + ')', '']);
+      else out.push(['câbler', key, '', b.src + ' (' + (b.mic || '—') + ')']);
+    });
+    return out;
+  }
+  function mixDiff(A, B){ var o = []; (B || []).forEach(function(b, i){ var a = (A || [])[i] || {}; if ((a.who || '') !== (b.who || '') || (a.spk || '') !== (b.spk || '')) o.push([b.n, (a.who || '—') + (a.spk ? ' · ' + a.spk : ''), (b.who || '—') + (b.spk ? ' · ' + b.spk : '')]); }); return o; }
+  function chgHTML(ga, gb, pdf){
+    var it = itemDiff(ga.impl && ga.impl.items, gb.impl && gb.impl.items), h = '';
+    var head = esc(ga.name) + ' → ' + esc(gb.name) + (ga.set || gb.set ? ' <span class="chg-t">(' + (ga.set ? 'set ' + esc(ga.set) : '') + (ga.set && gb.set ? ' → ' : '') + (gb.set ? 'set ' + esc(gb.set) : '') + ')</span>' : '');
+    h += pdf ? '<h2>' + head + '</h2>' : '<h3 class="chg-h">' + head + '</h3>';
+    function list(title, arr, f){ if (!arr.length) return ''; return '<div class="chg-c"><b>' + title + ' (' + arr.length + ')</b><ul>' + arr.map(function(x){ return '<li>' + f(x) + '</li>'; }).join('') + '</ul></div>'; }
+    h += '<div class="chg-g">' + list('À retirer', it.rem, function(x){ return esc(nm(x)); }) + list('À installer', it.add, function(x){ return esc(nm(x)); })
+      + list('À déplacer / tourner', it.move, function(x){ return esc(nm(x.b)); }) + list('Reste en place', it.stay, function(x){ return esc(nm(x)); }) + '</div>';
+    if (window.SON){
+      var d = inDiff(ga.son && ga.son.inputs, gb.son && gb.son.inputs), m = mixDiff(ga.son && ga.son.mixes, gb.son && gb.son.mixes);
+      if (d.length) h += '<table class="chg-tb"><thead><tr><th>Action</th><th>Entrée</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + d.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>';
+      if (m.length) h += '<table class="chg-tb"><thead><tr><th>Retour</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + m.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table>';
+    }
+    return h;
+  }
+  var cs = el('section', { 'class': 'box', id: 'changements' });
+  var canchor = $('#route'); if (canchor) canchor.parentNode.insertBefore(cs, canchor.nextSibling);
+  el('h2', null, cs, 'Changements de plateau');
+  var cb = el('div', { style: 'padding:8px 12px' }, cs);
+  el('style', null, document.head).textContent = [
+    '.chg-h{font:600 12px var(--fn,monospace);margin:10px 0 6px;color:var(--ink)}.chg-t{color:var(--ink-light);font-weight:400}',
+    '.chg-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}',
+    '.chg-c{border:1px solid var(--rule);padding:6px 8px;font:11px var(--fn,monospace);background:var(--paper)}',
+    '.chg-c b{display:block;margin-bottom:3px}.chg-c ul{margin:0;padding-left:16px}',
+    '.chg-tb{border-collapse:collapse;width:100%;font:11px var(--fn,monospace);margin-top:6px}.chg-tb th{text-align:left;background:var(--paper-dark);padding:3px 5px}.chg-tb td{padding:2px 5px;border-bottom:1px dotted var(--rule)}',
+    '#fiche .chg-g{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}#fiche .chg-c{border:.5px solid #C8B888;padding:2mm;font-size:8px}#fiche .chg-c ul{margin:0;padding-left:4mm}'
+  ].join('\n');
+  function chgRender(){
+    var so = soLoad(); cb.innerHTML = '';
+    if (!so || so.groups.length < 2){ cs.style.display = 'none'; return; }
+    cs.style.display = ''; soSync(so);
+    for (var i = 0; i < so.groups.length - 1; i++) cb.insertAdjacentHTML('beforeend', chgHTML(so.groups[i], so.groups[i + 1]));
+  }
+  chgRender();
+  var _ps2 = plSave; plSave = function(){ _ps2(); chgRender(); };
+  if (window.SON){ var _put = SON.get; setInterval(function(){ if (document.hidden) return; var j = JSON.stringify(SON.get()); if (j !== chgRender._j){ chgRender._j = j; chgRender(); } }, 1500); }
+  window.FICHE_CHG = function(){ var so = soLoad(); if (!so || so.groups.length < 2) return ''; var h = ''; for (var i = 0; i < so.groups.length - 1; i++) h += chgHTML(so.groups[i], so.groups[i + 1], true); return h; };
+  // fantôme du plateau précédent sur le plan
+  var ghostOn = false; try { ghostOn = localStorage.getItem('ghost') === '1'; } catch(e){}
+  function ghost(){
+    var old = svgs.sol.querySelector('#ghost-layer'); if (old) old.remove();
+    var so = soLoad(); if (!ghostOn || !so || so.cur < 1 || !PL.on) return;
+    var prev = so.groups[so.cur - 1], items = prev.impl && prev.impl.items || [];
+    var gl = e('g', { id: 'ghost-layer', opacity: '.28', 'pointer-events': 'none' }); svgs.sol.insertBefore(gl, PL.layer || null);
+    items.forEach(function(it){ if (!T[it.t]) return; var g = e('g', { transform: 'rotate(' + (it.rot || 0) + ' ' + it.x + ' ' + it.y + ')' }, gl); sym(g, { t: it.t, uni: it.t === 'ext' ? 'X' : (it.uni || 'G'), x: it.x, y: it.y, v: 'sol' }); });
+    var t = txt(gl, svgs.sol.viewBox.baseVal.x + 12, svgs.sol.viewBox.baseVal.y + 18, 'en transparence : ' + prev.name, { fs: 10, fill: '#5C4A28', a: 'start' });
+  }
+  var _pd4 = plDraw; plDraw = function(){ _pd4(); ghost(); };
+  var _sr = soRender; soRender = function(){ _sr(); var so = soLoad(); if (!so || so.groups.length < 2 || so.cur < 1) return;
+    var lb = el('label', { style: 'display:flex;gap:4px;align-items:center;font:11px var(--fn,monospace)' }, soBar), c = el('input', { type: 'checkbox', style: 'padding:0' }, lb); c.checked = ghostOn;
+    lb.appendChild(document.createTextNode('voir ' + so.groups[so.cur - 1].name)); c.onchange = function(){ ghostOn = c.checked; try { localStorage.setItem('ghost', ghostOn ? '1' : '0'); } catch(e){} ghost(); }; };
+  soRender();
+
   /* ════════ 1. LIEN PARTAGEABLE ════════ */
   function b64u(bytes){ var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function unb64u(str){ str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var s = atob(str), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
@@ -973,6 +1050,7 @@
       var po = el('div', { 'class': 'fp' }, fiche, header('Soirée · ordre de passage'));
       po.insertAdjacentHTML('beforeend', '<table><thead><tr><th>#</th><th>Groupe</th><th>Balance</th><th>Set</th><th>Plateau</th>' + (window.SON ? '<th>Entrées</th>' : '') + '</tr></thead><tbody>' + SO.groups.map(function(g, i){
         var n = g.impl && g.impl.items ? g.impl.items.length : 0; return '<tr><td>' + (i + 1) + '</td><td>' + esc(g.name || '') + '</td><td>' + esc(g.bal || '') + '</td><td>' + esc(g.set || '') + '</td><td>' + n + ' éléments</td>' + (window.SON ? '<td>' + (g.son ? g.son.inputs.length : 0) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table>');
+      if (window.FICHE_CHG){ var chh = FICHE_CHG(); if (chh) el('div', { 'class': 'fp' }, fiche, header('Changements de plateau') + chh); }
     }
     var keepItems = PL.items, keepG = $('#plGroup').value, keepD = $('#plDate').value;
     (many ? SO.groups : [null]).forEach(function(g){
