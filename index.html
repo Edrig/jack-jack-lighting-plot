@@ -535,8 +535,10 @@ function plDraw(){
     var g=e('g',{'class':'plitem fixture-group'+(i===PL.sel?' sel':'')},PL.layer);
     var gr=e('g',{transform:'rotate('+(it.rot||0)+' '+it.x+' '+it.y+')'},g);sym(gr,fake);
     var u=UC[fake.uni],sy=T[it.t].sym,dy=LABEL_DY[sy]||22;if(sy==='acl')dy=-14;
-    txt(g,it.x,it.y+dy,plLabel(it),{fs:it.t==='ext'?10:(fake.uni==='G'?12:10),fill:u.c,fw:500});
-    if(it.fid&&fake.uni!=='G')txt(g,it.x,it.y+(dy>0?dy+11:dy-11),'#'+it.fid,{fs:9,fill:'#B8860B',fw:500});
+    // position des étiquettes calée sur l'encombrement réel du symbole (rotation comprise)
+    var below=dy>0,ly=it.y+dy;try{var bb=g.getBBox();if(bb.height){ly=below?bb.y+bb.height+11:bb.y-5;}}catch(err){}
+    txt(g,it.x,ly,plLabel(it),{fs:it.t==='ext'?10:(fake.uni==='G'?12:10),fill:u.c,fw:500});
+    if(it.fid&&fake.uni!=='G')txt(g,it.x,below?ly+11:ly-11,'#'+it.fid,{fs:9,fill:'#B8860B',fw:500});
     g.addEventListener('pointerdown',function(ev){ev.stopPropagation();ev.preventDefault();PL.sel=i;var pt=svgPt(ev),ox=it.x-pt.x,oy=it.y-pt.y;
       function mv(e2){var p=svgPt(e2);it.x=Math.round(p.x+ox);it.y=Math.round(p.y+oy);plDraw();}
       function up(){window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);plSave();plDraw();}
