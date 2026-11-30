@@ -167,7 +167,7 @@
   }
   function showHandle(idx){
     clearHandles(); CUR = idx;
-    if (idx < 0 || PL.on) return;
+    if (idx < 0 || PL.on || !(window.GE && GE.on && F[idx].v === 'grill')) return;
     var f = F[idx]; if (!BEAM[f.t]) return;
     drawHandle(handleLayer(f.v), f, function(a, th){
       if (usesAim(f)) f.aim = a; else f.rot = a;
@@ -194,6 +194,15 @@
   function fillBox(idx){ if (BOX && BOX.isConnected && CUR === idx) BOX._set(F[idx]); }
   function addBox(idx){
     BOX = null; var f = F[idx]; if (!BEAM[f.t]) return;
+    if (!(window.GE && GE.on && f.v === 'grill')){
+      // lecture seule hors mode édition
+      var host0 = $('#ib .ib') || $('#ib'), b0 = el('div', { 'class': 'fe-box' }, host0);
+      el('div', { 'class': 'fe-t' }, b0).textContent = 'Focus';
+      var r0 = el('div', { 'class': 'fe-r' }, b0);
+      [['Orientation', norm(aimDeg(f)) + '°'], ['Portée', fmtM(f.throw || 1) + ' m'], ['Ouverture', beamOf(f) + '°']].forEach(function(x){ el('span', null, r0).textContent = x[0]; el('span', null, r0).textContent = x[1]; });
+      el('div', { 'class': 'fe-n' }, b0).textContent = f.v === 'grill' ? 'Pour régler le focus : ✎ Éditer le grill.' : 'Le focus des projecteurs du sol se règle en mode implantation sol.';
+      return;
+    }
     var host = $('#ib .ib') || $('#ib');
     BOX = focusBox(host, f, function(c){
       if (c.a != null){ if (usesAim(f)) f.aim = c.a; else f.rot = c.a; }

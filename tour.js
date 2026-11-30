@@ -13,7 +13,7 @@
       h: 'Chaque symbole est un projecteur, avec son ID et son adresse DMX (univers.adresse). Les chiffres rouges sont les circuits gradués.<br><b>À vous :</b> cliquez sur un projecteur.',
       wait: selected },
     { el: '#inspector', t: 'L’inspecteur',
-      h: 'Fiche du projecteur sélectionné : type, mode, adresse, canaux, lien GDTF.<br>• <kbd>◀</kbd> <kbd>▶</kbd> ou <kbd>←</kbd> <kbd>→</kbd> : projecteur précédent / suivant<br>• <kbd>Ctrl</kbd>/<kbd>Maj</kbd> + clic : multi-sélection<br>• <kbd>✕</kbd> ou <kbd>Échap</kbd> : désélectionner<br>• Projecteur fixe : glissez la <b>poignée jaune</b> au bout du cône pour régler son focus' },
+      h: 'Fiche du projecteur sélectionné : type, mode, adresse, canaux, lien GDTF.<br>• <kbd>◀</kbd> <kbd>▶</kbd> ou <kbd>←</kbd> <kbd>→</kbd> : projecteur précédent / suivant<br>• <kbd>Ctrl</kbd>/<kbd>Maj</kbd> + clic : multi-sélection<br>• <kbd>✕</kbd> ou <kbd>Échap</kbd> : désélectionner<br>• Focus d’un projecteur fixe : en mode <b>✎ Éditer le grill</b>, glissez la poignée jaune au bout du cône' },
     { el: '.focus-tgl', t: 'Focus approximatif',
       h: 'Affiche les cônes de focus des projecteurs fixes (trad, PAR, découpes…). Caché par défaut pour garder le plan lisible.' },
     { el: '#tab-sol', t: 'Le plan du sol',
