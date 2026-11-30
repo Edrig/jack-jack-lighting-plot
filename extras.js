@@ -866,7 +866,7 @@
   /* ════════ 10. CHANGEMENTS DE PLATEAU (entre deux groupes de la soirée) ════════ */
   function nm(it){ return (it.perm ? '📌 ' : '') + (it.t === 'ext' ? (it.lbl || 'Source') : T[it.t] ? T[it.t].n : it.t) + (it.lbl && it.t !== 'ext' ? ' « ' + it.lbl + ' »' : ''); }
   function itemDiff(A, B){
-    A = (A || []).slice(); B = (B || []).slice(); var stay = [], move = [], add = [], rem = [];
+    var A0 = (A || []).slice(); A = (A || []).slice(); B = (B || []).slice(); var stay = [], move = [], add = [], rem = [];
     var key = function(it){ return it.t === 'ext' ? 'ext:' + (it.lbl || '') : it.t; };
     B.slice().forEach(function(b){
       if (!b.uid) return; var i = A.findIndex(function(a){ return a.uid && a.uid === b.uid; }); if (i < 0) return;
@@ -878,7 +878,7 @@
       if (best < 0){ add.push(b); return; }
       var a = A.splice(best, 1)[0]; if (bd < 25 && ((a.rot || 0) === (b.rot || 0))) stay.push(b); else move.push({ a: a, b: b, d: bd });
     });
-    rem = A; return { stay: stay, move: move, add: add, rem: rem };
+    rem = A; return { stay: stay, move: move, add: add, rem: rem, aItems: A0 };
   }
   // lignes du groupe précédent non reprises : laisser branché si le micro ne gêne pas le plateau suivant
   var RAD = { s_drum: 40, s_riser: 105, s_keys: 60, s_dj: 62, s_bass: 24, s_gtr: 24, s_wedge: 22 };
@@ -901,12 +901,23 @@
     var out = [], k = function(r){ return (r.sb || '') + ' ' + (r['in'] || ''); };
     var ma = {}; (A || []).forEach(function(r){ ma[k(r)] = r; });
     var mb = {}; (B || []).forEach(function(r){ mb[k(r)] = r; });
+    var usedA = {}; (A || []).forEach(function(r){ if (r.mic) usedA[r.mic] = (usedA[r.mic] || 0) + 1; });
+    function stockOf(m){ if (!window.SON_CFG) return null; var f = SON_CFG.mics.concat(SON_CFG.dis).filter(function(x){ return x[0] === m; })[0]; return f ? f[1] : null; }
     // stock restant pour le groupe suivant, modèle par modèle
     var left = {}; if (window.SON_CFG){ SON_CFG.mics.concat(SON_CFG.dis).forEach(function(m){ left[m[0]] = m[1]; }); (B || []).forEach(function(r){ if (r.mic && left[r.mic] != null) left[r.mic]--; }); }
     Object.keys(Object.assign({}, ma, mb)).sort(function(x, y){ return x.localeCompare(y, 'fr', { numeric: true }); }).forEach(function(key){
       var a = ma[key], b = mb[key];
       if (a && b){ if (a.mic === b.mic && a.src === b.src) return; out.push(['repatch', key, a.src + ' (' + (a.mic || '—') + ')', b.src + ' (' + (b.mic || '—') + ')']); return; }
-      if (b){ out.push(['câbler', key, '', b.src + ' (' + (b.mic || '—') + ')']); return; }
+      if (b){ // ligne libre pendant le groupe précédent : préparée pendant son set
+        var txtB = b.src + ' (' + (b.mic || '—') + ')', inst = null, gA = { impl: { items: (itd && itd.aItems) || [] }, son: { inputs: A || [] } };
+        if (itd) itd.add.concat(itd.move.map(function(m){ return m.b; })).forEach(function(o){ if (!inst && (T[o.t] || {}).sym !== 's_riser' && b.x != null && near(b, o, 45)) inst = o; });
+        var busy = b.x == null ? 'position inconnue' : '';
+        if (!busy){ var ai = gA.impl.items; for (var q = 0; q < ai.length; q++) if (near(b, ai[q])) { busy = nm(ai[q]); break; } }
+        if (!busy) (A || []).forEach(function(r){ if (!busy && r.x != null && Math.hypot(r.x - b.x, r.y - b.y) < 26) busy = 'micro ' + r.src; });
+        if (!busy && b.mic && usedA[b.mic] != null && stockOf(b.mic) != null && usedA[b.mic] >= stockOf(b.mic)) busy = b.mic + ' utilisé par le groupe précédent';
+        if (!inst && !busy) out.push(['pré-installer', key, '', txtB + ' · micro et ligne en place avant le changement']);
+        else out.push(['pré-câbler', key, '', txtB + ' · ligne en attente au sol, micro au changement (' + (inst ? 'avec ' + nm(inst) : busy) + ')']);
+        return; }
       // ligne libérée
       var why = gb ? blocker(a, gb, itd) : 'position inconnue', reuse = (later || []).filter(function(g){ return (g.son && g.son.inputs || []).some(function(r){ return k(r) === key && r.mic === a.mic && r.src === a.src; }); })[0];
       if (!why && a.mic && left[a.mic] != null){ if (left[a.mic] <= 0) why = a.mic + ' nécessaire pour la suite'; else left[a.mic]--; }
@@ -927,7 +938,7 @@
       + list('À déplacer / tourner', it.move, function(x){ return esc(nm(x.b)); }) + list('Reste en place', it.stay, function(x){ return esc(nm(x)); }) + '</div>';
     if (window.SON){
       var d = inDiff(ga.son && ga.son.inputs, gb.son && gb.son.inputs, gb, later, it), m = mixDiff(ga.son && ga.son.mixes, gb.son && gb.son.mixes);
-      if (d.length) h += '<table class="chg-tb"><thead><tr><th>Action</th><th>Entrée</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + d.map(function(r){ return '<tr class="' + (r[0] === 'laisser branché' ? 'keep' : r[0] === 'en attente au sol' ? 'wait' : '') + '"><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>';
+      if (d.length) h += '<table class="chg-tb"><thead><tr><th>Action</th><th>Entrée</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + d.map(function(r){ return '<tr class="' + (r[0] === 'laisser branché' || r[0] === 'pré-installer' ? 'keep' : r[0] === 'en attente au sol' || r[0] === 'pré-câbler' ? 'wait' : '') + '"><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>';
       if (m.length) h += '<table class="chg-tb"><thead><tr><th>Retour</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + m.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table>';
     }
     return h;
