@@ -242,7 +242,7 @@
   }
   svgs.sol.addEventListener('click', function(){ if (MSI >= 0){ MSI = -1; drawMics(); } });
   var _pdM = plDraw; plDraw = function(){ if (PL.sel >= 0 && MSI >= 0){ MSI = -1; } _pdM(); };
-  function flash(i){ var tr = tblBox.querySelectorAll('tbody tr')[i]; if (!tr) return; tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); tr.classList.add('son-hl'); setTimeout(function(){ tr.classList.remove('son-hl'); }, 1600); }
+  function flash(i){ var tr = tblBox.querySelectorAll('tbody tr')[i]; if (!tr) return; tr.classList.add('son-hl'); setTimeout(function(){ tr.classList.remove('son-hl'); }, 1600); }
   el('style', null, document.head).textContent = '#mic-layer .mic{cursor:grab;touch-action:none}#mic-layer .mic-lbl{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px}#son tr.son-hl td{background:rgba(0,105,92,.15)}';
   var _pd3 = plDraw; plDraw = function(){ _pd3(); drawMics(); };
   var _save0 = save; save = function(){ _save0(); drawMics(); };

@@ -880,20 +880,44 @@
     });
     rem = A; return { stay: stay, move: move, add: add, rem: rem };
   }
-  function inDiff(A, B){
+  // lignes du groupe précédent non reprises : laisser branché si le micro ne gêne pas le plateau suivant
+  var RAD = { s_drum: 40, s_riser: 105, s_keys: 60, s_dj: 62, s_bass: 24, s_gtr: 24, s_wedge: 22 };
+  function near(r, it, mg){ var sy = T[it.t] ? T[it.t].sym : '', rad = RAD[it.t] || RAD[sy] || 16;
+    return sy === 's_riser' ? (Math.abs(r.x - it.x) < 100 && Math.abs(r.y - it.y) < 50) : Math.hypot(r.x - it.x, r.y - it.y) < rad + (mg || 12); }
+  function blocker(r, gb, itd){
+    if (r.x == null) return 'position inconnue';
+    // le micro part avec son instrument (retiré ou déplacé), sauf sur un praticable
+    var gone = itd ? itd.rem.concat(itd.move.map(function(m){ return m.a; })) : [];
+    for (var g0 = 0; g0 < gone.length; g0++){ var o = gone[g0]; if ((T[o.t] || {}).sym !== 's_riser' && near(r, o, 45)) return 'suit ' + nm(o) + ' (' + (itd.rem.indexOf(o) >= 0 ? 'retiré' : 'déplacé') + ')'; }
+    // gêne : seulement ce qui arrive ou bouge pour le groupe suivant
+    var its = itd ? itd.add.concat(itd.move.map(function(m){ return m.b; })) : ((gb.impl && gb.impl.items) || []);
+    for (var k = 0; k < its.length; k++){ var it = its[k], sy = T[it.t] ? T[it.t].sym : '', rad = RAD[it.t] || RAD[sy] || 16;
+      if (near(r, it)) return 'gêne : ' + nm(it); }
+    var ins = (gb.son && gb.son.inputs) || [];
+    for (var m = 0; m < ins.length; m++){ var q = ins[m]; if (q.x != null && Math.hypot(r.x - q.x, r.y - q.y) < 26) return 'gêne : micro ' + (q.src || ''); }
+    return '';
+  }
+  function inDiff(A, B, gb, later, itd){
     var out = [], k = function(r){ return (r.sb || '') + ' ' + (r['in'] || ''); };
     var ma = {}; (A || []).forEach(function(r){ ma[k(r)] = r; });
     var mb = {}; (B || []).forEach(function(r){ mb[k(r)] = r; });
+    // stock restant pour le groupe suivant, modèle par modèle
+    var left = {}; if (window.SON_CFG){ SON_CFG.mics.concat(SON_CFG.dis).forEach(function(m){ left[m[0]] = m[1]; }); (B || []).forEach(function(r){ if (r.mic && left[r.mic] != null) left[r.mic]--; }); }
     Object.keys(Object.assign({}, ma, mb)).sort(function(x, y){ return x.localeCompare(y, 'fr', { numeric: true }); }).forEach(function(key){
       var a = ma[key], b = mb[key];
-      if (a && b){ if (a.mic === b.mic && a.src === b.src) return; out.push(['repatch', key, a.src + ' (' + (a.mic || '—') + ')', b.src + ' (' + (b.mic || '—') + ')']); }
-      else if (a) out.push(['débrancher', key, a.src + ' (' + (a.mic || '—') + ')', '']);
-      else out.push(['câbler', key, '', b.src + ' (' + (b.mic || '—') + ')']);
+      if (a && b){ if (a.mic === b.mic && a.src === b.src) return; out.push(['repatch', key, a.src + ' (' + (a.mic || '—') + ')', b.src + ' (' + (b.mic || '—') + ')']); return; }
+      if (b){ out.push(['câbler', key, '', b.src + ' (' + (b.mic || '—') + ')']); return; }
+      // ligne libérée
+      var why = gb ? blocker(a, gb, itd) : 'position inconnue', reuse = (later || []).filter(function(g){ return (g.son && g.son.inputs || []).some(function(r){ return k(r) === key && r.mic === a.mic && r.src === a.src; }); })[0];
+      if (!why && a.mic && left[a.mic] != null){ if (left[a.mic] <= 0) why = a.mic + ' nécessaire pour la suite'; else left[a.mic]--; }
+      var txt0 = a.src + ' (' + (a.mic || '—') + ')';
+      if (why) out.push(['débrancher', key, txt0, why]);
+      else out.push(['laisser branché', key, txt0, reuse ? 'resservira pour ' + reuse.name : 'ne gêne pas']);
     });
     return out;
   }
   function mixDiff(A, B){ var o = []; (B || []).forEach(function(b, i){ var a = (A || [])[i] || {}; if ((a.who || '') !== (b.who || '') || (a.spk || '') !== (b.spk || '')) o.push([b.n, (a.who || '—') + (a.spk ? ' · ' + a.spk : ''), (b.who || '—') + (b.spk ? ' · ' + b.spk : '')]); }); return o; }
-  function chgHTML(ga, gb, pdf){
+  function chgHTML(ga, gb, pdf, later){
     var it = itemDiff(ga.impl && ga.impl.items, gb.impl && gb.impl.items), h = '';
     var head = esc(ga.name) + ' → ' + esc(gb.name) + (ga.set || gb.set ? ' <span class="chg-t">(' + (ga.set ? 'set ' + esc(ga.set) : '') + (ga.set && gb.set ? ' → ' : '') + (gb.set ? 'set ' + esc(gb.set) : '') + ')</span>' : '');
     h += pdf ? '<h2>' + head + '</h2>' : '<h3 class="chg-h">' + head + '</h3>';
@@ -901,8 +925,8 @@
     h += '<div class="chg-g">' + list('À retirer', it.rem, function(x){ return esc(nm(x)); }) + list('À installer', it.add, function(x){ return esc(nm(x)); })
       + list('À déplacer / tourner', it.move, function(x){ return esc(nm(x.b)); }) + list('Reste en place', it.stay, function(x){ return esc(nm(x)); }) + '</div>';
     if (window.SON){
-      var d = inDiff(ga.son && ga.son.inputs, gb.son && gb.son.inputs), m = mixDiff(ga.son && ga.son.mixes, gb.son && gb.son.mixes);
-      if (d.length) h += '<table class="chg-tb"><thead><tr><th>Action</th><th>Entrée</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + d.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>';
+      var d = inDiff(ga.son && ga.son.inputs, gb.son && gb.son.inputs, gb, later, it), m = mixDiff(ga.son && ga.son.mixes, gb.son && gb.son.mixes);
+      if (d.length) h += '<table class="chg-tb"><thead><tr><th>Action</th><th>Entrée</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + d.map(function(r){ return '<tr class="' + (r[0] === 'laisser branché' ? 'keep' : r[0] === 'débrancher' ? 'unplug' : '') + '"><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>';
       if (m.length) h += '<table class="chg-tb"><thead><tr><th>Retour</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + m.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table>';
     }
     return h;
@@ -916,6 +940,7 @@
     '.chg-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}',
     '.chg-c{border:1px solid var(--rule);padding:6px 8px;font:11px var(--fn,monospace);background:var(--paper)}',
     '.chg-c b{display:block;margin-bottom:3px}.chg-c ul{margin:0;padding-left:16px}',
+    '.chg-tb tr.keep td{color:#1A6B1A}.chg-tb tr.unplug td:first-child{color:#C62828}',
     '.chg-tb{border-collapse:collapse;width:100%;font:11px var(--fn,monospace);margin-top:6px}.chg-tb th{text-align:left;background:var(--paper-dark);padding:3px 5px}.chg-tb td{padding:2px 5px;border-bottom:1px dotted var(--rule)}',
     '#fiche .chg-g{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}#fiche .chg-c{border:.5px solid #C8B888;padding:2mm;font-size:8px}#fiche .chg-c ul{margin:0;padding-left:4mm}'
   ].join('\n');
@@ -923,12 +948,12 @@
     var so = soLoad(); cb.innerHTML = '';
     if (!so || so.groups.length < 2){ cs.style.display = 'none'; return; }
     cs.style.display = ''; soSync(so);
-    for (var i = 0; i < so.groups.length - 1; i++) cb.insertAdjacentHTML('beforeend', chgHTML(so.groups[i], so.groups[i + 1]));
+    for (var i = 0; i < so.groups.length - 1; i++) cb.insertAdjacentHTML('beforeend', chgHTML(so.groups[i], so.groups[i + 1], false, so.groups.slice(i + 2)));
   }
   chgRender();
   var _ps2 = plSave; plSave = function(){ _ps2(); chgRender(); };
   if (window.SON){ var _put = SON.get; setInterval(function(){ if (document.hidden) return; var j = JSON.stringify(SON.get()); if (j !== chgRender._j){ chgRender._j = j; chgRender(); } }, 1500); }
-  window.FICHE_CHG = function(){ var so = soLoad(); if (!so || so.groups.length < 2) return ''; var h = ''; for (var i = 0; i < so.groups.length - 1; i++) h += chgHTML(so.groups[i], so.groups[i + 1], true); return h; };
+  window.FICHE_CHG = function(){ var so = soLoad(); if (!so || so.groups.length < 2) return ''; var h = ''; for (var i = 0; i < so.groups.length - 1; i++) h += chgHTML(so.groups[i], so.groups[i + 1], true, so.groups.slice(i + 2)); return h; };
   // fantôme du plateau précédent sur le plan
   var ghostOn = false; try { ghostOn = localStorage.getItem('ghost') === '1'; } catch(e){}
   function ghost(){
