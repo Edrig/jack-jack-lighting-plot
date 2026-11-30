@@ -912,7 +912,8 @@
         var txtB = b.src + ' (' + (b.mic || '—') + ')', inst = null, gA = { impl: { items: (itd && itd.aItems) || [] }, son: { inputs: A || [] } };
         if (itd) itd.add.concat(itd.move.map(function(m){ return m.b; })).forEach(function(o){ if (!inst && (T[o.t] || {}).sym !== 's_riser' && b.x != null && near(b, o, 45)) inst = o; });
         var busy = b.x == null ? 'position inconnue' : '';
-        if (!busy){ var ai = gA.impl.items; for (var q = 0; q < ai.length; q++) if (near(b, ai[q])) { busy = nm(ai[q]); break; } }
+        var stayU = itd ? itd.stay.map(function(x){ return x.uid; }).filter(Boolean) : [];
+        if (!busy){ var ai = gA.impl.items.filter(function(x){ return !x.uid || stayU.indexOf(x.uid) < 0; }); for (var q = 0; q < ai.length; q++) if (near(b, ai[q])) { busy = nm(ai[q]); break; } }
         if (!busy) (A || []).forEach(function(r){ if (!busy && r.x != null && Math.hypot(r.x - b.x, r.y - b.y) < 26) busy = 'micro ' + r.src; });
         if (!busy && b.mic && usedA[b.mic] != null && stockOf(b.mic) != null && usedA[b.mic] >= stockOf(b.mic)) busy = b.mic + ' utilisé par le groupe précédent';
         if (!inst && !busy) out.push(['pré-installer', key, '', txtB + ' · micro et ligne en place avant le changement']);
