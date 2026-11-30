@@ -16,6 +16,11 @@ Fork de [DaveHomeAssist/lansdowne-lighting-plot](https://github.com/DaveHomeAssi
 
 Onglet **Sol** → **Mode implantation sol** : déplacer (glisser), tourner (R / Maj+R), dupliquer, supprimer, ajouter des projecteurs du parc ou des « sources du groupe » nommées, saisir le nom du groupe et la date, puis **Exporter PNG** (avec cartouche et récapitulatif du parc utilisé). Pour chaque « source du groupe » (package floor), on saisit quantité, alimentation (direct 16 A / gradué), puissance, canaux DMX, univers (U8 guest A/B, U6, U7) et adresse de départ saisie à la main — la page affiche la plage obtenue et signale les dépassements de 512 et les chevauchements avec le patch maison ou d'autres sources : l'export ajoute le tableau des besoins et les totaux (W, A, canaux par univers). Les modifications restent dans le navigateur ; « Réinitialiser » revient à l'encodage de base.
 
+## CSV
+
+- **Implantation sol** : boutons « ⬇ CSV » / « ⬆ Importer CSV » du mode implantation. Séparateur `;`, UTF-8. Colonnes : `type;nom;fixture_id;univers;adresse;x_m;y_m;rotation;quantite;alimentation;w_unite;dmx_ch_unite;patch_univers;patch_adresse;remarque`. `x_m` = mètres depuis l'axe (négatif = jardin), `y_m` = mètres depuis P1 vers la face. Les lignes `#` (groupe, date) sont relues à l'import. Un `type` inconnu devient une source du groupe.
+- **Patch complet** : bouton « ⬇ Export CSV » de la section Patch.
+
 ## Utilisation
 
 Ouvrir `index.html` dans un navigateur (ou activer GitHub Pages sur `main`). Aucune dépendance hormis Google Fonts.
