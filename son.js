@@ -218,6 +218,7 @@
     D.inputs.forEach(function(r, i){
       var pos = r.x != null ? { x: r.x, y: r.y } : park(fi++, free.length), placed = r.x != null;
       var g = e('g', { 'class': 'mic' + (placed ? '' : ' mic-park'), transform: 'translate(' + pos.x + ' ' + pos.y + ')' }, ML);
+      e('circle', { cx: 0, cy: 0, r: 18, fill: 'transparent' }, g);
       if (MSI === i) e('circle', { cx: 0, cy: 0, r: 13, fill: 'none', stroke: '#FF8F00', 'stroke-width': 2.5 }, g);
       e('circle', { cx: 0, cy: 0, r: 9, fill: placed ? '#00695C' : 'none', stroke: '#00695C', 'stroke-width': 1.4, 'stroke-dasharray': placed ? '' : '3 2' }, g);
       txt(g, 0, 3.5, String(i + 1), { fs: 9, fill: placed ? '#fff' : '#00695C', fw: 500 }).setAttribute('style', 'stroke:none');
@@ -279,6 +280,78 @@
   var _msig = ''; var _pd3 = plDraw; plDraw = function(){ _pd3(); drawMics(); var sg = multis().map(function(m){ return m.uid + m.lbl; }).join(); if (sg !== _msig){ _msig = sg; D.inputs.forEach(function(r){ if (r.mu){ var n = multiName(r.mu); if (n) r.mun = n; } }); render(); } };
   var _save0 = save; save = function(){ _save0(); drawMics(); };
   drawMics();
+
+
+  /* ── 4. RAPIDE AU DOIGT : palette, entrées en un geste, modèles, placement auto ── */
+  // valeurs par défaut d'après le nom de la source
+  var GUESS = [
+    [/grosse caisse|kick|\bgc\b/i, 'Shure Beta 52', 'Batterie', 0], [/caisse claire|snare|\bcc\b/i, 'Shure SM57', 'Petit', 0],
+    [/charley|charleston|hi.?hat|\bhh\b/i, 'Shure SM81', 'Petit', 1], [/tom/i, 'Sennheiser E604', 'Pince', 0],
+    [/\boh\b|overhead/i, 'Audio-Technica AE3000', 'Grand', 1], [/contrebasse/i, 'Audio-Technica ATM350', 'Pince', 1],
+    [/basse|bass/i, 'DI Radial J48 mono', 'Sans', 1], [/guitare acoustique|acoustique|folk/i, 'DI Radial J48 mono', 'Sans', 1],
+    [/guitare|gtr|gratte/i, 'Sennheiser E906', 'Petit', 0], [/clavier|piano|synth|keys|orgue/i, 'DI Radial J48 stéréo', 'Sans', 1],
+    [/dj|djm|platine/i, 'DI Radial ProD2 stéréo', 'Sans', 0], [/ordi|laptop|\bpc\b|playback|sampler/i, 'DI Radial J48 stéréo', 'Sans', 1],
+    [/violon|alto|violoncelle|fl[uû]te|sax|trompette|trombone|cuivre|clarinette/i, 'Audio-Technica ATM350', 'Pince', 1],
+    [/cajon|percu|conga|bongo/i, 'Shure Beta 91A', 'Sans', 1], [/chant|voix|vocal|ch(œ|oe)ur|lead|mc\b/i, 'Shure SM58', 'Grand', 0]];
+  function guess(r){ if (r.mic) return; var g = GUESS.filter(function(x){ return x[0].test(r.src || ''); })[0]; if (!g) return; r.mic = g[1]; r.pied = r.pied || g[2]; r.ph = !!g[3]; }
+  function addInput(src){ var f = freeDL(null) || [C.boxes[0][0], '']; var r = { src: src || '', mic: '', pied: '', ph: false, sb: f[0], 'in': f[1], note: '' }; guess(r); D.inputs.push(r); autoPlace([r]); save(); render(); return r; }
+  // placement automatique des micros près de leur instrument
+  var ANCH = [[/grosse caisse|kick|caisse claire|snare|charley|charleston|hi.?hat|\btom|\boh\b|overhead/i, 's_drum', 38], [/basse|bass/i, 's_bass', 34], [/guitare|gtr/i, 's_gtr', 34], [/clavier|piano|synth|keys/i, 's_keys', 40], [/dj|djm|platine/i, 's_dj', 45]];
+  function autoPlace(rows){
+    var cx = VB.x + VB.width / 2, front = VB.y + VB.height * .66, k = 0;
+    (rows || D.inputs).forEach(function(r){ if (r.x != null) return;
+      var a = ANCH.filter(function(x){ return x[0].test(r.src || ''); })[0], it = a && PL.items.filter(function(i){ return i.t === a[1]; })[0];
+      if (it){ var n = D.inputs.filter(function(q){ return q !== r && q.x != null && Math.hypot(q.x - it.x, q.y - it.y) < a[2] + 30; }).length, an = -Math.PI / 2 + n * 0.9;
+        r.x = Math.round(it.x + Math.cos(an) * a[2]); r.y = Math.round(it.y + Math.sin(an) * a[2]); }
+      else if (/chant|voix|vocal|ch(œ|oe)ur|lead/i.test(r.src || '')){ var v = D.inputs.filter(function(q){ return q !== r && q.x != null && /chant|voix|vocal|ch(œ|oe)ur|lead/i.test(q.src || ''); }).length; r.x = Math.round(cx + (v % 2 ? 1 : -1) * Math.ceil(v / 2) * 140); r.y = Math.round(front); }
+      else { r.x = Math.round(cx - 200 + (k % 5) * 100); r.y = Math.round(front - 90 - Math.floor(k / 5) * 60); k++; } });
+  }
+  // palette : toucher un élément puis toucher le plan
+  var ARMED = null, pal = el('div', { 'class': 'son-pal' });
+  var pa = $('.plot-area'); pa.insertBefore(pal, $('#pltools'));
+  function palAfterSoiree(){ var sob = $('#soiree'); if (sob && sob.parentNode === pa) pa.insertBefore(pal, sob.nextSibling); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', palAfterSoiree); else setTimeout(palAfterSoiree, 0);
+  [['s_max12', 'Retour'], ['s_sx300', 'SX300'], ['s_drum', 'Batterie'], ['s_bass', 'Ampli basse'], ['s_gtr', 'Ampli guit.'], ['s_keys', 'Clavier'], ['s_dj', 'DJ'], ['s_riser', 'Pratos'], ['s_multi', 'Multi'], ['s_pwr', '16 A'], ['ext', 'Source']].forEach(function(p){
+    var b = el('button', { type: 'button', 'data-t': p[0] }, pal); b.textContent = p[1];
+    b.onclick = function(){ ARMED = ARMED === p[0] ? null : p[0]; pal.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-t') === ARMED); }); document.body.classList.toggle('armed', !!ARMED); }; });
+  var mic = el('button', { type: 'button', 'class': 'mic-b' }, pal); mic.textContent = '+ Micro'; mic.onclick = function(){ qs.classList.toggle('open'); };
+  var qs = el('div', { 'class': 'son-qs' }, pal);
+  ['Grosse caisse', 'Caisse claire', 'Charleston', 'Tom', 'Tom basse', 'OH jardin', 'OH cour', 'Basse', 'Guitare', 'Guitare acoustique', 'Clavier L', 'Clavier R', 'Chant lead', 'Chœur', 'Violon', 'Sax', 'Cajon', 'DJ L', 'DJ R', 'Ordi L', 'Ordi R', 'Autre…'].forEach(function(n){
+    var b = el('button', { type: 'button' }, qs); b.textContent = n;
+    b.onclick = function(){ var r = addInput(n === 'Autre…' ? '' : n); var i = D.inputs.indexOf(r); micInspector(i); if (n === 'Autre…'){ var f = $('#ib input'); if (f) f.focus(); } }; });
+  svgs.sol.addEventListener('pointerdown', function(ev){
+    if (!ARMED || !PL.on) return; ev.stopPropagation(); ev.preventDefault();
+    var p = svgPt2(ev), t = ARMED, sel = $('#plType'); if (sel){ if (!Array.prototype.some.call(sel.options, function(o){ return o.value === t; })){ var o = el('option', { value: t }, sel); o.textContent = T[t].n; } sel.value = t; }
+    $('#plAdd').click(); var it = PL.items[PL.items.length - 1]; it.x = Math.round(p.x); it.y = Math.round(p.y); PL.sel = PL.items.length - 1; PL.msel = []; plSave(); plDraw();
+    ARMED = null; pal.querySelectorAll('button').forEach(function(x){ x.classList.remove('on'); }); document.body.classList.remove('armed');
+  }, true);
+  // modèles de plateau complets (plateau + input list + retours)
+  if (C.templates){
+    var ts = el('select', { 'class': 'son-tpl' }, pal); ts.innerHTML = '<option value="">Modèle…</option>' + Object.keys(C.templates).map(function(k){ return '<option>' + esc(k) + '</option>'; }).join('');
+    ts.onchange = function(){ var k = ts.value; ts.value = ''; if (!k) return;
+      function apply(){ var tp = JSON.parse(JSON.stringify(C.templates[k])), map = {};
+        var keep = PL.items.filter(function(it){ return it.perm; });
+        tp.items.forEach(function(it){ var u = 'u' + Math.random().toString(36).slice(2, 9); if (it.uid) map[it.uid] = u; it.uid = u; });
+        tp.inputs.forEach(function(r){ if (r.mu) r.mu = map[r.mu] || undefined; });
+        PL.items = keep.concat(tp.items.filter(function(it){ return !keep.some(function(p){ return p.t === it.t && Math.hypot(p.x - it.x, p.y - it.y) < 30; }); }));
+        D.inputs = tp.inputs; D.mixes = tp.mixes; PL.sel = -1; plSave(); plDraw(); save(); render(); }
+      if (!D.inputs.length && !PL.items.some(function(it){ return !it.perm; })) apply();
+      else { var t = document.createElement('div'); t.className = 'x-toast'; t.innerHTML = 'Remplacer le plateau et l\'input list par « ' + esc(k) + ' » ?'; var y = el('button', { 'class': 'go' }, t); y.textContent = 'Remplacer'; y.onclick = function(){ apply(); t.remove(); }; var n2 = el('button', null, t); n2.textContent = 'Annuler'; n2.onclick = function(){ t.remove(); }; document.body.appendChild(t); } };
+  }
+  var ap = el('button', { type: 'button' }, pal); ap.textContent = '📍 Placer les micros'; ap.onclick = function(){ autoPlace(); save(); };
+  el('style', null, document.head).textContent = [
+    '.son-pal{display:flex;flex-wrap:wrap;gap:6px;padding:6px 4px 8px;border-bottom:1px dashed var(--rule);margin-bottom:4px;position:relative}',
+    '.son-pal button,.son-pal select{font:12px var(--fn,monospace);border:1px solid #00695C;background:var(--paper);color:#004D40;padding:7px 10px;border-radius:16px;cursor:pointer;min-height:34px}',
+    '.son-pal button.on{background:#00695C;color:#fff}.son-pal .mic-b{background:#00695C;color:#fff}',
+    '.son-qs{display:none;flex-wrap:wrap;gap:6px;width:100%;padding:6px;border:1px solid #00695C;border-radius:6px;background:rgba(0,105,92,.06)}.son-qs.open{display:flex}',
+    'body.armed #plot-sol{cursor:crosshair}',
+    '@media (pointer:coarse){#son td input,#son td select{min-height:34px;font-size:13px}.so-bar button,.so-bar input,#pltools button,#pltools select,#pltools input{min-height:36px}#mic-layer .mic circle{stroke-width:2}}',
+    '@media (max-width:700px){svg.plot#plot-sol{min-width:0}.son-pal button{flex:1 1 auto}#inspector.active{position:sticky;bottom:0;z-index:50;max-height:55vh;overflow:auto;box-shadow:0 -6px 20px rgba(0,0,0,.25)}}'
+  ].join('\n');
+  // source tapée : micro, pied et 48 V devinés ; Entrée = ligne suivante
+  tblBox.addEventListener('change', function(ev){ var tr = ev.target.closest('tr'); if (!tr || ev.target !== tr.querySelector('input')) return; var i = Array.prototype.indexOf.call(tr.parentNode.children, tr), r = D.inputs[i]; if (r && !r.mic){ guess(r); save(); render(); } });
+  tblBox.addEventListener('keydown', function(ev){ if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return; ev.preventDefault(); var tr = ev.target.closest('tr'), i = Array.prototype.indexOf.call(tr.parentNode.children, tr); var r = D.inputs[i]; if (r && !r.mic) guess(r);
+    if (i === D.inputs.length - 1) addInput(''); else { save(); render(); } var rows = tblBox.querySelectorAll('tbody tr'); var nx = rows[i + 1] && rows[i + 1].querySelector('input'); if (nx) nx.focus(); });
 
   // fiche PDF : page son
   window.FICHE_SON = function(d0){
