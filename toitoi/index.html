@@ -197,7 +197,7 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
 <div class="title-block">
   <div>
     <h1 class="title-main">Toï Toï Le Zinc — <em>Plan de feux mars 2026</em></h1>
-    <div class="title-sub">Grill en truss + sol · 4 univers DMX · 2 gradateurs 12 circuits · d'après la feuille de patch et les plans de feux de mars 2026</div>
+    <div class="title-sub">Grill en truss + sol · 4 univers DMX · 2 gradateurs 12 circuits · patch du show grandMA2 « ttz_edrig_2k26 » + plans de feux de mars 2026</div>
   </div>
   <div class="title-meta">
     Projecteurs DMX <span id="nDmx">—</span> &nbsp;·&nbsp; Circuits trad <span id="nGrad">—</span><br>
@@ -207,7 +207,7 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
 </div>
 </header>
 
-<div class="context-note"><strong>Grill :</strong> structure en truss (contre, mid, face) d'après la vue de dessus des plans de feux. Sur le plan, les adresses sont notées A.xxx (U1) et B.xxx (U2). Les trads passent par deux gradateurs de 12 circuits patchés en U2 (2.001 → 2.024) ; circuits 16 à 23 libres, 24 = guirlande salle sur demande. <strong>Sol :</strong> 4 ParKolor en contre au sol (U4, option), 2 ParKolor latéraux sur pied (209/210, U2), Look Unique au lointain cour près du rack qui sort U3 et U4.</div>
+<div class="context-note"><strong>Grill :</strong> structure en truss (contre, mid, face) d'après la vue de dessus des plans de feux. Sur le plan, les adresses sont notées A.xxx (U1) et B.xxx (U2). Les trads passent par deux gradateurs de 12 circuits patchés en U2 (2.001 → 2.024) ; circuits 16 à 23 libres, 24 = guirlande salle sur demande. <strong>Sol :</strong> 6 ParKolor en U4 (patch du show grandMA2) : 4 en contre au sol (212–215) et 2 latéraux sur pied (211 jardin, 216 cour — le 216 est à ajouter dans le show). Look Unique au lointain cour, près du rack qui sort U3 et U4.</div>
 
 <div class="legend" id="legend"></div>
 
@@ -281,7 +281,7 @@ var UC={
   1:{c:'#7B3F00',b:'rgba(123,63,0,0.16)',t:'#5C2A00',lbl:'U1',d:'« A » : Mac contre, Rush, Proton cour'},
   2:{c:'#8B1A1A',b:'rgba(139,26,26,0.16)',t:'#6B0A0A',lbl:'U2',d:'« B » : Mac face, ParKolor, Proton jardin, gradas'},
   3:{c:'#1A4A8B',b:'rgba(26,74,139,0.16)',t:'#0D2A5C',lbl:'U3',d:'Look Unique'},
-  4:{c:'#1A6B1A',b:'rgba(26,107,26,0.16)',t:'#0A4A0A',lbl:'U4',d:'ParKolor contre sol (option)'},
+  4:{c:'#1A6B1A',b:'rgba(26,107,26,0.16)',t:'#0A4A0A',lbl:'U4',d:'ParKolor sol : contre + latéraux sur pied'},
   X:{c:'#6A1B9A',b:'rgba(106,27,154,0.14)',t:'#4A0E70',lbl:'GROUPE',d:'Sources du groupe'},
   G:{c:'#C62828',b:'rgba(198,40,40,0.12)',t:'#8B1010',lbl:'GRAD',d:'Circuits gradués (2 gradas × 12, DMX 2.001 → 2.024)'}
 };
@@ -339,18 +339,17 @@ add('grill','guirl','G','24',762,738,'Salle','Guirlande salle, sur demande.');
 // focus : douches à la verticale (courtes)
 F.forEach(function(f){if(/^Douche/.test(f.pos))f.throw=0.25;});
 // ═════ SOL ═════  (positions indicatives)
-// 4 ParKolor au sol en contre (U4), pointés vers la face
-[['4.016',480,'Contre sol <<'],['4.031',640,'Contre sol <'],['4.046',884,'Contre sol >'],['4.061',1044,'Contre sol >>']].forEach(function(p){add('sol','parkolor',4,p[0],p[1],150,p[2],'Au sol, en contre (lointain), pointé vers la face. Option.');});
-// 2 ParKolor latéraux sur pied (U2 « B »)
-add('sol','parkolor',2,'2.289',405,470,'Lat jardin · sur pied','Sur pied, pointé vers cour.');rot(270);F[F.length-1].side=1;
-add('sol','parkolor',2,'2.304',1115,470,'Lat cour · sur pied','Sur pied, pointé vers jardin.');rot(90);F[F.length-1].side=-1;
+// ParKolor au sol (U4, patch du show) : 4 en contre + 2 latéraux sur pied
+[['4.016',480,'Contre sol <<'],['4.031',640,'Contre sol <'],['4.046',884,'Contre sol >'],['4.061',1044,'Contre sol >>']].forEach(function(p){add('sol','parkolor',4,p[0],p[1],150,p[2],'Au sol, en contre (lointain), pointé vers la face.');});
+add('sol','parkolor',4,'4.001',405,470,'Lat jardin · sur pied','Sur pied, pointé vers cour.');rot(270);F[F.length-1].side=1;
+add('sol','parkolor',4,'4.076',1115,470,'Lat cour · sur pied','Sur pied, pointé vers jardin. Fixture ajoutée (216, 4.076) : à créer dans le show.');rot(90);F[F.length-1].side=-1;
 // Look Unique au lointain cour, près du rack U3 / U4
 add('sol','look',3,'3.511',1040,215,'Lointain cour','Au lointain cour, à côté du rack qui sort U3 et U4.');
 
 // ── NUMÉROS DE FIXTURE (feuille de patch) ──
 var FID={'1.101':101,'1.118':102,'1.135':103,'1.152':104,'2.101':105,'2.118':106,'2.135':107,'2.152':108,
- '2.169':201,'2.184':202,'2.199':203,'2.214':204,'2.229':205,'2.244':206,'2.259':207,'2.274':208,'2.289':209,'2.304':210,
- '4.016':211,'4.031':212,'4.046':213,'4.061':214,
+ '2.169':201,'2.184':202,'2.199':203,'2.214':204,'2.229':205,'2.244':206,'2.259':207,'2.274':208,
+ '4.001':211,'4.046':212,'4.031':213,'4.016':214,'4.061':215,'4.076':216,
  '1.169':301,'1.176':302,'1.183':303,'1.190':304,'1.197':305,'1.204':306,'2.319':401,'1.268':402,'3.511':501};
 F.forEach(function(f){if(f.uni!=='G'&&FID[f.addr])f.fid=FID[f.addr];else if(f.uni==='G'&&/^\d+$/.test(f.addr))f.fid=+f.addr;});
 // Trad : ID = numéro de circuit (feuille de patch)

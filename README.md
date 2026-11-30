@@ -44,6 +44,7 @@ Les projecteurs **au sol** correspondent à l'encodage de base ; leurs emplaceme
 
 Le dossier `toitoi/` contient la même appli adaptée au Toï Toï Le Zinc (plan de feux et patch DMX de mars 2026) : https://edrig.github.io/jack-jack-lighting-plot/toitoi/
 
-- Patch repris de la feuille `TTZ-Patch_DMX-mars2026` (U1–U4, deux gradateurs 12 circuits en 2.001 → 2.024, ID trad = circuit).
+- Patch repris du show grandMA2 `ttz_edrig_2k26` (identique à la feuille `TTZ-Patch_DMX-mars2026` sauf le sol) : U1–U4, deux gradateurs 12 circuits en 2.001 → 2.024, ID trad = circuit.
+- Sol : 6 ParKolor en U4 — contre 214/213/212/215 (4.016 → 4.061), latéraux sur pied 211 (4.001) et 216 (4.076, ajouté : à créer dans le show).
 - Positions reprises de la vue de dessus de `TTZ-plans_de_feux_mars26` (A.xxx = U1, B.xxx = U2). Pas d'échelle sur le plan : positions en unités plan.
-- ParKolor latéraux 209/210, ParKolor sol 211–214 (option) et Look Unique 2.0 : positions indicatives (absents de la vue de dessus).
+- Positions au sol : implantation de base (pas de plan de sol fourni).
