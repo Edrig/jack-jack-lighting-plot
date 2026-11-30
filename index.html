@@ -211,12 +211,14 @@ var T={
     ch:['Tilt','Tilt fine','Master dimmer','Plate dimmer','Beam dimmer','Plate flash duration','Plate flash rate','Beam flash duration','Beam flash rate','Plates red','Plates green','Plates blue','Beam FX','Plates foreground','Plates foreground dim.','Plates background','Plates background dim.','Plate 1 FX select','Plate 1 FX speed/dir','Plate 1 FX crossfade','Plate 2 FX select','Plate 2 FX speed/dir','Plate 2 FX crossfade','Beams 1 FX select','Beams 1 FX speed/dir','Beams 1 FX crossfade','Beams 2 FX select','Beams 2 FX speed/dir','Beams 2 FX crossfade','Control']},
   atomic:{n:'Martin Atomic 3000 DMX',mode:'4 ch',fp:4,sym:'strobe',mfr:'Martin',gdtf:'Atomic 3000 DMX',doc:'https://manualmachine.com/martin/atomic3000dmx/8115393-user-manual',inst:'1 instance',
     ch:['Intensity','Flash duration','Flash rate','Effects']},
-  funstripe:{n:'Funstripe',mode:'15 ch (8 bits)',fp:15,sym:'strip',gdtf:'Funstrip',inst:'Détail des canaux à compléter (fabricant non confirmé)'},
+  funstripe:{n:'OXO Funstrip DMX',mode:'CH:15 (8 bits)',fp:15,sym:'strip',mfr:'OXO',gdtf:'Funstrip',doc:'https://manualslib.fr/manual/948975/Oxo-Funstrip-2R.html?page=8',inst:'10 instances (1 par lampe) + 5 canaux de contrôle. Le mode CH:15 est celui de la Funstrip DMX (2R) ; la Funstrip LED n\'a pas de mode 15 canaux, à vérifier sur la machine.',
+    ch:['Lampe 1','Lampe 2','Lampe 3','Lampe 4','Lampe 5','Lampe 6','Lampe 7','Lampe 8','Lampe 9','Lampe 10','Contrôle (chase)','Contrôle (vitesse)','Contrôle (dimmer)','Contrôle','Contrôle']},
   blinder:{n:'Blinder LED WW/CW',mode:'à confirmer',fp:0,sym:'blinder',inst:'Modèle et mode à confirmer'},
   smoke:{n:'Machine à fumée',mode:'DMX',fp:1,sym:'smoke',inst:'Modèle à confirmer'},
   par64:{n:'PAR 64',mode:'Gradateur',sym:'trad'},
   acl:{n:'Rampe ACL (4× PAR 64)',mode:'Gradateur',sym:'acl'},
   pc1000:{n:'PC 1000 W',mode:'Gradateur',sym:'pc'},
+  dec:{n:'Découpe Juliat 613SX',mode:'Gradateur',sym:'dec'},
   pc650:{n:'PC 650 W',mode:'Gradateur',sym:'pc'},
   versa:{n:'Versatile',mode:'Gradateur',sym:'versa'},
   quartz:{n:'Quartz LED 500',mode:'Gradateur',sym:'quartz'},
@@ -236,8 +238,8 @@ add('grill','versa','G','12',601,129,'P1 (centre)');
 [['1.100',335],['1.122',472],['1.144',735],['1.166',863]].forEach(function(p){add('grill','ledbeam',1,p[0],p[1],129,'P1');});
 add('grill','acl','G','19',283,150,'P1 jardin');add('grill','acl','G','19',920,150,'P1 cour');
 // P2 / U2
-add('grill','pc1000','G','20',365,212,'P2');add('grill','pc1000','G','23',839,212,'P2');
-add('grill','pc650','G','21',529,212,'P2','Pointé en biais vers le centre.');add('grill','pc650','G','22',674,212,'P2','Pointé en biais vers le centre.');
+add('grill','dec','G','20',365,214,'P2','Découpe pointée vers la face (613SX ou 614S d\'après le symbole, à confirmer).');add('grill','dec','G','23',839,214,'P2','Découpe pointée vers la face (613SX ou 614S d\'après le symbole, à confirmer).');
+add('grill','pc650','G','21',529,212,'P2','Pointé en biais vers le centre.');F[F.length-1].rot=-40;add('grill','pc650','G','22',674,212,'P2','Pointé en biais vers le centre.');F[F.length-1].rot=40;
 add('grill','csm',2,'2.300',446,208,'P2','Symbole « Strobe » sur le plan, mais c\'est bien un Color Strike M.');
 add('grill','csm',2,'2.330',755,208,'P2','Symbole « Strobe » sur le plan, mais c\'est bien un Color Strike M.');
 add('grill','painte',2,'2.001',601,236,'P2 / P3 (centre)');
@@ -249,7 +251,7 @@ add('grill','versa','G','25',334,297,'P3');add('grill','versa','G','29',861,297,
 [['3.100',409],['3.122',558],['3.144',650],['3.166',789]].forEach(function(p){add('grill','ledbeam',3,p[0],p[1],293,'P3');});
 add('grill','painte',3,'3.001',484,305,'P3');add('grill','painte',3,'3.046',716,305,'P3');
 // P4 / U4
-add('grill','pc1000','G','33',601,372,'P4 (centre)');
+add('grill','dec','G','33',601,376,'P4 (centre)','Découpe pointée vers la face (613SX ou 614S d\'après le symbole, à confirmer).');
 add('grill','painte',4,'4.001',361,396,'P4');add('grill','painte',4,'4.046',830,396,'P4');
 // P5 / U5 + Service
 [[38,436],[40,598],[41,751]].forEach(function(p){add('grill','pc650','G',String(p[0]),p[1],458,'P5');});
@@ -351,17 +353,18 @@ function sym(g,f){
   else if(s==='smoke'){both('rect',{x:x-14,y:y-10,width:28,height:20,rx:3});txt(g,x,y+3,'≈',{fs:12,fill:c});}
   else if(s==='trad'){both('rect',{x:x-9,y:y-13,width:18,height:26,rx:3});e('path',{d:'M'+(x-9)+','+(y+7)+' l3,-3 l3,3 l3,-3 l3,3 l3,-3 l3,3',fill:'none',stroke:c,'stroke-width':'0.8'},g);}
   else if(s==='acl'){var vert=(f.v==='grill');for(var k=0;k<4;k++){var ox=vert?0:(k-1.5)*19,oy=vert?(k-1.5)*19:0;both('rect',{x:x+ox-8,y:y+oy-8,width:16,height:16,rx:3});}}
+  else if(s==='dec'){both('rect',{x:x-8,y:y-20,width:16,height:12,rx:2});both('rect',{x:x-6,y:y-8,width:12,height:28,rx:1});e('line',{x1:x-8,y1:y-8,x2:x+8,y2:y-8,stroke:c,'stroke-width':'1'},g);}
   else if(s==='pc'){var big=f.t==='pc1000';both('rect',{x:x-(big?10:9),y:y-(big?18:12),width:big?20:18,height:big?36:24,rx:2});e('line',{x1:x-7,y1:y-(big?10:5),x2:x+7,y2:y-(big?10:5),stroke:c,'stroke-width':'0.8'},g);}
   else if(s==='versa'){both('path',{d:'M'+(x-22)+','+(y+4)+' L'+(x-16)+','+(y-8)+' L'+(x+16)+','+(y-8)+' L'+(x+22)+','+(y+4)+' Z'});for(var j=0;j<6;j++)e('circle',{cx:x-17.5+j*7,cy:y+8,r:3.2,fill:c,'class':'fb'},g);}
   else if(s==='quartz'){both('rect',{x:x-10,y:y-7,width:20,height:14,rx:1.5});e('rect',{x:x-6,y:y-4,width:12,height:8,fill:'none',stroke:c,'stroke-width':'0.6'},g);}
 }
-var LABEL_DY={beam:21,spot:25,wash:24,ledpar:-15,strobe:21,strip:43,blinder:23,smoke:22,trad:-18,acl:-44,pc:-24,versa:24,quartz:-12};
+var LABEL_DY={dec:-26,beam:21,spot:25,wash:24,ledpar:-15,strobe:21,strip:43,blinder:23,smoke:22,trad:-18,acl:-44,pc:-24,versa:24,quartz:-12};
 
 var groups=[],sel=null;
 F.forEach(function(f,idx){
   var s=svgs[f.v],u=UC[f.uni],ty=T[f.t];
   var g=e('g',{'class':'fixture-group',tabindex:'0',role:'button','aria-label':ty.n+' '+label(f)+' — '+f.pos},s);
-  sym(g,f);
+  if(f.rot){var gr=e('g',{transform:'rotate('+f.rot+' '+f.x+' '+f.y+')'},g);sym(gr,f);}else sym(g,f);
   var dy=LABEL_DY[ty.sym];
   if(ty.sym==='acl'&&f.v==='sol')dy=-14;
   if(ty.sym==='pc'&&f.y>740)dy=28;
