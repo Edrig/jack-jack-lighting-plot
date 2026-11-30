@@ -444,8 +444,13 @@ function drawFocus(layer,o,u,idx){
   e('circle',{cx:cx,cy:cy,r:R,fill:u.c,'fill-opacity':'0.14',stroke:u.c,'stroke-opacity':'0.6','stroke-width':'1',class:'fc'},g);
   return g;
 }
-// réglages de focus faits dans ce navigateur (voir extras.js)
-(function(){var o={};try{o=JSON.parse(localStorage.getItem('focus-edit:'+location.pathname)||'{}');}catch(e){}F.forEach(function(f){f._orig={rot:f.rot,aim:f.aim,throw:f.throw,beam:f.beam};var v=o[f.v+'|'+f.addr+'|'+f.x+'|'+f.y];if(v)['rot','aim','throw','beam'].forEach(function(p){if(v[p]!=null)f[p]=v[p];});});})();
+(function(){var o={};try{o=JSON.parse(localStorage.getItem('focus-edit:'+location.pathname)||'{}');}catch(e){}
+ // réglages faits dans l'éditeur (extras.js) : focus, placement, projecteurs retirés / ajoutés au grill
+ var P=['rot','aim','throw','beam','x','y'];
+ for(var i=F.length-1;i>=0;i--){var f=F[i];f._orig={x:f.x,y:f.y,rot:f.rot,aim:f.aim,throw:f.throw,beam:f.beam};var v=o[f.v+'|'+f.addr+'|'+f.x+'|'+f.y];if(!v)continue;if(v.hide){F.splice(i,1);continue;}P.forEach(function(p){if(v[p]!=null)f[p]=v[p];});}
+ (o['+']||[]).forEach(function(a,k){if(!a||a.del)return;var f={v:'grill',t:a.t,uni:a.uni,addr:String(a.addr),x:a.x,y:a.y,pos:a.pos||'Ajouté',note:'Ajouté dans l\'éditeur du grill.',_add:k};
+  P.forEach(function(p){if(a[p]!=null)f[p]=a[p];});if(a.fid)f.fid=a.fid;if(typeof TNAME!=='undefined'&&f.uni==='G'&&TNAME[f.addr])f.name=TNAME[f.addr];
+  f._orig={x:f.x,y:f.y,rot:f.rot,aim:f.aim,throw:f.throw,beam:f.beam};F.push(f);});})();
 var groups=[],sel=null;
 F.forEach(function(f,idx){
   var s=svgs[f.v],u=UC[f.uni],ty=T[f.t];
