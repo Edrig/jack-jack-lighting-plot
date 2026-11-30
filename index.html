@@ -43,8 +43,20 @@ svg.plot{width:100%;min-width:640px;max-height:calc(100vh - 150px);display:block
 svg.plot[hidden]{display:none}
 .fixture-group{cursor:pointer}
 .fixture-group:hover .fb{opacity:0.6}
-.fixture-group.sel .fr{stroke-width:3}
-.fixture-group.sel .fb{opacity:0.5}
+.fixture-group.sel .fr{stroke-width:3.2;stroke:#E8590C}
+.fixture-group.sel .fb{opacity:1;fill:rgba(255,176,0,.35)}
+.fixture-group.sel .fr{filter:drop-shadow(0 0 3px #FFB000) drop-shadow(0 0 7px rgba(255,140,0,.8));animation:selpulse 1.4s ease-in-out infinite}
+.fixture-group.sel text{paint-order:stroke;stroke:rgba(255,255,255,.9);stroke-width:3px}
+body.dark .fixture-group.sel text{stroke:rgba(14,12,23,.95)}
+.fixture-group.sel text{font-weight:700!important}
+@keyframes selpulse{0%,100%{filter:drop-shadow(0 0 3px #FFB000) drop-shadow(0 0 7px rgba(255,140,0,.8))}50%{filter:drop-shadow(0 0 5px #FFB000) drop-shadow(0 0 14px rgba(255,140,0,.95))}}
+body.dark .fixture-group.sel .fr{stroke:#FFF27A}
+body.dark .fixture-group.sel .fb{fill:rgba(255,242,122,.3)}
+body.dark .fixture-group.sel .fr{filter:drop-shadow(0 0 3px #FFF27A) drop-shadow(0 0 9px #FF9BD2);animation:selpulsed 1.4s ease-in-out infinite}
+@keyframes selpulsed{0%,100%{filter:drop-shadow(0 0 3px #FFF27A) drop-shadow(0 0 9px #FF9BD2)}50%{filter:drop-shadow(0 0 6px #FFF27A) drop-shadow(0 0 18px #FF9BD2)}}
+@media(prefers-reduced-motion:reduce){.fixture-group.sel .fr,body.dark .fixture-group.sel .fr{animation:none}}
+table.p tr.active-row td{box-shadow:inset 3px 0 0 #E8590C}
+body.dark table.p tr.active-row td{box-shadow:inset 3px 0 0 #FFF27A}
 .fixture-group:focus{outline:none}
 .fixture-group:focus-visible .fr{stroke-width:3;stroke-dasharray:4 2}
 .inspector{width:256px;flex-shrink:0;position:sticky;top:10px;background:var(--paper);border:1.5px solid var(--ink);border-radius:2px;overflow:hidden;margin-top:0}
