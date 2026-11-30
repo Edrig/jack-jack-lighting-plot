@@ -386,7 +386,7 @@ var FID={'4.001':101,'4.046':102,'3.001':103,'3.046':104,'2.001':105,'7.001':111
  '3.100':201,'3.122':202,'3.144':203,'3.166':204,'1.100':205,'1.122':206,'1.144':207,'1.166':208,
  '6.001':209,'6.023':210,'6.045':211,'6.067':212,
  '2.100':301,'2.132':302,'2.164':303,'2.196':304,'2.116':305,'2.148':306,'2.180':307,'2.212':308,
- '6.400':601,'6.089':309,'6.105':310,'6.121':311,'6.137':312,'6.153':313,'6.169':314,'6.500':501,'2.300':801,'2.330':802,'4.480':5001,'4.495':5002,
+ '6.400':601,'6.089':309,'6.105':310,'6.121':311,'6.137':312,'6.153':313,'6.169':314,'6.500':501,'2.300':801,'2.330':802,'4.480':701,'4.495':702,
  '7.100':1001,'7.115':1002,'7.130':1003,'7.145':1004,'7.160':1005,'7.175':1006};
 F.forEach(function(f){if(f.uni!=='G'&&FID[f.addr])f.fid=FID[f.addr];else if(f.uni==='G'&&/^\d+$/.test(f.addr))f.fid=2000+(+f.addr);});
 // Trad : ID 20xx, xx = numéro de circuit
@@ -394,6 +394,10 @@ F.forEach(function(f){if(f.uni!=='G'&&FID[f.addr])f.fid=FID[f.addr];else if(f.un
 var TNAME={'10':'Contre <<','11':'Contre <','12':'Versa Mid','13':'Contre >','14':'Contre >>','19':'ACL Grill','20':'Dec Jar','21':'Douche Jar','22':'Douche Cour','23':'Dec Cour',
  '25':'Versa Jar','29':'Versa Cour','33':'Dec Mid','37':'Service Plateau','38':'Douche Face Jar','40':'Douche Face Mid','41':'Douche Face Cour','44':'Face 1','45':'Face 2','46':'Face 3','47':'Face 4','48':'Public'};
 F.forEach(function(f){if(f.uni==='G'&&TNAME[f.addr])f.name=TNAME[f.addr];});
+// Groupings du patch grandMA3 (MVR du 30/11) et ID proposé pour chacun : 9 + centaine de la famille
+var GRP=[['Painte Grill',9100,[101,102,103,104,105]],['Painte Sol',9110,[111,112]],['LedBeam Contre',9200,[205,206,207,208]],['LedBeam Mid',9210,[201,202,203,204]],['LedBeam Sol',9220,[209,210,211,212]],
+ ['Led LAT Jar',9300,[301,302,303,304]],['Led LAT Cour',9310,[305,306,307,308]],['Blinder',9700,[701,702]],['Strike M',9800,[801,802]],['Sunstrip',9900,[1001,1002,1003,1004,1005,1006]],['Trad',2000,'G']];
+F.forEach(function(f){GRP.forEach(function(g){if(g[2]==='G'?f.uni==='G':g[2].indexOf(f.fid)>=0)f.grp=g;});});
 
 // ── SVG ──
 var ns='http://www.w3.org/2000/svg';
@@ -550,6 +554,7 @@ function pick(idx){
   var ut=r('Univers','');var tg=document.createElement('span');tg.className='itag';tg.style.background=u.b;tg.style.borderColor=u.c;tg.style.color=u.t;tg.textContent=u.lbl;ut.appendChild(tg);
   if(f.fid)r('Fixture ID',String(f.fid),'addr');
   if(f.name)r('Nom (console)',f.name);
+  if(f.grp)r('Grouping',f.grp[0]+' · ID '+f.grp[1]);
   if(f.fid&&ty.sub)r('Instances',instRange(f));
   if(f.uni==='G'){r('Circuit',f.addr,'addr');if(/^\d+$/.test(f.addr))r('DMX','9.'+String(+f.addr).padStart(3,'0'));}else r('Adresse DMX',addrRange(f),'addr');
   var sib=grpOf(idx);if(sib.length>1)r('Groupe',sib.length+' projecteurs '+(f.uni==='G'?'sur le circuit '+f.addr:'à l\'adresse '+f.addr)+' — '+sib.map(function(j){return F[j].pos;}).filter(function(v,k,a){return a.indexOf(v)===k;}).join(', '));

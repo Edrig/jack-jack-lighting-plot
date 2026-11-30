@@ -382,7 +382,7 @@
     if (on){ show('grill'); geSet(true); if (s2){ var i = F.findIndex(function(f){ return fkey(f) === s2; }); if (i >= 0){ pick(i); var pa = $('.plot-area'); if (pa) pa.scrollIntoView({ block: 'start' }); } } } })();
 
   /* ════════ CSV DU PATCH : export / import (focus + placement) ════════ */
-  var CSVCOLS = ['fixture_id','nom','instances','type','mode','univers','adresse_debut','adresse_fin','canaux','plan','position','x_m','y_m','rotation_symbole','orientation_deg','portee_m','ouverture_deg','ref','modifie','note'];
+  var CSVCOLS = ['fixture_id','nom','instances','type','mode','univers','adresse_debut','adresse_fin','canaux','plan','position','x_m','y_m','rotation_symbole','orientation_deg','portee_m','ouverture_deg','ref','modifie','grouping','grouping_id','note'];
   function modif(f){
     if (f._add != null) return 'ajouté'; var o = f._orig || {}, m = [];
     if (f.x !== o.x || f.y !== o.y || (f.rot || 0) !== (o.rot || 0)) m.push('placement');
@@ -397,7 +397,7 @@
       L.push(csvLine([f.fid || '', f.name || '', gr ? '' : instRange(f), ty.n, ty.mode, gr ? 'GRAD' : 'U' + f.uni, gr ? 'circuit ' + f.addr : f.addr,
         gr ? '' : p[0] + '.' + String(+p[1] + fp - 1).padStart(3, '0'), gr ? '' : (ty.fp || ''), f.v === 'grill' ? 'Grill' : 'Sol', f.pos,
         dec((f.x - OX) / PPM), dec((f.y - OY) / PPM), norm(f.rot || 0), bm ? norm(aimDeg(f)) : '', bm ? dec((f.throw || 1) * FOCUS_LEN / PPM) : '', bm ? beamOf(f) : '',
-        fkey(f), modif(f), f.note || '']));
+        fkey(f), modif(f), f.grp ? f.grp[0] : '', f.grp ? f.grp[1] : '', f.note || '']));
     });
     csvDownload((SHORT === 'Jack Jack' ? 'JackJack_patch_26-27' : 'ToiToi_patch') + '.csv', L);
   }
@@ -507,11 +507,13 @@
     return fetch(MVR.dir + 'scene.xml').then(function(r){ if (!r.ok) throw new Error('scene.xml introuvable'); return r.text(); }).then(function(xml){
       var doc = new DOMParser().parseFromString(xml, 'application/xml'), fx = Array.prototype.slice.call(doc.getElementsByTagName('Fixture'));
       var byFid = {}; F.forEach(function(f){ if (f.fid) (byFid[f.fid] = byFid[f.fid] || []).push(f); });
-      var specOf = {}, seen = {}, placed = 0, removed = 0, created = 0, skipped = [];
+      var specOf = {}, seen = {}, placed = 0, removed = 0, created = 0, skipped = [], groupings = 0;
       // projecteurs retirés du grill
       var hidden = {}, fo = loadFO(); Object.keys(fo).forEach(function(k){ if (fo[k] && fo[k].hide){ var a = k.split('|'); if (a[0] === 'grill' && typeof FID !== 'undefined' && FID[a[1]]) hidden[FID[a[1]]] = 1; } });
       fx.forEach(function(n){
-        var id = kid(n, 'FixtureID'), fid = id ? +id.textContent.trim() : 0; if (!fid) return;
+        var id = kid(n, 'FixtureID'), fid = id ? +id.textContent.trim() : 0;
+        if (typeof GRP !== 'undefined'){ var gp = GRP.find(function(g){ return g[0] === n.getAttribute('name'); }); var gs = kid(n, 'GDTFSpec'); if (gp && gs && /Grouping/.test(gs.textContent)){ if (!id){ id = doc.createElement('FixtureID'); n.insertBefore(id, kid(n, 'UnitNumber') || null); } if (id.textContent.trim() !== String(gp[1])){ id.textContent = gp[1]; groupings++; } return; } }
+        if (!fid) return;
         if (hidden[fid] && !byFid[fid]){ n.parentNode.removeChild(n); removed++; return; }
         var list = byFid[fid]; if (!list) return;
         seen[fid] = 1; var sp = kid(n, 'GDTFSpec'); if (sp) specOf[list[0].t] = { spec: sp.textContent, node: n };
@@ -529,7 +531,7 @@
       if (!/^<\?xml/.test(out)) out = '<?xml version="1.0" encoding="UTF-8"?>\n' + out;
       var specs = {}; Array.prototype.forEach.call(doc.getElementsByTagName('GDTFSpec'), function(s){ var t = s.textContent.trim(); if (t) specs[t] = 1; });
       return Promise.all(Object.keys(specs).map(function(nm){ return fetch(MVR.dir + encodeURIComponent(nm)).then(function(r){ if (!r.ok) throw new Error(nm + ' introuvable'); return r.arrayBuffer(); }).then(function(b){ return { name: nm, data: new Uint8Array(b) }; }); }))
-        .then(function(gd){ return { blob: zipStore([{ name: 'GeneralSceneDescription.xml', data: new TextEncoder().encode(out) }].concat(gd)), placed: placed, removed: removed, created: created, skipped: skipped }; });
+        .then(function(gd){ return { blob: zipStore([{ name: 'GeneralSceneDescription.xml', data: new TextEncoder().encode(out) }].concat(gd)), placed: placed, removed: removed, created: created, skipped: skipped, groupings: groupings }; });
     });
   }
   window.buildMvr = buildMvr;
@@ -543,7 +545,7 @@
       go.disabled = true; go.textContent = '…';
       buildMvr().then(function(r){
         var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'JackJack_' + new Date().toISOString().slice(0, 10) + '.mvr'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-        toast('MVR exporté : ' + r.placed + ' projecteurs placés' + (r.created ? ', ' + r.created + ' ajoutés' : '') + (r.removed ? ', ' + r.removed + ' retirés' : '') + (r.skipped.length ? '. Non exportés (type absent du show) : ' + esc(r.skipped.join(', ')) : '') + '. Grill à ' + MVR.gz + ' m, focus visés à ' + MVR.tz + ' m.', [], 12000);
+        toast('MVR exporté : ' + r.placed + ' projecteurs placés' + (r.created ? ', ' + r.created + ' ajoutés' : '') + (r.removed ? ', ' + r.removed + ' retirés' : '') + (r.groupings ? ', ' + r.groupings + ' groupings numérotés' : '') + (r.skipped.length ? '. Non exportés (type absent du show) : ' + esc(r.skipped.join(', ')) : '') + '. Grill à ' + MVR.gz + ' m, focus visés à ' + MVR.tz + ' m.', [], 12000);
       }).catch(function(e){ toast('Export MVR impossible : ' + esc(e.message)); });
     };
   }

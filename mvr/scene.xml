@@ -3,24 +3,9 @@
     <UserData/>
     <Scene>
         <Layers>
-            <Layer uuid="376B0794-FCED-1001-781E-36EE743D7C24" name="Fixture Layer">
+            <Layer uuid="376B0794-53B0-1001-5085-EE5F7E35DC71" name="Fixture Layer">
                 <ChildList>
-                    <Fixture uuid="0D492000-7D88-7316-0B8F-94BFB4A107E4" name="Moving Head">
-                        <GDTFSpec>Generic@Moving Head.gdtf</GDTFSpec>
-                        <GDTFMode>Default</GDTFMode>
-                        <Addresses/>
-                        <FixtureID></FixtureID>
-                        <UnitNumber>0</UnitNumber>
-                        <FixtureTypeId>0</FixtureTypeId>
-                        <CustomId>1</CustomId>
-                        <Color>0.312727,0.329023,100.000015</Color>
-                        <CastShadow>false</CastShadow>
-                        <Mappings/>
-                        <DMXInvertPan>false</DMXInvertPan>
-                        <DMXInvertTilt>false</DMXInvertTilt>
-                        <Protocols/>
-                    </Fixture>
-                    <Fixture uuid="DC22A19F-A42A-1006-6144-22F573E865AD" name="MA StartShow 1">
+                    <Fixture uuid="DC22A19F-A42A-1006-6144-22F573E865AD" name="Painte Grill">
                         <ChildList>
                             <Fixture uuid="91492003-F8AC-AF0C-741E-598082D5714A" name="iPainte 1">
                                 <GDTFSpec>Robe Lighting@Robin iPainte.gdtf</GDTFSpec>
@@ -116,8 +101,7 @@
                         <GDTFSpec>Generic@Grouping.gdtf</GDTFSpec>
                         <GDTFMode>Default</GDTFMode>
                         <Addresses/>
-                        <FixtureID>100</FixtureID>
-                        <FixtureIDNumeric>100</FixtureIDNumeric>
+                        <FixtureID></FixtureID>
                         <UnitNumber>0</UnitNumber>
                         <FixtureTypeId>1</FixtureTypeId>
                         <CustomId>0</CustomId>
@@ -128,7 +112,7 @@
                         <DMXInvertTilt>false</DMXInvertTilt>
                         <Protocols/>
                     </Fixture>
-                    <Fixture uuid="DC22A19F-0325-1006-2CCD-3B8898E865AD" name="MA StartShow 2">
+                    <Fixture uuid="DC22A19F-0325-1006-2CCD-3B8898E865AD" name="Painte Sol">
                         <ChildList>
                             <Fixture uuid="91492003-27E2-0C39-EB7C-D467B5D5714A" name="iPainte 6">
                                 <GDTFSpec>Robe Lighting@Robin iPainte.gdtf</GDTFSpec>
@@ -170,8 +154,7 @@
                         <GDTFSpec>Generic@Grouping.gdtf</GDTFSpec>
                         <GDTFMode>Default</GDTFMode>
                         <Addresses/>
-                        <FixtureID>110</FixtureID>
-                        <FixtureIDNumeric>110</FixtureIDNumeric>
+                        <FixtureID></FixtureID>
                         <UnitNumber>0</UnitNumber>
                         <FixtureTypeId>1</FixtureTypeId>
                         <CustomId>0</CustomId>
@@ -182,7 +165,7 @@
                         <DMXInvertTilt>false</DMXInvertTilt>
                         <Protocols/>
                     </Fixture>
-                    <Fixture uuid="DC22A19F-BE24-1006-DB4A-138398E865AD" name="MA StartShow 3">
+                    <Fixture uuid="DC22A19F-BE24-1006-DB4A-138398E865AD" name="LedBeam Mid">
                         <ChildList>
                             <Fixture uuid="91492003-4B7D-083E-C840-CDF093D751F6" name="Robin LEDBeam 350 1">
                                 <GDTFSpec>Robe@Robin LEDBeam 350.gdtf</GDTFSpec>
@@ -260,8 +243,7 @@
                         <GDTFSpec>Generic@Grouping.gdtf</GDTFSpec>
                         <GDTFMode>Default</GDTFMode>
                         <Addresses/>
-                        <FixtureID>200</FixtureID>
-                        <FixtureIDNumeric>200</FixtureIDNumeric>
+                        <FixtureID></FixtureID>
                         <UnitNumber>0</UnitNumber>
                         <FixtureTypeId>1</FixtureTypeId>
                         <CustomId>0</CustomId>
@@ -272,7 +254,7 @@
                         <DMXInvertTilt>false</DMXInvertTilt>
                         <Protocols/>
                     </Fixture>
-                    <Fixture uuid="DC22A19F-C415-1006-86F3-E8879BE865AD" name="MA StartShow 4">
+                    <Fixture uuid="DC22A19F-C415-1006-86F3-E8879BE865AD" name="LedBeam Contre">
                         <ChildList>
                             <Fixture uuid="91492003-D3D4-FD70-F42D-23DD9CD751F6" name="Robin LEDBeam 350 5">
                                 <GDTFSpec>Robe@Robin LEDBeam 350.gdtf</GDTFSpec>
@@ -350,8 +332,7 @@
                         <GDTFSpec>Generic@Grouping.gdtf</GDTFSpec>
                         <GDTFMode>Default</GDTFMode>
                         <Addresses/>
-                        <FixtureID>4</FixtureID>
-                        <FixtureIDNumeric>4</FixtureIDNumeric>
+                        <FixtureID></FixtureID>
                         <UnitNumber>0</UnitNumber>
                         <FixtureTypeId>1</FixtureTypeId>
                         <CustomId>0</CustomId>
@@ -362,7 +343,7 @@
                         <DMXInvertTilt>false</DMXInvertTilt>
                         <Protocols/>
                     </Fixture>
-                    <Fixture uuid="DC22A19F-9761-1006-4D79-C09A9BE865AD" name="MA StartShow 5">
+                    <Fixture uuid="DC22A19F-9761-1006-4D79-C09A9BE865AD" name="LedBeam Sol">
                         <ChildList>
                             <Fixture uuid="91492003-EC06-6756-722F-A592332115F8" name="RLB350M1 9">
                                 <GDTFSpec>Robe@Robin LEDBeam 350.gdtf</GDTFSpec>
@@ -440,8 +421,7 @@
                         <GDTFSpec>Generic@Grouping.gdtf</GDTFSpec>
                         <GDTFMode>Default</GDTFMode>
                         <Addresses/>
-                        <FixtureID>5</FixtureID>
-                        <FixtureIDNumeric>5</FixtureIDNumeric>
+                        <FixtureID></FixtureID>
                         <UnitNumber>0</UnitNumber>
                         <FixtureTypeId>1</FixtureTypeId>
                         <CustomId>0</CustomId>
@@ -452,9 +432,9 @@
                         <DMXInvertTilt>false</DMXInvertTilt>
                         <Protocols/>
                     </Fixture>
-                    <Fixture uuid="DC22A19F-866C-1006-F8E6-D99D9AE865AD" name="MA StartShow 6">
+                    <Fixture uuid="DC22A19F-866C-1006-F8E6-D99D9AE865AD" name="Led LAT Jar">
                         <ChildList>
-                            <Fixture uuid="91492003-021B-0511-7568-786BC0DDBDEE" name="Quad3 1">
+                            <Fixture uuid="91492003-021B-0511-7568-786BC0DDBDEE" name="Quad3 2">
                                 <GDTFSpec>Chauvet@COLORado 3 Quad Zoom.gdtf</GDTFSpec>
                                 <GDTFMode>16 channel</GDTFMode>
                                 <Addresses>
@@ -472,7 +452,7 @@
                                 <DMXInvertTilt>false</DMXInvertTilt>
                                 <Protocols/>
                             </Fixture>
-                            <Fixture uuid="91492003-FE6F-7D6B-C0E1-9166C1DDBDEE" name="Quad3 2">
+                            <Fixture uuid="91492003-FE6F-7D6B-C0E1-9166C1DDBDEE" name="Quad3 3">
                                 <GDTFSpec>Chauvet@COLORado 3 Quad Zoom.gdtf</GDTFSpec>
                                 <GDTFMode>16 channel</GDTFMode>
                                 <Addresses>
@@ -490,7 +470,7 @@
                                 <DMXInvertTilt>false</DMXInvertTilt>
                                 <Protocols/>
                             </Fixture>
-                            <Fixture uuid="91492003-0D50-E15C-0B5B-A961CEDDBDEE" name="Quad3 3">
+                            <Fixture uuid="91492003-0D50-E15C-0B5B-A961CEDDBDEE" name="Quad3 4">
                                 <GDTFSpec>Chauvet@COLORado 3 Quad Zoom.gdtf</GDTFSpec>
                                 <GDTFMode>16 channel</GDTFMode>
                                 <Addresses>
@@ -508,7 +488,7 @@
                                 <DMXInvertTilt>false</DMXInvertTilt>
                                 <Protocols/>
                             </Fixture>
-                            <Fixture uuid="91492003-8976-511D-2AF7-6070C2DDBDEE" name="Quad3 4">
+                            <Fixture uuid="91492003-8976-511D-2AF7-6070C2DDBDEE" name="Quad3 1">
                                 <GDTFSpec>Chauvet@COLORado 3 Quad Zoom.gdtf</GDTFSpec>
                                 <GDTFMode>16 channel</GDTFMode>
                                 <Addresses>
@@ -530,8 +510,7 @@
                         <GDTFSpec>Generic@Grouping.gdtf</GDTFSpec>
                         <GDTFMode>Default</GDTFMode>
                         <Addresses/>
-                        <FixtureID>6</FixtureID>
-                        <FixtureIDNumeric>6</FixtureIDNumeric>
+                        <FixtureID></FixtureID>
                         <UnitNumber>0</UnitNumber>
                         <FixtureTypeId>1</FixtureTypeId>
                         <CustomId>0</CustomId>
@@ -542,7 +521,7 @@
                         <DMXInvertTilt>false</DMXInvertTilt>
                         <Protocols/>
                     </Fixture>
-                    <Fixture uuid="DC22A19F-9C68-1006-A76F-B19091E865AD" name="MA StartShow 7">
+                    <Fixture uuid="DC22A19F-9C68-1006-A76F-B19091E865AD" name="Led LAT Cour">
                         <ChildList>
                             <Fixture uuid="91492003-338A-4849-56DC-C65CCFDDBDEE" name="Quad3 5">
                                 <GDTFSpec>Chauvet@COLORado 3 Quad Zoom.gdtf</GDTFSpec>
@@ -620,8 +599,7 @@
                         <GDTFSpec>Generic@Grouping.gdtf</GDTFSpec>
                         <GDTFMode>Default</GDTFMode>
                         <Addresses/>
-                        <FixtureID>7</FixtureID>
-                        <FixtureIDNumeric>7</FixtureIDNumeric>
+                        <FixtureID></FixtureID>
                         <UnitNumber>0</UnitNumber>
                         <FixtureTypeId>1</FixtureTypeId>
                         <CustomId>0</CustomId>
@@ -632,9 +610,9 @@
                         <DMXInvertTilt>false</DMXInvertTilt>
                         <Protocols/>
                     </Fixture>
-                    <Fixture uuid="DC22A19F-2D68-1006-5215-8EAB91E865AD" name="MA StartShow 8">
+                    <Fixture uuid="DC22A19F-2D68-1006-5215-8EAB91E865AD" name="Strike M">
                         <ChildList>
-                            <Fixture uuid="91492003-5F5E-803B-1FB9-67DE7F184B52" name="StrikeM 1">
+                            <Fixture uuid="91492003-5F5E-803B-1FB9-67DE7F184B52" name="StrikeM Jar">
                                 <GDTFSpec>Chauvet@Color Strike M.gdtf</GDTFSpec>
                                 <GDTFMode>30 channel</GDTFMode>
                                 <Addresses>
@@ -652,7 +630,7 @@
                                 <DMXInvertTilt>false</DMXInvertTilt>
                                 <Protocols/>
                             </Fixture>
-                            <Fixture uuid="91492003-9BC1-4914-EEE1-969E77184B52" name="StrikeM 2">
+                            <Fixture uuid="91492003-9BC1-4914-EEE1-969E77184B52" name="StrikeM Cour">
                                 <GDTFSpec>Chauvet@Color Strike M.gdtf</GDTFSpec>
                                 <GDTFMode>30 channel</GDTFMode>
                                 <Addresses>
@@ -674,8 +652,7 @@
                         <GDTFSpec>Generic@Grouping.gdtf</GDTFSpec>
                         <GDTFMode>Default</GDTFMode>
                         <Addresses/>
-                        <FixtureID>8</FixtureID>
-                        <FixtureIDNumeric>8</FixtureIDNumeric>
+                        <FixtureID></FixtureID>
                         <UnitNumber>0</UnitNumber>
                         <FixtureTypeId>1</FixtureTypeId>
                         <CustomId>0</CustomId>
@@ -686,151 +663,7 @@
                         <DMXInvertTilt>false</DMXInvertTilt>
                         <Protocols/>
                     </Fixture>
-                    <Fixture uuid="91492003-0607-770E-D65A-E92E77554AEF" name="FUNSTRIPLH 1">
-                        <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
-                        <GDTFMode>Mode 15/8bits</GDTFMode>
-                        <Addresses>
-                            <Address break="0">3172</Address>
-                        </Addresses>
-                        <FixtureID>1001</FixtureID>
-                        <FixtureIDNumeric>1001</FixtureIDNumeric>
-                        <UnitNumber>0</UnitNumber>
-                        <FixtureTypeId>1</FixtureTypeId>
-                        <CustomId>0</CustomId>
-                        <Color>0.312727,0.329023,100.000015</Color>
-                        <CastShadow>false</CastShadow>
-                        <Mappings/>
-                        <DMXInvertPan>false</DMXInvertPan>
-                        <DMXInvertTilt>false</DMXInvertTilt>
-                        <Protocols/>
-                    </Fixture>
-                    <Fixture uuid="91492003-6349-E76F-0F91-EBF87C554AEF" name="FUNSTRIPLH 2">
-                        <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
-                        <GDTFMode>Mode 15/8bits</GDTFMode>
-                        <Addresses>
-                            <Address break="0">3187</Address>
-                        </Addresses>
-                        <FixtureID>1002</FixtureID>
-                        <FixtureIDNumeric>1002</FixtureIDNumeric>
-                        <UnitNumber>0</UnitNumber>
-                        <FixtureTypeId>1</FixtureTypeId>
-                        <CustomId>0</CustomId>
-                        <Color>0.312727,0.329023,100.000015</Color>
-                        <CastShadow>false</CastShadow>
-                        <Mappings/>
-                        <DMXInvertPan>false</DMXInvertPan>
-                        <DMXInvertTilt>false</DMXInvertTilt>
-                        <Protocols/>
-                    </Fixture>
-                    <Fixture uuid="91492003-1992-4246-48CF-F5C27A554AEF" name="FUNSTRIPLH 3">
-                        <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
-                        <GDTFMode>Mode 15/8bits</GDTFMode>
-                        <Addresses>
-                            <Address break="0">3202</Address>
-                        </Addresses>
-                        <FixtureID>1003</FixtureID>
-                        <FixtureIDNumeric>1003</FixtureIDNumeric>
-                        <UnitNumber>0</UnitNumber>
-                        <FixtureTypeId>1</FixtureTypeId>
-                        <CustomId>0</CustomId>
-                        <Color>0.312727,0.329023,100.000015</Color>
-                        <CastShadow>false</CastShadow>
-                        <Mappings/>
-                        <DMXInvertPan>false</DMXInvertPan>
-                        <DMXInvertTilt>false</DMXInvertTilt>
-                        <Protocols/>
-                    </Fixture>
-                    <Fixture uuid="91492003-6CEE-0A49-8105-F68C80544AEF" name="FUNSTRIPLH 4">
-                        <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
-                        <GDTFMode>Mode 15/8bits</GDTFMode>
-                        <Addresses>
-                            <Address break="0">3217</Address>
-                        </Addresses>
-                        <FixtureID>1004</FixtureID>
-                        <FixtureIDNumeric>1004</FixtureIDNumeric>
-                        <UnitNumber>0</UnitNumber>
-                        <FixtureTypeId>1</FixtureTypeId>
-                        <CustomId>0</CustomId>
-                        <Color>0.312727,0.329023,100.000015</Color>
-                        <CastShadow>false</CastShadow>
-                        <Mappings/>
-                        <DMXInvertPan>false</DMXInvertPan>
-                        <DMXInvertTilt>false</DMXInvertTilt>
-                        <Protocols/>
-                    </Fixture>
-                    <Fixture uuid="91492003-3B4B-3B54-BA33-F0568E544AEF" name="FUNSTRIPLH 5">
-                        <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
-                        <GDTFMode>Mode 15/8bits</GDTFMode>
-                        <Addresses>
-                            <Address break="0">3232</Address>
-                        </Addresses>
-                        <FixtureID>1005</FixtureID>
-                        <FixtureIDNumeric>1005</FixtureIDNumeric>
-                        <UnitNumber>0</UnitNumber>
-                        <FixtureTypeId>1</FixtureTypeId>
-                        <CustomId>0</CustomId>
-                        <Color>0.312727,0.329023,100.000015</Color>
-                        <CastShadow>false</CastShadow>
-                        <Mappings/>
-                        <DMXInvertPan>false</DMXInvertPan>
-                        <DMXInvertTilt>false</DMXInvertTilt>
-                        <Protocols/>
-                    </Fixture>
-                    <Fixture uuid="91492003-5C5C-7D14-F369-F2208B544AEF" name="FUNSTRIPLH 6">
-                        <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
-                        <GDTFMode>Mode 15/8bits</GDTFMode>
-                        <Addresses>
-                            <Address break="0">3247</Address>
-                        </Addresses>
-                        <FixtureID>1006</FixtureID>
-                        <FixtureIDNumeric>1006</FixtureIDNumeric>
-                        <UnitNumber>0</UnitNumber>
-                        <FixtureTypeId>1</FixtureTypeId>
-                        <CustomId>0</CustomId>
-                        <Color>0.312727,0.329023,100.000015</Color>
-                        <CastShadow>false</CastShadow>
-                        <Mappings/>
-                        <DMXInvertPan>false</DMXInvertPan>
-                        <DMXInvertTilt>false</DMXInvertTilt>
-                        <Protocols/>
-                    </Fixture>
-                    <Fixture uuid="91492003-59A8-3B07-6439-64B24E54DB11" name="Blinder 1">
-                        <GDTFSpec>Eurolite@Audience Blinder 2x100W LED COB WW.gdtf</GDTFSpec>
-                        <GDTFMode>4 channel</GDTFMode>
-                        <Addresses>
-                            <Address break="0">2016</Address>
-                        </Addresses>
-                        <FixtureID>5001</FixtureID>
-                        <FixtureIDNumeric>5001</FixtureIDNumeric>
-                        <UnitNumber>0</UnitNumber>
-                        <FixtureTypeId>1</FixtureTypeId>
-                        <CustomId>0</CustomId>
-                        <Color>0.312727,0.329023,100.000015</Color>
-                        <CastShadow>false</CastShadow>
-                        <Mappings/>
-                        <DMXInvertPan>false</DMXInvertPan>
-                        <DMXInvertTilt>false</DMXInvertTilt>
-                        <Protocols/>
-                    </Fixture>
-                    <Fixture uuid="91492003-70D9-C643-45AD-A2A34354DB11" name="Blinder 2">
-                        <GDTFSpec>Eurolite@Audience Blinder 2x100W LED COB WW.gdtf</GDTFSpec>
-                        <GDTFMode>4 channel</GDTFMode>
-                        <Addresses>
-                            <Address break="0">2031</Address>
-                        </Addresses>
-                        <FixtureID>5002</FixtureID>
-                        <FixtureIDNumeric>5002</FixtureIDNumeric>
-                        <UnitNumber>0</UnitNumber>
-                        <FixtureTypeId>1</FixtureTypeId>
-                        <CustomId>0</CustomId>
-                        <Color>0.312727,0.329023,100.000015</Color>
-                        <CastShadow>false</CastShadow>
-                        <Mappings/>
-                        <DMXInvertPan>false</DMXInvertPan>
-                        <DMXInvertTilt>false</DMXInvertTilt>
-                        <Protocols/>
-                    </Fixture>
-                    <Fixture uuid="91492003-AE7C-C205-AE58-FD8EF3F2B4E4" name="A3000 1 1">
+                    <Fixture uuid="91492003-AE7C-C205-AE58-FD8EF3F2B4E4" name="Atom 3000">
                         <GDTFSpec>Acme@Atom 3000.gdtf</GDTFSpec>
                         <GDTFMode>4 channel</GDTFMode>
                         <Addresses>
@@ -1570,7 +1403,7 @@
                                 <DMXInvertTilt>false</DMXInvertTilt>
                                 <Protocols/>
                             </Fixture>
-                            <Fixture uuid="91492003-EB53-6109-1547-8B088A6A2F9E" name="Contre &gt;☻♠&gt;">
+                            <Fixture uuid="91492003-EB53-6109-1547-8B088A6A2F9E" name="Contre &gt;&gt;">
                                 <GDTFSpec>Generic@Dimmer.gdtf</GDTFSpec>
                                 <GDTFMode>Mode 0</GDTFMode>
                                 <Addresses>
@@ -1828,6 +1661,184 @@
                         <Addresses/>
                         <FixtureID>2000</FixtureID>
                         <FixtureIDNumeric>2000</FixtureIDNumeric>
+                        <UnitNumber>0</UnitNumber>
+                        <FixtureTypeId>1</FixtureTypeId>
+                        <CustomId>0</CustomId>
+                        <Color>0.312727,0.329023,100.000015</Color>
+                        <CastShadow>false</CastShadow>
+                        <Mappings/>
+                        <DMXInvertPan>false</DMXInvertPan>
+                        <DMXInvertTilt>false</DMXInvertTilt>
+                        <Protocols/>
+                    </Fixture>
+                    <Fixture uuid="376B0794-ABAE-1001-6A59-1B19A14B4F97" name="Sunstrip">
+                        <ChildList>
+                            <Fixture uuid="91492003-0607-770E-D65A-E92E77554AEF" name="SunStrip 1">
+                                <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
+                                <GDTFMode>Mode 15/8bits</GDTFMode>
+                                <Addresses>
+                                    <Address break="0">3172</Address>
+                                </Addresses>
+                                <FixtureID>1001</FixtureID>
+                                <FixtureIDNumeric>1001</FixtureIDNumeric>
+                                <UnitNumber>0</UnitNumber>
+                                <FixtureTypeId>1</FixtureTypeId>
+                                <CustomId>0</CustomId>
+                                <Color>0.312727,0.329023,100.000015</Color>
+                                <CastShadow>false</CastShadow>
+                                <Mappings/>
+                                <DMXInvertPan>false</DMXInvertPan>
+                                <DMXInvertTilt>false</DMXInvertTilt>
+                                <Protocols/>
+                            </Fixture>
+                            <Fixture uuid="91492003-6349-E76F-0F91-EBF87C554AEF" name="SunStrip 2">
+                                <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
+                                <GDTFMode>Mode 15/8bits</GDTFMode>
+                                <Addresses>
+                                    <Address break="0">3187</Address>
+                                </Addresses>
+                                <FixtureID>1002</FixtureID>
+                                <FixtureIDNumeric>1002</FixtureIDNumeric>
+                                <UnitNumber>0</UnitNumber>
+                                <FixtureTypeId>1</FixtureTypeId>
+                                <CustomId>0</CustomId>
+                                <Color>0.312727,0.329023,100.000015</Color>
+                                <CastShadow>false</CastShadow>
+                                <Mappings/>
+                                <DMXInvertPan>false</DMXInvertPan>
+                                <DMXInvertTilt>false</DMXInvertTilt>
+                                <Protocols/>
+                            </Fixture>
+                            <Fixture uuid="91492003-1992-4246-48CF-F5C27A554AEF" name="SunStrip 3">
+                                <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
+                                <GDTFMode>Mode 15/8bits</GDTFMode>
+                                <Addresses>
+                                    <Address break="0">3202</Address>
+                                </Addresses>
+                                <FixtureID>1003</FixtureID>
+                                <FixtureIDNumeric>1003</FixtureIDNumeric>
+                                <UnitNumber>0</UnitNumber>
+                                <FixtureTypeId>1</FixtureTypeId>
+                                <CustomId>0</CustomId>
+                                <Color>0.312727,0.329023,100.000015</Color>
+                                <CastShadow>false</CastShadow>
+                                <Mappings/>
+                                <DMXInvertPan>false</DMXInvertPan>
+                                <DMXInvertTilt>false</DMXInvertTilt>
+                                <Protocols/>
+                            </Fixture>
+                            <Fixture uuid="91492003-6CEE-0A49-8105-F68C80544AEF" name="SunStrip 4">
+                                <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
+                                <GDTFMode>Mode 15/8bits</GDTFMode>
+                                <Addresses>
+                                    <Address break="0">3217</Address>
+                                </Addresses>
+                                <FixtureID>1004</FixtureID>
+                                <FixtureIDNumeric>1004</FixtureIDNumeric>
+                                <UnitNumber>0</UnitNumber>
+                                <FixtureTypeId>1</FixtureTypeId>
+                                <CustomId>0</CustomId>
+                                <Color>0.312727,0.329023,100.000015</Color>
+                                <CastShadow>false</CastShadow>
+                                <Mappings/>
+                                <DMXInvertPan>false</DMXInvertPan>
+                                <DMXInvertTilt>false</DMXInvertTilt>
+                                <Protocols/>
+                            </Fixture>
+                            <Fixture uuid="91492003-3B4B-3B54-BA33-F0568E544AEF" name="SunStrip 5">
+                                <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
+                                <GDTFMode>Mode 15/8bits</GDTFMode>
+                                <Addresses>
+                                    <Address break="0">3232</Address>
+                                </Addresses>
+                                <FixtureID>1005</FixtureID>
+                                <FixtureIDNumeric>1005</FixtureIDNumeric>
+                                <UnitNumber>0</UnitNumber>
+                                <FixtureTypeId>1</FixtureTypeId>
+                                <CustomId>0</CustomId>
+                                <Color>0.312727,0.329023,100.000015</Color>
+                                <CastShadow>false</CastShadow>
+                                <Mappings/>
+                                <DMXInvertPan>false</DMXInvertPan>
+                                <DMXInvertTilt>false</DMXInvertTilt>
+                                <Protocols/>
+                            </Fixture>
+                            <Fixture uuid="91492003-5C5C-7D14-F369-F2208B544AEF" name="SunStrip 6">
+                                <GDTFSpec>OXO Light@FUNSTRIP 180 LH.gdtf</GDTFSpec>
+                                <GDTFMode>Mode 15/8bits</GDTFMode>
+                                <Addresses>
+                                    <Address break="0">3247</Address>
+                                </Addresses>
+                                <FixtureID>1006</FixtureID>
+                                <FixtureIDNumeric>1006</FixtureIDNumeric>
+                                <UnitNumber>0</UnitNumber>
+                                <FixtureTypeId>1</FixtureTypeId>
+                                <CustomId>0</CustomId>
+                                <Color>0.312727,0.329023,100.000015</Color>
+                                <CastShadow>false</CastShadow>
+                                <Mappings/>
+                                <DMXInvertPan>false</DMXInvertPan>
+                                <DMXInvertTilt>false</DMXInvertTilt>
+                                <Protocols/>
+                            </Fixture>
+                        </ChildList>
+                        <GDTFSpec>Generic@Grouping.gdtf</GDTFSpec>
+                        <GDTFMode>Default</GDTFMode>
+                        <Addresses/>
+                        <FixtureID></FixtureID>
+                        <UnitNumber>0</UnitNumber>
+                        <FixtureTypeId>1</FixtureTypeId>
+                        <CustomId>0</CustomId>
+                        <Color>0.312727,0.329023,100.000015</Color>
+                        <CastShadow>false</CastShadow>
+                        <Mappings/>
+                        <DMXInvertPan>false</DMXInvertPan>
+                        <DMXInvertTilt>false</DMXInvertTilt>
+                        <Protocols/>
+                    </Fixture>
+                    <Fixture uuid="376B0794-D692-1001-3FC0-3414AA4B4F97" name="Blinder">
+                        <ChildList>
+                            <Fixture uuid="91492003-59A8-3B07-6439-64B24E54DB11" name="Blinder 1">
+                                <GDTFSpec>Eurolite@Audience Blinder 2x100W LED COB WW.gdtf</GDTFSpec>
+                                <GDTFMode>4 channel</GDTFMode>
+                                <Addresses>
+                                    <Address break="0">2016</Address>
+                                </Addresses>
+                                <FixtureID>701</FixtureID>
+                                <FixtureIDNumeric>701</FixtureIDNumeric>
+                                <UnitNumber>0</UnitNumber>
+                                <FixtureTypeId>1</FixtureTypeId>
+                                <CustomId>0</CustomId>
+                                <Color>0.312727,0.329023,100.000015</Color>
+                                <CastShadow>false</CastShadow>
+                                <Mappings/>
+                                <DMXInvertPan>false</DMXInvertPan>
+                                <DMXInvertTilt>false</DMXInvertTilt>
+                                <Protocols/>
+                            </Fixture>
+                            <Fixture uuid="91492003-70D9-C643-45AD-A2A34354DB11" name="Blinder 2">
+                                <GDTFSpec>Eurolite@Audience Blinder 2x100W LED COB WW.gdtf</GDTFSpec>
+                                <GDTFMode>4 channel</GDTFMode>
+                                <Addresses>
+                                    <Address break="0">2031</Address>
+                                </Addresses>
+                                <FixtureID>702</FixtureID>
+                                <FixtureIDNumeric>702</FixtureIDNumeric>
+                                <UnitNumber>0</UnitNumber>
+                                <FixtureTypeId>1</FixtureTypeId>
+                                <CustomId>0</CustomId>
+                                <Color>0.312727,0.329023,100.000015</Color>
+                                <CastShadow>false</CastShadow>
+                                <Mappings/>
+                                <DMXInvertPan>false</DMXInvertPan>
+                                <DMXInvertTilt>false</DMXInvertTilt>
+                                <Protocols/>
+                            </Fixture>
+                        </ChildList>
+                        <GDTFSpec>Generic@Grouping.gdtf</GDTFSpec>
+                        <GDTFMode>Default</GDTFMode>
+                        <Addresses/>
+                        <FixtureID></FixtureID>
                         <UnitNumber>0</UnitNumber>
                         <FixtureTypeId>1</FixtureTypeId>
                         <CustomId>0</CustomId>
