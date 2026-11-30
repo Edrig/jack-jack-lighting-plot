@@ -169,7 +169,7 @@ var T={
   painte:{n:'Robe Painte',mode:'45 ch',fp:45,sym:'spot'},
   quad:{n:'Colorado Quad Zoom',mode:'16 ch',fp:16,sym:'ledpar'},
   csm:{n:'Color Strike M',mode:'30 ch',fp:30,sym:'strobe'},
-  atomic:{n:'Martin Atomic 3000 DMX',mode:'4 ch (à confirmer)',fp:4,sym:'strobe'},
+  atomic:{n:'Martin Atomic 3000 DMX',mode:'4 ch',fp:4,sym:'strobe'},
   robe300:{n:'Robe Robin 300 Wash',mode:'37 ch',fp:37,sym:'wash'},
   funstripe:{n:'Funstripe',mode:'15 ch (8 bits)',fp:15,sym:'strip'},
   blinder:{n:'Blinder LED',mode:'à confirmer',fp:0,sym:'blinder'},
@@ -195,7 +195,7 @@ add('grill','versa','G','—',599,129,'P1 (centre)','Pas de numéro de circuit s
 [['1.100',330],['1.122',462],['1.144',738],['1.166',862]].forEach(function(p){add('grill','ledbeam',1,p[0],p[1],129,'P1');});
 // P2 / U2
 add('grill','acl','G','19',292,198,'P2 jardin');add('grill','acl','G','19',910,198,'P2 cour');
-add('grill','csm',2,'2.300',399,210,'P2');add('grill','csm',2,'2.330',803,210,'P2','Symbolisé « Strobe Atomic 3000 » sur le plan ; pas de 30 → Color Strike M.');
+add('grill','csm',2,'2.300',399,210,'P2','Symbole « Strobe » sur le plan, mais c\'est bien un Color Strike M.');add('grill','csm',2,'2.330',803,210,'P2','Symbole « Strobe » sur le plan, mais c\'est bien un Color Strike M.');
 add('grill','pc1000','G','20',442,216,'P2');add('grill','pc1000','G','24',766,216,'P2');
 add('grill','pc650','G','21',524,204,'P2','Pointé en biais vers le centre.');add('grill','pc650','G','23',679,204,'P2','Pointé en biais vers le centre.');
 add('grill','painte',2,'2.001',599,231,'P2 / P3 (centre)');
