@@ -708,7 +708,8 @@
   function shareData(){
     var items = PL.items.map(function(it){ var c = {}; for (var k in it){ if (k === 'fid' || it[k] === '' || it[k] == null) continue; c[k] = it[k]; } return c; });
     var fo = loadFO();
-    return { v: 1, g: $('#plGroup').value, d: $('#plDate').value, i: items, fo: Object.keys(fo).length ? fo : undefined };
+    var son = window.SON ? SON.get() : null; if (son && !son.inputs.length && !son.mixes.some(function(x){ return x.who || x.spk; })) son = null;
+    return { v: 1, g: $('#plGroup').value, d: $('#plDate').value, i: items, fo: Object.keys(fo).length ? fo : undefined, son: son || undefined };
   }
   function shareLink(){
     if (!PL.on){ plLoad(); }
@@ -736,7 +737,7 @@
       if (!d || !d.i) throw new Error('vide');
       var area = $('.plot-area');
       var bn = el('div', { 'class': 'x-banner', role: 'alert' });
-      bn.innerHTML = '📥 <span>Implantation partagée : <b>' + esc(d.g || 'sans nom') + '</b>' + (d.d ? ' · ' + esc(d.d.split('-').reverse().join('/')) : '') + ' · ' + d.i.length + ' éléments' + (d.fo ? ' · ' + Object.keys(d.fo).length + ' réglages grill / sol' : '') + '</span><span class="sp"></span>';
+      bn.innerHTML = '📥 <span>Implantation partagée : <b>' + esc(d.g || 'sans nom') + '</b>' + (d.d ? ' · ' + esc(d.d.split('-').reverse().join('/')) : '') + ' · ' + d.i.length + ' éléments' + (d.fo ? ' · ' + Object.keys(d.fo).length + ' réglages grill / sol' : '') + (d.son ? ' · input list ' + d.son.inputs.length + ' entrées' : '') + '</span><span class="sp"></span>';
       var ok = el('button', { 'class': 'go', type: 'button' }, bn); ok.textContent = 'Ouvrir';
       var no = el('button', { type: 'button' }, bn); no.textContent = 'Ignorer';
       area.parentNode.insertBefore(bn, area.parentNode.firstChild);
@@ -748,6 +749,7 @@
           localStorage.setItem(PL.KEY + '-avant-lien', prev || ''); localStorage.setItem(FK + '-avant-lien', prevFO || '');
           localStorage.setItem(PL.KEY, JSON.stringify({ items: d.i, group: d.g || '', date: d.d || '' }));
           saveFO(d.fo || {});
+          if (d.son && window.SON) SON.put(d.son);
           sessionStorage.setItem('x-opened', JSON.stringify({ g: d.g || '', had: !!(prev || prevFO) }));
         } catch(e){}
         location.replace(location.pathname + location.search);
@@ -837,6 +839,7 @@
     var p3 = el('div', { 'class': 'fp' }, fiche, header('Patch complet'));
     var tbl = $('#patch table'); if (tbl){ var tc = tbl.cloneNode(true); tc.removeAttribute('class'); tc.querySelectorAll('[class]').forEach(function(n){ n.removeAttribute('class'); }); tc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); p3.appendChild(tc); }
     var st = $('#stock'); if (st && !st.hidden && $('#stockt')){ var s2 = el('div', null, p3, '<h2>Parc LED en stock</h2>'); var sc = $('#stockt').cloneNode(true); sc.removeAttribute('id'); sc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); s2.appendChild(sc); }
+    if (window.FICHE_SON){ var sh = FICHE_SON(); if (sh) el('div', { 'class': 'fp' }, fiche, header('Son') + sh); }
     show(view);
     return { dark: wasDark, grp: grp };
   }

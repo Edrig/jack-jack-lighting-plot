@@ -302,7 +302,7 @@ var T={
   parkolor:{n:'Starway ParKolor 120HD',mode:'15 canaux (RGBW 16 bits)',fp:15,sym:'ledrect',mfr:'Starway',gdtf:'ParKolor 120HD',inst:'Main uniquement'},
   rush:{n:'Martin RUSH PAR 1 RGBW',mode:'7 canaux',fp:7,sym:'ledrect',mfr:'Martin',gdtf:'RUSH PAR 1 RGBW',inst:'Main uniquement'},
   proton:{n:'Elation Proton Eclypse',mode:'16bit · 12 zones · 57 ch',fp:57,sym:'strip',mfr:'Elation',gdtf:'Proton Eclypse',inst:'12 zones pilotables en mode 16bit – 12 Zones (répartition des canaux à vérifier dans le GDTF)'},
-  look:{n:'Look Solutions Unique 2.0',mode:'2 canaux',fp:2,sym:'smoke',mfr:'Look Solutions',gdtf:'Unique 2',inst:'Machine à brouillard (hazer)'},
+  look:{n:'Look Solutions Unique 2.1',mode:'2 canaux',fp:2,sym:'smoke',mfr:'Look Solutions',gdtf:'Unique 2.1',inst:'Machine à brouillard (hazer)'},
   ext:{n:'Source du groupe',mode:'—',sym:'ext'},
   fresnel:{n:'PC Fresnel 650 W',mode:'Gradateur',sym:'pc'},
   pc650:{n:'PC 650 W',mode:'Gradateur',sym:'pc'},
@@ -1029,6 +1029,18 @@ svgs.sol.addEventListener('click',function(){if(PL.on){PL.msel=[];}});
   if(typeof INS.for==='string')INS.for=-1;
   _pi();};})();
 </script>
+<script>
+// Son — d'après la fiche technique Toï Toï d'avril 2026
+window.SON_CFG={key:'ttz-son',file:'ToiToi_input_list',defUni:1,console:['Midas PRO1',40],
+ stock:{max12:5,max15:1,sx300:2,dl151:1,dl155:1,dl451:1,pied_g:10,pied_p:7},
+ stands:{g:10,p:7,b:1},
+ boxes:[['DL151',24],['DL155',16],['DL451',8],['Multi cuivre',20]],
+ mics:[['Shure SM58',8],['Shure SM57',4],['Shure Beta 57',2],['Shure Beta 52',1],['Shure Beta 91A',2,1],['Shure SM94',1,1],['Shure SM81',1,1],['Sennheiser E604',3],['Sennheiser E904',3],['Sennheiser E906',2],['Sennheiser MD421',1],['Audio-Technica AE3000',4,1],['Audio-Technica ATM350',4,1]],
+ dis:[['DI Radial J48 mono',3,1],['DI Radial J48 stéréo',2,1],['DI Radial ProDI',1,0],['DI Radial ProD2 stéréo',1,0]],
+ mixes:[1,2,3,4,5,6],wedgeOpts:['MAX12','2× MAX12','MAX15','SX300','2× SX300','MAX12 + SX300'],
+ template:[['Grosse caisse','Shure Beta 52','Batterie'],['Caisse claire','Shure SM57','Petit'],['Charleston','Shure SM81','Petit',1],['Tom','Sennheiser E604','Pince'],['Tom basse','Sennheiser E604','Pince'],['OH jardin','Audio-Technica AE3000','Grand',1],['OH cour','Audio-Technica AE3000','Grand',1],['Basse','DI Radial J48 mono','Sans',1],['Guitare','Sennheiser E906','Petit'],['Guitare 2','Shure SM57','Petit'],['Clavier','DI Radial J48 stéréo','Sans',1],['Chant lead','Shure SM58','Grand'],['Chœur jardin','Shure SM58','Grand'],['Chœur cour','Shure SM58','Grand']]};
+</script>
+<script src="../son.js"></script>
 <script src="../extras.js"></script>
 <script src="../tour.js"></script>
 </body>

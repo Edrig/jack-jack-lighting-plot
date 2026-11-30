@@ -1,0 +1,177 @@
+/* Plateau son : éléments backline / retours dans l'implantation sol, input list, retours, contrôle du stock.
+   Configuration de la salle dans window.SON_CFG (voir la page). */
+(function(){
+  'use strict';
+  var C = window.SON_CFG; if (!C) return;
+  var KEY = C.key || 'son:' + location.pathname;
+  function $(s, r){ return (r || document).querySelector(s); }
+  function el(tag, attrs, parent, html){ var n = document.createElement(tag); if (attrs) for (var k in attrs){ if (k === 'style') n.style.cssText = attrs[k]; else n.setAttribute(k, attrs[k]); } if (html != null) n.innerHTML = html; if (parent) parent.appendChild(n); return n; }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+
+  /* ── 1. éléments son dans l'implantation sol ── */
+  UC.S = { c: '#00695C', b: 'rgba(0,105,92,0.13)', t: '#004D40', lbl: 'SON', d: 'Plateau son' };
+  var SONT = {
+    s_max12: { n: 'Retour d&b MAX12', sym: 's_wedge', st: 'max12' },
+    s_max15: { n: 'Retour d&b MAX15', sym: 's_wedge', st: 'max15' },
+    s_sx300: { n: 'Retour EV SX300', sym: 's_wedge', st: 'sx300' },
+    s_dl151: { n: 'Stage box DL151 (24 in)', sym: 's_box', st: 'dl151' },
+    s_dl155: { n: 'Stage box DL155 (16 in / 16 out)', sym: 's_box', st: 'dl155' },
+    s_dl451: { n: 'Stage box DL451 (8 in / 16 out)', sym: 's_box', st: 'dl451' },
+    s_drum: { n: 'Batterie', sym: 's_drum' },
+    s_bass: { n: 'Ampli basse', sym: 's_amp' },
+    s_gtr: { n: 'Ampli guitare', sym: 's_amp' },
+    s_keys: { n: 'Clavier', sym: 's_keys' },
+    s_dj: { n: 'Table DJ', sym: 's_dj' },
+    s_riser: { n: 'Praticable 2 × 1 m', sym: 's_riser' },
+    s_mic: { n: 'Pied de micro grand', sym: 's_mic', st: 'pied_g' },
+    s_micp: { n: 'Pied de micro petit', sym: 's_mic', st: 'pied_p' },
+    s_di: { n: 'DI', sym: 's_di' },
+    s_pwr: { n: 'Prise 16 A', sym: 's_pwr' }
+  };
+  Object.keys(SONT).forEach(function(k){ T[k] = { n: SONT[k].n, mode: 'Son', sym: SONT[k].sym, son: true }; if (PLTYPES.indexOf(k) < 0) PLTYPES.splice(PLTYPES.indexOf('ext'), 0, k); });
+  var SC = C.stock || {};
+  function soCap(k){ var st = SONT[k].st; return st && SC[st] != null ? SC[st] : Infinity; }
+  var _cap = plCap; plCap = function(k){ return SONT[k] ? soCap(k) : _cap(k); };
+  var _stock = plStock; plStock = function(){ var o = _stock(); Object.keys(SONT).forEach(function(k){ var c = soCap(k), n = PL.items.filter(function(it){ return it.t === k; }).length; if (n > c) o.push(T[k].n + ' : ' + n + ' pour ' + c + ' en stock'); }); return o; };
+  // symboles (vue de dessus, face vers le bas)
+  var _sym = sym;
+  sym = function(g, f){
+    var s = T[f.t].sym; if (!/^s_/.test(s)) return _sym(g, f);
+    var u = UC.S, x = f.x, y = f.y, c = u.c, b = u.b;
+    function both(tag, a){ e(tag, Object.assign({}, a, { fill: b, stroke: c, 'stroke-width': '1.4', 'class': 'fb' }), g); e(tag, Object.assign({}, a, { fill: 'none', stroke: c, 'stroke-width': '1.4', 'class': 'fr' }), g); }
+    if (s === 's_wedge'){ both('path', { d: 'M' + (x - 18) + ',' + (y - 8) + ' h36 l-6,16 h-24 Z' }); e('line', { x1: x - 11, y1: y + 4, x2: x + 11, y2: y + 4, stroke: c, 'stroke-width': '0.8' }, g); }
+    else if (s === 's_box'){ both('rect', { x: x - 15, y: y - 9, width: 30, height: 18, rx: 2 }); txt(g, x, y + 3.5, 'SB', { fs: 9, fill: c, fw: 500 }); }
+    else if (s === 's_drum'){ both('circle', { cx: x, cy: y, r: 34 }); [[-14, -10, 9], [10, -12, 8], [16, 10, 11], [-4, 14, 13]].forEach(function(t){ e('circle', { cx: x + t[0], cy: y + t[1], r: t[2], fill: 'none', stroke: c, 'stroke-width': '0.9' }, g); }); }
+    else if (s === 's_amp'){ both('rect', { x: x - 18, y: y - 11, width: 36, height: 22, rx: 2 }); for (var i = -12; i <= 12; i += 6) e('line', { x1: x + i, y1: y - 7, x2: x + i, y2: y + 7, stroke: c, 'stroke-width': '0.7' }, g); }
+    else if (s === 's_keys'){ both('rect', { x: x - 55, y: y - 12, width: 110, height: 24, rx: 2 }); for (var j = -45; j <= 45; j += 10) e('line', { x1: x + j, y1: y - 12, x2: x + j, y2: y + 2, stroke: c, 'stroke-width': '0.7' }, g); }
+    else if (s === 's_dj'){ both('rect', { x: x - 55, y: y - 28, width: 110, height: 56, rx: 3 }); [-30, 30].forEach(function(d){ e('circle', { cx: x + d, cy: y, r: 14, fill: 'none', stroke: c, 'stroke-width': '0.9' }, g); }); e('rect', { x: x - 8, y: y - 16, width: 16, height: 32, fill: 'none', stroke: c, 'stroke-width': '0.8' }, g); }
+    else if (s === 's_riser'){ both('rect', { x: x - 100, y: y - 50, width: 200, height: 100 }); e('path', { d: 'M' + (x - 100) + ',' + (y - 50) + ' L' + (x + 100) + ',' + (y + 50) + ' M' + (x + 100) + ',' + (y - 50) + ' L' + (x - 100) + ',' + (y + 50), stroke: c, 'stroke-width': '0.5', 'stroke-dasharray': '4 3' }, g); }
+    else if (s === 's_mic'){ both('circle', { cx: x, cy: y, r: 6 }); e('path', { d: 'M' + x + ',' + y + ' l9,-9', stroke: c, 'stroke-width': '1.6', 'stroke-linecap': 'round' }, g); }
+    else if (s === 's_di'){ both('rect', { x: x - 7, y: y - 5, width: 14, height: 10, rx: 1.5 }); txt(g, x, y + 2.5, 'DI', { fs: 6, fill: c }); }
+    else if (s === 's_pwr'){ both('rect', { x: x - 8, y: y - 8, width: 16, height: 16, rx: 2 }); txt(g, x, y + 4, '⚡', { fs: 11, fill: c }); }
+  };
+  // les éléments son gardent leur couleur et n'ont ni adresse ni ID
+  var _pd = plDraw; plDraw = function(){ PL.items.forEach(function(it){ if (T[it.t] && T[it.t].son) it.uni = 'S'; else if (it.uni === 'S') it.uni = T[it.t] && T[it.t].mode === 'Gradateur' ? 'G' : (C.defUni || 1); }); _pd(); };
+  var _pi = plInspector; plInspector = function(){ _pi(); var it = PL.items[PL.sel]; if (!PL.on || !it || !T[it.t] || !T[it.t].son) return;
+    Array.prototype.slice.call(document.querySelectorAll('#ib .pli label')).forEach(function(l){ if (/^(Fixture ID|Adresse|Circuit)/.test(l.textContent)){ var nx = l.nextElementSibling; if (nx && nx.tagName === 'INPUT') nx.remove(); l.remove(); } });
+    var ich = $('#ich'); if (ich) ich.textContent = it.lbl || 'SON';
+    var ib = $('#ib .ib'); if (ib) Array.prototype.slice.call(ib.querySelectorAll('.ichs')).forEach(function(n){ n.remove(); });
+    var lb = Array.prototype.find.call(document.querySelectorAll('#ib .pli label'), function(l){ return /Étiquette/.test(l.textContent); }); if (lb && lb.nextElementSibling) lb.nextElementSibling.placeholder = /s_max|s_sx/.test(it.t) ? 'ex. Mix 1 · chant' : 'ex. guitare jardin';
+  };
+  var addBtn = $('#plAdd'); if (addBtn){ var _add = addBtn.onclick; addBtn.onclick = function(){ _add.apply(this, arguments); var it = PL.items[PL.items.length - 1]; if (it && T[it.t] && T[it.t].son){ it.uni = 'S'; it.addr = ''; if (T[it.t].sym === 's_wedge') it.rot = 180; plSave(); plDraw(); } }; }
+  var _pal = plPalette; plPalette = function(){ _pal(); Array.prototype.forEach.call(document.querySelectorAll('#plType option'), function(o){ o.textContent = o.textContent.replace(' (Infinity dispo)', ''); }); };
+  plPalette();
+
+  /* ── 2. input list et retours ── */
+  var D = load();
+  function blank(){ return { inputs: [], mixes: (C.mixes || []).map(function(m, i){ return { n: i + 1, who: '', spk: '' }; }) }; }
+  function load(){ try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.inputs) return d; } catch(e){} return blank(); }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){} check(); }
+  window.SON = { get: function(){ return D; }, put: function(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e){} } };
+
+  var sec = el('section', { 'class': 'box', id: 'son' });
+  var anchor = $('#types') || $('#patch'); anchor.parentNode.insertBefore(sec, anchor);
+  el('h2', null, sec, 'Son — input list et retours');
+  var wrap = el('div', { style: 'padding:8px 12px' }, sec);
+  var bar = el('div', { 'class': 'son-bar' }, wrap);
+  var tblBox = el('div', { style: 'overflow-x:auto' }, wrap);
+  var warn = el('div', { 'class': 'son-warn' }, wrap);
+  el('h3', { 'class': 'son-h' }, wrap, 'Retours');
+  var mixBox = el('div', { style: 'overflow-x:auto' }, wrap);
+  var nav = $('.nav'); if (nav){ var a = el('a', { href: '#son' }); a.textContent = 'Son'; var pa = nav.querySelector('a[href="#patch"]'); nav.insertBefore(a, pa); }
+  el('style', null, document.head).textContent = [
+    '.son-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}',
+    '.son-bar button{font:11px var(--fn,monospace);border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:3px 8px;border-radius:2px;cursor:pointer}',
+    '#son table{border-collapse:collapse;width:100%;font:11px var(--fn,monospace)}',
+    '#son th{text-align:left;background:var(--paper-dark);padding:4px 5px;font-weight:500;border-bottom:1px solid var(--rule)}',
+    '#son td{padding:2px 3px;border-bottom:1px dotted var(--rule)}',
+    '#son td input,#son td select{width:100%;box-sizing:border-box;font:11px var(--fn,monospace);border:1px solid transparent;background:transparent;color:var(--ink);padding:3px 4px}',
+    '#son td input:focus,#son td select:focus{border-color:var(--rule);background:var(--paper)}',
+    '#son td.n{width:34px;color:var(--gold,#B8860B);font-weight:500;text-align:right;padding-right:6px}',
+    '#son td.x button{border:none;background:none;color:var(--ink-light);cursor:pointer}',
+    '#son input[type=checkbox]{width:auto}',
+    '.son-warn{font:11px var(--fn,monospace);margin:8px 0;color:#1A6B1A}.son-warn.ko{color:#C62828}',
+    '.son-h{font:600 11px var(--fn,monospace);letter-spacing:.08em;text-transform:uppercase;margin:12px 0 4px;color:var(--gold,#B8860B)}'
+  ].join('\n');
+
+  var MICS = C.mics.concat(C.dis).map(function(m){ return m[0]; });
+  function opt(sel, vals, cur){ sel.innerHTML = ''; vals.forEach(function(v){ var o = el('option', { value: v }, sel); o.textContent = v || '—'; }); if (cur && vals.indexOf(cur) < 0){ var o2 = el('option', { value: cur }, sel); o2.textContent = cur; } sel.value = cur || ''; }
+  function render(){
+    tblBox.innerHTML = '';
+    var t = el('table', null, tblBox);
+    t.innerHTML = '<thead><tr><th>#</th><th>Source</th><th>Micro / DI</th><th>Pied</th><th>48 V</th><th>Stage box</th><th>Entrée</th><th>Remarque</th><th></th></tr></thead>';
+    var tb = el('tbody', null, t);
+    D.inputs.forEach(function(r, i){
+      var tr = el('tr', null, tb);
+      el('td', { 'class': 'n' }, tr).textContent = i + 1;
+      function inp(k, ph, type){ var td = el('td', null, tr), x = el('input', { type: type || 'text', placeholder: ph || '' }, td); x.value = r[k] == null ? '' : r[k]; x.oninput = function(){ r[k] = type === 'number' ? (x.value === '' ? '' : +x.value) : x.value; save(); }; return x; }
+      function sel(k, vals){ var td = el('td', null, tr), x = el('select', null, td); opt(x, vals, r[k]); x.onchange = function(){ r[k] = x.value; if (k === 'mic'){ var d = C.mics.concat(C.dis).find(function(m){ return m[0] === x.value; }); if (d) r.ph = !!d[2]; } save(); render(); }; return x; }
+      inp('src', 'ex. Grosse caisse');
+      sel('mic', [''].concat(MICS, ['Autre (fourni)']));
+      sel('pied', ['', 'Grand', 'Petit', 'Batterie', 'Pince', 'Sans']);
+      var td48 = el('td', { style: 'text-align:center' }, tr), cb = el('input', { type: 'checkbox' }, td48); cb.checked = !!r.ph; cb.onchange = function(){ r.ph = cb.checked; save(); };
+      sel('sb', [''].concat(C.boxes.map(function(b){ return b[0]; })));
+      inp('in', '', 'number').style.width = '56px';
+      inp('note', '');
+      var tx = el('td', { 'class': 'x' }, tr), bx = el('button', { type: 'button', title: 'Supprimer la ligne' }, tx); bx.textContent = '✕'; bx.onclick = function(){ D.inputs.splice(i, 1); save(); render(); };
+    });
+    mixBox.innerHTML = '';
+    var m = el('table', null, mixBox); m.innerHTML = '<thead><tr><th>Ligne</th><th>Pour</th><th>Enceinte(s)</th></tr></thead>';
+    var mb = el('tbody', null, m);
+    D.mixes.forEach(function(x){
+      var tr = el('tr', null, mb); el('td', { 'class': 'n' }, tr).textContent = x.n;
+      var a = el('input', { placeholder: 'ex. chant lead' }, el('td', null, tr)); a.value = x.who || ''; a.oninput = function(){ x.who = a.value; save(); };
+      var s = el('select', null, el('td', null, tr)); opt(s, [''].concat(C.wedgeOpts), x.spk); s.onchange = function(){ x.spk = s.value; save(); };
+    });
+    check();
+  }
+  function check(){
+    var used = {}, ko = [], info = [];
+    D.inputs.forEach(function(r){ if (r.mic) used[r.mic] = (used[r.mic] || 0) + 1; });
+    C.mics.concat(C.dis).forEach(function(m){ if ((used[m[0]] || 0) > m[1]) ko.push(m[0] + ' : ' + used[m[0]] + ' / ' + m[1]); });
+    var pg = D.inputs.filter(function(r){ return r.pied === 'Grand'; }).length, pp = D.inputs.filter(function(r){ return r.pied === 'Petit'; }).length, pb = D.inputs.filter(function(r){ return r.pied === 'Batterie'; }).length;
+    if (pg > C.stands.g) ko.push('pieds grands : ' + pg + ' / ' + C.stands.g); if (pp > C.stands.p) ko.push('pieds petits : ' + pp + ' / ' + C.stands.p); if (pb > C.stands.b) ko.push('pieds batterie : ' + pb + ' / ' + C.stands.b);
+    C.boxes.forEach(function(b){ var n = D.inputs.filter(function(r){ return r.sb === b[0]; }), ins = n.map(function(r){ return +r['in']; }).filter(Boolean);
+      if (n.length > b[1]) ko.push(b[0] + ' : ' + n.length + ' entrées pour ' + b[1]);
+      var dup = ins.filter(function(v, i){ return ins.indexOf(v) !== i; }); if (dup.length) ko.push(b[0] + ' : entrée ' + dup[0] + ' utilisée deux fois');
+      var out = ins.filter(function(v){ return v > b[1]; }); if (out.length) ko.push(b[0] + ' : entrée ' + out[0] + ' inexistante'); });
+    var wd = {}; D.mixes.forEach(function(x){ var m = /^(?:(\d+)\s*×\s*)?(\w+)(?:\s*\+\s*(\w+))?/.exec(x.spk || ''); if (!m) return; wd[m[2]] = (wd[m[2]] || 0) + (+m[1] || 1); if (m[3]) wd[m[3]] = (wd[m[3]] || 0) + 1; });
+    Object.keys(wd).forEach(function(k){ var st = SC[k.toLowerCase()]; if (st != null && wd[k] > st) ko.push('retours ' + k + ' : ' + wd[k] + ' / ' + st); });
+    if (D.inputs.length > C.console[1]) ko.push(C.console[0] + ' : ' + D.inputs.length + ' entrées pour ' + C.console[1]);
+    info.push(D.inputs.length + ' entrée' + (D.inputs.length > 1 ? 's' : '') + ' / ' + C.console[1] + ' (' + C.console[0] + ')');
+    info.push(D.inputs.filter(function(r){ return r.ph; }).length + ' en 48 V');
+    warn.className = 'son-warn' + (ko.length ? ' ko' : '');
+    warn.textContent = (ko.length ? '⚠ ' + ko.join(' · ') + ' — ' : '✓ ') + info.join(' · ');
+  }
+  // barre d'outils
+  function btn(t, f, title){ var b = el('button', { type: 'button', title: title || '' }, bar); b.textContent = t; b.onclick = f; return b; }
+  btn('+ Ligne', function(){ D.inputs.push({ src: '', mic: '', pied: '', ph: false, sb: C.boxes[0][0], 'in': nextIn(C.boxes[0][0]), note: '' }); save(); render(); var ins = tblBox.querySelectorAll('tbody tr:last-child input'); if (ins[0]) ins[0].focus(); });
+  function nextIn(sb){ var u = D.inputs.filter(function(r){ return r.sb === sb; }).map(function(r){ return +r['in']; }); for (var i = 1; i < 99; i++) if (u.indexOf(i) < 0) return i; return ''; }
+  btn('Modèle groupe rock', function(){ if (D.inputs.length) return; D.inputs = C.template.map(function(r, i){ return { src: r[0], mic: r[1], pied: r[2], ph: !!r[3], sb: C.boxes[0][0], 'in': i + 1, note: '' }; }); save(); render(); }, 'Remplit une input list type (seulement si la liste est vide)');
+  var COLS = ['n', 'source', 'micro_di', 'pied', 'phantom_48v', 'stage_box', 'entree', 'remarque'];
+  btn('⬇ CSV', function(){ var L = [csvLine(COLS)].concat(D.inputs.map(function(r, i){ return csvLine([i + 1, r.src, r.mic, r.pied, r.ph ? 'oui' : '', r.sb, r['in'], r.note]); }), ['', csvLine(['ligne_retour', 'pour', 'enceinte'])], D.mixes.map(function(x){ return csvLine([x.n, x.who, x.spk]); }));
+    csvDownload((C.file || 'input_list') + '.csv', L); }, 'Input list + retours en CSV');
+  var fi = el('input', { type: 'file', accept: '.csv,text/csv', style: 'display:none' }, document.body);
+  btn('⬆ CSV', function(){ fi.click(); }, 'Charger une input list (colonnes source, micro_di, pied, phantom_48v, stage_box, entree, remarque)');
+  fi.onchange = function(){ var f = fi.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function(){
+    var rows = csvParse(rd.result).filter(function(r){ return r.length > 1 && (r[0] || '')[0] !== '#'; }); var h = rows[0].map(function(x){ return x.trim().toLowerCase(); });
+    var ix = {}; COLS.forEach(function(c){ ix[c] = h.indexOf(c); }); if (ix.source < 0) ix.source = h.findIndex(function(x){ return /source|instrument/.test(x); });
+    if (ix.source < 0) return;
+    var out = [], mix = false;
+    rows.slice(1).forEach(function(r){ if (/^ligne_retour/i.test(r[0] || '')){ mix = true; return; } if (mix){ var m = D.mixes.find(function(x){ return String(x.n) === String(r[0]); }); if (m){ m.who = r[1] || ''; m.spk = r[2] || ''; } return; }
+      function g(c){ return ix[c] >= 0 ? (r[ix[c]] || '').trim() : ''; } if (!g('source') && !g('micro_di')) return;
+      out.push({ src: g('source'), mic: g('micro_di'), pied: g('pied'), ph: /^(oui|x|1|yes|48)/i.test(g('phantom_48v')), sb: g('stage_box'), 'in': g('entree') ? +g('entree') : '', note: g('remarque') }); });
+    D.inputs = out; save(); render(); }; rd.readAsText(f, 'utf-8'); fi.value = ''; };
+  btn('Vider', function(){ D = blank(); save(); render(); });
+  render();
+
+  // fiche PDF : page son
+  window.FICHE_SON = function(){
+    if (!D.inputs.length && !D.mixes.some(function(x){ return x.who || x.spk; })) return '';
+    var h = '<h2>Input list</h2><table><thead><tr><th>#</th><th>Source</th><th>Micro / DI</th><th>Pied</th><th>48 V</th><th>Stage box</th><th>Entrée</th><th>Remarque</th></tr></thead><tbody>';
+    D.inputs.forEach(function(r, i){ h += '<tr><td>' + (i + 1) + '</td><td>' + esc(r.src) + '</td><td>' + esc(r.mic) + '</td><td>' + esc(r.pied) + '</td><td>' + (r.ph ? '48 V' : '') + '</td><td>' + esc(r.sb) + '</td><td>' + esc(r['in']) + '</td><td>' + esc(r.note) + '</td></tr>'; });
+    h += '</tbody></table><h2>Retours</h2><table><thead><tr><th>Ligne</th><th>Pour</th><th>Enceinte(s)</th></tr></thead><tbody>';
+    D.mixes.forEach(function(x){ h += '<tr><td>' + x.n + '</td><td>' + esc(x.who) + '</td><td>' + esc(x.spk) + '</td></tr>'; });
+    return h + '</tbody></table><div class="note">' + esc(warn.textContent) + '</div>';
+  };
+})();
