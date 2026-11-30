@@ -34,7 +34,7 @@ Les modes viennent du cartouche « MODES Machines » ; les types de trad (PAR, P
 À confirmer sur place :
 - puissance exacte des PC (650 W / 1000 W) d'après symboles.
 
-Le patch DMX (IDs, univers, adresses, modes) est aligné sur l'export MVR du show grandMA3 ; les gradateurs sont en U9, adresse = numéro de circuit (ID 20xx).
+Le patch DMX (IDs, univers, adresses, modes) est aligné sur l'export MVR du show grandMA3 ; les gradateurs sont en U9, adresse = numéro de circuit (ID 9xx = 900 + circuit).
 
 Exception : les 6 COLORado latéraux du sol (#309–#314, 6.089 → 6.169, 16 ch) remplacent les PAR 64 trad des circuits 7/8/9 et 16/17/18 ; ce patch est **proposé** et reste à reporter dans le show.
 

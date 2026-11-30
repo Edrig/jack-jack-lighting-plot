@@ -583,13 +583,14 @@
     return fetch(MVR.dir + 'scene.xml').then(function(r){ if (!r.ok) throw new Error('scene.xml introuvable'); return r.text(); }).then(function(xml){
       var doc = new DOMParser().parseFromString(xml, 'application/xml'), fx = Array.prototype.slice.call(doc.getElementsByTagName('Fixture'));
       var byFid = {}; F.forEach(function(f){ if (f.fid) (byFid[f.fid] = byFid[f.fid] || []).push(f); });
-      var specOf = {}, seen = {}, placed = 0, removed = 0, created = 0, skipped = [], groupings = 0;
+      var specOf = {}, seen = {}, placed = 0, removed = 0, created = 0, skipped = [], groupings = 0, renum = 0;
       // projecteurs retirés du grill
       var hidden = {}, fo = loadFO(); Object.keys(fo).forEach(function(k){ if (fo[k] && fo[k].hide){ var a = k.split('|'); if (a[0] === 'grill' && typeof FID !== 'undefined' && FID[a[1]]) hidden[FID[a[1]]] = 1; } });
       fx.forEach(function(n){
         var id = kid(n, 'FixtureID'), fid = id ? +id.textContent.trim() : 0;
         if (typeof GRP !== 'undefined'){ var gp = GRP.find(function(g){ return g[0] === n.getAttribute('name'); }); var gs = kid(n, 'GDTFSpec'); if (gp && gs && /Grouping/.test(gs.textContent)){ if (!id){ id = doc.createElement('FixtureID'); n.insertBefore(id, kid(n, 'UnitNumber') || null); } if (id.textContent.trim() !== String(gp[1])){ id.textContent = gp[1]; groupings++; } return; } }
         if (!fid) return;
+        if (typeof FIDMAP === 'function' && FIDMAP(fid) !== fid){ fid = FIDMAP(fid); id.textContent = fid; var idn = kid(n, 'FixtureIDNumeric'); if (idn) idn.textContent = fid; renum++; }
         if (hidden[fid] && !byFid[fid]){ n.parentNode.removeChild(n); removed++; return; }
         var list = byFid[fid]; if (!list) return;
         seen[fid] = 1; var sp = kid(n, 'GDTFSpec'); if (sp) specOf[list[0].t] = { spec: sp.textContent, node: n };
@@ -608,7 +609,7 @@
       if (!/^<\?xml/.test(out)) out = '<?xml version="1.0" encoding="UTF-8"?>\n' + out;
       var specs = {}; Array.prototype.forEach.call(doc.getElementsByTagName('GDTFSpec'), function(s){ var t = s.textContent.trim(); if (t) specs[t] = 1; });
       return Promise.all(Object.keys(specs).map(function(nm){ return fetch(MVR.dir + encodeURIComponent(nm)).then(function(r){ if (!r.ok) throw new Error(nm + ' introuvable'); return r.arrayBuffer(); }).then(function(b){ return { name: nm, data: new Uint8Array(b) }; }); }))
-        .then(function(gd){ return { blob: zipStore([{ name: 'GeneralSceneDescription.xml', data: new TextEncoder().encode(out) }].concat(gd, extra)), decor: ndec, placed: placed, removed: removed, created: created, skipped: skipped, groupings: groupings }; });
+        .then(function(gd){ return { blob: zipStore([{ name: 'GeneralSceneDescription.xml', data: new TextEncoder().encode(out) }].concat(gd, extra)), decor: ndec, placed: placed, removed: removed, created: created, skipped: skipped, groupings: groupings, renum: renum }; });
     });
   }
   window.buildMvr = buildMvr;
@@ -626,7 +627,7 @@
       go.disabled = true; go.textContent = '…';
       buildMvr().then(function(r){
         var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'JackJack_' + new Date().toISOString().slice(0, 10) + '.mvr'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-        toast('MVR exporté : ' + r.placed + ' projecteurs placés' + (r.created ? ', ' + r.created + ' ajoutés' : '') + (r.removed ? ', ' + r.removed + ' retirés' : '') + (r.groupings ? ', ' + r.groupings + ' groupings numérotés' : '') + (r.skipped.length ? '. Non exportés (type absent du show) : ' + esc(r.skipped.join(', ')) : '') + (r.decor ? ', décor 3D (' + r.decor + ' éléments)' : '') + '. Perches à ' + MVR.gz + ' m, focus visés à ' + MVR.tz + ' m au-dessus du plateau.', [], 12000);
+        toast('MVR exporté : ' + r.placed + ' projecteurs placés' + (r.created ? ', ' + r.created + ' ajoutés' : '') + (r.removed ? ', ' + r.removed + ' retirés' : '') + (r.groupings ? ', ' + r.groupings + ' groupings numérotés' : '') + (r.renum ? ', ' + r.renum + ' trad renumérotés en 9xx' : '') + (r.skipped.length ? '. Non exportés (type absent du show) : ' + esc(r.skipped.join(', ')) : '') + (r.decor ? ', décor 3D (' + r.decor + ' éléments)' : '') + '. Perches à ' + MVR.gz + ' m, focus visés à ' + MVR.tz + ' m au-dessus du plateau.', [], 12000);
       }).catch(function(e){ toast('Export MVR impossible : ' + esc(e.message)); });
     };
   }
