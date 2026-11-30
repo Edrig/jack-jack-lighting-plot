@@ -818,16 +818,18 @@
     fiche.innerHTML = '';
     // implantation enregistrée ?
     var impl = null; try { var d = JSON.parse(localStorage.getItem(PL.KEY) || 'null'); if (d && d.items) impl = d; } catch(e){}
+    if (window.PAGE_MODE === 'son' && !impl) impl = { group: $('#plGroup').value, date: $('#plDate').value };
     var grp = impl && impl.group ? impl.group : '';
     // page 1 : grill
-    var p1 = el('div', { 'class': 'fp pl' }, fiche, header('Plan grill' + (grp ? ' · ' + grp : '')));
-    p1.appendChild(cloneSvg(svgs.grill)); p1.insertAdjacentHTML('beforeend', legendHTML());
+    var SONP = window.PAGE_MODE === 'son';
+    if (!SONP){ var p1 = el('div', { 'class': 'fp pl' }, fiche, header('Plan grill' + (grp ? ' · ' + grp : '')));
+    p1.appendChild(cloneSvg(svgs.grill)); p1.insertAdjacentHTML('beforeend', legendHTML()); }
     // page 2 : sol (implantation si elle existe)
     var p2 = el('div', { 'class': 'fp pl' }, fiche);
     if (impl){
       if (!PL.on){ show('sol'); plSet(true); }
       PL.sel = -1; PL.msel = []; plDraw();
-      p2.innerHTML = header('Implantation sol' + (grp ? ' · ' + grp : '') + (impl.date ? ' · ' + impl.date.split('-').reverse().join('/') : ''));
+      p2.innerHTML = header((SONP ? 'Plateau son' : 'Implantation sol') + (grp ? ' · ' + grp : '') + (impl.date ? ' · ' + impl.date.split('-').reverse().join('/') : ''));
       p2.appendChild(cloneSvg(svgs.sol));
       var nh = needsHTML(PL.items), ph = parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
       if (!wasPL) plSet(false); else { PL.sel = wasSel; plDraw(); }
@@ -836,9 +838,10 @@
       p2.appendChild(cloneSvg(svgs.sol));
     }
     // page 3 : patch + stock
-    var p3 = el('div', { 'class': 'fp' }, fiche, header('Patch complet'));
+    if (!SONP){ var p3 = el('div', { 'class': 'fp' }, fiche, header('Patch complet'));
     var tbl = $('#patch table'); if (tbl){ var tc = tbl.cloneNode(true); tc.removeAttribute('class'); tc.querySelectorAll('[class]').forEach(function(n){ n.removeAttribute('class'); }); tc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); p3.appendChild(tc); }
     var st = $('#stock'); if (st && !st.hidden && $('#stockt')){ var s2 = el('div', null, p3, '<h2>Parc LED en stock</h2>'); var sc = $('#stockt').cloneNode(true); sc.removeAttribute('id'); sc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); s2.appendChild(sc); }
+    }
     if (window.FICHE_SON){ var sh = FICHE_SON(); if (sh) el('div', { 'class': 'fp' }, fiche, header('Son') + sh); }
     show(view);
     return { dark: wasDark, grp: grp };
@@ -848,7 +851,7 @@
     if (info.dark) THEME.set(false);
     info = Object.assign(info, makeFiche());
     var oldTitle = document.title;
-    document.title = 'Fiche technique ' + SHORT + (info.grp ? ' — ' + info.grp : '') + ' — ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-');
+    document.title = (window.PAGE_MODE === 'son' ? 'Fiche plateau son ' : 'Fiche technique ') + SHORT + (info.grp ? ' — ' + info.grp : '') + ' — ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-');
     document.body.classList.add('print-fiche');
     var done = false;
     function after(){ if (done) return; done = true; document.body.classList.remove('print-fiche'); document.title = oldTitle; if (info.dark) THEME.set(true); window.removeEventListener('afterprint', after); }
