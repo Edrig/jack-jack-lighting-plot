@@ -233,6 +233,8 @@ var UC={
 };
 
 // ── TYPES ──  (modes repris du cartouche « MODES Machines » des plans)
+var GQ={ledbeam:'LEDBeam 350',painte:'Painte',quad:'COLORado 3 Quad',csm:'Color Strike M',funstripe:'Funstrip',atomic:'Atom 3000',blinder:'Audience Blinder',tenore:'Tenore',beamspot:'Beamspot',nonabeam:'Nonabeam'};
+function gdtfUrl(k){var q=GQ[k]||(T[k]&&(T[k].gdtf||T[k].n))||'';return 'https://gdtf-share.com/share.php?page=home&query='+encodeURIComponent(q)+'&man=1&fix=1&rev=1&use=0';}
 var T={
   ledbeam:{n:'Robe LEDBeam 350',mode:'Mode 1 · 22 ch (RGBW 16 bit)',fp:22,sym:'beam',mfr:'Robe Lighting',gdtf:'Robin LEDBeam 350',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_LedBeam_350_Robin_LEDBeam_350_FW_DMX_charts.pdf',inst:'Main uniquement (pas de sous-fixture)',
     ch:['Pan','Pan fine','Tilt','Tilt fine','Pan/Tilt speed','Power / special','Virtual colour wheel','Red','Red fine','Green','Green fine','Blue','Blue fine','White','White fine','CTC','Colour mix control','Zoom','Zoom fine','Shutter / strobe','Dimmer','Dimmer fine']},
@@ -442,7 +444,7 @@ function pick(idx){
   r('Mode',ty.mode);r('Plan',f.v==='grill'?'Grill':'Sol');r('Position',f.pos);r('X / Y (m)',meters(f));
   if(f.v==='sol'&&f.t!=='smoke'){f._n=f._n||'';}
   if(ty.ch&&f.uni!=='G'){var p=f.addr.split('.'),box=document.createElement('div');box.className='ichs';ty.ch.forEach(function(c,k){var d=document.createElement('div');var a=document.createElement('span');a.textContent=p[0]+'.'+String(+p[1]+k).padStart(3,'0');d.appendChild(a);var ins=document.createElement('span');ins.style.color=UC[f.uni].c;ins.style.minWidth='52px';ins.textContent=instOf(f,k);d.appendChild(ins);d.appendChild(document.createTextNode((k+1)+' · '+c));box.appendChild(d);});ib.appendChild(box);}
-  if(ty.gdtf){var lk=document.createElement('div');lk.className='inote';lk.innerHTML='';var a1=document.createElement('a');a1.href='#type-'+f.t;a1.textContent='Fiche type / GDTF →';lk.appendChild(a1);ib.appendChild(lk);}
+  if(ty.gdtf){var lk=document.createElement('div');lk.className='inote';lk.innerHTML='';var a1=document.createElement('a');a1.href='#type-'+f.t;a1.textContent='Fiche type →';lk.appendChild(a1);lk.appendChild(document.createTextNode('  ·  '));var a2=document.createElement('a');a2.href=gdtfUrl(f.t);a2.target='_blank';a2.rel='noopener';a2.textContent='GDTF Share ↗';lk.appendChild(a2);ib.appendChild(lk);}
   var notes=[f.note];if(f.v==='sol')notes.push('Emplacement sol fictif (encodage de base).');
   notes.filter(Boolean).forEach(function(n){var d=document.createElement('div');d.className='inote';d.textContent=n;ib.appendChild(d);});
 }
@@ -510,8 +512,7 @@ Object.keys(T).forEach(function(k){
   var h=document.createElement('h3');h.textContent=ty.n;c.appendChild(h);
   var sb=document.createElement('div');sb.className='sub';sb.textContent=(ty.mfr?ty.mfr+' · ':'')+ty.mode+' · '+inst.length+' fixture'+(inst.length>1?'s':'');c.appendChild(sb);
   var lk=document.createElement('div');lk.className='links';
-  var g=document.createElement('a');g.href='https://gdtf-share.com/';g.target='_blank';g.rel='noopener';g.textContent='GDTF Share ↗';lk.appendChild(g);
-  if(ty.gdtf){var bt=document.createElement('button');bt.textContent='Copier « '+ty.gdtf+' »';bt.onclick=function(){var t=ty.gdtf;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){bt.textContent='Copié ✓';setTimeout(function(){bt.textContent='Copier « '+t+' »';},1500);}).catch(function(){prompt('Nom à chercher :',t);});};lk.appendChild(bt);}
+  var g=document.createElement('a');g.href=gdtfUrl(k);g.target='_blank';g.rel='noopener';g.textContent='GDTF Share : « '+(GQ[k]||ty.gdtf||ty.n)+' » ↗';g.title='Recherche GDTF Share (connexion gratuite pour télécharger)';lk.appendChild(g);
   if(ty.doc){var dc=document.createElement('a');dc.href=ty.doc;dc.target='_blank';dc.rel='noopener';dc.textContent='Table DMX fabricant ↗';lk.appendChild(dc);}
   c.appendChild(lk);
   var ids=document.createElement('div');ids.className='ids';ids.textContent=inst.map(function(f){return (f.fid?'#'+(ty.sub?f.fid+'(.1–.'+ty.sub+')':f.fid):'')+' '+f.addr;}).join(' · ');c.appendChild(ids);
