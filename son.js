@@ -241,6 +241,15 @@
     [['◀ Entrée préc.', -1], ['Entrée suiv. ▶', 1]].forEach(function(x){ var b = el('button', { type: 'button' }, dn); b.textContent = x[0]; b.onclick = function(){ var n = (i + x[1] + D.inputs.length) % D.inputs.length; micInspector(n); flash(n); }; });
   }
   svgs.sol.addEventListener('click', function(){ if (MSI >= 0){ MSI = -1; drawMics(); } });
+  // flèches / [ ] et boutons ◀ ▶ de l'inspecteur : micro précédent / suivant
+  function micStep(d){ if (!D.inputs.length) return; var n = (MSI + d + D.inputs.length) % D.inputs.length; micInspector(n); flash(n); }
+  document.addEventListener('keydown', function(ev){
+    if (MSI < 0 || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (ev.key === 'ArrowLeft' || ev.key === '['){ ev.preventDefault(); ev.stopImmediatePropagation(); micStep(-1); }
+    else if (ev.key === 'ArrowRight' || ev.key === ']'){ ev.preventDefault(); ev.stopImmediatePropagation(); micStep(1); }
+    else if (ev.key === 'Escape'){ MSI = -1; drawMics(); }
+  }, true);
+  ['fxPrev', 'fxNext'].forEach(function(id, k){ var b = document.getElementById(id); if (b) b.addEventListener('click', function(ev){ if (MSI < 0) return; ev.stopImmediatePropagation(); ev.preventDefault(); micStep(k ? 1 : -1); }, true); });
   var _pdM = plDraw; plDraw = function(){ if (PL.sel >= 0 && MSI >= 0){ MSI = -1; } _pdM(); };
   function flash(i){ var tr = tblBox.querySelectorAll('tbody tr')[i]; if (!tr) return; tr.classList.add('son-hl'); setTimeout(function(){ tr.classList.remove('son-hl'); }, 1600); }
   el('style', null, document.head).textContent = '#mic-layer .mic{cursor:grab;touch-action:none}#mic-layer .mic-lbl{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px}#son tr.son-hl td{background:rgba(0,105,92,.15)}';
