@@ -1204,6 +1204,64 @@
     lpRender();
   }
 
+  /* ════════ 13. PLATEAU SON EN GRISÉ SUR LE PLAN LUMIÈRE ════════ */
+  if (window.PAGE_MODE !== 'son'){
+    var SPK = PL.KEY.replace('implantation-sol', 'son-plateau'), SREF = PL.KEY + '-sonref';
+    function jget(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } }
+    function slim(items){ return (items || []).filter(function(it){ return /^s_/.test(it.t) || it.t === 'ext'; }).map(function(it){ return { t: it.t, x: it.x, y: it.y, rot: it.rot || 0, lbl: it.lbl || '' }; }); }
+    // plateau son de chaque groupe : depuis la page son de la salle (même navigateur) ou depuis un lien reçu
+    function mics(son){ return ((son && son.inputs) || []).filter(function(r){ return r.x != null; }).map(function(r){ return { x: r.x, y: r.y, s: r.src || '', p: r.pied || '' }; }); }
+    function pack(items, son){ return { it: slim(items), mc: mics(son) }; }
+    function sonMap(){ var m = {}, so = jget(SPK + '-soiree');
+      if (so && so.groups) so.groups.forEach(function(g, i){ var v = pack(g.impl && g.impl.items, i === so.cur ? (jget(SPK.replace('-plateau', '')) || g.son) : g.son); m['#' + i] = v; if (g.name) m[g.name.toLowerCase()] = v; });
+      else { var cur = jget(SPK); if (cur && cur.items){ m['#0'] = pack(cur.items, jget(SPK.replace('-plateau', ''))); if (cur.group) m[cur.group.toLowerCase()] = m['#0']; } }
+      if (!Object.keys(m).length){ var r = jget(SREF); if (r) m = r; }
+      Object.keys(m).forEach(function(k){ if (Array.isArray(m[k])) m[k] = { it: m[k], mc: [] }; });
+      return m; }
+    window.SONREF = { get: function(){ var m = sonMap(); return Object.keys(m).length ? m : null; }, put: function(v){ try { if (v) localStorage.setItem(SREF, JSON.stringify(v)); } catch(e){} } };
+    var sonOn = true; try { sonOn = localStorage.getItem('son-ghost') !== '0'; } catch(e){}
+    function sonItems(){ var m = sonMap(), so = soLoad(), name = so ? (so.groups[so.cur].name || '') : ($('#plGroup') && $('#plGroup').value || ''), idx = so ? so.cur : 0;
+      if (window.SON_FOR){ name = SON_FOR.n; idx = SON_FOR.i; }
+      return m[name.toLowerCase()] || m['#' + idx] || null; }
+    function sonLayer(){
+      var old = svgs.sol.querySelector('#son-ghost'); if (old) old.remove();
+      if (!sonOn) return; var so0 = sonItems(); if (!so0 || (!so0.it.length && !so0.mc.length)) return; var items = so0.it;
+      var c = '#4A6B66', gl = e('g', { id: 'son-ghost', opacity: '.5', 'pointer-events': 'none' });
+      svgs.sol.insertBefore(gl, PL.on && PL.layer ? PL.layer : null);
+      function B(t, a){ a.fill = a.fill || 'none'; a.stroke = c; a['stroke-width'] = a['stroke-width'] || 1; a['stroke-dasharray'] = '3 2'; return e(t, a, g); }
+      var g;
+      items.forEach(function(it){ var x = it.x, y = it.y, lab = it.lbl, dy = 0;
+        g = e('g', { transform: 'rotate(' + (it.rot || 0) + ' ' + x + ' ' + y + ')' }, gl);
+        switch (it.t){
+          case 's_max12': case 's_max15': case 's_sx300': B('path', { d: 'M' + (x - 18) + ',' + (y - 8) + ' h36 l-6,16 h-24 Z' }); lab = lab && !/non utilis/i.test(lab) ? lab : 'retour'; dy = 20; break;
+          case 's_drum': B('circle', { cx: x, cy: y, r: 34 }); lab = 'batterie'; dy = 3; break;
+          case 's_bass': case 's_gtr': B('rect', { x: x - 18, y: y - 11, width: 36, height: 22 }); lab = lab || (it.t === 's_bass' ? 'ampli basse' : 'ampli guitare'); dy = 22; break;
+          case 's_keys': B('rect', { x: x - 55, y: y - 12, width: 110, height: 24 }); lab = lab || 'clavier'; dy = 24; break;
+          case 's_dj': B('rect', { x: x - 55, y: y - 28, width: 110, height: 56 }); lab = lab || 'table DJ'; dy = 40; break;
+          case 's_riser': B('rect', { x: x - 100, y: y - 50, width: 200, height: 100, 'stroke-width': .7 }); lab = ''; break;
+          case 's_mic': case 's_micp': B('circle', { cx: x, cy: y, r: 5 }); lab = ''; break;
+          case 'ext': B('rect', { x: x - 22, y: y - 9, width: 44, height: 18, rx: 3 }); dy = 20; break;
+          default: lab = ''; return;   // multis, prises, DI : inutiles pour la lumière
+        }
+        if (lab) txt(gl, x, y + dy, lab, { fs: 8, fill: c });
+      });
+      // pieds de micro (positions de la page son) et musiciens
+      var who = [];
+      function person(x, y){ if (who.some(function(p){ return Math.hypot(p[0] - x, p[1] - y) < 40; })) return; who.push([x, y]);
+        var pg = e('g', null, gl); e('circle', { cx: x, cy: y - 7, r: 6, fill: c, 'fill-opacity': .55, stroke: 'none' }, pg); e('path', { d: 'M' + (x - 12) + ',' + (y + 9) + ' Q' + x + ',' + (y - 6) + ' ' + (x + 12) + ',' + (y + 9) + ' Z', fill: c, 'fill-opacity': .55, stroke: 'none' }, pg); }
+      items.forEach(function(it){ if (it.t === 's_drum') person(it.x, it.y - 44); else if (it.t === 's_keys') person(it.x, it.y - 30); else if (it.t === 's_dj') person(it.x, it.y - 44); });
+      so0.mc.forEach(function(m){ g = gl;
+        if (!/^(sans|pince)$/i.test(m.p)){ e('circle', { cx: m.x, cy: m.y, r: 4, fill: 'none', stroke: c, 'stroke-width': 1.2 }, gl); e('circle', { cx: m.x, cy: m.y, r: 1.2, fill: c }, gl); }
+        if (/chant|ch(œ|oe)ur|voix|vocal|\bmc\b|lead|violon|sax|trompette|trombone|flûte|flute|accord[ée]on|cajon|contrebasse|acoustique|harmonica|ukul/i.test(m.s) && !/grosse|caisse|charl|tom|oh |overhead|\bdi\b/i.test(m.s)) person(m.x, m.y - 24); });
+    }
+    var _pd5 = plDraw; plDraw = function(){ _pd5(); sonLayer(); };
+    var sTg = el('label', { 'class': 'son-tg', style: 'display:flex;gap:4px;align-items:center;font:11px var(--fn,monospace);color:#4A6B66' }), sCb = el('input', { type: 'checkbox', style: 'padding:0' }, sTg);
+    sTg.appendChild(document.createTextNode('👻 plateau son (musiciens, micros, retours)')); sCb.checked = sonOn; sCb.onchange = function(){ sonOn = sCb.checked; try { localStorage.setItem('son-ghost', sonOn ? '1' : '0'); } catch(e){} sonLayer(); };
+    function placeTg(){ var si = sonItems(), have = !!(si && (si.it.length || si.mc.length)); sTg.style.display = have ? '' : 'none'; if (soBar && sTg.parentNode !== soBar) soBar.appendChild(sTg); }
+    var _sr = soRender; soRender = function(){ _sr(); placeTg(); };
+    placeTg(); sonLayer();
+  }
+
   /* ════════ 1. LIEN PARTAGEABLE ════════ */
   function b64u(bytes){ var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function unb64u(str){ str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var s = atob(str), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
@@ -1223,7 +1281,7 @@
     var fo = loadFO();
     var son = window.SON ? SON.get() : null; if (son && !son.inputs.length && !son.mixes.some(function(x){ return x.who || x.spk; })) son = null;
     var so = window.SOIREE && SOIREE.load(); if (so){ snap(so.groups[so.cur]); }
-    return { v: 1, g: $('#plGroup').value, d: $('#plDate').value, i: items, fo: Object.keys(fo).length ? fo : undefined, son: son || undefined, so: so || undefined, rt: window.ROUTE ? ROUTE.get() : undefined, lt: window.LIGHT && window.PAGE_MODE !== 'son' ? (LIGHT.get() || undefined) : undefined };
+    return { v: 1, g: $('#plGroup').value, d: $('#plDate').value, i: items, fo: Object.keys(fo).length ? fo : undefined, son: son || undefined, so: so || undefined, rt: window.ROUTE ? ROUTE.get() : undefined, lt: window.LIGHT && window.PAGE_MODE !== 'son' ? (LIGHT.get() || undefined) : undefined, sp: window.SONREF ? (SONREF.get() || undefined) : undefined };
   }
   function shareLink(){
     if (!PL.on){ plLoad(); }
@@ -1265,6 +1323,7 @@
           saveFO(d.fo || {});
           if (d.son && window.SON) SON.put(d.son);
           if (d.rt && window.ROUTE) ROUTE.put(d.rt);
+          if (d.sp && window.SONREF) SONREF.put(d.sp);
           if (window.LIGHT && window.PAGE_MODE !== 'son') LIGHT.put(d.lt || (d.so && d.so.groups[d.so.cur] && d.so.groups[d.so.cur].lt) || null);
           if (d.so){ localStorage.setItem(PL.KEY + '-soiree-avant-lien', localStorage.getItem(PL.KEY + '-soiree') || ''); localStorage.setItem(PL.KEY + '-soiree', JSON.stringify(d.so)); } else localStorage.removeItem(PL.KEY + '-soiree');
           sessionStorage.setItem('x-opened', JSON.stringify({ g: d.g || '', had: !!(prev || prevFO) }));
@@ -1358,7 +1417,8 @@
       if (im || g){
         if (!PL.on){ show('sol'); plSet(true); }
         if (g){ PL.items = im && im.items ? JSON.parse(JSON.stringify(im.items)) : (SONP ? [] : plBase()); }
-        PL.sel = -1; PL.msel = []; plDraw();
+        window.SON_FOR = g ? { n: g.name || '', i: SO.groups.indexOf(g) } : null;
+        PL.sel = -1; PL.msel = []; plDraw(); window.SON_FOR = null;
         p2.innerHTML = header((SONP ? 'Plateau son' : 'Implantation sol') + (nm ? ' · ' + nm : '') + (g && (g.bal || g.set) ? ' · ' + [g.bal ? 'balance ' + g.bal : '', g.set ? 'set ' + g.set : ''].filter(Boolean).join(' · ') : (im && im.date ? ' · ' + im.date.split('-').reverse().join('/') : '')));
         p2.appendChild(cloneSvg(svgs.sol));
         var nh = needsHTML(PL.items), ph = parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
