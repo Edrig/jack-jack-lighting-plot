@@ -113,6 +113,9 @@ body.dark table.p tr.active-row td{box-shadow:inset 3px 0 0 #FFF27A}
 .chg span{color:var(--ink-light);min-width:18px;text-align:right}
 .tc .inst{font-size:11px;color:var(--ink-mid);margin-top:4px}
 .focus{pointer-events:none}
+body.has-sel svg.plot .fixture-group:not(.sel){opacity:.22;transition:opacity .15s}
+body.has-sel svg.plot .focus:not(.fsel){opacity:.12}
+body.has-sel svg.plot .fixture-group:not(.sel):hover{opacity:.6}
 .focus path,.focus circle{transition:opacity .15s}
 .focus .fc{opacity:.55}
 .focus.fsel .fc{opacity:1}
@@ -290,7 +293,7 @@ var T={
     ch:['Pan','Pan fine','Tilt','Tilt fine','Pan/Tilt speed','Power / special','Virtual colour wheel','Red','Red fine','Green','Green fine','Blue','Blue fine','White','White fine','CTC','Colour mix control','Zoom','Zoom fine','Shutter / strobe','Dimmer','Dimmer fine']},
   painte:{n:'Robe Painte',mode:'Mode 2 · 45 ch (enhanced gobo)',fp:45,sym:'spot',mfr:'Robe Lighting',gdtf:'Robin Painte',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_Painte_DMX_charts.pdf',inst:'Main uniquement · le show utilise le type « Robin iPainte » (même protocole)',
     ch:['Pan','Pan fine','Tilt','Tilt fine','Pan/Tilt speed','Power / special','LED frequency','LED frequency fine','Max intensity','Colour wheel','Colour wheel fine','Cyan','Magenta','Yellow','Virtual CTO','Green correction','Virtual colour wheel','CMY / CW time','Framing/zoom/focus… time','Static gobo','Rot. gobo','Rot. gobo fine','Gobo index/rot.','Gobo index/rot. fine','Prism','Prism index/rot.','Frost','Iris','Iris fine','Zoom','Zoom fine','Focus','Focus fine','Framing module rot.','Blade 1','Blade 1 swivel','Blade 2','Blade 2 swivel','Blade 3','Blade 3 swivel','Blade 4','Blade 4 swivel','Shutter / strobe','Dimmer','Dimmer fine']},
-  quad:{n:'Chauvet COLORado 3 Quad Zoom',mode:'16 channel (RGBL 16 bit)',fp:16,sym:'ledpar',mfr:'Chauvet Professional',gdtf:'COLORado 3 Quad Zoom',doc:'https://www.chauvetprofessional.com/wp-content/uploads/2024/12/COLORado_3_Quad_Zoom_UM_Rev3.pdf',inst:'Main uniquement (RGB + Lime)',
+  quad:{n:'Chauvet COLORado 3 Quad Zoom',mode:'16 channel (RGBL 16 bit)',fp:16,sym:'ledrect',mfr:'Chauvet Professional',gdtf:'COLORado 3 Quad Zoom',doc:'https://www.chauvetprofessional.com/wp-content/uploads/2024/12/COLORado_3_Quad_Zoom_UM_Rev3.pdf',inst:'Main uniquement (RGB + Lime)',
     ch:['Dimmer','Dimmer fine','Red','Red fine','Green','Green fine','Blue','Blue fine','Lime','Lime fine','Strobe','Virtual colour wheel','Colour temp.','Hue','Control','Zoom']},
   csm:{n:'Chauvet Color STRIKE M',mode:'30 channel',fp:30,sym:'strobe',mfr:'Chauvet Professional',gdtf:'Color STRIKE M',doc:'https://chauvetprofessional.com/wp-content/uploads/2021/09/Color_STRIKE_M_UM_Rev13.pdf',inst:'Main uniquement en 30CH : les 2 zones plaque et 2 zones beam sont pilotées par FX, sans sous-fixture',
     ch:['Tilt','Tilt fine','Master dimmer','Plate dimmer','Beam dimmer','Plate flash duration','Plate flash rate','Beam flash duration','Beam flash rate','Plates red','Plates green','Plates blue','Beam FX','Plates foreground','Plates foreground dim.','Plates background','Plates background dim.','Plate 1 FX select','Plate 1 FX speed/dir','Plate 1 FX crossfade','Plate 2 FX select','Plate 2 FX speed/dir','Plate 2 FX crossfade','Beams 1 FX select','Beams 1 FX speed/dir','Beams 1 FX crossfade','Beams 2 FX select','Beams 2 FX speed/dir','Beams 2 FX crossfade','Control']},
@@ -333,8 +336,8 @@ add('grill','csm',2,'2.300',446,208,'P2','Symbole « Strobe » sur le plan, mais
 add('grill','csm',2,'2.330',755,208,'P2','Symbole « Strobe » sur le plan, mais c\'est bien un Color Strike M.');
 add('grill','painte',2,'2.001',601,236,'P2 / P3 (centre)');
 // Latéraux Colorado Quad Zoom (U2)
-[['2.100',178],['2.132',240],['2.164',283],['2.196',350]].forEach(function(p){add('grill','quad',2,p[0],249,p[1],'Latéral jardin');});
-[['2.116',158],['2.148',214],['2.180',279],['2.212',358]].forEach(function(p){add('grill','quad',2,p[0],956,p[1],'Latéral cour');});
+[['2.100',178],['2.132',240],['2.164',283],['2.196',350]].forEach(function(p){add('grill','quad',2,p[0],249,p[1],'Latéral jardin');F[F.length-1].side=-1;});
+[['2.116',158],['2.148',214],['2.180',279],['2.212',358]].forEach(function(p){add('grill','quad',2,p[0],956,p[1],'Latéral cour');F[F.length-1].side=1;});
 // P3 / U3
 add('grill','versa','G','25',334,297,'P3');add('grill','versa','G','29',861,297,'P3');
 [['3.100',409],['3.122',558],['3.144',650],['3.166',789]].forEach(function(p){add('grill','ledbeam',3,p[0],p[1],293,'P3');});
@@ -439,6 +442,7 @@ function sym(g,f){
   if(s==='beam'){both('circle',{cx:x,cy:y,r:9});e('circle',{cx:x,cy:y,r:4.5,fill:'none',stroke:c,'stroke-width':'0.9'},g);e('circle',{cx:x,cy:y,r:1.6,fill:c},g);}
   else if(s==='spot'){both('rect',{x:x-11,y:y-13,width:22,height:26,rx:7});e('circle',{cx:x,cy:y,r:4,fill:c},g);}
   else if(s==='wash'){both('circle',{cx:x,cy:y,r:12});for(var a=0;a<6;a++){var an=a*Math.PI/3;e('circle',{cx:x+6*Math.cos(an),cy:y+6*Math.sin(an),r:1.5,fill:c},g);}e('circle',{cx:x,cy:y,r:1.5,fill:c},g);}
+  else if(s==='ledrect'){both('rect',{x:x-9,y:y-13,width:18,height:26,rx:3});[-5,0,5].forEach(function(o){e('circle',{cx:x+o,cy:y+7,r:1.8,fill:c},g);});e('line',{x1:x-6,y1:y-6,x2:x+6,y2:y-6,stroke:c,'stroke-width':'0.8'},g);}
   else if(s==='ledpar'){both('circle',{cx:x,cy:y,r:10});e('line',{x1:x-6,y1:y,x2:x+6,y2:y,stroke:c,'stroke-width':'0.8'},g);e('line',{x1:x,y1:y-6,x2:x,y2:y+6,stroke:c,'stroke-width':'0.8'},g);}
   else if(s==='strobe'){both('rect',{x:x-16,y:y-8,width:32,height:16,rx:2});e('line',{x1:x-11,y1:y,x2:x+11,y2:y,stroke:c,'stroke-width':'2'},g);}
   else if(s==='strip'){both('rect',{x:x-8,y:y-30,width:16,height:60,rx:2});for(var i=0;i<6;i++)e('circle',{cx:x,cy:y-25+i*10,r:3.3,fill:'none',stroke:c,'stroke-width':'0.9'},g);}
@@ -452,7 +456,7 @@ function sym(g,f){
   else if(s==='versa'){both('path',{d:'M'+(x-22)+','+(y+4)+' L'+(x-16)+','+(y-8)+' L'+(x+16)+','+(y-8)+' L'+(x+22)+','+(y+4)+' Z'});for(var j=0;j<6;j++)e('circle',{cx:x-17.5+j*7,cy:y+8,r:3.2,fill:c,'class':'fb'},g);}
   else if(s==='quartz'){both('rect',{x:x-10,y:y-7,width:20,height:14,rx:1.5});e('rect',{x:x-6,y:y-4,width:12,height:8,fill:'none',stroke:c,'stroke-width':'0.6'},g);}
 }
-var LABEL_DY={dec:-26,beam:21,spot:25,wash:24,ledpar:-15,strobe:21,strip:43,blinder:23,smoke:22,trad:-18,acl:-44,pc:-24,versa:24,quartz:-12};
+var LABEL_DY={dec:-26,ledrect:-18,beam:21,spot:25,wash:24,ledpar:-15,strobe:21,strip:43,blinder:23,smoke:22,trad:-18,acl:-44,pc:-24,versa:24,quartz:-12};
 
 // ── FOCUS APPROXIMATIF (projecteurs non motorisés) ──
 var BEAM={fresnel:40,pc650:40,pc1000:40,publicl:40,par56:25,par64:20,dec:15,acl:6,versa:45,parkolor:25,rush:25,quad:20,tenore:30,beamspot:4};
@@ -496,7 +500,7 @@ tabs.grill.onclick=function(){show('grill');};tabs.sol.onclick=function(){show('
 
 function pick(idx){
   var f=F[idx];show(f.v);
-  groups.forEach(function(g2){g2.classList.remove('sel');});sel=groups[idx];
+  groups.forEach(function(g2){g2.classList.remove('sel');});sel=groups[idx];document.body.classList.add('has-sel');
   document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});
   document.querySelectorAll('.focus.fsel').forEach(function(n){n.classList.remove('fsel');});
   var sib=grpOf(idx);sib.forEach(function(j){groups[j].classList.add('sel');var fz=document.querySelector('.focus[data-i="'+j+'"]');if(fz)fz.classList.add('fsel');var rw=document.querySelector('#ptb tr[data-i="'+j+'"]');if(rw)rw.classList.add('active-row');});
@@ -519,7 +523,7 @@ function pick(idx){
   var notes=[f.note];if(f.v==='sol')notes.push('Emplacement sol fictif (encodage de base).');
   notes.filter(Boolean).forEach(function(n){var d=document.createElement('div');d.className='inote';d.textContent=n;ib.appendChild(d);});
 }
-function clear(){groups.forEach(function(g2){g2.classList.remove('sel');});sel=null;document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});document.getElementById('inspector').classList.remove('active');document.getElementById('ich').textContent='—';var ib=document.getElementById('ib');ib.innerHTML='<div class="iempty">Cliquez un projecteur sur le plan ou une ligne du patch.</div>';}
+function clear(){groups.forEach(function(g2){g2.classList.remove('sel');});sel=null;document.body.classList.remove('has-sel');document.querySelectorAll('.focus.fsel').forEach(function(n){n.classList.remove('fsel');});document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});document.getElementById('inspector').classList.remove('active');document.getElementById('ich').textContent='—';var ib=document.getElementById('ib');ib.innerHTML='<div class="iempty">Cliquez un projecteur sur le plan ou une ligne du patch.</div>';}
 svgs.grill.addEventListener('click',clear);svgs.sol.addEventListener('click',clear);
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')clear();});
 
@@ -974,6 +978,11 @@ try{if(localStorage.getItem('jj-theme')==='dark')THEME.set(true);}catch(e){}
 // bascule focus
 (function(){var cb=document.getElementById('focusTgl');var k='focus-on';try{cb.checked=localStorage.getItem(k)==='1';}catch(e){cb.checked=false;}
   function ap(){document.body.classList.toggle('focus-hidden',!cb.checked);try{localStorage.setItem(k,cb.checked?'1':'0');}catch(e){}}cb.addEventListener('change',ap);ap();})();
+
+// atténuation du reste quand un élément est sélectionné (mode implantation)
+(function(){var _d=plDraw;plDraw=function(){_d();if(PL.on)document.body.classList.toggle('has-sel',PL.sel>=0);};
+  var _s=plSet;plSet=function(on){_s(on);if(!on)document.body.classList.remove('has-sel');};
+  document.getElementById('plToggle').onclick=function(){plSet(!PL.on);};})();
 </script>
 </body>
 </html>
