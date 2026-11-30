@@ -756,12 +756,12 @@
   /* ════════ 9. FEUILLE DE ROUTE (commune aux pages lumière et son de la salle) ════════ */
   var RK = 'route:' + SHORT;
   var RDEF = SHORT === 'Toï Toï'
-    ? { h: [['', 'Déchargement'], ['', 'Installation'], ['', 'Balances'], ['17:00', 'Ouverture public'], ['00:30', 'Fin des concerts (au plus tard)'], ['01:30', 'Fermeture']],
+    ? { h: [['', '', '', 'Déchargement'], ['', '', '', 'Installation'], ['', '', '', 'Balances'], ['17:00', '01:00', '8 h', 'Ouverture public'], ['', '00:30', '', 'Fin des concerts (au plus tard)'], ['', '01:30', '', 'Fermeture']],
         c: [['Régie', '', '09 51 90 85 04 · regie.toitoilezinc@gmail.com'], ['Accueil', '', 'contact@toitoilezinc.fr']] }
-    : { h: [['', 'Déchargement'], ['', 'Installation'], ['', 'Balances'], ['', 'Ouverture public'], ['', 'Fin']],
+    : { h: [['', '', '', 'Déchargement'], ['', '', '', 'Installation'], ['', '', '', 'Balances'], ['', '', '', 'Ouverture public'], ['', '', '', 'Fin']],
         c: [['Régie générale', '', '+33 (0)4 78 26 87 25 · regie@jackjack.fr']] };
   function rLoad(){ try { var o = JSON.parse(localStorage.getItem(RK) || 'null'); if (o) return o; } catch(e){} return { d: '', h: RDEF.h.map(function(x){ return x.slice(); }), c: RDEF.c.map(function(x){ return x.slice(); }), e: [] }; }
-  var R = rLoad();
+  var R = rLoad(); R.h = (R.h || []).map(function(r){ return r.length === 2 ? [r[0], '', '', r[1]] : r; });
   function rSave(){ try { localStorage.setItem(RK, JSON.stringify(R)); } catch(e){} }
   window.ROUTE = { get: function(){ return R; }, put: function(v){ try { if (v) localStorage.setItem(RK, JSON.stringify(v)); } catch(e){} } };
   var rs = el('section', { 'class': 'box', id: 'route' });
@@ -781,6 +781,37 @@
     '.rt td.x button{border:none;background:none;color:var(--ink-light)}',
     '.rt .auto td{color:var(--ink-mid)}'
   ].join('\n');
+  function tmin(v){ var m = /^(\d{1,2}):(\d{2})/.exec(v || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+  function tfmt(n){ n = ((n % 1440) + 1440) % 1440; return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); }
+  function dmin(v){ v = String(v || '').trim().toLowerCase(); if (!v) return null; var m;
+    if ((m = /^(\d+):(\d{2})$/.exec(v))) return (+m[1]) * 60 + (+m[2]);
+    if ((m = /^(\d+)\s*h\s*(\d+)?/.exec(v))) return (+m[1]) * 60 + (+(m[2] || 0));
+    if ((m = /^(\d+)\s*(min|mn|m)?$/.exec(v))) return +m[1]; return null; }
+  function dfmt(n){ if (n == null) return ''; var h = Math.floor(n / 60), m = n % 60; return h ? h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '') : m + ' min'; }
+  // deux valeurs sur trois suffisent : la troisième se calcule
+  function solve(r, changed){
+    var a = tmin(r[0]), b = tmin(r[1]), d = dmin(r[2]);
+    function span(){ var x = b - a; if (x < 0) x += 1440; return x; }
+    if (changed === 0){ if (a != null && d != null) r[1] = tfmt(a + d); else if (a != null && b != null) r[2] = dfmt(span()); }   // début : on garde la durée
+    else if (changed === 1){ if (a != null && b != null) r[2] = dfmt(span()); else if (b != null && d != null) r[0] = tfmt(b - d); } // fin : la durée suit
+    else if (changed === 2 && d != null){ if (a != null) r[1] = tfmt(a + d); else if (b != null) r[0] = tfmt(b - d); r[2] = dfmt(d); }
+  }
+  function tkey(r){ var v = tmin(r[0]); if (v == null) v = tmin(r[1]); if (v == null) return -1; if (v < 360) v += 1440; return v; }
+  function hTable(){
+    el('h3', null, rb).textContent = 'Horaires';
+    var t = el('table', null, rb); t.innerHTML = '<thead><tr><th>Début</th><th>Fin</th><th>Durée</th><th>Quoi</th><th></th></tr></thead>';
+    var tb = el('tbody', null, t);
+    R.h.forEach(function(r, i){
+      var tr = el('tr', null, tb), ins = [];
+      [0, 1, 2, 3].forEach(function(k){ var td = el('td', k < 2 ? { style: 'width:92px' } : k === 2 ? { style: 'width:80px' } : null, tr), x = el('input', k < 2 ? { type: 'time' } : k === 2 ? { placeholder: 'ex. 45 min' } : null, td); x.value = r[k] || ''; ins.push(x);
+        x.oninput = function(){ r[k] = x.value; if (k < 2) { solve(r, k); ins.forEach(function(y, j){ if (j !== k && y !== document.activeElement) y.value = r[j] || ''; }); } rSave(); };
+        if (k === 2) x.onchange = function(){ r[2] = x.value; solve(r, 2); ins.forEach(function(y, j){ y.value = r[j] || ''; }); rSave(); }; });
+      var tx = el('td', { 'class': 'x' }, tr), bx = el('button', { type: 'button' }, tx); bx.textContent = '✕'; bx.onclick = function(){ R.h.splice(i, 1); rSave(); rRender(); };
+    });
+    var bl = el('div', { 'class': 'row', style: 'margin-top:6px' }, rb);
+    var b = el('button', { type: 'button' }, bl); b.textContent = '+ horaire'; b.onclick = function(){ R.h.push(['', '', '', '']); rSave(); rRender(); };
+    var so = el('button', { type: 'button' }, bl); so.textContent = '↕ Trier'; so.onclick = function(){ R.h.sort(function(a, c){ return tkey(a) - tkey(c); }); rSave(); rRender(); };
+  }
   function rTable(title, cols, rows, widths, add){
     el('h3', null, rb).textContent = title;
     var t = el('table', null, rb), th = '<thead><tr>' + cols.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '<th></th></tr></thead>'; t.innerHTML = th;
@@ -806,9 +837,9 @@
     var r1 = el('div', { 'class': 'row' }, rb); el('span', null, r1).textContent = 'Date';
     var di = el('input', { type: 'date', style: 'width:auto;border:1px solid var(--rule)' }, r1); di.value = R.d || ''; di.oninput = function(){ R.d = di.value; rSave(); };
     var bt = el('button', { type: 'button', title: 'Ajoute les balances et les sets de la soirée' }, r1); bt.textContent = '+ Horaires de la soirée';
-    bt.onclick = function(){ var so = window.SOIREE && SOIREE.load(); if (!so) return; so.groups.slice().reverse().forEach(function(g){ if (g.bal) R.h.push([g.bal, 'Balance · ' + g.name]); });
-      so.groups.forEach(function(g){ if (g.set) R.h.push([g.set, 'Set · ' + g.name]); }); function tk(v){ if (!v) return -1; var m = /^(\d+):(\d+)/.exec(v); if (!m) return -1; var h = +m[1]; if (h < 6) h += 24; return h * 60 + (+m[2]); } R.h.sort(function(a, b){ return tk(a[0]) - tk(b[0]); }); rSave(); rRender(); };
-    rTable('Horaires', ['Heure', 'Quoi'], R.h, ['90px'], 'horaire');
+    bt.onclick = function(){ var so = window.SOIREE && SOIREE.load(); if (!so) return; so.groups.slice().reverse().forEach(function(g){ if (g.bal) R.h.push([g.bal, '', '', 'Balance · ' + g.name]); });
+      so.groups.forEach(function(g){ if (g.set) R.h.push([g.set, '', '', 'Set · ' + g.name]); }); function tk(v){ if (!v) return -1; var m = /^(\d+):(\d+)/.exec(v); if (!m) return -1; var h = +m[1]; if (h < 6) h += 24; return h * 60 + (+m[2]); } R.h.sort(function(a, b){ return tkey(a) - tkey(b); }); rSave(); rRender(); };
+    hTable();
     rTable('Contacts', ['Rôle', 'Nom', 'Téléphone / mail'], R.c, ['140px', '180px'], 'contact');
     rTable('Électricité — besoins par zone', ['Zone', 'Besoin', 'Remarque'], R.e, ['140px', '220px'], 'besoin');
     var z = powerAuto(PL.items && PL.items.length ? PL.items : ((curImpl() || {}).items));
@@ -819,7 +850,7 @@
   window.FICHE_ROUTE = function(){
     var so = window.SOIREE && SOIREE.load(), groups = so ? so.groups : [];
     function tb(cols, rows){ rows = rows.filter(function(r){ return r.some(function(v){ return v; }); }); if (!rows.length) return ''; return '<table><thead><tr>' + cols.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r){ return '<tr>' + r.map(function(v){ return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }
-    var h = '', hs = tb(['Heure', 'Quoi'], R.h), cs = tb(['Rôle', 'Nom', 'Téléphone / mail'], R.c), es = tb(['Zone', 'Besoin', 'Remarque'], R.e);
+    var h = '', hs = tb(['Début', 'Fin', 'Durée', 'Quoi'], R.h), cs = tb(['Rôle', 'Nom', 'Téléphone / mail'], R.c), es = tb(['Zone', 'Besoin', 'Remarque'], R.e);
     var all = [], items = groups.length ? groups.map(function(g){ return g.impl && g.impl.items || []; }) : [PL.items];
     items.forEach(function(a){ all = all.concat(a); });
     var z = powerAuto(all), zk = Object.keys(z), zs = zk.length ? tb(['Zone (implantations)', 'Puissance', 'Sources'], zk.map(function(k){ return [k, z[k].w ? z[k].w + ' W' : '', z[k].n.join(', ')]; })) : '';
