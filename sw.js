@@ -1,6 +1,6 @@
 /* Service worker : plans consultables hors ligne (Jack Jack + Toï Toï) */
-var V = 'plans-v9';
-var CORE = ['./', 'index.html', 'tour.js', 'extras.js', 'son.js', 'favicon.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+var V = 'plans-v10';
+var CORE = ['./', 'index.html', 'tour.js', 'extras.js', 'son.js', 'qr.js', 'favicon.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
             'toitoi/', 'toitoi/index.html', 'toitoi/son.html', 'toitoi/manifest.webmanifest'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(V).then(function(c){ return Promise.all(CORE.map(function(u){ return c.add(u).catch(function(){}); })); }).then(function(){ return self.skipWaiting(); }));

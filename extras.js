@@ -63,6 +63,7 @@
     '  body.print-fiche #fiche{display:block}',
     '  #fiche{font:9px/1.35 "DM Sans",system-ui,sans-serif;color:#1C1408}',
     '  #fiche .fp{break-after:page;page-break-after:always}',
+    '  #fiche .fqr{text-align:center;font-size:11px;color:#1C1408;padding-top:6mm}#fiche .fqr svg{display:block;margin:0 auto 5mm}#fiche .fqr p{margin:2mm 0}',
     '  #fiche .fp:last-child{break-after:auto;page-break-after:auto}',
     '  #fiche .fh{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5px solid #1C1408;padding-bottom:4px;margin-bottom:6px}',
     '  #fiche .fh h1{font:700 17px "Playfair Display",Georgia,serif;margin:0}',
@@ -1212,7 +1213,7 @@
     // plateau son de chaque groupe : depuis la page son de la salle (même navigateur) ou depuis un lien reçu
     var PERS = /chant|ch(œ|oe)ur|voix|vocal|\bmc\b|lead|violon|sax|trompette|trombone|flûte|flute|accord[ée]on|cajon|contrebasse|acoustique|harmonica|ukul/i, NOTP = /grosse|caisse|charl|tom|oh |overhead|\bdi\b/i;
     // micro = [x, y, k] : k&1 pied de micro, k&2 musicien derrière
-    function mics(son){ return ((son && son.inputs) || []).filter(function(r){ return r.x != null; }).map(function(r){ var s = r.src || ''; var pe = PERS.test(s) && !NOTP.test(s), a = [r.x, r.y, (/^(sans|pince)$/i.test(r.pied || '') ? 0 : 1) | (pe ? 2 : 0) | (/grosse|caisse|charl|\btom|\boh\b|overhead|kick|snare/i.test(s) ? 4 : 0) | (/clavier|piano|synth|keys/i.test(s) ? 8 : 0) | (/\bdj|djm|platine/i.test(s) ? 16 : 0)]; if (pe) a.push(who(s)); return a; }); }
+    function mics(son){ return ((son && son.inputs) || []).filter(function(r){ return r.x != null; }).map(function(r){ var s = r.src || ''; var pe = PERS.test(s) && !NOTP.test(s), a = [r.x, r.y, (/^(sans|pince)$/i.test(r.pied || '') ? 0 : 1) | (pe ? 2 : 0) | (/grosse|caisse|charl|\btom|\boh\b|overhead|kick|snare/i.test(s) ? 4 : 0) | (/clavier|piano|synth|keys/i.test(s) ? 8 : 0) | (/\bdj|djm|platine/i.test(s) ? 16 : 0) | (/basse|bass/i.test(s) ? 32 : 0) | (/guitare|gtr|guit/i.test(s) && !/acoustique/i.test(s) ? 64 : 0)]; if (pe) a.push(who(s)); return a; }); }
     function who(s){ s = s.replace(/\s*\b(micro|mic|DI|L|R)\b\s*/gi, ' ').replace(/\(([^)]*)\)/, '$1').trim().toLowerCase(); return s.length > 22 ? s.slice(0, 21) + '…' : s; }
     function pack(items, son){ return { it: slim(items), mc: mics(son) }; }
     function sonMap(){ var m = {}, so = jget(SPK + '-soiree');
@@ -1229,12 +1230,15 @@
     function sonLayer(){
       var old = svgs.sol.querySelector('#son-ghost'); if (old) old.remove();
       if (!sonOn) return; var so0 = sonItems(); if (!so0 || (!so0.it.length && !so0.mc.length)) return; var items = so0.it;
-      var c = '#3E5F5A', gl = e('g', { id: 'son-ghost', opacity: '.7', 'pointer-events': 'none' });
+      var c = '#3E5F5A', gl = e('g', { id: 'son-ghost', 'pointer-events': 'none' });
       svgs.sol.insertBefore(gl, PL.on && PL.layer ? PL.layer : null);
       function B(t, a, dash){ a.fill = a.fill || 'rgba(62,95,90,.08)'; a.stroke = c; a['stroke-width'] = a['stroke-width'] || 1.2; if (dash) a['stroke-dasharray'] = '4 3'; return e(t, a, g); }
-      var g;
-      items.forEach(function(it){ var x = it.x, y = it.y, lab = it.lbl, dy = 0;
-        g = e('g', { transform: 'rotate(' + (it.rot || 0) + ' ' + x + ' ' + y + ')' }, gl);
+      var g, fl = so0.mc.reduce(function(a, m){ return a | (Array.isArray(m) ? m[2] : 0); }, 0), any = so0.mc.length > 0;
+      // un instrument joué = net ; présent mais pas joué (reste sur le plateau) = très pâle
+      function plays(t, lbl){ if (/non utilis|pas jou/i.test(lbl || '')) return false; if (!any) return true;
+        return t === 's_drum' ? !!(fl & 4) : t === 's_keys' ? !!(fl & 8) : t === 's_dj' ? !!(fl & 16) : t === 's_bass' ? !!(fl & 32) : t === 's_gtr' ? !!(fl & 64) : true; }
+      items.forEach(function(it){ var x = it.x, y = it.y, lab = it.lbl, dy = 0, on = plays(it.t, it.lbl);
+        g = e('g', { transform: 'rotate(' + (it.rot || 0) + ' ' + x + ' ' + y + ')', opacity: on ? '.8' : '.25' }, gl);
         switch (it.t){
           case 's_max12': case 's_max15': case 's_sx300': B('path', { d: 'M' + (x - 18) + ',' + (y - 8) + ' h36 l-6,16 h-24 Z' }); lab = lab && !/non utilis/i.test(lab) ? lab : 'retour'; dy = 20; break;
           case 's_drum': B('circle', { cx: x, cy: y, r: 34, 'stroke-width': 1.6 }); [[-14, -10, 9], [10, -12, 8], [16, 10, 11], [-4, 14, 13]].forEach(function(t){ e('circle', { cx: x + t[0], cy: y + t[1], r: t[2], fill: 'none', stroke: c, 'stroke-width': .9 }, g); }); lab = 'batterie'; dy = 46; break;
@@ -1246,17 +1250,16 @@
           case 'ext': B('rect', { x: x - 22, y: y - 9, width: 44, height: 18, rx: 3 }, true); dy = 20; break;
           default: lab = ''; return;   // multis, prises, DI : inutiles pour la lumière
         }
-        if (lab) txt(gl, x, y + dy, lab, { fs: 8.5, fill: c });
+        if (lab) txt(gl, x, y + dy, lab + (on ? '' : ' (pas jouée)').replace('(pas jouée)', /s_drum/.test(it.t) ? '(pas jouée)' : '(pas utilisé)'), { fs: 8.5, fill: c }).setAttribute('opacity', on ? '.85' : '.35');
       });
       // pieds de micro (positions de la page son) et musiciens
       var ppl = [];
       function person(x, y, nm){ var near = ppl.find(function(p){ return Math.hypot(p[0] - x, p[1] - y) < 55; }); if (near){ if (nm && near[3] && near[2].indexOf(nm) < 0 && near[2].length < 40){ near[2] += ' · ' + nm; near[3].textContent = near[2]; } return; } var rec = [x, y, nm || '', null]; ppl.push(rec);
-        if (nm){ rec[3] = txt(gl, x, y + 19, nm, { fs: 8.5, fill: c, fw: 500 }); }
-        var pg = e('g', null, gl); e('circle', { cx: x, cy: y - 7, r: 6, fill: c, 'fill-opacity': .55, stroke: 'none' }, pg); e('path', { d: 'M' + (x - 12) + ',' + (y + 9) + ' Q' + x + ',' + (y - 6) + ' ' + (x + 12) + ',' + (y + 9) + ' Z', fill: c, 'fill-opacity': .55, stroke: 'none' }, pg); }
-      var fl = so0.mc.reduce(function(a, m){ return a | (Array.isArray(m) ? m[2] : 0); }, 0), any = so0.mc.length > 0;
+        if (nm){ rec[3] = txt(gl, x, y + 21, nm, { fs: 9, fill: '#1F6F68', fw: 600 }); }
+        var pc = '#1F6F68', pg = e('g', null, gl); e('circle', { cx: x, cy: y - 8, r: 7, fill: pc, stroke: '#fff', 'stroke-width': 1 }, pg); e('path', { d: 'M' + (x - 14) + ',' + (y + 10) + ' Q' + x + ',' + (y - 8) + ' ' + (x + 14) + ',' + (y + 10) + ' Z', fill: pc, stroke: '#fff', 'stroke-width': 1 }, pg); }
       items.forEach(function(it){ if (it.t === 's_drum' && (!any || fl & 4)) person(it.x, it.y - 50, 'batteur'); else if (it.t === 's_keys' && (!any || fl & 8)) person(it.x, it.y - 34, 'claviériste'); else if (it.t === 's_dj' && (!any || fl & 16)) person(it.x, it.y - 58, 'DJ'); });
       so0.mc.forEach(function(m){ if (!Array.isArray(m)) m = [m.x, m.y, (/^(sans|pince)$/i.test(m.p || '') ? 0 : 1) | (PERS.test(m.s || '') && !NOTP.test(m.s || '') ? 2 : 0), who(m.s || '')];
-        if (m[2] & 1){ e('circle', { cx: m[0], cy: m[1], r: 4, fill: 'none', stroke: c, 'stroke-width': 1.2 }, gl); e('circle', { cx: m[0], cy: m[1], r: 1.2, fill: c }, gl); }
+        if (m[2] & 1){ e('circle', { cx: m[0], cy: m[1], r: 4, fill: 'none', stroke: c, 'stroke-width': 1.2, opacity: .8 }, gl); e('circle', { cx: m[0], cy: m[1], r: 1.2, fill: c }, gl); }
         if (m[2] & 2) person(m[0], m[1] - 30, m[3]); });
     }
     var _pd5 = plDraw; plDraw = function(){ _pd5(); sonLayer(); };
@@ -1309,6 +1312,36 @@
     var so = window.SOIREE && SOIREE.load(); if (so){ snap(so.groups[so.cur]); }
     return { v: 1, g: $('#plGroup').value, d: $('#plDate').value, i: items, fo: Object.keys(fo).length ? fo : undefined, son: son || undefined, so: so || undefined, rt: window.ROUTE ? ROUTE.get() : undefined, lt: window.LIGHT && window.PAGE_MODE !== 'son' ? (LIGHT.get() || undefined) : undefined, sp: window.SONREF ? (SONREF.get() || undefined) : undefined };
   }
+  /* QR code du lien (bibliothèque chargée à la demande) */
+  var QR_MAX = 2900;
+  function loadQR(){ return new Promise(function(ok, ko){ if (window.qrcode) return ok(); var src = ($('script[src*="extras.js"]') || {}).src || 'extras.js'; var sc = document.createElement('script'); sc.src = src.replace(/extras\.js[^/]*$/, 'qr.js'); sc.onload = function(){ ok(); }; sc.onerror = ko; document.head.appendChild(sc); }); }
+  var QRN = 0; function qrSvg(url){ var q = qrcode(0, 'L'); q.addData(url, 'Byte'); q.make(); QRN = q.getModuleCount(); return q.createSvgTag({ cellSize: 4, margin: 4, scalable: true }); }
+  // lien complet s'il tient dans un QR, sinon le groupe en cours seul
+  function qrLink(){ var base = location.origin + location.pathname + '#impl=';
+    return encode(packShare(shareData())).then(function(c){ if ((base + c).length <= QR_MAX) return { url: base + c, part: false };
+      var d0 = shareData(); delete d0.rt;   // sans la feuille de route
+      return encode(packShare(d0)).then(function(c1){ if ((base + c1).length <= QR_MAX) return { url: base + c1, part: false, nort: true };
+      var d = shareData(), so = d.so, nm = so ? so.groups[so.cur].name : d.g; delete d.so;
+      if (d.sp){ var k = (nm || '').toLowerCase(), v = d.sp[k] || (so ? d.sp['#' + so.cur] : null); d.sp = v ? { '#0': v } : undefined; if (v && k) d.sp[k] = v; }
+      return encode(packShare(d)).then(function(c2){ var u = base + c2; return { url: u, part: true, name: nm, fit: u.length <= QR_MAX }; }); }); }); }
+  function showQR(){
+    loadQR().then(qrLink).then(function(r){
+      var o = el('div', { 'class': 'qr-ov' }, document.body), bx = el('div', { 'class': 'qr-box' }, o);
+      if (!r.fit && r.part){ bx.innerHTML = '<p>Le plan est trop chargé pour tenir dans un QR code, même pour un seul groupe. Envoie plutôt le lien.</p>'; }
+      else { var w = el('div', { 'class': 'qr-img' }, bx, qrSvg(r.url));
+        el('p', null, bx).textContent = r.part ? 'La soirée complète ne tient pas dans un QR code : celui-ci ouvre « ' + (r.name || 'le groupe en cours') + ' » seul. Le lien 🔗 contient toute la soirée.' : 'Scanner pour ouvrir ce plan sur un téléphone.' + (r.nort ? ' (sans la feuille de route, déjà sur papier)' : '');
+        var dl = el('button', { type: 'button', 'class': 'go' }, bx); dl.textContent = '⬇ Image PNG';
+        dl.onclick = function(){ var sv = w.querySelector('svg'), xml = new XMLSerializer().serializeToString(sv), img = new Image(), n = 1000;
+          img.onload = function(){ var cv = document.createElement('canvas'); cv.width = cv.height = n; var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, n, n); cx.drawImage(img, 0, 0, n, n);
+            var a = document.createElement('a'); a.download = 'QR ' + SHORT + (r.name ? ' - ' + r.name : '') + '.png'; a.href = cv.toDataURL('image/png'); a.click(); };
+          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml); }; }
+      var cl = el('button', { type: 'button' }, bx); cl.textContent = 'Fermer'; cl.onclick = function(){ o.remove(); }; o.onclick = function(ev){ if (ev.target === o) o.remove(); };
+    }, function(){ toast('QR code indisponible (hors ligne ?).', [], 5000); });
+  }
+  el('style', null, document.head).textContent = '.qr-ov{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px}'
+    + '.qr-box{background:#fff;color:#111;border-radius:10px;padding:16px;max-width:min(92vw,560px);text-align:center;font:12px var(--fn,monospace)}.qr-img svg{width:min(84vw,480px);height:auto;display:block;margin:0 auto}'
+    + '.qr-box button{font:12px var(--fn,monospace);margin:6px 4px 0;padding:8px 14px;border:1px solid #111;background:#fff;border-radius:4px;cursor:pointer}.qr-box button.go{background:#111;color:#fff}';
+  window.SHOWQR = showQR;
   function shareLink(){
     if (!PL.on){ plLoad(); }
     var nfo = Object.keys(loadFO()).filter(function(k){ return k !== '+'; }).length + ((loadFO()['+'] || []).filter(function(a){ return a && !a.del; }).length);
@@ -1317,6 +1350,7 @@
       var done = function(ok){
         var t = toast((ok ? '🔗 Lien copié. ' : '🔗 Lien du plan : ') + 'Il contient l\'implantation sol' + (nfo ? ' et ' + nfo + ' réglage' + (nfo > 1 ? 's' : '') + ' du grill / sol (focus, placements)' : '') + ' : la personne qui l\'ouvre retrouve exactement ce plan.', [], 12000);
         var inp = el('input', { readonly: '', value: url }); t.insertBefore(inp, t.lastChild); inp.onfocus = function(){ inp.select(); };
+        var qb = el('button', { type: 'button', 'class': 'go' }); qb.textContent = '▦ QR code'; qb.onclick = function(){ t.remove(); showQR(); }; t.insertBefore(qb, t.lastChild);
         if (!ok){ inp.focus(); inp.select(); }
       };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ done(false); });
@@ -1462,10 +1496,18 @@
     var tbl = $('#patch table'); if (tbl){ var tc = tbl.cloneNode(true); tc.removeAttribute('class'); tc.querySelectorAll('[class]').forEach(function(n){ n.removeAttribute('class'); }); tc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); p3.appendChild(tc); }
     var st = $('#stock'); if (st && !st.hidden && $('#stockt')){ var s2 = el('div', null, p3, '<h2>Parc LED en stock</h2>'); var sc = $('#stockt').cloneNode(true); sc.removeAttribute('id'); sc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); s2.appendChild(sc); }
     }
+    var fq = window.FICHE_QR; if (fq){ var qmm = Math.max(40, Math.min(110, Math.round((fq.n + 8) * 0.55))), pq = el('div', { 'class': 'fp' }, fiche, header('Plan interactif'));
+      var qd = el('div', { 'class': 'fqr' }, pq, fq.svg + '<p><b>' + esc(fq.cap) + '</b> sur un téléphone ou une tablette : scanner ce QR code avec l\'appareil photo.</p><p>Implantation, focus, patch' + (window.PAGE_MODE === 'son' ? ', input list, micros' : ', consignes, setlist') + ' : tout se retrouve à jour et modifiable.</p>');
+      qd.querySelector('svg').setAttribute('style', 'width:' + qmm + 'mm;height:' + qmm + 'mm'); }
     show(view);
     return { dark: wasDark, grp: grp };
   }
   function printFiche(){
+    ficheQR().then(function(){ printFiche0(); });
+  }
+  function ficheQR(){ return loadQR().then(qrLink).then(function(r){ window.FICHE_QR = r.fit === false ? null : { svg: qrSvg(r.url), n: QRN, cap: r.part ? 'Plan de « ' + (r.name || 'ce groupe') + ' »' : 'Ouvrir ce plan' }; }).catch(function(){ window.FICHE_QR = null; }); }
+  window.FICHE_QR_PREP = ficheQR;
+  function printFiche0(){
     var info = { dark: window.THEME && THEME.isDark && THEME.isDark() };
     if (info.dark) THEME.set(false);
     info = Object.assign(info, makeFiche());
