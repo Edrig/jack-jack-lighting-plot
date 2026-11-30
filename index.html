@@ -157,7 +157,7 @@ var UC={
   3:{c:'#1A4A8B',b:'rgba(26,74,139,0.16)',t:'#0D2A5C',lbl:'U3',d:'P3'},
   4:{c:'#1A6B1A',b:'rgba(26,107,26,0.16)',t:'#0A4A0A',lbl:'U4',d:'P4'},
   5:{c:'#5C2A7A',b:'rgba(92,42,122,0.16)',t:'#3A1A5C',lbl:'U5',d:'Blinders nez de scène'},
-  6:{c:'#0F6E6E',b:'rgba(15,110,110,0.16)',t:'#064A4A',lbl:'U6',d:'Sol (wash, beam, strobe, fumée)'},
+  6:{c:'#0F6E6E',b:'rgba(15,110,110,0.16)',t:'#064A4A',lbl:'U6',d:'Sol (wash, beam, Atomic, fumée)'},
   7:{c:'#A0522D',b:'rgba(160,82,45,0.16)',t:'#6B3010',lbl:'U7',d:'Sol (Painte, Funstripe)'},
   8:{c:'#555555',b:'rgba(85,85,85,0.12)',t:'#333333',lbl:'U8',d:'×2 guest'},
   G:{c:'#C62828',b:'rgba(198,40,40,0.12)',t:'#8B1010',lbl:'GRAD',d:'Circuits gradués'}
@@ -169,6 +169,7 @@ var T={
   painte:{n:'Robe Painte',mode:'45 ch',fp:45,sym:'spot'},
   quad:{n:'Colorado Quad Zoom',mode:'16 ch',fp:16,sym:'ledpar'},
   csm:{n:'Color Strike M',mode:'30 ch',fp:30,sym:'strobe'},
+  atomic:{n:'Martin Atomic 3000 DMX',mode:'4 ch (à confirmer)',fp:4,sym:'strobe'},
   robe300:{n:'Robe Robin 300 Wash',mode:'37 ch',fp:37,sym:'wash'},
   funstripe:{n:'Funstripe',mode:'15 ch (8 bits)',fp:15,sym:'strip'},
   blinder:{n:'Blinder LED',mode:'à confirmer',fp:0,sym:'blinder'},
@@ -219,7 +220,7 @@ add('grill','painte',4,'4.001',361,386,'P4');add('grill','painte',4,'4.046',842,
 // ═════ SOL ═════ (emplacements fictifs — encodage de base)
 add('sol','acl','G','6',303,142,'Sol lointain jardin');add('sol','acl','G','6',906,142,'Sol lointain cour');
 add('sol','robe300',6,'6.100',383,152,'Sol lointain jardin');add('sol','robe300',6,'6.137',822,152,'Sol lointain cour');
-add('sol','csm',6,'6.400',601,138,'Sol lointain centre');
+add('sol','atomic',6,'6.400',601,138,'Sol lointain centre');
 [['7.100',435],['7.115',481],['7.130',528]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain jardin');});
 [['7.145',681],['7.160',728],['7.175',770]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain cour');});
 add('sol','versa','G','5',303,234,'Sol jardin');add('sol','versa','G','5',902,234,'Sol cour');
