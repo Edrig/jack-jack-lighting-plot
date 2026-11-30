@@ -394,9 +394,9 @@ F.forEach(function(f){if(f.uni!=='G'&&FID[f.addr])f.fid=FID[f.addr];else if(f.un
 var TNAME={'10':'Contre <<','11':'Contre <','12':'Versa Mid','13':'Contre >','14':'Contre >>','19':'ACL Grill','20':'Dec Jar','21':'Douche Jar','22':'Douche Cour','23':'Dec Cour',
  '25':'Versa Jar','29':'Versa Cour','33':'Dec Mid','37':'Service Plateau','38':'Douche Face Jar','40':'Douche Face Mid','41':'Douche Face Cour','44':'Face 1','45':'Face 2','46':'Face 3','47':'Face 4','48':'Public'};
 F.forEach(function(f){if(f.uni==='G'&&TNAME[f.addr])f.name=TNAME[f.addr];});
-// Groupings du patch grandMA3 (MVR du 30/11) et ID proposé pour chacun : 9 + centaine de la famille
-var GRP=[['Painte Grill',9100,[101,102,103,104,105]],['Painte Sol',9110,[111,112]],['LedBeam Contre',9200,[205,206,207,208]],['LedBeam Mid',9210,[201,202,203,204]],['LedBeam Sol',9220,[209,210,211,212]],
- ['Led LAT Jar',9300,[301,302,303,304]],['Led LAT Cour',9310,[305,306,307,308]],['Blinder',9700,[701,702]],['Strike M',9800,[801,802]],['Sunstrip',9900,[1001,1002,1003,1004,1005,1006]],['Trad',2000,'G']];
+// Groupings du patch grandMA3 (MVR du 30/11) et ID proposé : x90, x91… = groupings de la famille x (les projecteurs d'une famille ne dépassent pas x14)
+var GRP=[['Painte Grill',190,[101,102,103,104,105]],['Painte Sol',191,[111,112]],['LedBeam Contre',290,[205,206,207,208]],['LedBeam Mid',291,[201,202,203,204]],['LedBeam Sol',292,[209,210,211,212]],
+ ['Led LAT Jar',390,[301,302,303,304]],['Led LAT Cour',391,[305,306,307,308]],['Blinder',790,[701,702]],['Strike M',890,[801,802]],['Sunstrip',990,[1001,1002,1003,1004,1005,1006]],['Trad',900,'G']];
 F.forEach(function(f){GRP.forEach(function(g){if(g[2]==='G'?f.uni==='G':g[2].indexOf(f.fid)>=0)f.grp=g;});});
 
 // ── SVG ──
