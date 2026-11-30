@@ -100,6 +100,12 @@ svg.plot[hidden]{display:none}
 .chg div{display:flex;gap:5px;border-bottom:1px dotted var(--rule);padding:1px 0}
 .chg span{color:var(--ink-light);min-width:18px;text-align:right}
 .tc .inst{font-size:11px;color:var(--ink-mid);margin-top:4px}
+.pli{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:11px}
+.pli label{color:var(--ink-mid);white-space:nowrap}
+.pli input,.pli select{font-family:var(--fn);font-size:11px;border:1px solid var(--rule);background:#fff;padding:2px 4px;width:100%;min-width:0}
+.pli .sep{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:4px;padding-top:4px;font-family:var(--fn);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#6A1B9A}
+.plbtns{display:flex;gap:6px;margin-top:8px}
+.plbtns button{flex:1;font-family:var(--fn);font-size:11px;border:1px solid var(--ink);background:var(--paper);padding:4px;cursor:pointer}
 .ichs{margin-top:7px;max-height:220px;overflow:auto;border:1px solid var(--rule)}
 .ichs div{display:flex;gap:6px;font-family:var(--fn);font-size:10px;padding:1px 6px;border-bottom:1px dotted var(--rule)}
 .ichs span{color:var(--gold);min-width:40px}
@@ -181,7 +187,7 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
           <span id="nRange" style="font-family:var(--fn);font-size:11px"></span>
           <input id="nNote" placeholder="Remarque (ex. prise côté jardin)" size="26">
         </span>
-        <span class="hint">Glisser pour déplacer · R / Maj+R pour tourner · Suppr pour retirer · sélectionner une « source du groupe » pour saisir ses besoins alim / DMX · les modifs restent dans ce navigateur.</span>
+        <span class="hint">Glisser pour déplacer · R / Maj+R pour tourner · Suppr pour retirer · cliquer un élément pour l'éditer dans l'inspecteur · les modifs restent dans ce navigateur.</span>
       </span>
     </div>
     <div class="orient"><span>← Jardin</span><span>↑ Lointain</span><span>Cour →</span></div>
@@ -524,10 +530,13 @@ Object.keys(T).forEach(function(k){
 // ── MODE IMPLANTATION SOL ──
 var PL={marks:true,on:false,items:[],sel:-1,layer:null,KEY:'jj-implantation-sol'};
 var PLTYPES=['ledbeam','painte','quad','funstripe','csm','tenore','beamspot','nonabeam','atomic','acl','versa','par64','pc650','pc1000','dec','quartz','smoke','ext'];
-function plBase(){return F.filter(function(f){return f.v==='sol';}).map(function(f){return {t:f.t,uni:f.uni,addr:f.addr,fid:f.fid||null,x:f.x,y:f.y,rot:0,lbl:''};});}
+function plBase(){return F.filter(function(f){return f.v==='sol';}).map(function(f){
+  // latéraux sol : COLORado à la place des PAR trad (circuits 7/8/9 et 16/17/18)
+  if(f.t==='par64')return {t:'quad',uni:6,addr:'',fid:null,x:f.x,y:f.y,rot:f.x<OX?270:90,lbl:'',note:'à la place du PAR circuit '+f.addr};
+  return {t:f.t,uni:f.uni,addr:f.addr,fid:f.fid||null,x:f.x,y:f.y,rot:0,lbl:''};});}
 function plLoad(){try{var d=JSON.parse(localStorage.getItem(PL.KEY)||'null');if(d&&d.items){PL.items=d.items;PL.items.forEach(function(it){if(it.t==='ext'||!it.addr)return;var f=F.find(function(v){return v.v==='sol'&&v.t===it.t&&v.addr===it.addr;});if(f)it.fid=f.fid||null;});document.getElementById('plGroup').value=d.group||'';document.getElementById('plDate').value=d.date||'';return;}}catch(e){}PL.items=plBase();}
 function plSave(){try{localStorage.setItem(PL.KEY,JSON.stringify({items:PL.items,group:document.getElementById('plGroup').value,date:document.getElementById('plDate').value}));}catch(e){}}
-function plLabel(it){if(it.t==='ext')return it.lbl||'Source';var base=it.addr||T[it.t].n.replace(/^(Robe|Chauvet|Martin|OXO) /,'');return it.lbl?it.lbl:base;}
+function plLabel(it){if(it.t==='ext')return it.lbl||'Source';var SHORT={quad:'Quad Zoom',tenore:'Tenore',beamspot:'Beamspot',nonabeam:'Nonabeam',ledbeam:'LEDBeam',painte:'Painte',csm:'Strike M',funstripe:'Funstrip',atomic:'Atomic'};var base=it.addr||SHORT[it.t]||T[it.t].n.replace(/^(Robe|Chauvet|Martin|OXO|Briteq|DTS) /,'');return it.lbl?it.lbl:base;}
 function plDraw(){
   if(PL.layer)PL.layer.remove();
   PL.layer=e('g',{id:'pl-layer'},svgs.sol);
@@ -778,6 +787,63 @@ document.getElementById('plExport').onclick=plExport;
   for(var c=1;c<=54;c++){var d=document.createElement('div');d.className='useg';d.style.left=((c-1)/512*100)+'%';d.style.width=(1/512*100)+'%';
     d.style.background=used[c]?UC.G.b:'transparent';d.style.borderColor=used[c]?UC.G.c:'var(--rule)';d.title='#'+(2000+c)+' · circuit '+c+' · 9.'+String(c).padStart(3,'0')+(used[c]?'':' (non utilisé sur le plan)');bar.appendChild(d);}
   var us=document.createElement('div');us.className='uused';us.textContent='54 / 512';row.appendChild(us);dm.appendChild(row);})();
+
+// ── INSPECTEUR ÉDITABLE (mode implantation) ──
+var INS={for:-1};
+function insEmpty(){document.getElementById('ich').textContent='—';document.getElementById('ib').innerHTML='<div class="iempty">'+(PL.on?'Mode implantation : cliquez un élément du plan pour le modifier.':'Cliquez un projecteur sur le plan ou une ligne du patch.')+'</div>';document.getElementById('inspector').classList.remove('active');INS.for=-1;}
+function plInspector(){
+  if(!PL.on){return;}
+  var i=PL.sel,it=PL.items[i];
+  if(i<0||!it){if(INS.for!==-2){insEmpty();INS.for=-2;}return;}
+  var ib=document.getElementById('ib'),focusIn=ib.contains(document.activeElement);
+  if(INS.for===i&&focusIn){insLive(it);return;}
+  INS.for=i;document.getElementById('inspector').classList.add('active');
+  var ext=it.t==='ext',grad=!ext&&(it.uni==='G'||T[it.t].mode==='Gradateur');nDefaults(it);
+  document.getElementById('ich').textContent=ext?'GROUPE':(it.fid?'FIX '+it.fid:(grad?'GRAD '+(it.addr||''):(it.addr||'nouveau')));
+  ib.innerHTML='';var box=document.createElement('div');box.className='ib';ib.appendChild(box);
+  var pv=document.createElement('div');pv.className='ipreview';var u=UC[ext?'X':(grad?'G':(it.uni||6))]||UC[6];pv.style.background=u.b;pv.style.borderColor=u.c;pv.style.color=u.t;pv.textContent=T[it.t].n;box.appendChild(pv);
+  var g=document.createElement('div');g.className='pli';box.appendChild(g);
+  function lab(t){var l=document.createElement('label');l.textContent=t;g.appendChild(l);}
+  function sep(t){var d=document.createElement('div');d.className='sep';d.textContent=t;g.appendChild(d);}
+  function inp(t,val,type,on,attrs){lab(t);var x=document.createElement('input');x.type=type||'text';x.value=val==null?'':val;if(attrs)for(var k in attrs)x.setAttribute(k,attrs[k]);x.addEventListener('input',function(){on(x.value);plSave();plDraw();});g.appendChild(x);return x;}
+  function sel(t,opts,val,on){lab(t);var x=document.createElement('select');opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];x.appendChild(op);});x.value=val;x.addEventListener('change',function(){on(x.value);plSave();INS.for=-1;plDraw();});g.appendChild(x);return x;}
+  // type
+  var types=PLTYPES.slice();if(types.indexOf(it.t)<0)types.unshift(it.t);
+  sel('Type',types.map(function(k){return [k,T[k].n];}),it.t,function(v){it.t=v;if(v==='ext'){it.uni='X';}else if(T[v].mode==='Gradateur'){it.uni='G';}else if(it.uni==='G'||it.uni==='X'){it.uni=6;}it.fid=null;});
+  inp(ext?'Nom':'Étiquette',it.lbl,'text',function(v){it.lbl=v;},{placeholder:ext?'Nom de la source':'(adresse par défaut)'});
+  if(!ext){
+    inp('Fixture ID',it.fid||'','number',function(v){it.fid=v===''?null:+v;});
+    inp(grad?'Circuit':'Adresse (U.AAA)',it.addr,'text',function(v){it.addr=v.trim();var m=/^(\d+)\.(\d+)$/.exec(it.addr);if(!grad&&m)it.uni=+m[1];},{placeholder:grad?'ex. 7':'ex. 6.001'});
+  }
+  sep('Position');
+  inp('X (m, − = jardin)',dec((it.x-OX)/PPM).replace(',','.'),'number',function(v){var n=parseFloat(v);if(!isNaN(n))it.x=Math.round(OX+n*PPM);},{step:'0.1'});
+  inp('Y (m depuis P1)',dec((it.y-OY)/PPM).replace(',','.'),'number',function(v){var n=parseFloat(v);if(!isNaN(n))it.y=Math.round(OY+n*PPM);},{step:'0.1'});
+  inp('Rotation (°)',it.rot||0,'number',function(v){it.rot=((+v||0)%360+360)%360;},{step:'15'});
+  if(ext){
+    sep('Besoins alim / DMX');
+    inp('Quantité',it.qty,'number',function(v){it.qty=Math.max(1,+v||1);},{min:1});
+    sel('Alimentation',[['direct','Direct 16 A'],['grad','Gradué'],['none','Aucune']],it.alim,function(v){it.alim=v;});
+    inp('W / unité',it.w,'number',function(v){it.w=Math.max(0,+v||0);},{min:0,step:10});
+    inp('DMX ch / unité',it.ch,'number',function(v){it.ch=Math.max(0,+v||0);},{min:0});
+    sel('Univers',[['U8 guest A','U8 guest A'],['U8 guest B','U8 guest B'],['U6','U6'],['U7','U7'],['—','—']],it.uni2,function(v){it.uni2=v;});
+    inp('Adresse départ',it.addr0,'number',function(v){it.addr0=v===''?'':Math.min(512,Math.max(1,Math.round(+v)||1));},{min:1,max:512});
+    lab('Patch');var pr=document.createElement('span');pr.id='insRange';pr.style.fontFamily='var(--fn)';pr.style.fontSize='11px';g.appendChild(pr);
+    inp('Remarque',it.note,'text',function(v){it.note=v;});
+  }
+  // carte des canaux
+  var ty=T[it.t],m=/^(\d+)\.(\d+)$/.exec(it.addr||'');
+  if(!ext&&ty.ch&&m){var cb=document.createElement('div');cb.className='ichs';ty.ch.forEach(function(c,k){var d=document.createElement('div');var a=document.createElement('span');a.textContent=m[1]+'.'+String(+m[2]+k).padStart(3,'0');d.appendChild(a);var ins=document.createElement('span');ins.style.minWidth='52px';ins.style.color=u.c;ins.textContent=it.fid?instOf({t:it.t,fid:it.fid},k):'';d.appendChild(ins);d.appendChild(document.createTextNode((k+1)+' · '+c));cb.appendChild(d);});box.appendChild(cb);}
+  var bt=document.createElement('div');bt.className='plbtns';
+  [['Dupliquer','plDup'],['Supprimer','plDel']].forEach(function(b){var x=document.createElement('button');x.textContent=b[0];x.onclick=function(){document.getElementById(b[1]).click();};bt.appendChild(x);});
+  box.appendChild(bt);
+  insLive(it);
+}
+function insLive(it){var pr=document.getElementById('insRange');if(!pr)return;var r=gRange(it);if(!r){pr.textContent=(+it.ch?'saisir l\'adresse':'—');pr.style.color='var(--ink-light)';return;}var is=gIssues(it);pr.textContent=gFmt(r)+(is.length?' ⚠ '+is.join(', '):' ✓');pr.style.color=is.length?'#C62828':'#1A6B1A';}
+var _plDrawI=plDraw;plDraw=function(){var prevSel=INS.for;_plDrawI();if(PL.on&&INS.for!==PL.sel)INS.for=-3;plInspector();};
+// l'ancienne barre « besoins » est remplacée par l'inspecteur
+nPanel=function(){var pn=document.getElementById('plNeeds');if(pn)pn.style.display='none';};
+var _plSet=plSet;plSet=function(on){_plSet(on);if(!on){insEmpty();}else{INS.for=-1;plInspector();}};
+document.getElementById('plToggle').onclick=function(){plSet(!PL.on);};
 </script>
 </body>
 </html>
