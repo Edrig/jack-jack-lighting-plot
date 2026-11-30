@@ -39,3 +39,11 @@ Le patch DMX (IDs, univers, adresses, modes) est aligné sur l'export MVR du sho
 Exception : les 6 COLORado latéraux du sol (#309–#314, 6.089 → 6.169, 16 ch) remplacent les PAR 64 trad des circuits 7/8/9 et 16/17/18 ; ce patch est **proposé** et reste à reporter dans le show.
 
 Les projecteurs **au sol** correspondent à l'encodage de base ; leurs emplacements sont fictifs.
+
+## Toï Toï Le Zinc
+
+Le dossier `toitoi/` contient la même appli adaptée au Toï Toï Le Zinc (plan de feux et patch DMX de mars 2026) : https://edrig.github.io/jack-jack-lighting-plot/toitoi/
+
+- Patch repris de la feuille `TTZ-Patch_DMX-mars2026` (U1–U4, deux gradateurs 12 circuits en 2.001 → 2.024, ID trad = circuit).
+- Positions reprises de la vue de dessus de `TTZ-plans_de_feux_mars26` (A.xxx = U1, B.xxx = U2). Pas d'échelle sur le plan : positions en unités plan.
+- ParKolor latéraux 209/210, ParKolor sol 211–214 (option) et Look Unique 2.0 : positions indicatives (absents de la vue de dessus).
