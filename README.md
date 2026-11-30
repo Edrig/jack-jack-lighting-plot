@@ -23,7 +23,7 @@ Les coordonnées sont en points PDF du plan A3 (centre x = 595, perche P1 y = 11
 Les modes viennent du cartouche « MODES Machines » ; les types de trad (PAR, PC, versatiles…) sont lus d'après les symboles.
 
 À confirmer sur place :
-- mode des blinders LED U5 (5.001 / 5.005 / 5.010 / 5.015) ;
+- mode des blinders DST FL 1300 (4.480 / 4.495) ;
 - circuit du versatile central de P1 (pas de numéro sur le plan) ;
 - puissance exacte des PC (650 W / 1000 W) d'après symboles.
 
