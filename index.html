@@ -189,7 +189,7 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
           <span id="nRange" style="font-family:var(--fn);font-size:11px"></span>
           <input id="nNote" placeholder="Remarque (ex. prise côté jardin)" size="26">
         </span>
-        <span class="hint">Glisser pour déplacer · R / Maj+R pour tourner · Suppr pour retirer · cliquer un élément pour l'éditer dans l'inspecteur · les modifs restent dans ce navigateur.</span>
+        <span class="hint">Glisser pour déplacer · ← / → fixture précédente / suivante · R / Maj+R pour tourner · Suppr pour retirer · cliquer un élément pour l'éditer dans l'inspecteur · les modifs restent dans ce navigateur.</span>
       </span>
     </div>
     <div class="orient"><span>← Jardin</span><span>↑ Lointain</span><span>Cour →</span></div>
@@ -198,7 +198,7 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
     <div class="orient"><span>← Jardin</span><span>↓ Face / public</span><span>Cour →</span></div>
   </div>
   <div class="inspector" id="inspector">
-    <div class="ih"><span>Inspecteur</span><span style="display:flex;align-items:center;gap:6px"><span class="ch" id="ich">—</span><button class="nav-fx" id="fxPrev" title="Fixture précédente ( [ )">◀</button><button class="nav-fx" id="fxNext" title="Fixture suivante ( ] )">▶</button></span></div>
+    <div class="ih"><span>Inspecteur</span><span style="display:flex;align-items:center;gap:6px"><span class="ch" id="ich">—</span><button class="nav-fx" id="fxPrev" title="Fixture précédente ( ← ou [ )">◀</button><button class="nav-fx" id="fxNext" title="Fixture suivante ( → ou ] )">▶</button></span></div>
     <div id="ib"><div class="iempty">Cliquez un projecteur sur le plan ou une ligne du patch.</div></div>
   </div>
 </div>
@@ -857,7 +857,7 @@ function fxStep(d){
 }
 document.getElementById('fxPrev').onclick=function(){fxStep(-1);};
 document.getElementById('fxNext').onclick=function(){fxStep(1);};
-document.addEventListener('keydown',function(ev){if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(ev.key==='['){ev.preventDefault();fxStep(-1);}else if(ev.key===']'){ev.preventDefault();fxStep(1);}});
+document.addEventListener('keydown',function(ev){if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(ev.altKey||ev.ctrlKey||ev.metaKey)return;if(ev.key==='['||ev.key==='ArrowLeft'){ev.preventDefault();fxStep(-1);}else if(ev.key===']'||ev.key==='ArrowRight'){ev.preventDefault();fxStep(1);}});
 </script>
 </body>
 </html>
