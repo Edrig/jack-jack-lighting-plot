@@ -1,21 +1,30 @@
-# Lansdowne Theatre — Lighting Plot
+# Jack Jack — Plan feu saison 26-27
 
-An interactive, single-page lighting plot for **Lansdowne Theatre** (31 N. Lansdowne Ave, Lansdowne, PA) — a clickable SVG diagram plus full DMX patch table for the venue's grandMA2 / sACN rig (5 universes, 51 fixtures).
+Plan feu interactif d'une seule page pour le **Jack Jack** : vue **Grill** (P1/U1 → P5/U5, service, perche public) et vue **Sol**, avec patch DMX complet (U1–U7, U8 ×2 guest) et circuits gradués.
 
-Live at: https://davehomeassist.github.io/lansdowne-lighting-plot/
+Fork de [DaveHomeAssist/lansdowne-lighting-plot](https://github.com/DaveHomeAssist/lansdowne-lighting-plot), adapté d'après les plans *PF Grill* et *PF Sol Jack Jack 26-27* (date 09/25-26, échelle 1/35).
 
-## What's here
+## Contenu
 
-| Path | What it is |
+| Fichier | Rôle |
 |---|---|
-| `index.html` | The entire app — self-contained HTML/CSS/JS. Renders an SVG stage plot (US2 and FOH electrified pipes, empty non-electric pipes, FOH Opposite/balcony position) and a full patch table. Click a fixture or table row to inspect its channel, universe, DMX address, mode, and position. |
-| `lansdowne-theatre-logo-official.png` | Venue logo, used as the Open Graph / social share image. |
-| `og-card.svg` | Social-preview card source. |
-| `favicon.svg` | Site favicon. |
-| `LICENSE` | All-rights-reserved notice. |
+| `index.html` | Toute l'appli (HTML/CSS/JS autonome). Onglets Grill / Sol, inspecteur au clic, patch trié par univers puis par circuit. |
+| `og-card.svg` | Image de partage. |
+| `favicon.svg` | Favicon. |
 
-## How to view
+## Utilisation
 
-Open `index.html` directly in a browser, or visit the GitHub Pages deployment above. No build step, server, or dependencies — it's a static, self-contained page (fonts are pulled from Google Fonts via CDN).
+Ouvrir `index.html` dans un navigateur (ou activer GitHub Pages sur `main`). Aucune dépendance hormis Google Fonts.
 
-The patch data (fixture types, channels, universes, DMX addresses) is hard-coded in the `<script>` block at the bottom of `index.html`, sourced from the venue's master patch sheet.
+## Données
+
+Les projecteurs sont dans le tableau `F` du `<script>` : `add(vue, type, univers|'G', adresse|circuit, x, y, position, note)`.
+Les coordonnées sont en points PDF du plan A3 (centre x = 595, perche P1 y = 113, 81 pt = 1 m), donc reprises telles quelles des plans.
+Les modes viennent du cartouche « MODES Machines » ; les types de trad (PAR, PC, versatiles…) sont lus d'après les symboles.
+
+À confirmer sur place :
+- mode des blinders LED U5 (5.001 / 5.005 / 5.010 / 5.015) ;
+- circuit du versatile central de P1 (pas de numéro sur le plan) ;
+- puissance exacte des PC (650 W / 1000 W) d'après symboles.
+
+Les projecteurs **au sol** correspondent à l'encodage de base ; leurs emplacements sont fictifs.

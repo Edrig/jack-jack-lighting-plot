@@ -1,35 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Interactive lighting plot for Lansdowne Theatre — grandMA2, sACN, 5 universes, 51 fixtures. Click any fixture to inspect.">
-<meta property="og:title" content="Lansdowne Theatre — Lighting Plot">
-<meta property="og:description" content="Interactive SVG lighting plot with inspector. grandMA2, sACN, 5 universes, 51 fixtures.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="description" content="Plan feu interactif du Jack Jack — saison 26-27 : grill et sol, patch DMX U1–U8. Cliquez un projecteur pour l'inspecter.">
+<meta property="og:title" content="Jack Jack — Plan feu saison 26-27">
+<meta property="og:description" content="Plan feu interactif (grill + sol) et patch DMX complet du Jack Jack.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://davehomeassist.github.io/lansdowne-lighting-plot/">
-<meta property="og:image" content="https://davehomeassist.github.io/lansdowne-lighting-plot/lansdowne-theatre-logo-official.png">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="2332">
-<meta property="og:image:height" content="624">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Lansdowne Theatre — Lighting Plot">
-<meta name="twitter:description" content="Interactive SVG lighting plot with inspector. grandMA2, sACN, 5 universes, 51 fixtures.">
-<meta name="twitter:image" content="https://davehomeassist.github.io/lansdowne-lighting-plot/lansdowne-theatre-logo-official.png">
+<meta property="og:url" content="https://edrig.github.io/jack-jack-lighting-plot/">
+<meta property="og:image" content="https://edrig.github.io/jack-jack-lighting-plot/og-card.svg">
 <meta name="theme-color" content="#1C1408">
-<title>Lansdowne Theatre — Lighting Plot</title>
+<title>Jack Jack — Plan feu saison 26-27</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@400;500&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
   --paper:#F2EDE0;--paper-dark:#E8DFC8;--ink:#1C1408;--ink-mid:#5C4A28;--ink-light:#9B8560;--rule:#C8B888;
   --gold:#B8860B;--gold-bright:#D4A017;
-  --u1c:#7B3F00;--u1b:rgba(123,63,0,0.16);
-  --u2c:#8B1A1A;--u2b:rgba(139,26,26,0.16);
-  --u3c:#1A4A8B;--u3b:rgba(26,74,139,0.16);
-  --u4c:#1A6B1A;--u4b:rgba(26,107,26,0.16);
-  --u5c:#5C2A7A;--u5b:rgba(92,42,122,0.16);
   --fn:'DM Mono',monospace;--fb:'DM Sans',sans-serif;--fd:'Playfair Display',serif;
 }
 body{background:var(--paper-dark);color:var(--ink);font-family:var(--fb);font-size:13px}
@@ -44,17 +32,22 @@ body{background:var(--paper-dark);color:var(--ink);font-family:var(--fb);font-si
 .legend{background:var(--paper);border-bottom:1px solid var(--rule);padding:7px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .li{display:flex;align-items:center;gap:5px;font-family:var(--fn);font-size:10px;color:var(--ink-mid);line-height:1.3}
 .ls{width:11px;height:11px;border-radius:50%;border:1.5px solid;flex-shrink:0}
-.lsq{width:14px;height:10px;border-radius:2px;border:1.5px solid;flex-shrink:0}
 .ldiv{width:1px;height:14px;background:var(--rule);flex-shrink:0}
-.plot-wrap{padding:12px 16px;display:flex;gap:14px;align-items:flex-start}
-.plot-area{flex:1;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.orient{display:flex;justify-content:space-between;font-family:var(--fn);font-size:10px;color:var(--ink-light);letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px;padding:0 2px}
-svg#plot{width:100%;min-width:580px;max-height:calc(100vh - 160px);display:block;cursor:crosshair}
+.tabs{display:flex;gap:0;padding:10px 16px 0}
+.tab{font-family:var(--fn);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:7px 16px;border:1.5px solid var(--ink);border-bottom:none;background:var(--paper-dark);color:var(--ink-mid);cursor:pointer;margin-right:-1.5px}
+.tab[aria-selected="true"]{background:var(--paper);color:var(--ink);font-weight:500;box-shadow:inset 0 3px 0 var(--gold)}
+.plot-wrap{padding:0 16px 12px;display:flex;gap:14px;align-items:flex-start}
+.plot-area{flex:1;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--paper);border:1.5px solid var(--ink);padding:6px}
+.orient{display:flex;justify-content:space-between;font-family:var(--fn);font-size:10px;color:var(--ink-light);letter-spacing:.05em;text-transform:uppercase;margin:2px 2px}
+svg.plot{width:100%;min-width:640px;max-height:calc(100vh - 150px);display:block;cursor:crosshair}
+svg.plot[hidden]{display:none}
 .fixture-group{cursor:pointer}
-.fixture-group:hover .fb{opacity:0.65}
+.fixture-group:hover .fb{opacity:0.6}
+.fixture-group.sel .fr{stroke-width:3}
 .fixture-group.sel .fb{opacity:0.5}
-.fixture-group.sel .fr{stroke-width:2.5}
-.inspector{width:256px;flex-shrink:0;position:sticky;top:10px;background:var(--paper);border:1.5px solid var(--ink);border-radius:2px;overflow:hidden}
+.fixture-group:focus{outline:none}
+.fixture-group:focus-visible .fr{stroke-width:3;stroke-dasharray:4 2}
+.inspector{width:256px;flex-shrink:0;position:sticky;top:10px;background:var(--paper);border:1.5px solid var(--ink);border-radius:2px;overflow:hidden;margin-top:0}
 .inspector.active{box-shadow:4px 4px 0 var(--ink)}
 .ih{background:var(--ink);color:var(--paper);padding:10px 13px;font-family:var(--fd);font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
 .ih .ch{font-family:var(--fn);font-size:10px;font-weight:400;color:var(--gold-bright);letter-spacing:.07em}
@@ -67,108 +60,85 @@ svg#plot{width:100%;min-width:580px;max-height:calc(100vh - 160px);display:block
 .itag{display:inline-block;padding:2px 6px;border-radius:2px;font-family:var(--fn);font-size:10px;font-weight:500;letter-spacing:.04em;border:1px solid}
 .iempty{text-align:center;padding:18px 13px;color:var(--ink-light);font-family:var(--fd);font-style:italic;font-size:13px;line-height:1.6}
 .inote{margin-top:7px;padding:7px 9px;background:var(--paper-dark);border-left:2px solid var(--gold);font-size:11px;color:var(--ink-mid);line-height:1.5}
-.ipreview{margin:7px 0 0;height:38px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:var(--fn);font-size:10px;letter-spacing:.07em;border:1px solid var(--rule);text-transform:uppercase}
-.patch-section{margin:0 14px 18px;border:1px solid var(--rule);border-radius:2px;overflow:hidden}
+.ipreview{margin:0 0 7px;height:38px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:var(--fn);font-size:10px;letter-spacing:.07em;border:1px solid var(--rule);text-transform:uppercase}
+.modes{margin:0 16px 14px;background:var(--paper);border:1px solid var(--rule);padding:8px 12px;font-family:var(--fn);font-size:11px;color:var(--ink-mid);display:flex;gap:18px;flex-wrap:wrap}
+.modes b{color:var(--ink);font-weight:500}
+.patch-section{margin:0 16px 18px;border:1px solid var(--rule);border-radius:2px;overflow:hidden}
 .patch-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .pt{background:var(--ink);color:var(--paper);padding:8px 12px;font-family:var(--fd);font-size:14px;font-weight:700}
-table.p{width:100%;border-collapse:collapse;font-size:12px;background:var(--paper);min-width:600px}
+table.p{width:100%;border-collapse:collapse;font-size:12px;background:var(--paper);min-width:640px}
 table.p th{font-family:var(--fn);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-mid);padding:5px 11px;text-align:left;border-bottom:1.5px solid var(--rule);background:var(--paper-dark);white-space:nowrap}
 table.p td{padding:4px 11px;border-bottom:1px solid var(--rule);vertical-align:top}
-table.p tr:last-child td{border-bottom:none}
 table.p tr:hover td{background:var(--paper-dark);cursor:pointer}
 table.p tr.active-row td{background:var(--paper-dark)}
+table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 .m{font-family:var(--fn);font-size:11px}
 .mt{color:var(--ink-mid);font-size:11px}
-.sec-row td{background:var(--paper-dark)!important;font-family:var(--fn);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--gold);padding:4px 11px;border-top:1.5px solid var(--rule)}
-
-.fixture-group:focus{outline:none}
-.fixture-group:focus-visible .fr{stroke-width:3;stroke:var(--ink);stroke-dasharray:4 2}
-table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.sec-row td{background:var(--paper-dark)!important;font-family:var(--fn);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--gold);padding:4px 11px;border-top:1.5px solid var(--rule);cursor:default!important}
+.skip-link{position:absolute;left:-9999px;top:auto;padding:8px 16px;z-index:10000;background:#222;color:#fff;text-decoration:none;border-radius:4px;font-size:14px}
+.skip-link:focus{left:10px;top:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:900px){
-  .plot-wrap{flex-direction:column;padding:10px 14px;gap:10px}
+  .plot-wrap{flex-direction:column;gap:10px}
   .inspector{width:100%;position:static;order:2}
-  .plot-area{order:1}
-  .title-block{flex-direction:column;align-items:flex-start;padding:8px 14px}
+  .title-block{flex-direction:column;align-items:flex-start}
   .title-meta{text-align:left}
-  .context-note{padding:6px 14px}
-  .legend{padding:5px 14px;gap:8px}
-  .patch-section{margin:0 14px 18px}
-  svg#plot{max-height:calc(100vh - 120px)}
-}
-@media(max-width:600px){
-  .title-main{font-size:16px}
-  .title-sub,.title-meta,.context-note{font-size:8px;line-height:1.4}
-  .legend{gap:6px}
-  .li{font-size:7px;gap:3px}
-  .plot-wrap{padding:6px 8px;gap:6px}
-  .patch-section{margin:0 8px 14px}
-  svg#plot{min-width:450px}
-  table.p{min-width:520px}
 }
 @media print{
   body{background:#fff;font-size:10px}
-  .title-block{padding:6px 10px;border-bottom:1px solid #000}
-  .context-note,.legend{padding:4px 10px}
-  .plot-wrap{padding:6px 10px;gap:8px}
-  .inspector{display:none}
-  .patch-section{margin:6px 10px;break-inside:avoid}
-  .pt{padding:4px 8px}
-  table.p{font-size:9px;min-width:0}
-  table.p th,table.p td{padding:2px 5px}
-  svg#plot{max-height:390px;min-width:0}
+  .tabs,.inspector{display:none}
+  svg.plot[hidden]{display:block}
+  svg.plot{max-height:none;min-width:0;break-inside:avoid;margin-bottom:8px}
+  .patch-section{break-before:page}
 }
-.skip-link { position:absolute; left:-9999px; top:auto; padding:8px 16px; z-index:10000; background:#222; color:#fff; text-decoration:none; border-radius:4px; font-size:14px; }
-.skip-link:focus { left:10px; top:10px; }
 </style>
 </head>
 <body>
-<a href="#main" class="skip-link">Skip to content</a>
+<a href="#main" class="skip-link">Aller au contenu</a>
 
-<header aria-label="Site header">
+<header>
 <div class="title-block">
   <div>
-    <h1 class="title-main">Lansdowne Theatre — <em>Lighting Plot</em></h1>
-    <div class="title-sub">Verified patch · grandMA2 · sACN · 5 Universes · 2 electrified trusses · 31 N. Lansdowne Ave, Lansdowne PA</div>
+    <h1 class="title-main">Jack Jack — <em>Plan feu saison 26-27</em></h1>
+    <div class="title-sub">Grill + sol · 8 univers DMX (U8 ×2 guest) · gradateurs · échelle 1/35 · date 09/25-26</div>
   </div>
   <div class="title-meta">
-    Console <span>grandMA2</span> &nbsp;·&nbsp; Protocol <span>sACN</span><br>
-    Total fixtures <span>51</span> &nbsp;·&nbsp; Universes <span>1–5</span><br>
-    Only <span>US2</span> and <span>FOH</span> carry electrics
+    Projecteurs DMX <span id="nDmx">—</span> &nbsp;·&nbsp; Circuits trad <span id="nGrad">—</span><br>
+    Univers <span>U1–U7</span> + <span>U8 ×2 guest</span><br>
+    Perches <span>P1–P5</span> + <span>Service</span> + <span>Public</span>
   </div>
 </div>
 </header>
 
-<div class="context-note"><strong>Electrical layout:</strong> only two overhead positions are electrified in this plot: <strong>US2</strong> and <strong>FOH</strong>. <strong>US1</strong>, <strong>DS3</strong>, and <strong>DS4</strong> are empty non-electric pipes. <strong>U5</strong> is a separate FOH opposite / balcony-box position, not a third electrified truss.</div>
+<div class="context-note"><strong>Grill :</strong> une perche = un univers (P1/U1 … P5/U5). Les circuits gradués (chiffres rouges sur le plan) et les départs disponibles en bout de perche sont indiqués. <strong>Sol :</strong> les projecteurs au sol correspondent à l'encodage de base et leurs emplacements sont fictifs — implantation libre avec le parc dispo et vos sources.</div>
 
-<div class="legend">
-  <div class="li"><div class="ls" style="background:var(--u1b);border-color:var(--u1c)"></div>U1 · Mac Aura 101–114 (US2)</div>
-  <div class="li"><div class="ls" style="background:var(--u2b);border-color:var(--u2c)"></div>U2 · Viper Profile 301–306 (US2)</div>
-  <div class="li"><div class="ls" style="background:var(--u3b);border-color:var(--u3c)"></div>U3 · Mac Aura 201–210 + Color Strike M (FOH)</div>
-  <div class="li"><div class="ls" style="background:var(--u4b);border-color:var(--u4c)"></div>U4 · Viper 401–414 (FOH)</div>
-  <div class="li"><div class="lsq" style="background:var(--u5b);border-color:var(--u5c)"></div>U5 · FOH Opposite / Balcony Box · Source 4WRD + Relay</div>
-  <div class="ldiv"></div>
-  <div class="li">⊕ Wash &nbsp;⦿ Spot &nbsp;▭ Blinder &nbsp;◇ FOH Opp.</div>
-</div>
+<div class="legend" id="legend"></div>
 
 <main id="main">
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" id="tab-grill" aria-selected="true" aria-controls="plot-grill">Grill</button>
+  <button class="tab" role="tab" id="tab-sol" aria-selected="false" aria-controls="plot-sol">Sol</button>
+</div>
 <div class="plot-wrap">
   <div class="plot-area">
-    <div class="orient"><span>← Stage Right (SR)</span><span>↑ Upstage</span><span>Stage Left (SL) →</span></div>
-    <svg id="plot" viewBox="0 0 820 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lighting plot diagram — click or use keyboard to inspect fixtures"></svg>
-    <div class="orient" style="margin-top:3px"><span>← FOH Right</span><span>↓ Audience / House</span><span>FOH Left →</span></div>
+    <div class="orient"><span>← Jardin</span><span>↑ Lointain</span><span>Cour →</span></div>
+    <svg id="plot-grill" class="plot" viewBox="10 55 1150 755" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plan feu grill"></svg>
+    <svg id="plot-sol" class="plot" viewBox="10 55 1150 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plan feu sol" hidden></svg>
+    <div class="orient"><span>← Jardin</span><span>↓ Face / public</span><span>Cour →</span></div>
   </div>
   <div class="inspector" id="inspector">
-    <div class="ih"><span>Inspector</span><span class="ch" id="ich">—</span></div>
-    <div id="ib"><div class="iempty">Click any fixture on the plot or a row in the patch table to inspect.</div></div>
+    <div class="ih"><span>Inspecteur</span><span class="ch" id="ich">—</span></div>
+    <div id="ib"><div class="iempty">Cliquez un projecteur sur le plan ou une ligne du patch.</div></div>
   </div>
 </div>
 
+<div class="modes" id="modes"></div>
+
 <div class="patch-section">
-  <h2 class="pt">Full Patch — Verified from Master Patch Sheet</h2>
+  <h2 class="pt">Patch complet — grill + sol</h2>
   <div class="patch-scroll">
     <table class="p">
-      <thead><tr><th>CH</th><th>Fixture Name</th><th>Type</th><th>Uni</th><th>DMX Addr</th><th>Mode</th><th>Position</th></tr></thead>
+      <thead><tr><th>Univ. / Grad</th><th>Adresse</th><th>Projecteur</th><th>Mode</th><th>Plan</th><th>Position</th><th>X / Y (m)</th></tr></thead>
       <tbody id="ptb"></tbody>
     </table>
   </div>
@@ -176,238 +146,235 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 </main>
 
 <footer style="padding:8px 16px;font-family:var(--fn);font-size:10px;color:var(--ink-light);text-align:center;border-top:1px solid var(--rule);background:var(--paper)">
-  Lansdowne Theatre Lighting Plot &mdash; grandMA2 &middot; sACN &middot; 5 Universes &middot; 51 fixtures &mdash; 31 N. Lansdowne Ave, Lansdowne PA
+  Jack Jack — plan feu saison 26-27 · d'après PF Grill / PF Sol (09/25-26, 1/35) · fork de DaveHomeAssist/lansdowne-lighting-plot
 </footer>
 
 <script>
+// ── UNIVERS ──
 var UC={
-  1:{c:'#7B3F00',b:'rgba(123,63,0,0.16)',t:'#5C2A00',lbl:'U1'},
-  2:{c:'#8B1A1A',b:'rgba(139,26,26,0.16)',t:'#6B0A0A',lbl:'U2'},
-  3:{c:'#1A4A8B',b:'rgba(26,74,139,0.16)',t:'#0D2A5C',lbl:'U3'},
-  4:{c:'#1A6B1A',b:'rgba(26,107,26,0.16)',t:'#0A4A0A',lbl:'U4'},
-  5:{c:'#5C2A7A',b:'rgba(92,42,122,0.16)',t:'#3A1A5C',lbl:'U5'}
+  1:{c:'#7B3F00',b:'rgba(123,63,0,0.16)',t:'#5C2A00',lbl:'U1',d:'P1'},
+  2:{c:'#8B1A1A',b:'rgba(139,26,26,0.16)',t:'#6B0A0A',lbl:'U2',d:'P2 + latéraux'},
+  3:{c:'#1A4A8B',b:'rgba(26,74,139,0.16)',t:'#0D2A5C',lbl:'U3',d:'P3'},
+  4:{c:'#1A6B1A',b:'rgba(26,107,26,0.16)',t:'#0A4A0A',lbl:'U4',d:'P4'},
+  5:{c:'#5C2A7A',b:'rgba(92,42,122,0.16)',t:'#3A1A5C',lbl:'U5',d:'Blinders nez de scène'},
+  6:{c:'#0F6E6E',b:'rgba(15,110,110,0.16)',t:'#064A4A',lbl:'U6',d:'Sol (wash, beam, strobe, fumée)'},
+  7:{c:'#A0522D',b:'rgba(160,82,45,0.16)',t:'#6B3010',lbl:'U7',d:'Sol (Painte, Funstripe)'},
+  8:{c:'#555555',b:'rgba(85,85,85,0.12)',t:'#333333',lbl:'U8',d:'×2 guest'},
+  G:{c:'#C62828',b:'rgba(198,40,40,0.12)',t:'#8B1010',lbl:'GRAD',d:'Circuits gradués'}
 };
 
-function spread(n,x0,x1){x0=x0||62;x1=x1||758;if(n===1)return[Math.round((x0+x1)/2)];var g=(x1-x0)/(n-1);return Array.from({length:n},function(_,i){return Math.round(x0+i*g)});}
+// ── TYPES ──  (modes repris du cartouche « MODES Machines » des plans)
+var T={
+  ledbeam:{n:'Robe LEDBeam 350',mode:'22 ch (RGBW)',fp:22,sym:'beam'},
+  painte:{n:'Robe Painte',mode:'45 ch',fp:45,sym:'spot'},
+  quad:{n:'Colorado Quad Zoom',mode:'16 ch',fp:16,sym:'ledpar'},
+  csm:{n:'Color Strike M',mode:'30 ch',fp:30,sym:'strobe'},
+  robe300:{n:'Robe Robin 300 Wash',mode:'37 ch',fp:37,sym:'wash'},
+  funstripe:{n:'Funstripe',mode:'15 ch (8 bits)',fp:15,sym:'strip'},
+  blinder:{n:'Blinder LED',mode:'à confirmer',fp:0,sym:'blinder'},
+  smoke:{n:'Machine à fumée',mode:'DMX',fp:1,sym:'smoke'},
+  par64:{n:'PAR 64',mode:'Gradateur',sym:'trad'},
+  acl:{n:'Rampe ACL (4× PAR 64)',mode:'Gradateur',sym:'acl'},
+  bar4:{n:'Barre 4× PAR 64',mode:'Gradateur',sym:'acl'},
+  pc1000:{n:'PC 1000 W',mode:'Gradateur',sym:'pc'},
+  pc650:{n:'PC 650 W',mode:'Gradateur',sym:'pc'},
+  versa:{n:'Versatile',mode:'Gradateur',sym:'versa'},
+  quartz:{n:'Quartz LED 500',mode:'Gradateur',sym:'quartz'},
+  sub:{n:'Sub (son)',mode:'—',sym:'sub'}
+};
 
+// Coordonnées en points PDF (A3, 1/35). Centre = x 595, P1 = y 113, 81 pt = 1 m.
+var OX=595,OY=113,PPM=81;
 var F=[];
-var us2AuraSlots=spread(14);
-var us2ViperSlots=spread(6,us2AuraSlots[1],us2AuraSlots[12]);
+function add(v,t,uni,addr,x,y,pos,note){F.push({v:v,t:t,uni:uni,addr:addr,x:x,y:y,pos:pos,note:note||''});}
 
-// US2 — U1 — 14× Mac Aura — addr 1.xxx
-us2AuraSlots.forEach(function(x,i){
-  F.push({id:'MAuraExN '+(i+1),ch:(101+i)+'.1',type:'Mac Aura',sym:'wash',uni:1,
-    addr:'1.'+String(1+i*25).padStart(3,'0'),mode:'25 CH (Extended, Colour Cal On)',
-    pos:'US2 Pipe',x:x,y:164,notes:''});
-});
+// ═════ GRILL ═════
+// P1 / U1 — PAR 64 (circuits 10–15) en alternance avec 4 LEDBeam 350
+[[10,276],[11,398],[12,539],[13,662],[14,801],[15,927]].forEach(function(p){add('grill','par64','G',String(p[0]),p[1],129,'P1');});
+add('grill','versa','G','—',599,129,'P1 (centre)','Pas de numéro de circuit sur le plan — à confirmer.');
+[['1.100',330],['1.122',462],['1.144',738],['1.166',862]].forEach(function(p){add('grill','ledbeam',1,p[0],p[1],129,'P1');});
+// P2 / U2
+add('grill','acl','G','19',292,198,'P2 jardin');add('grill','acl','G','19',910,198,'P2 cour');
+add('grill','csm',2,'2.300',399,210,'P2');add('grill','csm',2,'2.330',803,210,'P2','Symbolisé « Strobe Atomic 3000 » sur le plan ; pas de 30 → Color Strike M.');
+add('grill','pc1000','G','20',442,216,'P2');add('grill','pc1000','G','24',766,216,'P2');
+add('grill','pc650','G','21',524,204,'P2','Pointé en biais vers le centre.');add('grill','pc650','G','23',679,204,'P2','Pointé en biais vers le centre.');
+add('grill','painte',2,'2.001',599,231,'P2 / P3 (centre)');
+// Latéraux Colorado Quad Zoom (U2)
+[['2.100',204],['2.132',262],['2.164',323],['2.196',414]].forEach(function(p){add('grill','quad',2,p[0],245,p[1],'Latéral jardin');});
+[['2.116',203],['2.148',280],['2.180',359],['2.212',425]].forEach(function(p){add('grill','quad',2,p[0],954,p[1],'Latéral cour');});
+// P3 / U3
+add('grill','versa','G','25',332,297,'P3');add('grill','versa','G','29',869,297,'P3');
+[['3.100',406],['3.122',554],['3.144',659],['3.166',802]].forEach(function(p){add('grill','ledbeam',3,p[0],p[1],293,'P3');});
+add('grill','painte',3,'3.001',477,305,'P3');add('grill','painte',3,'3.046',726,305,'P3');
+// P4 / U4
+add('grill','pc1000','G','33',599,362,'P4 (centre)');
+add('grill','painte',4,'4.001',361,386,'P4');add('grill','painte',4,'4.046',842,386,'P4');
+// P5 / U5 + Service
+[[38,435],[40,599],[41,762]].forEach(function(p){add('grill','pc650','G',String(p[0]),p[1],458,'P5');});
+[357,520,679,847].forEach(function(x){add('grill','quartz','G','37',x,498,'Service (plateau)','Éclairage de service plateau.');});
+[['5.001',274],['5.005',472],['5.010',729],['5.015',928]].forEach(function(p){add('grill','blinder',5,p[0],p[1],533,'Nez de scène','Mode non indiqué sur le plan (écart d\'adresses 4 / 5 / 5).');});
+// Perche public
+[[43,358],[44,521],[45,684],[46,844]].forEach(function(p){add('grill','pc650','G',String(p[0]),p[1],762,'Perche public');});
+[441,565,648,781].forEach(function(x){add('grill','quartz','G','47',x,762,'Perche public','Éclairage public (salle).');});
 
-// US2 — U2 — 6× Viper Profile — addr 2.xxx, gathered between 102 and 113
-us2ViperSlots.forEach(function(x,i){
-  F.push({id:'MVP16E '+(i+1),ch:String(301+i),type:'Mac Viper Profile',sym:'spot',uni:2,
-    addr:'2.'+String(1+i*34).padStart(3,'0'),mode:'34 CH (Extended, 16-bit)',
-    pos:'US2 Pipe',x:x,y:202,notes:''});
-});
-
-// FOH shared layout slots:
-// 201, 401, 402, 202, 403, 404, 203, 405, 406, 204, 407, 408, 205, 409, 410, 206, 411, 412, 207, 413, 414, 208, 209, 210
-var fohSlots=spread(24,62,758);
-var fohWashIdx=[0,3,6,9,12,15,18,21,22,23];
-var fohViperIdx=[1,2,4,5,7,8,10,11,13,14,16,17,19,20];
-var fohCsX=[
-  Math.round((fohSlots[8]+fohSlots[9])/2),
-  Math.round((fohSlots[10]+fohSlots[11])/2),
-  Math.round((fohSlots[12]+fohSlots[13])/2),
-  Math.round((fohSlots[14]+fohSlots[15])/2)
-];
-
-// FOH — U3 — 10× Mac Aura — addr 3.xxx
-fohWashIdx.forEach(function(slotIdx,i){
-  F.push({id:'MAuraExN '+(i+1),ch:(201+i)+'.1',type:'Mac Aura',sym:'wash',uni:3,
-    addr:'3.'+String(1+i*25).padStart(3,'0'),mode:'25 CH (Extended, Colour Cal On)',
-    pos:'FOH Pipe',x:fohSlots[slotIdx],y:536,notes:''});
-});
-
-// FOH — U4 — 14× Viper Profile — addr 4.xxx
-fohViperIdx.forEach(function(slotIdx,i){
-  F.push({id:'MVP16E '+(i+1),ch:String(401+i),type:'Mac Viper Profile',sym:'spot',uni:4,
-    addr:'4.'+String(1+i*34).padStart(3,'0'),mode:'34 CH (Extended, 16-bit)',
-    pos:'FOH Pipe',x:fohSlots[slotIdx],y:586,notes:''});
-});
-
-// FOH — U3 — 4× Color Strike M — addr 3.xxx (centered within the 403–412 cluster)
-fohCsX.forEach(function(x,i){
-  F.push({id:'Color Strike M '+(i+1),ch:(501+i)+'.1',type:'Color Strike M',sym:'cyc',uni:3,
-    addr:'3.'+String(251+i*30).padStart(3,'0'),mode:'30 CH',
-    pos:'FOH Pipe',x:x,y:638,notes:'Audience-facing blinder.'});
-});
-
-// U5 — 2× Source 4WRD + 1× Relay — addr 5.xxx
-var u5=[
-  {id:'S4WRDDMX 1',ch:'1',type:'Source 4WRD',sym:'src',addr:'5.001',mode:'DMX Mode',notes:''},
-  {id:'S4WRDDMX 2',ch:'2',type:'Source 4WRD',sym:'src',addr:'5.003',mode:'DMX Mode',notes:''},
-  {id:'Relay 1',ch:'3',type:'Dimmer / Relay',sym:'src',addr:'5.005',mode:'Dimmer',notes:'Confirm load and circuit on site.'}
-];
-spread(3,180,620).forEach(function(x,i){
-  F.push({id:u5[i].id,ch:u5[i].ch,type:u5[i].type,sym:u5[i].sym,uni:5,addr:u5[i].addr,mode:u5[i].mode,
-    pos:'FOH Opposite',x:x,y:692,notes:u5[i].notes});
-});
+// ═════ SOL ═════ (emplacements fictifs — encodage de base)
+add('sol','bar4','G','6',303,142,'Sol lointain jardin');add('sol','bar4','G','6',906,142,'Sol lointain cour');
+add('sol','robe300',6,'6.100',383,152,'Sol lointain jardin');add('sol','robe300',6,'6.137',822,152,'Sol lointain cour');
+add('sol','csm',6,'6.400',601,138,'Sol lointain centre');
+[['7.100',435],['7.115',481],['7.130',528]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain jardin');});
+[['7.145',681],['7.160',728],['7.175',770]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain cour');});
+add('sol','versa','G','5',303,234,'Sol jardin');add('sol','versa','G','5',902,234,'Sol cour');
+[[9,292],[8,334],[7,383]].forEach(function(p){add('sol','par64','G',String(p[0]),301,p[1],'Sol jardin','Pointé vers cour.');});
+[[18,288],[17,335],[16,393]].forEach(function(p){add('sol','par64','G',String(p[0]),911,p[1],'Sol cour','Pointé vers jardin.');});
+[['6.001',435],['6.023',509],['6.045',686],['6.067',766]].forEach(function(p){add('sol','ledbeam',6,p[0],p[1],264,'Sol milieu');});
+add('sol','painte',7,'7.001',472,326,'Sol milieu jardin');add('sol','painte',7,'7.046',733,323,'Sol milieu cour');
+add('sol','smoke',6,'6.500',150,262,'Coulisse jardin');
 
 // ── SVG ──
-var svg=document.getElementById('plot');
 var ns='http://www.w3.org/2000/svg';
-function e(tag,a,p){var n=document.createElementNS(ns,tag);for(var k in a){if(a.hasOwnProperty(k))n.setAttribute(k,a[k]);}if(p)p.appendChild(n);return n;}
+function e(tag,a,p){var n=document.createElementNS(ns,tag);for(var k in a)n.setAttribute(k,a[k]);if(p)p.appendChild(n);return n;}
+function txt(p,x,y,s,o){o=o||{};var t=e('text',{x:x,y:y,'text-anchor':o.a||'middle','font-family':'DM Mono, monospace','font-size':o.fs||9,fill:o.fill||'#5C4A28','font-weight':o.fw||400},p);t.textContent=s;return t;}
+function borderLine(p,x1,x2,y){var d='M'+x1+','+y;for(var x=x1;x<x2;x+=8)d+=' L'+(x+4)+','+(y+5)+' L'+Math.min(x+8,x2)+','+y;e('path',{d:d,fill:'none',stroke:'#9B8560','stroke-width':'1'},p);}
+function ruler(p,y,top){e('line',{x1:30,y1:y,x2:1161,y2:y,stroke:'#5C4A28','stroke-width':'0.8'},p);
+  for(var m=-7;m<=7;m++){var x=OX+m*PPM;e('line',{x1:x,y1:y-5,x2:x,y2:y+5,stroke:'#5C4A28','stroke-width':'0.8'},p);if(m)txt(p,x,top?y-8:y+16,String(Math.abs(m)),{fs:8});}
+  for(var h=-6.5;h<=7;h+=1){var xh=OX+h*PPM;e('line',{x1:xh,y1:y-2.5,x2:xh,y2:y+2.5,stroke:'#5C4A28','stroke-width':'0.6'},p);}
+}
+function wall(p,x,y1,y2){e('rect',{x:x-7,y:y1,width:14,height:y2-y1,fill:'#C8B888',stroke:'#8B7A50','stroke-width':'1.2'},p);}
+function pipe(p,y,lbl,info){e('line',{x1:100,y1:y,x2:1095,y2:y,stroke:'#7B6A40','stroke-width':'2'},p);txt(p,86,y+5,lbl,{a:'end',fs:13,fill:'#1C1408',fw:500});if(info)txt(p,112,y+15,info,{a:'start',fs:8,fill:'#C62828'});}
 
-// Stage floor
-e('rect',{x:50,y:38,width:720,height:410,fill:'#F5F0E0',stroke:'#1C1408','stroke-width':'2',rx:'2'},svg);
-for(var gx=110;gx<760;gx+=80)e('line',{x1:gx,y1:38,x2:gx,y2:448,stroke:'#DDD4B8','stroke-width':'0.4','stroke-dasharray':'4 7'},svg);
-for(var gy=80;gy<448;gy+=80)e('line',{x1:50,y1:gy,x2:770,y2:gy,stroke:'#DDD4B8','stroke-width':'0.4','stroke-dasharray':'4 7'},svg);
-
-// Walls
-e('rect',{x:20,y:38,width:30,height:410,fill:'#C8B888',stroke:'#8B7A50','stroke-width':'1.5'},svg);
-e('rect',{x:770,y:38,width:30,height:410,fill:'#C8B888',stroke:'#8B7A50','stroke-width':'1.5'},svg);
-e('text',{x:35,y:243,'text-anchor':'middle','font-family':'var(--fn)','font-size':'8',fill:'#5C4A28',transform:'rotate(-90,35,243)'},svg).textContent='STAGE RIGHT (SR)';
-e('text',{x:785,y:243,'text-anchor':'middle','font-family':'var(--fn)','font-size':'8',fill:'#5C4A28',transform:'rotate(90,785,243)'},svg).textContent='STAGE LEFT (SL)';
-
-// US1 banner pipe (dashed, empty non-electric, upstage of electrics)
-e('rect',{x:55,y:48,width:714,height:10,fill:'#DDD4B4',stroke:'#A8966A','stroke-width':'1.5',rx:'3','stroke-dasharray':'8 4'},svg);
-e('text',{x:410,y:72,'text-anchor':'middle','font-family':'var(--fn)','font-size':'8',fill:'#9B8560'},svg).textContent='US1 \u2014 Banner Pipe \u2014 Empty / Non-Electric';
-
-// US2 pipe (solid electrics, midstage)
-e('rect',{x:55,y:148,width:714,height:12,fill:'#B8A878',stroke:'#7B6A40','stroke-width':'2',rx:'3'},svg);
-e('text',{x:410,y:142,'text-anchor':'middle','font-family':'var(--fn)','font-size':'8.5',fill:'#5C3800','font-weight':'500'},svg).textContent='US2 \u2014 U1: 14\u00D7 Mac Aura (101\u2013114) + U2: 6\u00D7 Viper Profile (301\u2013306)';
-
-// DS3 empty non-electric
-e('rect',{x:55,y:238,width:714,height:10,fill:'#DDD4B4',stroke:'#A8966A','stroke-width':'1.2',rx:'3','stroke-dasharray':'8 4'},svg);
-e('text',{x:410,y:233,'text-anchor':'middle','font-family':'var(--fn)','font-size':'8',fill:'#9B8560'},svg).textContent='DS3 \u2014 Empty / Non-Electric';
-
-// DS4 empty non-electric
-e('rect',{x:55,y:338,width:714,height:10,fill:'#DDD4B4',stroke:'#A8966A','stroke-width':'1.2',rx:'3','stroke-dasharray':'8 4'},svg);
-e('text',{x:410,y:333,'text-anchor':'middle','font-family':'var(--fn)','font-size':'8',fill:'#9B8560'},svg).textContent='DS4 \u2014 Empty / Non-Electric';
-
-// Proscenium
-e('rect',{x:50,y:448,width:720,height:18,fill:'#A09070',stroke:'#1C1408','stroke-width':'2'},svg);
-e('text',{x:410,y:461,'text-anchor':'middle','font-family':'var(--fn)','font-size':'9',fill:'#F2EDE0','letter-spacing':'0.12em'},svg).textContent='PROSCENIUM ARCH';
-
-// House
-e('rect',{x:50,y:466,width:720,height:244,fill:'#ECE4CC',stroke:'#1C1408','stroke-width':'1.5'},svg);
-for(var hy=484;hy<666;hy+=18)e('line',{x1:60,y1:hy,x2:760,y2:hy,stroke:'#D8CDAA','stroke-width':'0.3','stroke-dasharray':'3 6'},svg);
-e('text',{x:410,y:480,'text-anchor':'middle','font-family':'var(--fn)','font-size':'8',fill:'#9B8560','letter-spacing':'0.06em'},svg).textContent='HOUSE / AUDIENCE';
-
-// FOH pipe (solid)
-e('line',{x1:58,y1:518,x2:762,y2:518,stroke:'#7B6A40','stroke-width':'2.5'},svg);
-e('text',{x:410,y:512,'text-anchor':'middle','font-family':'var(--fn)','font-size':'8.5',fill:'#3A0000','font-weight':'500'},svg).textContent='FOH Pipe \u2014 U3: 10\u00D7 Mac Aura (201\u2013210) + U4: 14\u00D7 Viper (401\u2013414) + 4\u00D7 Color Strike M (501\u2013504)';
-
-// FOH Opposite accessory position
-e('rect',{x:50,y:706,width:720,height:14,fill:'#C8B888',stroke:'#1C1408','stroke-width':'1.5'},svg);
-e('text',{x:410,y:717,'text-anchor':'middle','font-family':'var(--fn)','font-size':'8',fill:'#3A1A5C','letter-spacing':'0.08em'},svg).textContent='FOH OPPOSITE / BALCONY BOX \u2014 U5 ACCESSORY POSITION';
-
-// ── DRAW FIXTURES ──
-var sel=null,selIdx=-1;
-
-function drawF(f,idx){
-  var u=UC[f.uni];
-  var symN={wash:'Wash',spot:'Spot',cyc:'Cyc',src:'Source'};
-  var g=e('g',{'class':'fixture-group',tabindex:'0',role:'button','aria-label':f.type+' CH '+f.ch+' \u2014 '+f.pos+' \u2014 '+(symN[f.sym]||f.sym)},svg);
-  var foh=f.y>500,r=10;
-
-  if(f.sym==='wash'){
-    e('circle',{cx:f.x,cy:f.y,r:r,fill:u.b,stroke:u.c,'stroke-width':'1.5','class':'fb'},g);
-    e('line',{x1:f.x-7,y1:f.y,x2:f.x+7,y2:f.y,stroke:u.c,'stroke-width':'0.8'},g);
-    e('line',{x1:f.x,y1:f.y-7,x2:f.x,y2:f.y+7,stroke:u.c,'stroke-width':'0.8'},g);
-    e('circle',{cx:f.x,cy:f.y,r:r,fill:'none',stroke:u.c,'stroke-width':'1.5','class':'fr'},g);
-    if(foh){e('line',{x1:f.x,y1:f.y-r-1,x2:f.x,y2:f.y-r-7,stroke:u.c,'stroke-width':'1'},g);e('polygon',{points:f.x+','+(f.y-r-11)+' '+(f.x-3)+','+(f.y-r-6)+' '+(f.x+3)+','+(f.y-r-6),fill:u.c},g);}
-  }else if(f.sym==='spot'){
-    e('circle',{cx:f.x,cy:f.y,r:r,fill:u.b,stroke:u.c,'stroke-width':'1.5','class':'fb'},g);
-    e('circle',{cx:f.x,cy:f.y,r:3.5,fill:u.c,'class':'fb'},g);
-    e('circle',{cx:f.x,cy:f.y,r:r,fill:'none',stroke:u.c,'stroke-width':'1.5','class':'fr'},g);
-    if(foh){e('line',{x1:f.x,y1:f.y-r-1,x2:f.x,y2:f.y-r-7,stroke:u.c,'stroke-width':'1.2'},g);e('polygon',{points:f.x+','+(f.y-r-11)+' '+(f.x-3)+','+(f.y-r-6)+' '+(f.x+3)+','+(f.y-r-6),fill:u.c},g);}
-    else{e('line',{x1:f.x,y1:f.y+r+1,x2:f.x,y2:f.y+r+7,stroke:u.c,'stroke-width':'1.2'},g);e('polygon',{points:f.x+','+(f.y+r+11)+' '+(f.x-3)+','+(f.y+r+6)+' '+(f.x+3)+','+(f.y+r+6),fill:u.c},g);}
-  }else if(f.sym==='cyc'){
-    e('rect',{x:f.x-16,y:f.y-8,width:32,height:16,fill:u.b,stroke:u.c,'stroke-width':'1.5',rx:'2','class':'fb'},g);
-    e('line',{x1:f.x,y1:f.y-8,x2:f.x,y2:f.y+8,stroke:u.c,'stroke-width':'0.8'},g);
-    e('rect',{x:f.x-16,y:f.y-8,width:32,height:16,fill:'none',stroke:u.c,'stroke-width':'1.5',rx:'2','class':'fr'},g);
-    e('line',{x1:f.x,y1:f.y-10,x2:f.x,y2:f.y-16,stroke:u.c,'stroke-width':'1'},g);
-    e('polygon',{points:f.x+','+(f.y-20)+' '+(f.x-3)+','+(f.y-15)+' '+(f.x+3)+','+(f.y-15),fill:u.c},g);
-  }else{
-    e('polygon',{points:f.x+','+(f.y-12)+' '+(f.x+12)+','+f.y+' '+f.x+','+(f.y+12)+' '+(f.x-12)+','+f.y,fill:u.b,stroke:u.c,'stroke-width':'1.5','class':'fb'},g);
-    e('polygon',{points:f.x+','+(f.y-12)+' '+(f.x+12)+','+f.y+' '+f.x+','+(f.y+12)+' '+(f.x-12)+','+f.y,fill:'none',stroke:u.c,'stroke-width':'1.5','class':'fr'},g);
-    e('line',{x1:f.x,y1:f.y-14,x2:f.x,y2:f.y-20,stroke:u.c,'stroke-width':'1.2'},g);
-    e('polygon',{points:f.x+','+(f.y-24)+' '+(f.x-3)+','+(f.y-19)+' '+(f.x+3)+','+(f.y-19),fill:u.c},g);
-  }
-
-  var ly=f.sym==='wash'?(foh?f.y+26:f.y+21):f.sym==='spot'?(foh?f.y+26:f.y+27):f.sym==='cyc'?f.y+24:f.y+17;
-  e('text',{x:f.x,y:ly,'text-anchor':'middle','font-family':'var(--fn)','font-size':'8',fill:u.c,'font-weight':'500'},g).textContent=f.ch;
-
-  g.addEventListener('click',function(ev){ev.stopPropagation();setSelected(g,idx);inspect(f);});
-  g.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();setSelected(g,idx);inspect(f);}});
-  return g;
+function drawGrill(s){
+  ruler(s,73,true);
+  // Porteurs verticaux
+  [305,503,700,897].forEach(function(x){e('line',{x1:x,y1:80,x2:x,y2:708,stroke:'#C8B888','stroke-width':'6','stroke-linecap':'round',opacity:'0.7'},s);});
+  e('line',{x1:OX,y1:80,x2:OX,y2:708,stroke:'#9B8560','stroke-width':'0.7','stroke-dasharray':'8 3 2 3'},s);
+  // Murs / cadre
+  wall(s,97,94,270);wall(s,97,429,514);wall(s,1101,94,249);wall(s,1101,335,524);
+  // Pendrillons / frises
+  borderLine(s,105,1090,104);borderLine(s,903,1091,239);borderLine(s,113,206,279);borderLine(s,979,1091,358);borderLine(s,105,290,513);borderLine(s,903,1095,513);
+  pipe(s,113,'P1 / U1','départs 10/11/12 · 13/14/15');
+  pipe(s,202,'P2 / U2','départs 19/20/21/22/23/24');
+  pipe(s,279,'P3 / U3','départs 25/26/27/28/29/30');
+  pipe(s,358,'P4 / U4','départs 31/32/33/34/35/36');
+  pipe(s,458,'P5 / U5','départs 37/38/39/40/41/42');
+  e('line',{x1:100,y1:498,x2:1095,y2:498,stroke:'#9B8560','stroke-width':'1.2','stroke-dasharray':'6 3'},s);txt(s,86,503,'Service',{a:'end',fs:12,fill:'#1C1408'});
+  [357,520,679,847].forEach(function(x){txt(s,x,478,'Plateau',{fs:9});});
+  // Perche public
+  e('line',{x1:240,y1:762,x2:960,y2:762,stroke:'#7B6A40','stroke-width':'2'},s);
+  txt(s,965,766,'Public · départs 43–48',{a:'start',fs:10,fill:'#C62828'});
+  txt(s,OX,600,'SALLE / PUBLIC',{fs:10,fill:'#9B8560'});
+}
+function drawSol(s){
+  ruler(s,73,true);
+  e('line',{x1:OX,y1:90,x2:OX,y2:520,stroke:'#9B8560','stroke-width':'0.7','stroke-dasharray':'8 3 2 3'},s);
+  wall(s,97,94,270);wall(s,97,429,524);wall(s,1101,94,249);wall(s,1101,335,524);
+  // Portes (arcs)
+  e('path',{d:'M97,272 A60,78 0 0 0 102,350 A60,78 0 0 0 97,428',fill:'none',stroke:'#5C4A28','stroke-width':'1'},s);
+  e('path',{d:'M1101,252 A30,82 0 0 1 1101,333',fill:'none',stroke:'#5C4A28','stroke-width':'1'},s);
+  e('line',{x1:90,y1:524,x2:1110,y2:524,stroke:'#1C1408','stroke-width':'2'},s);
+  borderLine(s,105,1090,107);borderLine(s,113,206,279);borderLine(s,979,1091,249);borderLine(s,979,1091,358);borderLine(s,105,270,513);borderLine(s,930,1095,513);
+  // Prises sol / univers
+  txt(s,110,128,'Grad 7/8/9/10',{a:'start',fs:10,fill:'#C62828'});
+  txt(s,1090,128,'Grad 16/17/18',{a:'end',fs:10,fill:'#C62828'});
+  txt(s,118,186,'U6',{a:'start',fs:16,fill:UC[6].c,fw:500});txt(s,1088,190,'U6',{a:'end',fs:16,fill:UC[6].c,fw:500});
+  txt(s,118,447,'U7',{a:'start',fs:16,fill:UC[7].c,fw:500});txt(s,1088,405,'U7',{a:'end',fs:16,fill:UC[7].c,fw:500});
+  txt(s,110,485,'OUT',{a:'start',fs:10});txt(s,110,500,'1/2/3/4/5/6',{a:'start',fs:10,fill:'#C62828'});
+  txt(s,1090,375,'Copy grad 7/8/9/10/11/12',{a:'end',fs:10,fill:'#C62828'});
+  txt(s,1100,85,'U8 ×2 Guest',{a:'end',fs:14,fill:UC[8].c,fw:500});
+  [[274,468],[869,468]].forEach(function(p){e('rect',{x:p[0],y:p[1],width:56,height:56,fill:'#1C1408'},s);txt(s,p[0]+28,p[1]+44,'SUB',{fs:10,fill:'#F2EDE0'});});
+  txt(s,OX,545,'Emplacements sol fictifs — implantation libre',{fs:10,fill:'#9B8560'});
 }
 
-var groups=F.map(function(f,i){return drawF(f,i);});
+var svgs={grill:document.getElementById('plot-grill'),sol:document.getElementById('plot-sol')};
+drawGrill(svgs.grill);drawSol(svgs.sol);
 
-function setSelected(g,idx){
-  if(sel)sel.classList.remove('sel');
-  g.classList.add('sel');sel=g;selIdx=idx;
+function sym(g,f){
+  var u=UC[f.uni],x=f.x,y=f.y,s=T[f.t].sym,c=u.c,b=u.b;
+  function both(tag,a){var A={};for(var k in a)A[k]=a[k];e(tag,Object.assign({},A,{fill:b,stroke:c,'stroke-width':'1.4','class':'fb'}),g);e(tag,Object.assign({},A,{fill:'none',stroke:c,'stroke-width':'1.4','class':'fr'}),g);}
+  if(s==='beam'){both('circle',{cx:x,cy:y,r:9});e('circle',{cx:x,cy:y,r:4.5,fill:'none',stroke:c,'stroke-width':'0.9'},g);e('circle',{cx:x,cy:y,r:1.6,fill:c},g);}
+  else if(s==='spot'){both('rect',{x:x-11,y:y-13,width:22,height:26,rx:7});e('circle',{cx:x,cy:y,r:4,fill:c},g);}
+  else if(s==='wash'){both('circle',{cx:x,cy:y,r:12});for(var a=0;a<6;a++){var an=a*Math.PI/3;e('circle',{cx:x+6*Math.cos(an),cy:y+6*Math.sin(an),r:1.5,fill:c},g);}e('circle',{cx:x,cy:y,r:1.5,fill:c},g);}
+  else if(s==='ledpar'){both('circle',{cx:x,cy:y,r:10});e('line',{x1:x-6,y1:y,x2:x+6,y2:y,stroke:c,'stroke-width':'0.8'},g);e('line',{x1:x,y1:y-6,x2:x,y2:y+6,stroke:c,'stroke-width':'0.8'},g);}
+  else if(s==='strobe'){both('rect',{x:x-16,y:y-8,width:32,height:16,rx:2});e('line',{x1:x-11,y1:y,x2:x+11,y2:y,stroke:c,'stroke-width':'2'},g);}
+  else if(s==='strip'){both('rect',{x:x-8,y:y-30,width:16,height:60,rx:2});for(var i=0;i<6;i++)e('circle',{cx:x,cy:y-25+i*10,r:3.3,fill:'none',stroke:c,'stroke-width':'0.9'},g);}
+  else if(s==='blinder'){both('rect',{x:x-18,y:y-10,width:36,height:20,rx:2});[-8,8].forEach(function(d){e('circle',{cx:x+d,cy:y,r:6,fill:'none',stroke:c,'stroke-width':'0.9'},g);e('path',{d:'M'+(x+d-6)+','+y+' h12 M'+(x+d)+','+(y-6)+' v12',stroke:c,'stroke-width':'0.6'},g);});}
+  else if(s==='smoke'){both('rect',{x:x-14,y:y-10,width:28,height:20,rx:3});txt(g,x,y+3,'≈',{fs:12,fill:c});}
+  else if(s==='trad'){both('rect',{x:x-9,y:y-13,width:18,height:26,rx:3});e('path',{d:'M'+(x-9)+','+(y+7)+' l3,-3 l3,3 l3,-3 l3,3 l3,-3 l3,3',fill:'none',stroke:c,'stroke-width':'0.8'},g);}
+  else if(s==='acl'){var vert=(f.v==='grill');for(var k=0;k<4;k++){var ox=vert?0:(k-1.5)*19,oy=vert?(k-1.5)*19:0;both('rect',{x:x+ox-8,y:y+oy-8,width:16,height:16,rx:3});}}
+  else if(s==='pc'){var big=f.t==='pc1000';both('rect',{x:x-(big?10:9),y:y-(big?18:12),width:big?20:18,height:big?36:24,rx:2});e('line',{x1:x-7,y1:y-(big?10:5),x2:x+7,y2:y-(big?10:5),stroke:c,'stroke-width':'0.8'},g);}
+  else if(s==='versa'){both('path',{d:'M'+(x-22)+','+(y+4)+' L'+(x-16)+','+(y-8)+' L'+(x+16)+','+(y-8)+' L'+(x+22)+','+(y+4)+' Z'});for(var j=0;j<6;j++)e('circle',{cx:x-17.5+j*7,cy:y+8,r:3.2,fill:c,'class':'fb'},g);}
+  else if(s==='quartz'){both('rect',{x:x-10,y:y-7,width:20,height:14,rx:1.5});e('rect',{x:x-6,y:y-4,width:12,height:8,fill:'none',stroke:c,'stroke-width':'0.6'},g);}
+}
+var LABEL_DY={beam:21,spot:25,wash:24,ledpar:-15,strobe:21,strip:43,blinder:23,smoke:22,trad:-18,acl:-44,pc:-24,versa:24,quartz:-12};
+
+var groups=[],sel=null;
+F.forEach(function(f,idx){
+  var s=svgs[f.v],u=UC[f.uni],ty=T[f.t];
+  var g=e('g',{'class':'fixture-group',tabindex:'0',role:'button','aria-label':ty.n+' '+label(f)+' — '+f.pos},s);
+  sym(g,f);
+  var dy=LABEL_DY[ty.sym];
+  if(ty.sym==='acl'&&f.v==='sol')dy=-14;
+  if(ty.sym==='pc'&&f.y>740)dy=28;
+  if(ty.sym==='quartz'&&f.y>740)dy=22;
+  if(ty.sym==='ledpar'&&f.v==='grill')dy=-14;
+  txt(g,f.x,f.y+dy,label(f),{fs:f.uni==='G'?13:10,fill:u.c,fw:500});
+  g.addEventListener('click',function(ev){ev.stopPropagation();pick(idx);});
+  g.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick(idx);}});
+  groups.push(g);
+});
+function label(f){return f.uni==='G'?f.addr:f.addr;}
+function addrRange(f){var ty=T[f.t];if(f.uni==='G'||!ty.fp||ty.fp<2)return f.addr;var p=f.addr.split('.');return f.addr+' → '+p[0]+'.'+String(+p[1]+ty.fp-1).padStart(3,'0');}
+function meters(f){var x=(f.x-OX)/PPM,y=(f.y-OY)/PPM;return (x<0?'J ':x>0?'C ':'')+Math.abs(x).toFixed(1)+' / '+y.toFixed(1);}
+
+// ── INSPECTEUR ──
+var tabs={grill:document.getElementById('tab-grill'),sol:document.getElementById('tab-sol')};
+function show(v){for(var k in svgs){if(k===v)svgs[k].removeAttribute('hidden');else svgs[k].setAttribute('hidden','');tabs[k].setAttribute('aria-selected',k===v?'true':'false');}}
+tabs.grill.onclick=function(){show('grill');};tabs.sol.onclick=function(){show('sol');};
+
+function pick(idx){
+  var f=F[idx];show(f.v);
+  if(sel)sel.classList.remove('sel');sel=groups[idx];sel.classList.add('sel');
+  document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});
+  var row=document.querySelector('#ptb tr[data-i="'+idx+'"]');if(row)row.classList.add('active-row');
   document.getElementById('inspector').classList.add('active');
-  document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});
-  var rows=document.querySelectorAll('#ptb tr:not(.sec-row)');
-  if(idx>=0&&idx<rows.length)rows[idx].classList.add('active-row');
-}
-function clearSelection(){
-  if(sel){sel.classList.remove('sel');sel=null;selIdx=-1;}
-  document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});
-  document.getElementById('inspector').classList.remove('active');
-  document.getElementById('ich').textContent='\u2014';
-  var ib=document.getElementById('ib');ib.textContent='';
-  var em=document.createElement('div');em.className='iempty';
-  em.textContent='Click any fixture on the plot or a row in the patch table to inspect.';ib.appendChild(em);
-}
-function inspect(f){
-  var u=UC[f.uni];
-  var sl={wash:'Wash / Flood',spot:'Spot / Profile',cyc:'Cyc / Blinder',src:'Source / Dimmer'};
-  document.getElementById('ich').textContent='CH '+f.ch;
+  var u=UC[f.uni],ty=T[f.t];
+  document.getElementById('ich').textContent=f.uni==='G'?'GRAD '+f.addr:f.addr;
   var c=document.getElementById('ib');c.textContent='';
-  var ib=document.createElement('div');ib.className='ib';
-  var pv=document.createElement('div');pv.className='ipreview';pv.style.background=u.b;pv.style.borderColor=u.c;pv.style.color=u.t;
-  pv.textContent=(sl[f.sym]||f.sym)+' \u00B7 '+u.lbl;ib.appendChild(pv);
-  function row(l,v,cls){var r=document.createElement('div');r.className='ir';var lb=document.createElement('span');lb.className='ilb';lb.textContent=l;var iv=document.createElement('span');iv.className='iv'+(cls?' '+cls:'');iv.textContent=v;r.appendChild(lb);r.appendChild(iv);ib.appendChild(r);}
-  function uniRow(l,u){var r=document.createElement('div');r.className='ir';var lb=document.createElement('span');lb.className='ilb';lb.textContent=l;var iv=document.createElement('span');iv.className='iv';var t=document.createElement('span');t.className='itag';t.style.background=u.b;t.style.borderColor=u.c;t.style.color=u.t;t.textContent=u.lbl;iv.appendChild(t);r.appendChild(lb);r.appendChild(iv);ib.appendChild(r);}
-  row('Name',f.id);row('Type',f.type);row('Channel',f.ch);uniRow('Universe',u);row('DMX Address',f.addr,'addr');row('Mode',f.mode);row('Position',f.pos);
-  if(f.notes){var n=document.createElement('div');n.className='inote';n.textContent=f.notes;ib.appendChild(n);}
-  c.appendChild(ib);
+  var ib=document.createElement('div');ib.className='ib';c.appendChild(ib);
+  var pv=document.createElement('div');pv.className='ipreview';pv.style.background=u.b;pv.style.borderColor=u.c;pv.style.color=u.t;pv.textContent=ty.n;ib.appendChild(pv);
+  function r(l,v,cls){var d=document.createElement('div');d.className='ir';var a=document.createElement('span');a.className='ilb';a.textContent=l;var b=document.createElement('span');b.className='iv'+(cls?' '+cls:'');b.textContent=v;d.appendChild(a);d.appendChild(b);ib.appendChild(d);return b;}
+  var ut=r('Univers','');var tg=document.createElement('span');tg.className='itag';tg.style.background=u.b;tg.style.borderColor=u.c;tg.style.color=u.t;tg.textContent=u.lbl;ut.appendChild(tg);
+  if(f.uni==='G')r('Circuit',f.addr,'addr');else r('Adresse DMX',addrRange(f),'addr');
+  r('Mode',ty.mode);r('Plan',f.v==='grill'?'Grill':'Sol');r('Position',f.pos);r('X / Y (m)',meters(f));
+  if(f.v==='sol'&&f.t!=='smoke'){f._n=f._n||'';}
+  var notes=[f.note];if(f.v==='sol')notes.push('Emplacement sol fictif (encodage de base).');
+  notes.filter(Boolean).forEach(function(n){var d=document.createElement('div');d.className='inote';d.textContent=n;ib.appendChild(d);});
 }
+function clear(){if(sel)sel.classList.remove('sel');sel=null;document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});document.getElementById('inspector').classList.remove('active');document.getElementById('ich').textContent='—';var ib=document.getElementById('ib');ib.innerHTML='<div class="iempty">Cliquez un projecteur sur le plan ou une ligne du patch.</div>';}
+svgs.grill.addEventListener('click',clear);svgs.sol.addEventListener('click',clear);
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape')clear();});
 
-svg.addEventListener('click',clearSelection);
-document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&sel)clearSelection();});
+// ── LÉGENDE / MODES / COMPTEURS ──
+var lg=document.getElementById('legend');
+[1,2,3,4,5,6,7,8,'G'].forEach(function(k){var u=UC[k];var d=document.createElement('div');d.className='li';d.innerHTML='<div class="ls" style="background:'+u.b+';border-color:'+u.c+'"></div>';d.appendChild(document.createTextNode(u.lbl+' · '+u.d));lg.appendChild(d);});
+var md=document.getElementById('modes');md.innerHTML='<b>Modes machines :</b>';
+['ledbeam','csm','quad','painte','funstripe','robe300'].forEach(function(k){var s=document.createElement('span');s.textContent=T[k].n+' : '+T[k].mode;md.appendChild(s);});
+document.getElementById('nDmx').textContent=F.filter(function(f){return f.uni!=='G';}).length;
+document.getElementById('nGrad').textContent=F.filter(function(f){return f.uni==='G';}).length;
 
-// ── PATCH TABLE ──
-var secs=[
-  {label:'US2 Pipe \u2014 U1 \u2014 14\u00D7 Mac Aura (101\u2013114)',f:function(x){return x.uni===1;}},
-  {label:'US2 Pipe \u2014 U2 \u2014 6\u00D7 Mac Viper Profile (301\u2013306)',f:function(x){return x.uni===2;}},
-  {label:'FOH Pipe \u2014 U3 \u2014 10\u00D7 Mac Aura (201\u2013210)',f:function(x){return x.uni===3&&x.sym==='wash';}},
-  {label:'FOH Pipe \u2014 U4 \u2014 14\u00D7 Mac Viper Profile (401\u2013414)',f:function(x){return x.uni===4;}},
-  {label:'FOH Pipe \u2014 U3 \u2014 4\u00D7 Color Strike M (501\u2013504)',f:function(x){return x.uni===3&&x.sym==='cyc';}},
-  {label:'FOH Opposite \u2014 U5 \u2014 Source 4WRD + Relay',f:function(x){return x.uni===5;}}
-];
-var tbody=document.getElementById('ptb');
-secs.forEach(function(sec){
-  var hdr=document.createElement('tr');hdr.className='sec-row';
-  var td=document.createElement('td');td.setAttribute('colspan','7');td.textContent=sec.label;hdr.appendChild(td);tbody.appendChild(hdr);
-  F.filter(sec.f).forEach(function(f){
-    var u=UC[f.uni],gi=F.indexOf(f),tr=document.createElement('tr');
-    var c1=document.createElement('td');c1.className='m';c1.textContent=f.ch;tr.appendChild(c1);
-    var c2=document.createElement('td');c2.className='m';c2.textContent=f.id;tr.appendChild(c2);
-    var c3=document.createElement('td');c3.textContent=f.type;tr.appendChild(c3);
-    var c4=document.createElement('td');var tg=document.createElement('span');tg.className='itag';tg.style.background=u.b;tg.style.borderColor=u.c;tg.style.color=u.t;tg.style.fontSize='9px';tg.style.padding='1px 5px';tg.textContent=u.lbl;c4.appendChild(tg);tr.appendChild(c4);
-    var c5=document.createElement('td');c5.className='m';c5.style.color=u.c;c5.textContent=f.addr;tr.appendChild(c5);
-    var c6=document.createElement('td');c6.className='mt';c6.textContent=f.mode;tr.appendChild(c6);
-    var c7=document.createElement('td');c7.className='mt';c7.textContent=f.pos;tr.appendChild(c7);
-    tr.setAttribute('tabindex','0');
-    tr.setAttribute('role','button');
-    tr.addEventListener('click',function(){setSelected(groups[gi],gi);inspect(f);document.getElementById('plot').scrollIntoView({behavior:'smooth',block:'start'});});
-    tr.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();setSelected(groups[gi],gi);inspect(f);document.getElementById('plot').scrollIntoView({behavior:'smooth',block:'start'});}});
-    tbody.appendChild(tr);
-  });
+// ── PATCH ──
+function addrKey(f){if(f.uni==='G')return 1e6+(parseInt(f.addr)||9999)*10+(f.v==='sol'?1:0);var p=f.addr.split('.');return (+p[0])*1000+(+p[1]);}
+var tb=document.getElementById('ptb');
+var order=F.map(function(f,i){return i;}).sort(function(a,b){return addrKey(F[a])-addrKey(F[b])||F[a].x-F[b].x;});
+var lastSec=null;
+order.forEach(function(i){
+  var f=F[i],u=UC[f.uni],sec=f.uni==='G'?'G':f.uni;
+  if(sec!==lastSec){lastSec=sec;var h=document.createElement('tr');h.className='sec-row';var td=document.createElement('td');td.colSpan=7;td.textContent=u.lbl+' — '+u.d;h.appendChild(td);tb.appendChild(h);}
+  var tr=document.createElement('tr');tr.dataset.i=i;tr.tabIndex=0;tr.setAttribute('role','button');
+  var cells=[u.lbl,f.uni==='G'?'Circuit '+f.addr:addrRange(f),T[f.t].n,T[f.t].mode,f.v==='grill'?'Grill':'Sol',f.pos,meters(f)];
+  cells.forEach(function(v,k){var td=document.createElement('td');td.className=k<2||k===6?'m':(k===3||k===5?'mt':'');if(k===1)td.style.color=u.c;td.textContent=v;tr.appendChild(td);});
+  tr.addEventListener('click',function(){pick(i);document.querySelector('.plot-area').scrollIntoView({behavior:'smooth',block:'start'});});
+  tr.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tr.click();}});
+  tb.appendChild(tr);
 });
 </script>
 </body>
