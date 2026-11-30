@@ -435,9 +435,9 @@ tabs.grill.onclick=function(){show('grill');};tabs.sol.onclick=function(){show('
 
 function pick(idx){
   var f=F[idx];show(f.v);
-  if(sel)sel.classList.remove('sel');sel=groups[idx];sel.classList.add('sel');
+  groups.forEach(function(g2){g2.classList.remove('sel');});sel=groups[idx];
   document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});
-  var row=document.querySelector('#ptb tr[data-i="'+idx+'"]');if(row)row.classList.add('active-row');
+  var sib=grpOf(idx);sib.forEach(function(j){groups[j].classList.add('sel');var rw=document.querySelector('#ptb tr[data-i="'+j+'"]');if(rw)rw.classList.add('active-row');});
   document.getElementById('inspector').classList.add('active');
   var u=UC[f.uni],ty=T[f.t];
   document.getElementById('ich').textContent=f.uni==='G'?(f.fid?'FIX '+f.fid+' · ':'')+'circ. '+f.addr:(f.fid?'FIX '+f.fid+' · ':'')+f.addr;
@@ -449,6 +449,7 @@ function pick(idx){
   if(f.fid)r('Fixture ID',String(f.fid),'addr');
   if(f.fid&&ty.sub)r('Instances',instRange(f));
   if(f.uni==='G'){r('Circuit',f.addr,'addr');if(/^\d+$/.test(f.addr))r('DMX','9.'+String(+f.addr).padStart(3,'0'));}else r('Adresse DMX',addrRange(f),'addr');
+  var sib=grpOf(idx);if(sib.length>1)r('Groupe',sib.length+' projecteurs '+(f.uni==='G'?'sur le circuit '+f.addr:'à l\'adresse '+f.addr)+' — '+sib.map(function(j){return F[j].pos;}).filter(function(v,k,a){return a.indexOf(v)===k;}).join(', '));
   r('Mode',ty.mode);r('Plan',f.v==='grill'?'Grill':'Sol');r('Position',f.pos);r('X / Y (m)',meters(f));
   if(f.v==='sol'&&f.t!=='smoke'){f._n=f._n||'';}
   if(ty.ch&&f.uni!=='G'){var p=f.addr.split('.'),box=document.createElement('div');box.className='ichs';ty.ch.forEach(function(c,k){var d=document.createElement('div');var a=document.createElement('span');a.textContent=p[0]+'.'+String(+p[1]+k).padStart(3,'0');d.appendChild(a);var ins=document.createElement('span');ins.style.color=UC[f.uni].c;ins.style.minWidth='52px';ins.textContent=instOf(f,k);d.appendChild(ins);d.appendChild(document.createTextNode((k+1)+' · '+c));box.appendChild(d);});ib.appendChild(box);}
@@ -456,7 +457,7 @@ function pick(idx){
   var notes=[f.note];if(f.v==='sol')notes.push('Emplacement sol fictif (encodage de base).');
   notes.filter(Boolean).forEach(function(n){var d=document.createElement('div');d.className='inote';d.textContent=n;ib.appendChild(d);});
 }
-function clear(){if(sel)sel.classList.remove('sel');sel=null;document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});document.getElementById('inspector').classList.remove('active');document.getElementById('ich').textContent='—';var ib=document.getElementById('ib');ib.innerHTML='<div class="iempty">Cliquez un projecteur sur le plan ou une ligne du patch.</div>';}
+function clear(){groups.forEach(function(g2){g2.classList.remove('sel');});sel=null;document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});document.getElementById('inspector').classList.remove('active');document.getElementById('ich').textContent='—';var ib=document.getElementById('ib');ib.innerHTML='<div class="iempty">Cliquez un projecteur sur le plan ou une ligne du patch.</div>';}
 svgs.grill.addEventListener('click',clear);svgs.sol.addEventListener('click',clear);
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')clear();});
 
@@ -545,7 +546,7 @@ function plDraw(){
   var labs=[];
   PL.items.forEach(function(it,i){
     var fake={t:it.t,uni:it.t==='ext'?'X':(it.uni||'G'),x:it.x,y:it.y,v:'sol'};
-    var g=e('g',{'class':'plitem fixture-group'+(i===PL.sel?' sel':'')},PL.layer);
+    var g=e('g',{'class':'plitem fixture-group'+((i===PL.sel||(PL.sel>=0&&plKey(PL.items[PL.sel])&&plKey(PL.items[PL.sel])===plKey(it)))?' sel':'')},PL.layer);
     var gr=e('g',{transform:'rotate('+(it.rot||0)+' '+it.x+' '+it.y+')'},g);sym(gr,fake);
     if(PL.marks&&['smoke','funstripe'].indexOf(it.t)<0&&T[it.t].mode!=='Gradateur'){try{var lb=gr.getBBox(),bx=lb.x,by=lb.y,bw=lb.width,bh=lb.height,cx=bx+bw/2;
       e('line',{x1:bx+2,y1:by+bh+2.5,x2:bx+bw-2,y2:by+bh+2.5,stroke:'#1C1408','stroke-width':'2.6','stroke-linecap':'round','class':'mk'},gr);}catch(err){}}
@@ -858,6 +859,25 @@ function fxStep(d){
 document.getElementById('fxPrev').onclick=function(){fxStep(-1);};
 document.getElementById('fxNext').onclick=function(){fxStep(1);};
 document.addEventListener('keydown',function(ev){if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(ev.altKey||ev.ctrlKey||ev.metaKey)return;if(ev.key==='['||ev.key==='ArrowLeft'){ev.preventDefault();fxStep(-1);}else if(ev.key===']'||ev.key==='ArrowRight'){ev.preventDefault();fxStep(1);}});
+
+// ── GROUPES : même circuit (trad) ou même adresse DMX ──
+function fKey(f){if(!f.addr||f.addr==='—')return null;return (f.uni==='G'?'G':'D')+f.addr;}
+function grpOf(idx){var k=fKey(F[idx]);if(!k)return [idx];return F.map(function(f,i){return i;}).filter(function(i){return fKey(F[i])===k;});}
+function plKey(it){if(!it||it.t==='ext'||!it.addr)return null;return ((it.uni==='G'||T[it.t].mode==='Gradateur')?'G':'D')+it.addr;}
+// navigation par groupe
+fxStep=function(d){
+  if(PL.on){var its=PL.items,ord=its.map(function(it,i){return i;}).sort(function(a,b){var A=its[a],B=its[b];return fxKey(A.fid,A.t==='ext'?'':A.addr)-fxKey(B.fid,B.t==='ext'?'':B.addr)||A.x-B.x;});
+    var stops=[],seen={};ord.forEach(function(i){var k=plKey(its[i]);if(k){if(seen[k])return;seen[k]=1;}stops.push(i);});
+    if(!stops.length)return;var ck=PL.sel>=0?plKey(its[PL.sel]):null,p=stops.findIndex(function(i){return i===PL.sel||(ck&&plKey(its[i])===ck);});
+    PL.sel=stops[p<0?(d>0?0:stops.length-1):(p+d+stops.length)%stops.length];plDraw();return;}
+  var ord2=F.map(function(f,i){return i;}).sort(function(a,b){return fxKey(F[a].fid,F[a].uni==='G'?F[a].addr:'')-fxKey(F[b].fid,F[b].uni==='G'?F[b].addr:'')||F[a].x-F[b].x;});
+  var st=[],sn={};ord2.forEach(function(i){var k=fKey(F[i]);if(k){if(sn[k])return;sn[k]=1;}st.push(i);});
+  var cur=sel?groups.indexOf(sel):-1,ckey=cur>=0?fKey(F[cur]):null,q=st.findIndex(function(i){return i===cur||(ckey&&fKey(F[i])===ckey);});
+  pick(st[q<0?(d>0?0:st.length-1):(q+d+st.length)%st.length]);
+};
+// inspecteur implantation : mention du groupe
+var _plInsp=plInspector;plInspector=function(){_plInsp();if(!PL.on||PL.sel<0)return;var it=PL.items[PL.sel],k=plKey(it);if(!k)return;var n=PL.items.filter(function(o){return plKey(o)===k;}).length;
+  var box=document.querySelector('#ib .ib');if(!box||n<2||box.querySelector('.grpnote'))return;var d=document.createElement('div');d.className='inote grpnote';d.textContent='Groupe : '+n+' éléments '+(k[0]==='G'?'sur le circuit ':'à l\'adresse ')+it.addr+' (surlignés sur le plan).';box.insertBefore(d,box.children[1]);};
 </script>
 </body>
 </html>
