@@ -179,6 +179,7 @@ var T={
   pc650:{n:'PC 650 W',mode:'Gradateur',sym:'pc'},
   versa:{n:'Versatile',mode:'Gradateur',sym:'versa'},
   quartz:{n:'Quartz LED 500',mode:'Gradateur',sym:'quartz'},
+  publicl:{n:'Éclairage public',mode:'Gradateur',sym:'pc'},
   sub:{n:'Sub (son)',mode:'—',sym:'sub'}
 };
 
@@ -187,34 +188,35 @@ var OX=595,OY=113,PPM=81;
 var F=[];
 function add(v,t,uni,addr,x,y,pos,note){F.push({v:v,t:t,uni:uni,addr:addr,x:x,y:y,pos:pos,note:note||''});}
 
-// ═════ GRILL ═════
-// P1 / U1 — PAR 64 (circuits 10–15) en alternance avec 4 LEDBeam 350
-[[10,276],[11,398],[12,539],[13,662],[14,801],[15,927]].forEach(function(p){add('grill','par64','G',String(p[0]),p[1],129,'P1');});
-add('grill','versa','G','—',599,129,'P1 (centre)','Pas de numéro de circuit sur le plan — à confirmer.');
-[['1.100',330],['1.122',462],['1.144',738],['1.166',862]].forEach(function(p){add('grill','ledbeam',1,p[0],p[1],129,'P1');});
+// ═════ GRILL ═════ (d'après la feuille imprimée à jour)
+// P1 / U1 — 2× PAR 64 par circuit (10, 11, 13, 14), versatile sur le 12, 4 LEDBeam 350, rampes ACL 19 aux extrémités
+[[10,381],[10,430],[11,524],[11,559],[13,645],[13,674],[14,776],[14,826]].forEach(function(p){add('grill','par64','G',String(p[0]),p[1],129,'P1');});
+add('grill','versa','G','12',601,129,'P1 (centre)');
+[['1.100',335],['1.122',472],['1.144',735],['1.166',863]].forEach(function(p){add('grill','ledbeam',1,p[0],p[1],129,'P1');});
+add('grill','acl','G','19',283,150,'P1 jardin');add('grill','acl','G','19',920,150,'P1 cour');
 // P2 / U2
-add('grill','acl','G','19',292,198,'P2 jardin');add('grill','acl','G','19',910,198,'P2 cour');
-add('grill','csm',2,'2.300',399,210,'P2','Symbole « Strobe » sur le plan, mais c\'est bien un Color Strike M.');add('grill','csm',2,'2.330',803,210,'P2','Symbole « Strobe » sur le plan, mais c\'est bien un Color Strike M.');
-add('grill','pc1000','G','20',442,216,'P2');add('grill','pc1000','G','24',766,216,'P2');
-add('grill','pc650','G','21',524,204,'P2','Pointé en biais vers le centre.');add('grill','pc650','G','23',679,204,'P2','Pointé en biais vers le centre.');
-add('grill','painte',2,'2.001',599,231,'P2 / P3 (centre)');
+add('grill','pc1000','G','20',365,212,'P2');add('grill','pc1000','G','23',839,212,'P2');
+add('grill','pc650','G','21',529,212,'P2','Pointé en biais vers le centre.');add('grill','pc650','G','22',674,212,'P2','Pointé en biais vers le centre.');
+add('grill','csm',2,'2.300',446,208,'P2','Symbole « Strobe » sur le plan, mais c\'est bien un Color Strike M.');
+add('grill','csm',2,'2.330',755,208,'P2','Symbole « Strobe » sur le plan, mais c\'est bien un Color Strike M.');
+add('grill','painte',2,'2.001',601,236,'P2 / P3 (centre)');
 // Latéraux Colorado Quad Zoom (U2)
-[['2.100',204],['2.132',262],['2.164',323],['2.196',414]].forEach(function(p){add('grill','quad',2,p[0],245,p[1],'Latéral jardin');});
-[['2.116',203],['2.148',280],['2.180',359],['2.212',425]].forEach(function(p){add('grill','quad',2,p[0],954,p[1],'Latéral cour');});
+[['2.100',178],['2.132',240],['2.164',283],['2.196',350]].forEach(function(p){add('grill','quad',2,p[0],249,p[1],'Latéral jardin');});
+[['2.116',158],['2.148',214],['2.180',279],['2.212',358]].forEach(function(p){add('grill','quad',2,p[0],956,p[1],'Latéral cour');});
 // P3 / U3
-add('grill','versa','G','25',332,297,'P3');add('grill','versa','G','29',869,297,'P3');
-[['3.100',406],['3.122',554],['3.144',659],['3.166',802]].forEach(function(p){add('grill','ledbeam',3,p[0],p[1],293,'P3');});
-add('grill','painte',3,'3.001',477,305,'P3');add('grill','painte',3,'3.046',726,305,'P3');
+add('grill','versa','G','25',334,297,'P3');add('grill','versa','G','29',861,297,'P3');
+[['3.100',409],['3.122',558],['3.144',650],['3.166',789]].forEach(function(p){add('grill','ledbeam',3,p[0],p[1],293,'P3');});
+add('grill','painte',3,'3.001',484,305,'P3');add('grill','painte',3,'3.046',716,305,'P3');
 // P4 / U4
-add('grill','pc1000','G','33',599,362,'P4 (centre)');
-add('grill','painte',4,'4.001',361,386,'P4');add('grill','painte',4,'4.046',842,386,'P4');
+add('grill','pc1000','G','33',601,372,'P4 (centre)');
+add('grill','painte',4,'4.001',361,396,'P4');add('grill','painte',4,'4.046',830,396,'P4');
 // P5 / U5 + Service
-[[38,435],[40,599],[41,762]].forEach(function(p){add('grill','pc650','G',String(p[0]),p[1],458,'P5');});
-[357,520,679,847].forEach(function(x){add('grill','quartz','G','37',x,498,'Service (plateau)','Éclairage de service plateau.');});
-[['4.480',274],['4.495',928]].forEach(function(p){add('grill','blinder',4,p[0],p[1],533,'Nez de scène','Mode non indiqué sur le plan.');});
+[[38,436],[40,598],[41,751]].forEach(function(p){add('grill','pc650','G',String(p[0]),p[1],458,'P5');});
+[354,598,810].forEach(function(x){add('grill','quartz','G','37',x,498,'Service (plateau)','Éclairage de service plateau.');});
+[['4.480',255],['4.495',928]].forEach(function(p){add('grill','blinder',4,p[0],p[1],533,'Nez de scène','Mode non indiqué sur le plan.');});
 // Perche public
-[[43,358],[44,521],[45,684],[46,844]].forEach(function(p){add('grill','pc650','G',String(p[0]),p[1],762,'Perche public');});
-[441,565,648,781].forEach(function(x){add('grill','quartz','G','47',x,762,'Perche public','Éclairage public (salle).');});
+[[44,318],[45,495],[46,664],[47,841]].forEach(function(p){add('grill','pc650','G',String(p[0]),p[1],762,'Perche public');});
+[251,912].forEach(function(x){add('grill','publicl','G','48',x,762,'Perche public','Éclairage public, ajouté à la main sur la feuille.');});
 
 // ═════ SOL ═════ (emplacements fictifs — encodage de base)
 add('sol','acl','G','6',303,142,'Sol lointain jardin');add('sol','acl','G','6',906,142,'Sol lointain cour');
@@ -265,10 +267,10 @@ function drawGrill(s){
   pipe(s,358,'P4 / U4','départs 31/32/33/34/35/36');
   pipe(s,458,'P5 / U5','départs 37/38/39/40/41/42');
   e('line',{x1:100,y1:498,x2:1095,y2:498,stroke:'#9B8560','stroke-width':'1.2','stroke-dasharray':'6 3'},s);txt(s,86,503,'Service',{a:'end',fs:12,fill:'#1C1408'});
-  [357,520,679,847].forEach(function(x){txt(s,x,478,'Plateau',{fs:9});});
+  [354,598,810].forEach(function(x){txt(s,x,478,'Plateau',{fs:9});});
   // Perche public
   e('line',{x1:240,y1:762,x2:960,y2:762,stroke:'#7B6A40','stroke-width':'2'},s);
-  txt(s,965,766,'Public · départs 43–48',{a:'start',fs:10,fill:'#C62828'});
+  txt(s,965,766,'Public · 43–48',{a:'start',fs:10,fill:'#C62828'});
   txt(s,OX,600,'SALLE / PUBLIC',{fs:10,fill:'#9B8560'});
 }
 function drawSol(s){

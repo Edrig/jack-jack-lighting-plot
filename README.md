@@ -2,7 +2,7 @@
 
 Plan feu interactif d'une seule page pour le **Jack Jack** : vue **Grill** (P1/U1 → P5/U5, service, perche public) et vue **Sol**, avec patch DMX complet (U1–U7, U8 ×2 guest) et circuits gradués.
 
-Fork de [DaveHomeAssist/lansdowne-lighting-plot](https://github.com/DaveHomeAssist/lansdowne-lighting-plot), adapté d'après les plans *PF Grill* et *PF Sol Jack Jack 26-27* (date 09/25-26, échelle 1/35).
+Fork de [DaveHomeAssist/lansdowne-lighting-plot](https://github.com/DaveHomeAssist/lansdowne-lighting-plot), adapté d'après les plans *PF Grill* et *PF Sol Jack Jack 26-27* (date 09/25-26, échelle 1/35). Le grill suit la feuille imprimée à jour (annotée à la main), qui diffère du PDF.
 
 ## Contenu
 
@@ -24,7 +24,6 @@ Les modes viennent du cartouche « MODES Machines » ; les types de trad (PAR, P
 
 À confirmer sur place :
 - mode des blinders DST FL 1300 (4.480 / 4.495) ;
-- circuit du versatile central de P1 (pas de numéro sur le plan) ;
 - puissance exacte des PC (650 W / 1000 W) d'après symboles.
 
 Les projecteurs **au sol** correspondent à l'encodage de base ; leurs emplacements sont fictifs.
