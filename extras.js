@@ -50,6 +50,7 @@
     '.ge-tools .hint{color:var(--ink-light);font-size:10px;width:100%}',
     'body.ge-on #plot-grill .fixture-group{cursor:move;touch-action:none}',
     '.nav-x.on{background:#6A1B9A;border-color:#6A1B9A;color:#fff}',
+    '#inspector .ih{flex-wrap:wrap;row-gap:4px}',
     '.fe-reset-all{margin-left:8px;font:10px var(--fn,monospace);background:none;border:none;color:var(--gold,#B8860B);text-decoration:underline;cursor:pointer;padding:0}',
     '#fiche{display:none}',
     '@media print{',
@@ -185,7 +186,6 @@
     var iA = row('Orientation (°)', aimDeg(o), 5, function(n){ onChange({ a: norm(n) }); });
     var iL = row('Portée (m)', fmtM(o.throw || 1), .1, function(n){ onChange({ th: Math.max(.15, Math.min(4, n * PPM / FOCUS_LEN)) }); });
     var iB = row('Ouverture (°)', beamOf(o), 1, function(n){ onChange({ b: Math.max(1, Math.min(90, n)) }); });
-    el('div', { 'class': 'fe-n' }, b).textContent = 'Glissez la poignée jaune au bout du cône pour l\'orienter et régler la portée. 0° = vers la face, 90° = vers jardin, 270° = vers cour.' + (isPL ? '' : ' Réglage enregistré dans ce navigateur.');
     if (onReset){ var rb = el('button', null, b); rb.textContent = 'Réinitialiser le focus'; rb.onclick = onReset; }
     b._set = function(o2){ if (document.activeElement !== iA) iA.value = aimDeg(o2); if (document.activeElement !== iL) iL.value = fmtM(o2.throw || 1); if (document.activeElement !== iB) iB.value = beamOf(o2); };
     return b;
@@ -200,7 +200,6 @@
       el('div', { 'class': 'fe-t' }, b0).textContent = 'Focus';
       var r0 = el('div', { 'class': 'fe-r' }, b0);
       [['Orientation', norm(aimDeg(f)) + '°'], ['Portée', fmtM(f.throw || 1) + ' m'], ['Ouverture', beamOf(f) + '°']].forEach(function(x){ el('span', null, r0).textContent = x[0]; el('span', null, r0).textContent = x[1]; });
-      el('div', { 'class': 'fe-n' }, b0).textContent = f.v === 'grill' ? 'Pour régler le focus : ✎ Éditer le grill.' : 'Le focus des projecteurs du sol se règle en mode implantation sol.';
       return;
     }
     var host = $('#ib .ib') || $('#ib');
@@ -332,7 +331,6 @@
   var bR = el('button', { type: 'button', title: 'Tourner +15° (R)' }, geBar); bR.textContent = '⟳';
   var bDel = el('button', { type: 'button', title: 'Retirer le projecteur sélectionné (Suppr)' }, geBar); bDel.textContent = 'Retirer';
   var bRes = el('button', { type: 'button', title: 'Remettre tous les projecteurs du grill comme sur le plan imprimé (les focus sont gardés)' }, geBar); bRes.textContent = '↺ Plan imprimé';
-  el('span', { 'class': 'hint' }, geBar).textContent = 'Glisser un projecteur pour le déplacer (aimanté sur les autres, Maj = libre) · R / Maj+R tourner · Suppr retirer · poignée jaune = focus. Réglages gardés dans ce navigateur, partageables par lien et CSV.';
   function selIdx(){ return (CUR >= 0 && F[CUR].v === 'grill') ? CUR : -1; }
   bL.onclick = function(){ var i = selIdx(); if (i >= 0) geRotate(i, -15); };
   bR.onclick = function(){ var i = selIdx(); if (i >= 0) geRotate(i, 15); };

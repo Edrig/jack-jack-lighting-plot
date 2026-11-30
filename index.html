@@ -214,7 +214,6 @@ svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-l
 </div>
 </header>
 
-<div class="context-note"><strong>Grill :</strong> une perche = un univers (P1/U1 … P5/U5). Les circuits gradués (chiffres rouges sur le plan) et les départs disponibles en bout de perche sont indiqués. <strong>Sol :</strong> les projecteurs au sol correspondent à l'encodage de base et leurs emplacements sont fictifs — implantation libre avec le parc dispo et vos sources.</div>
 
 <div class="legend" id="legend"></div>
 
@@ -246,7 +245,7 @@ svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-l
           <span id="nRange" style="font-family:var(--fn);font-size:11px"></span>
           <input id="nNote" placeholder="Remarque (ex. prise côté jardin)" size="26">
         </span>
-        <span class="hint">Glisser pour déplacer · ← / → fixture précédente / suivante · R / Maj+R pour tourner · Suppr pour retirer · cliquer un élément pour l'éditer dans l'inspecteur · les modifs restent dans ce navigateur.</span>
+        <span class="hint"></span>
       </span>
     </div>
     <div class="orient"><span>← Jardin</span><span>↑ Lointain</span><span>Cour →</span></div>
@@ -455,7 +454,6 @@ function drawSol(s){
   txt(s,1090,375,'Copy grad 7/8/9/10/11/12',{a:'end',fs:10,fill:'#C62828'});
   txt(s,1100,85,'U8 ×2 Guest',{a:'end',fs:14,fill:UC[8].c,fw:500});
   [[274,468],[869,468]].forEach(function(p){e('rect',{x:p[0],y:p[1],width:56,height:56,fill:'#1C1408','class':'subbox'},s);txt(s,p[0]+28,p[1]+44,'SUB',{fs:10,fill:'#F2EDE0'}).setAttribute('class','subtxt');});
-  txt(s,OX,545,'Emplacements sol fictifs — implantation libre',{fs:10,fill:'#9B8560'}).setAttribute('id','solFictif');
 }
 
 var svgs={grill:document.getElementById('plot-grill'),sol:document.getElementById('plot-sol')};
@@ -567,7 +565,7 @@ function pick(idx){
   if(f.v==='sol'&&f.t!=='smoke'){f._n=f._n||'';}
   if(ty.ch&&f.uni!=='G'){var p=f.addr.split('.'),box=document.createElement('div');box.className='ichs';ty.ch.forEach(function(c,k){var d=document.createElement('div');var a=document.createElement('span');a.textContent=p[0]+'.'+String(+p[1]+k).padStart(3,'0');d.appendChild(a);var ins=document.createElement('span');ins.style.color=UC[f.uni].c;ins.style.minWidth='52px';ins.textContent=instOf(f,k);d.appendChild(ins);d.appendChild(document.createTextNode((k+1)+' · '+c));box.appendChild(d);});ib.appendChild(box);}
   if(ty.gdtf){var lk=document.createElement('div');lk.className='inote';lk.innerHTML='';var a1=document.createElement('a');a1.href='#type-'+f.t;a1.textContent='Fiche type →';lk.appendChild(a1);lk.appendChild(document.createTextNode('  ·  '));var a2=document.createElement('a');a2.href=gdtfUrl(f.t);a2.target='_blank';a2.rel='noopener';a2.textContent='GDTF Share ↗';lk.appendChild(a2);ib.appendChild(lk);}
-  var notes=[f.note];if(f.v==='sol')notes.push('Emplacement sol fictif (encodage de base).');
+  var notes=[f.note];
   notes.filter(Boolean).forEach(function(n){var d=document.createElement('div');d.className='inote';d.textContent=n;ib.appendChild(d);});
 }
 function clear(){groups.forEach(function(g2){g2.classList.remove('sel');});sel=null;document.body.classList.remove('has-sel');document.querySelectorAll('.focus.fsel').forEach(function(n){n.classList.remove('fsel');});document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});document.getElementById('inspector').classList.remove('active');document.getElementById('ich').textContent='—';var ib=document.getElementById('ib');ib.innerHTML='<div class="iempty">Cliquez un projecteur sur le plan ou une ligne du patch.</div>';}
@@ -650,7 +648,7 @@ Object.keys(T).forEach(function(k){
   GRP.forEach(function(g){var fam=g[3]?GFAM.find(function(x){return x[0]===g[3];}):null;
     if(fam&&!done[fam[0]]){done[fam[0]]=1;h+='<tr class="sec-row"><td><b>'+fam[0]+'</b></td><td class="m"><b>'+fam[1]+'</b></td><td colspan="2" class="mt">famille</td></tr>';}
     h+='<tr><td>'+(fam?'&nbsp;&nbsp;↳ ':'<b>')+g[0]+(fam?'':'</b>')+'</td><td class="m">'+(fam?g[1]:'<b>'+g[1]+'</b>')+'</td><td class="m">'+rng(g[2])+'</td><td class="mt">'+typ(g[2])+'</td></tr>';});
-  h+='</tbody></table><div class="inote" style="margin-top:6px">Familles en centaine pleine, sous-groupings par dizaine à partir de x50 (les projecteurs d\'une famille ne dépassent pas x14). Hors grouping : Unique 2.1 (501), Atomic 3000 (601). Ces IDs sont appliqués par l\'export MVR (section Patch).</div>';
+  h+='</tbody></table>';
   document.getElementById('grpt').innerHTML=h;})();
 
 // ── MODE IMPLANTATION SOL ──
@@ -869,7 +867,7 @@ function plCsvIn(txt){
 }
 document.getElementById('plCsvOut').onclick=plCsvOut;
 document.getElementById('plCsvIn').onclick=function(){document.getElementById('plCsvFile').click();};
-document.getElementById('plCsvFile').onchange=function(){var fl=this.files[0];if(!fl)return;var rd=new FileReader();rd.onload=function(){try{var r=plCsvIn(rd.result);document.querySelector('#pltools .hint').textContent='Import CSV : '+r.n+' éléments chargés'+(r.skipped?', '+r.skipped+' lignes ignorées (coordonnées manquantes)':'')+'.';}catch(e){document.querySelector('#pltools .hint').textContent='Import CSV impossible : '+e.message;}};rd.readAsText(fl,'utf-8');this.value='';};
+document.getElementById('plCsvFile').onchange=function(){var fl=this.files[0];if(!fl)return;var rd=new FileReader();rd.onload=function(){try{var r=plCsvIn(rd.result);(document.querySelector('#pltools .hint')||{}).textContent='Import CSV : '+r.n+' éléments chargés'+(r.skipped?', '+r.skipped+' lignes ignorées (coordonnées manquantes)':'')+'.';}catch(e){(document.querySelector('#pltools .hint')||{}).textContent='Import CSV impossible : '+e.message;}};rd.readAsText(fl,'utf-8');this.value='';};
 document.getElementById('patchCsv').onclick=function(){
   var L=[csvLine(['fixture_id','nom','instances','type','mode','univers','adresse_debut','adresse_fin','canaux','plan','position','x_m','y_m','orientation_deg','portee_m','ouverture_deg','focus_modifie','note'])];
   order.forEach(function(i){var f=F[i],ty=T[f.t],gr=f.uni==='G',p=gr?null:f.addr.split('.'),fp=Math.max(ty.fp||1,1);
@@ -885,7 +883,6 @@ function usedOn(v,k){return F.filter(function(f){return f.v===v&&f.t===k;}).leng
   var bd=document.createElement('tbody');Object.keys(STOCK).forEach(function(k){var g=usedOn('grill',k),so=usedOn('sol',k),d=STOCK[k]-g-so;var tr=document.createElement('tr');
     [T[k].n,STOCK[k],g,so,d].forEach(function(v,i){var td=document.createElement('td');td.className=i===0?'':'m';td.textContent=v;if(i===4){td.style.fontWeight='500';td.style.color=d<0?'#C62828':(d>0?'#1A6B1A':'var(--ink-mid)');}tr.appendChild(td);});bd.appendChild(tr);});
   tb.appendChild(bd);document.getElementById('stockt').appendChild(tb);
-  var n=document.createElement('div');n.className='inote';n.textContent='Console : grandMA3 compact XT. Les modes DMX des Tenore 1, Beamspot 4BAR WW et Nonabeam restent à définir.';document.getElementById('stockt').appendChild(n);
 })();
 // stock dans le mode implantation
 function plStock(){var over=[];Object.keys(STOCK).forEach(function(k){var sol=PL.items.filter(function(it){return it.t===k;}).length,av=STOCK[k]-usedOn('grill',k);if(sol>av)over.push(T[k].n+' : '+sol+' au sol pour '+av+' dispo');});return over;}
@@ -1068,7 +1065,6 @@ function msRender(){
   sel=groups[MSEL[MSEL.length-1]];document.body.classList.add('has-sel');
   document.getElementById('inspector').classList.add('active');document.getElementById('ich').textContent=MSEL.length+' projecteurs';
   var ib=document.getElementById('ib');ib.innerHTML='';var box=document.createElement('div');box.className='ib';ib.appendChild(box);
-  var n=document.createElement('div');n.className='inote';n.textContent='Multi-sélection : Ctrl / Cmd / Maj + clic pour ajouter ou retirer. Clic sur une ligne pour n\'en garder qu\'un.';box.appendChild(n);
   var ch=0;MSEL.forEach(function(j){var f=F[j];if(f.uni!=='G')ch+=Math.max(T[f.t].fp||0,0);
     var d=document.createElement('div');d.className='msl';var b=document.createElement('b');b.textContent=f.fid?'#'+f.fid:'—';d.appendChild(b);
     d.appendChild(document.createTextNode(T[f.t].n.replace(/^(Robe|Chauvet|Martin|OXO|Starway|Elation|Look Solutions|Eurolite) /,'')+' · '+(f.uni==='G'?'circ. '+f.addr:f.addr)+' · '+f.pos));
@@ -1098,7 +1094,6 @@ svgs.sol.addEventListener('click',function(){if(PL.on){PL.msel=[];}});
   if(PL.on&&PL.msel.length>1){var ib=document.getElementById('ib');if(INS.for==='multi'+PL.msel.join(',')&&ib.contains(document.activeElement))return;INS.for='multi'+PL.msel.join(',');
     document.getElementById('inspector').classList.add('active');document.getElementById('ich').textContent=PL.msel.length+' éléments';
     ib.innerHTML='';var box=document.createElement('div');box.className='ib';ib.appendChild(box);
-    var n=document.createElement('div');n.className='inote';n.textContent='Multi-sélection : glisser déplace tout, ⟲ ⟳ / R tournent tout, Suppr supprime tout.';box.appendChild(n);
     PL.msel.forEach(function(j){var it=PL.items[j];var d=document.createElement('div');d.className='msl';var b=document.createElement('b');b.textContent=it.fid?'#'+it.fid:'—';d.appendChild(b);
       d.appendChild(document.createTextNode((it.t==='ext'?(it.lbl||'Source'):T[it.t].n.replace(/^(Robe|Chauvet|Martin|OXO|Starway|Elation|Look Solutions|Eurolite|Briteq|DTS) /,''))+(it.addr?' · '+it.addr:'')));
       d.onclick=function(){PL.msel=[];PL.sel=j;INS.for=-1;plDraw();};box.appendChild(d);});
