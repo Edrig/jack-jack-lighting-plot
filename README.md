@@ -63,3 +63,12 @@ Le dossier `toitoi/` contient la même appli adaptée au Toï Toï Le Zinc (plan
 - **Soirée** (toutes les pages) : plusieurs groupes dans la soirée, chacun avec son implantation et son patch (et son input list côté son) ; ordre de passage, heures de balance et de set ; la fiche PDF sort l'ordre de passage puis une page par groupe ; le lien partageable transporte toute la soirée.
 - **Feuille de route** : date, horaires, contacts, besoins électriques par zone (saisis + calculés depuis les implantations), commune aux pages lumière et son d'une même salle, en tête de la fiche PDF.
 - **Toï Toï — plateau son** (`toitoi/son.html`) : page séparée de la lumière ; les entrées de l'input list apparaissent sur le plan (ronds numérotés à glisser) ; visite guidée dédiée.
+
+## Soirées : préparation et concert
+
+- **Importer une fiche** (page son, « 📄 ») : coller l'input list d'une fiche technique ou d'un rider (français ou anglais). Entrées, micros, pieds, 48 V, stage box, retours et instruments sont posés automatiquement.
+- **Bibliothèque** (« 📚 » dans la barre Soirée) : enregistrer un groupe déjà venu (son + lumière, partagée entre les deux pages) et le recharger ou l'ajouter à une soirée.
+- **Formulaire groupe** (« ✉ Formulaire ») : lien `toitoi/groupe.html` à envoyer au groupe. Il remplit input list, retours, électricité, consignes lumière et setlist, puis renvoie un lien ; ouvert sur la page son ou lumière, il crée ou met à jour le groupe.
+- **Conflits** (« ⚠ » dans la barre Soirée, détail dans « Changements de plateau ») : sets qui se chevauchent, balances trop tard, changement trop court pour le travail prévu, adresses DMX qui se chevauchent, entrées en double, fumée d'un groupe à l'autre.
+- **Mode concert** : chrono du morceau et du set, fin projetée et retard sur la feuille de route, alerte à 10 min de la fin, pense-bêtes à un temps du morceau (« strobe à 2:10 » dans les notes), couleur de chaque morceau.
+- **Export console** (« 🎛 ») : une cue par morceau (nommée d'après la setlist) en macro XML grandMA2 / grandMA3 ou en lignes de commande.

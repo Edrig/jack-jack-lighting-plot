@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1C1408">
+<title>Toï Toï Le Zinc — Fiche du groupe</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box}
+:root{--paper:#F2EDE0;--paper-dark:#E8DFC8;--ink:#1C1408;--ink-mid:#5C4A28;--ink-light:#9B8560;--rule:#C8B888;--gold:#B8860B;--teal:#00695C;
+  --fn:'DM Mono',monospace;--fb:'DM Sans',sans-serif;--fd:'Playfair Display',serif}
+body{margin:0;background:var(--paper-dark);color:var(--ink);font:15px/1.45 var(--fb)}
+header{background:var(--paper);border-bottom:2px solid var(--ink);padding:14px 16px}
+h1{font:700 24px/1.1 var(--fd);margin:0}h1 em{font-style:italic;color:var(--gold);font-weight:400}
+header p{margin:6px 0 0;font:12px var(--fn);color:var(--ink-mid)}
+main{max-width:760px;margin:0 auto;padding:10px 12px 90px}
+section{background:var(--paper);border:1px solid var(--rule);margin:12px 0;padding:12px 14px}
+h2{font:500 12px var(--fn);letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px;color:var(--ink)}
+label{display:block;font:12px var(--fn);color:var(--ink-mid);margin:8px 0 3px}
+input,textarea,select{width:100%;font:15px var(--fb);color:var(--ink);background:#fff;border:1px solid var(--rule);border-radius:6px;padding:9px 10px}
+textarea{min-height:110px;font:13px var(--fn)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:560px){.two{grid-template-columns:1fr}}
+.hint{font:11px var(--fn);color:var(--ink-light);margin:3px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:13px var(--fb);border:1px solid var(--rule);background:#fff;color:var(--ink-mid);padding:8px 12px;border-radius:18px;cursor:pointer}
+.chips button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
+.bar button,.btn{font:500 15px var(--fb);border:none;border-radius:8px;padding:13px 18px;cursor:pointer;background:var(--gold);color:#fff}
+.bar button.sec,.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.out{display:none}.out.on{display:block}
+.out input{font:12px var(--fn)}
+.rc li{margin:2px 0}.rc .k{color:var(--ink-mid);font:12px var(--fn)}
+.ok{color:#1A6B1A;font:13px var(--fn)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Toï Toï Le Zinc — <em>Fiche du groupe</em></h1>
+  <p id="sub">À remplir par le groupe avant la date : la régie récupère tout directement dans ses plans son et lumière.</p>
+</header>
+<main id="form">
+  <section>
+    <h2>Le groupe</h2>
+    <label for="f-name">Nom du groupe</label><input id="f-name" autocomplete="organization">
+    <div class="two">
+      <div><label for="f-date">Date du concert</label><input id="f-date" type="date"></div>
+      <div><label for="f-ct">Contact technique (nom)</label><input id="f-ct" autocomplete="name"></div>
+    </div>
+    <div class="two">
+      <div><label for="f-tel">Téléphone</label><input id="f-tel" type="tel" autocomplete="tel"></div>
+      <div><label for="f-mail">Mail</label><input id="f-mail" type="email" autocomplete="email"></div>
+    </div>
+  </section>
+  <section>
+    <h2>Son</h2>
+    <label for="f-in">Input list</label>
+    <textarea id="f-in" placeholder="Une ligne par entrée, numérotée :&#10;1 Grosse caisse - Beta 52&#10;2 Caisse claire - SM57&#10;3 Basse DI&#10;4 Guitare - e906&#10;5 Chant lead - SM58 grand pied"></textarea>
+    <p class="hint">Tu peux coller l'input list de ta fiche technique telle quelle (français ou anglais).</p>
+    <div class="two">
+      <div><label for="f-w">Nombre de retours</label><input id="f-w" type="number" min="0" max="8" inputmode="numeric"></div>
+      <div><label for="f-bl">Backline apporté</label><input id="f-bl" placeholder="ex. batterie complète, ampli basse"></div>
+    </div>
+    <label for="f-pw">Besoins électriques sur scène</label><input id="f-pw" placeholder="ex. 2 prises côté cour (pedalboard, clavier)">
+  </section>
+  <section>
+    <h2>Lumière</h2>
+    <label>Consignes (touche pour choisir)</label>
+    <div class="chips" id="f-tags"></div>
+    <label for="f-n">Notes pour la lumière</label>
+    <textarea id="f-n" style="min-height:70px" placeholder="ex. couleurs du groupe, pas de face blanche sur la chanteuse, morceau calme en 4e position…"></textarea>
+    <label for="f-sl">Setlist</label>
+    <textarea id="f-sl" placeholder="Un titre par ligne, durée à la fin si tu la connais :&#10;1. Intro 1:20&#10;2. Premier titre 3:45&#10;3. …"></textarea>
+    <p class="hint">Ajoute tes demandes par morceau après un « - » : « 3. Hiver 5:00 - bleu, pas de strobe ».</p>
+  </section>
+  <section class="out" id="out">
+    <h2>C'est prêt</h2>
+    <p>Envoie ce lien à la régie (il contient toute la fiche) :</p>
+    <input id="o-url" readonly>
+    <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <a class="btn" id="o-mail" href="#">📧 Envoyer par mail</a>
+      <button class="btn sec" id="o-share" type="button">Partager…</button>
+      <button class="btn sec" id="o-copy" type="button">Copier</button>
+    </p>
+    <p class="ok" id="o-msg"></p>
+  </section>
+</main>
+<main id="recv" hidden>
+  <section>
+    <h2>Fiche reçue</h2>
+    <div id="r-sum"></div>
+    <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <a class="btn" id="r-son" href="#">🎚 Importer côté son</a>
+      <a class="btn" id="r-lum" href="#">💡 Importer côté lumière</a>
+    </p>
+    <p class="hint">Chaque page propose ensuite : nouveau groupe dans la soirée, remplacer le groupe en cours, ou seulement l'enregistrer dans la bibliothèque.</p>
+  </section>
+</main>
+<div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
+<script>
+(function(){
+  var REGIE = 'regie.toitoilezinc@gmail.com';
+  var TAGS = ['Strobe OK', 'Pas de strobe', 'Fumée OK', 'Pas de fumée', 'Blinders OK', 'Pas de blinders', 'Noir entre les morceaux', 'Pas de noir', 'Face douce', 'Pas de face sur le chant', 'Contres très présents', 'Ambiance chaude', 'Ambiance froide', 'Pas de rouge', 'Suivre le chant', 'Batteur éclairé', 'Ambiance salle pendant le set', 'Gros final'];
+  function $(s){ return document.querySelector(s); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function b64u(b){ var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64u(s){ s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function pipe(bytes, st){ return new Response(new Blob([bytes]).stream().pipeThrough(st)).arrayBuffer().then(function(a){ return new Uint8Array(a); }); }
+  function encode(o){ var raw = new TextEncoder().encode(JSON.stringify(o)); return window.CompressionStream ? pipe(raw, new CompressionStream('deflate-raw')).then(function(z){ return 'z' + b64u(z); }) : Promise.resolve('j' + b64u(raw)); }
+  function decode(c){ var b = unb64u(c.slice(1)); return (c[0] === 'z' ? pipe(b, new DecompressionStream('deflate-raw')) : Promise.resolve(b)).then(function(u){ return JSON.parse(new TextDecoder().decode(u)); }); }
+  var base = location.href.replace(/[#?].*$/, '').replace(/groupe\.html$/, '');
+
+  // ── réception : lien renvoyé par le groupe ──
+  var m = /[#&]r=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (m){
+    $('#form').hidden = true; $('#bar').hidden = true; $('#recv').hidden = false;
+    decode(m[1]).then(function(d){
+      var n = (d.rider || '').split(/\n/).filter(function(l){ return /^\s*(ch\.?|in|#)?\s*\d{1,2}\s*[\.\)\-–:|\t ]/i.test(l); }).length;
+      var sl = (d.sl || '').split(/\n/).filter(function(l){ return l.trim(); }).length;
+      $('#r-sum').innerHTML = '<p style="font:700 20px var(--fd);margin:0 0 6px">' + esc(d.name || 'Groupe') + '</p><ul class="rc">'
+        + (d.date ? '<li><span class="k">Date</span> ' + esc(d.date) + '</li>' : '')
+        + (d.ct || d.tel || d.mail ? '<li><span class="k">Contact</span> ' + esc([d.ct, d.tel, d.mail].filter(Boolean).join(' · ')) + '</li>' : '')
+        + '<li><span class="k">Son</span> ' + n + ' entrées' + (d.w ? ' · ' + d.w + ' retours' : '') + (d.bl ? ' · backline : ' + esc(d.bl) : '') + '</li>'
+        + (d.pw ? '<li><span class="k">Électricité</span> ' + esc(d.pw) + '</li>' : '')
+        + '<li><span class="k">Lumière</span> ' + ((d.tags || []).length ? esc(d.tags.join(', ')) : 'pas de consignes') + (sl ? ' · ' + sl + ' morceaux' : '') + '</li></ul>';
+      $('#r-son').href = base + 'son.html#grp=' + m[1];
+      $('#r-lum').href = base + 'index.html#grp=' + m[1];
+    }, function(){ $('#r-sum').textContent = 'Lien incomplet ou abîmé : demande au groupe de le renvoyer.'; });
+    return;
+  }
+
+  // ── formulaire ──
+  var q = new URLSearchParams(location.search);
+  if (q.get('g')) $('#f-name').value = q.get('g');
+  if (q.get('d')) $('#f-date').value = q.get('d');
+  var KEY = 'fiche-groupe:' + (q.get('g') || '');
+  var tags = [], tg = $('#f-tags');
+  function drawTags(){ tg.innerHTML = ''; TAGS.forEach(function(t){ var b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (tags.indexOf(t) >= 0) b.className = 'on';
+    b.onclick = function(){ var i = tags.indexOf(t); if (i >= 0) tags.splice(i, 1); else tags.push(t); drawTags(); keep(); }; tg.appendChild(b); }); }
+  var F = ['name', 'date', 'ct', 'tel', 'mail', 'in', 'w', 'bl', 'pw', 'n', 'sl'];
+  // brouillon gardé sur l'appareil du groupe
+  try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && q.get('g')) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; } } catch(e){}
+  function data(){ var d = { v: 1, tags: tags }; F.forEach(function(k){ var v = $('#f-' + k).value.trim(); if (v) d[k === 'in' ? 'rider' : k] = k === 'w' ? +v : v; }); return d; }
+  function keep(){ try { var d = {}; F.forEach(function(k){ d[k] = $('#f-' + k).value; }); d.tags = tags; localStorage.setItem(KEY, JSON.stringify(d)); } catch(e){} }
+  F.forEach(function(k){ $('#f-' + k).addEventListener('input', keep); });
+  drawTags();
+  $('#go').onclick = function(){
+    var d = data(); if (!d.name){ $('#f-name').focus(); return; }
+    encode(d).then(function(c){
+      var url = base + 'groupe.html#r=' + c;
+      $('#o-url').value = url; $('#out').classList.add('on'); $('#out').scrollIntoView({ behavior: 'smooth' });
+      $('#o-mail').href = 'mailto:' + REGIE + '?subject=' + encodeURIComponent('Fiche technique ' + d.name + (d.date ? ' — ' + d.date : '')) + '&body=' + encodeURIComponent('Bonjour,\n\nVoici notre fiche pour le Toï Toï (son, lumière, setlist) :\n' + url + '\n\nÀ bientôt,\n' + (d.ct || d.name));
+      $('#o-share').hidden = !navigator.share; $('#o-share').onclick = function(){ navigator.share({ title: 'Fiche ' + d.name, url: url }).catch(function(){}); };
+      $('#o-copy').onclick = function(){ var i = $('#o-url'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function(){ $('#o-msg').textContent = 'Lien copié.'; }, function(){ document.execCommand('copy'); $('#o-msg').textContent = 'Lien copié.'; }); };
+    });
+  };
+})();
+</script>
+</body>
+</html>
