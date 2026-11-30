@@ -1054,6 +1054,7 @@
       '.lt textarea{width:100%;box-sizing:border-box;font:12px var(--fn,monospace);border:1px solid var(--rule);background:var(--paper);color:var(--ink);padding:6px;min-height:64px;resize:vertical}',
       '.lt td.n{width:24px;color:var(--ink-light)} .lt td.mv button{border:none;background:none;padding:2px 4px;color:var(--ink-light)}',
       '.lt .tot{font:11px var(--fn,monospace);color:var(--ink-mid);margin:4px 0}',
+      '.lt .btn-ed{display:inline-block;font:12px var(--fn,monospace);background:var(--ink);color:var(--paper);padding:5px 10px;border-radius:2px;text-decoration:none;margin-right:4px}',
       '.lt td:nth-child(2) input{font-weight:700}.lt td:nth-child(4) input{color:var(--gold,#B8860B)}.lt td input::placeholder,.lt td textarea::placeholder{opacity:.35}',
       '.lt td textarea{font:11px var(--fn,monospace);border:1px solid transparent;background:transparent;color:var(--ink);padding:3px 4px;width:100%;box-sizing:border-box;min-height:0;resize:none;overflow:hidden}',
       '.lt .chips button.ed{border-style:dashed;color:var(--ink-mid)}',
@@ -1082,6 +1083,7 @@
       '@media (max-width:700px){.lt thead{display:none}.lt table,.lt tbody{display:block}.lt tr{display:grid;grid-template-columns:22px 1fr 64px 30px 30px;border-bottom:1px solid var(--rule);padding:4px 0}.lt td{border:none}.lt td:nth-child(4),.lt td:nth-child(5){grid-column:2/4}.lt td:nth-child(6){grid-row:1;grid-column:4}.lt td:nth-child(7){grid-row:1;grid-column:5}.lt .chips button{padding:6px 10px;font-size:12px}}'
     ].join('\n');
     var LT_EDIT = false;
+    window.addEventListener('storage', function(e){ if (e.key === LK || e.key === PL.KEY + '-soiree'){ LT = ltLoad(); LT.tags = LT.tags || []; LT.sl = LT.sl || []; ltRender(); } });
     window.LIGHT.set = function(v){ LT = v || { n: '', tags: [], sl: [] }; LT.tags = LT.tags || []; LT.sl = LT.sl || []; ltSave(); ltRender(); };
     function grpName(){ var o = window.SOIREE && SOIREE.load(); return o ? (o.groups[o.cur].name || '') : ($('#plGroup') && $('#plGroup').value || ''); }
     function ltRender(){
@@ -1120,6 +1122,7 @@
       var row = el('div', { 'class': 'row', style: 'margin-top:6px' }, lb);
       if (LT.sl.some(function(r){ return r[0]; }) || LT.tags.length || LT.n){ var sc = el('button', { type: 'button', title: 'Affichage plein écran pour le concert : gros texte, fond noir, morceau en cours' }, row); sc.textContent = '▶ Mode concert'; sc.onclick = scene; }
       if (LT.sl.some(function(r){ return r[0]; })){ var ce = el('button', { type: 'button', title: 'Une cue par morceau dans une séquence grandMA2 / grandMA3' }, row); ce.textContent = '🎛 Export console'; ce.onclick = consoleExport; }
+      var ed = el('a', { 'class': 'btn-ed', href: (($('script[src*="extras.js"]') || {}).src || 'extras.js').replace(/extras\.js[^/]*$/, 'setlist.html') + '?k=' + encodeURIComponent(PL.KEY), title: 'Éditeur complet : ordre au doigt, BPM, effets, enchaînements, impression, CSV' }, row); ed.textContent = '✎ Éditeur de setlist';
       var b1 = el('button', { type: 'button' }, row); b1.textContent = '+ Morceau'; b1.onclick = function(){ LT.sl.push(['', '', '', '']); ltSave(); ltRender(); var r = lb.querySelectorAll('tbody tr'); if (r.length) r[r.length - 1].querySelector('input').focus(); };
       var b2 = el('button', { type: 'button', title: 'Coller la setlist envoyée par le groupe (un titre par ligne, durée en fin de ligne si connue)' }, row); b2.textContent = '📋 Coller une setlist';
       b2.onclick = function(){ var box = lb.querySelector('.paste'); if (box){ box.remove(); return; } box = el('div', { 'class': 'paste' }, lb); var tp = el('textarea', { placeholder: '1. Intro 2:10\n2. Premier titre 3:45\n3. …' }, box); tp.focus();
@@ -1374,6 +1377,17 @@
     var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = '📚 Groupes enregistrés';
     var sv = el('button', { type: 'button', 'class': 'go' }, h); sv.textContent = '💾 Enregistrer « ' + (cur || 'ce groupe') + ' »';
     sv.onclick = function(){ var nm = cur || prompt('Nom du groupe ?'); if (!nm) return; var g = snap({ name: nm }); if (window.PAGE_MODE !== 'son' && window.LIGHT) g.lt = LIGHT.get(); libPut(nm, g); toast('« ' + nm + ' » enregistré dans la bibliothèque.', [], 4000); p.remove(); libPanel(); };
+    var ex = el('button', { type: 'button', title: 'Télécharger toute la bibliothèque (.json) pour la sauvegarder ou la passer sur un autre appareil' }, h); ex.textContent = '⬇ Exporter';
+    ex.onclick = function(){ var l = libLoad(), n = Object.keys(l).length; if (!n){ toast('Bibliothèque vide.', [], 3000); return; }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ type: 'bibliotheque-groupes', salle: SHORT, date: new Date().toISOString().slice(0, 10), groupes: l }, null, 1)], { type: 'application/json' }));
+      a.download = 'Bibliotheque ' + SHORT + ' ' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000); };
+    var im = el('button', { type: 'button', title: 'Ajouter les groupes d\'un fichier exporté (les groupes du même nom sont mis à jour)' }, h); im.textContent = '⬆ Importer';
+    var fi = el('input', { type: 'file', accept: '.json,application/json', style: 'display:none' }, h); im.onclick = function(){ fi.click(); };
+    fi.onchange = function(){ var f = fi.files[0]; if (!f) return; f.text().then(function(t){ var d = JSON.parse(t), g = d && (d.groupes || d); if (!g || typeof g !== 'object') throw 0;
+        if (d.salle && d.salle !== SHORT && !confirm('Ce fichier vient de « ' + d.salle + ' ». L\'importer quand même ici ?')) return;
+        var l = libLoad(), nw = 0, up = 0; Object.keys(g).forEach(function(k){ var e2 = g[k]; if (!e2 || !e2.name) return; var kk = e2.name.trim().toLowerCase(), cur = l[kk];
+          if (!cur){ l[kk] = e2; nw++; } else { ['son', 'lum', 'fiche'].forEach(function(p){ if (e2[p] && (!cur[p] || (e2.at || '') >= (cur.at || ''))) cur[p] = e2[p]; }); if ((e2.at || '') > (cur.at || '')) cur.at = e2.at; up++; } });
+        libSave(l); draw(); toast(nw + ' groupe' + (nw > 1 ? 's' : '') + ' ajouté' + (nw > 1 ? 's' : '') + (up ? ', ' + up + ' mis à jour' : '') + '.', [], 5000); }).catch(function(){ toast('Fichier illisible : choisis un export de la bibliothèque.', [], 5000); }); fi.value = ''; };
     var q = el('input', { type: 'search', placeholder: 'Chercher…' }, h);
     var ls = el('div', { 'class': 'lib-ls' }, p);
     function draw(){ ls.innerHTML = ''; var l = libLoad(), ks = Object.keys(l).filter(function(k){ return !q.value || k.indexOf(q.value.toLowerCase()) >= 0; }).sort();
