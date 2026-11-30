@@ -100,6 +100,8 @@ svg.plot[hidden]{display:none}
 .chg div{display:flex;gap:5px;border-bottom:1px dotted var(--rule);padding:1px 0}
 .chg span{color:var(--ink-light);min-width:18px;text-align:right}
 .tc .inst{font-size:11px;color:var(--ink-mid);margin-top:4px}
+.nav-fx{background:none;border:1px solid var(--gold-bright);color:var(--gold-bright);font-size:10px;line-height:1;padding:3px 5px;cursor:pointer;border-radius:2px}
+.nav-fx:hover{background:var(--gold-bright);color:var(--ink)}
 .pli{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:11px}
 .pli label{color:var(--ink-mid);white-space:nowrap}
 .pli input,.pli select{font-family:var(--fn);font-size:11px;border:1px solid var(--rule);background:#fff;padding:2px 4px;width:100%;min-width:0}
@@ -196,7 +198,7 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
     <div class="orient"><span>← Jardin</span><span>↓ Face / public</span><span>Cour →</span></div>
   </div>
   <div class="inspector" id="inspector">
-    <div class="ih"><span>Inspecteur</span><span class="ch" id="ich">—</span></div>
+    <div class="ih"><span>Inspecteur</span><span style="display:flex;align-items:center;gap:6px"><span class="ch" id="ich">—</span><button class="nav-fx" id="fxPrev" title="Fixture précédente ( [ )">◀</button><button class="nav-fx" id="fxNext" title="Fixture suivante ( ] )">▶</button></span></div>
     <div id="ib"><div class="iempty">Cliquez un projecteur sur le plan ou une ligne du patch.</div></div>
   </div>
 </div>
@@ -844,6 +846,18 @@ var _plDrawI=plDraw;plDraw=function(){var prevSel=INS.for;_plDrawI();if(PL.on&&I
 nPanel=function(){var pn=document.getElementById('plNeeds');if(pn)pn.style.display='none';};
 var _plSet=plSet;plSet=function(on){_plSet(on);if(!on){insEmpty();}else{INS.for=-1;plInspector();}};
 document.getElementById('plToggle').onclick=function(){plSet(!PL.on);};
+
+// ── FIXTURE PRÉCÉDENTE / SUIVANTE ──
+function fxKey(fid,addr){if(fid)return fid;var n=parseInt(addr);return isNaN(n)?1e7:5e6+n;}
+function fxStep(d){
+  if(PL.on){var ord=PL.items.map(function(it,i){return i;}).sort(function(a,b){var A=PL.items[a],B=PL.items[b];return fxKey(A.fid,A.t==='ext'?'':A.addr)-fxKey(B.fid,B.t==='ext'?'':B.addr)||A.x-B.x;});
+    if(!ord.length)return;var p=ord.indexOf(PL.sel);PL.sel=ord[p<0?(d>0?0:ord.length-1):(p+d+ord.length)%ord.length];plDraw();return;}
+  var ord2=F.map(function(f,i){return i;}).sort(function(a,b){return fxKey(F[a].fid,F[a].uni==='G'?F[a].addr:'')-fxKey(F[b].fid,F[b].uni==='G'?F[b].addr:'')||F[a].x-F[b].x;});
+  var cur=sel?groups.indexOf(sel):-1,q=ord2.indexOf(cur);pick(ord2[q<0?(d>0?0:ord2.length-1):(q+d+ord2.length)%ord2.length]);
+}
+document.getElementById('fxPrev').onclick=function(){fxStep(-1);};
+document.getElementById('fxNext').onclick=function(){fxStep(1);};
+document.addEventListener('keydown',function(ev){if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(ev.key==='['){ev.preventDefault();fxStep(-1);}else if(ev.key===']'){ev.preventDefault();fxStep(1);}});
 </script>
 </body>
 </html>
