@@ -233,7 +233,7 @@ var UC={
 };
 
 // ── TYPES ──  (modes repris du cartouche « MODES Machines » des plans)
-var GQ={ledbeam:'LEDBeam 350',painte:'Painte',quad:'COLORado 3 Quad',csm:'Color Strike M',funstripe:'Funstrip',atomic:'Atom 3000',blinder:'Audience Blinder',tenore:'Tenore',beamspot:'Beamspot',nonabeam:'Nonabeam'};
+var GQ={ledbeam:'LEDBeam 350',painte:'Painte',quad:'COLORado 3 Quad',csm:'Color Strike M',funstripe:'Funstrip',atomic:'Atomic 3000',blinder:'Audience Blinder',tenore:'Tenore',beamspot:'Beamspot',nonabeam:'Nonabeam'};
 function gdtfUrl(k){var q=GQ[k]||(T[k]&&(T[k].gdtf||T[k].n))||'';return 'https://gdtf-share.com/share.php?page=home&query='+encodeURIComponent(q)+'&man=1&fix=1&rev=1&use=0';}
 var T={
   ledbeam:{n:'Robe LEDBeam 350',mode:'Mode 1 · 22 ch (RGBW 16 bit)',fp:22,sym:'beam',mfr:'Robe Lighting',gdtf:'Robin LEDBeam 350',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_LedBeam_350_Robin_LEDBeam_350_FW_DMX_charts.pdf',inst:'Main uniquement (pas de sous-fixture)',
@@ -244,8 +244,8 @@ var T={
     ch:['Dimmer','Dimmer fine','Red','Red fine','Green','Green fine','Blue','Blue fine','Lime','Lime fine','Strobe','Virtual colour wheel','Colour temp.','Hue','Control','Zoom']},
   csm:{n:'Chauvet Color STRIKE M',mode:'30 channel',fp:30,sym:'strobe',mfr:'Chauvet Professional',gdtf:'Color STRIKE M',doc:'https://chauvetprofessional.com/wp-content/uploads/2021/09/Color_STRIKE_M_UM_Rev13.pdf',inst:'Main uniquement en 30CH : les 2 zones plaque et 2 zones beam sont pilotées par FX, sans sous-fixture',
     ch:['Tilt','Tilt fine','Master dimmer','Plate dimmer','Beam dimmer','Plate flash duration','Plate flash rate','Beam flash duration','Beam flash rate','Plates red','Plates green','Plates blue','Beam FX','Plates foreground','Plates foreground dim.','Plates background','Plates background dim.','Plate 1 FX select','Plate 1 FX speed/dir','Plate 1 FX crossfade','Plate 2 FX select','Plate 2 FX speed/dir','Plate 2 FX crossfade','Beams 1 FX select','Beams 1 FX speed/dir','Beams 1 FX crossfade','Beams 2 FX select','Beams 2 FX speed/dir','Beams 2 FX crossfade','Control']},
-  atomic:{n:'Acme Atom 3000',mode:'4 channel',fp:4,sym:'strobe',mfr:'Acme',gdtf:'Atom 3000',inst:'Main uniquement',
-    ch:['Dimmer','à vérifier','à vérifier','à vérifier']},
+  atomic:{n:'Martin Atomic 3000 DMX',mode:'4 channel',fp:4,sym:'strobe',mfr:'Martin',gdtf:'Atomic 3000',inst:'Main uniquement · dans le show, patché avec le profil « Acme Atom 3000 » (4 channel)',
+    ch:['Intensity','Flash duration','Flash rate','Effects']},
   funstripe:{n:'OXO Funstrip 180 LH',mode:'Mode 15/8bits',fp:15,sym:'strip',mfr:'OXO',gdtf:'Funstrip',doc:'https://manualslib.fr/manual/903685/Oxo-Funstrip-180-Lh.html?page=7',inst:'Main (effets + strobe, dimmer virtuel) + 10 sous-fixtures .1 à .10 (Led 1 à 10). Effet tungstène, COB 18 W.',sub:10,chInst:[1,2,3,4,5,6,7,8,9,10,0,0,0,0,0],
     ch:['Led 1 dimmer','Led 2 dimmer','Led 3 dimmer','Led 4 dimmer','Led 5 dimmer','Led 6 dimmer','Led 7 dimmer','Led 8 dimmer','Led 9 dimmer','Led 10 dimmer','Effects','Effects rate','Effects fade','Effects pos','Shutter / strobe']},
   blinder:{n:'Eurolite Audience Blinder 2x100W COB WW',mode:'4 channel',fp:4,sym:'blinder',mfr:'Eurolite',gdtf:'Audience Blinder 2x100W LED COB WW',inst:'Main (le GDTF du show est un profil « Dummy » : détail des canaux non fourni)'},
@@ -709,8 +709,12 @@ function usedOn(v,k){return F.filter(function(f){return f.v===v&&f.t===k;}).leng
 })();
 // stock dans le mode implantation
 function plStock(){var over=[];Object.keys(STOCK).forEach(function(k){var sol=PL.items.filter(function(it){return it.t===k;}).length,av=STOCK[k]-usedOn('grill',k);if(sol>av)over.push(T[k].n+' : '+sol+' au sol pour '+av+' dispo');});return over;}
-(function(){var sel=document.getElementById('plType');Array.prototype.forEach.call(sel.options,function(o){var k=o.value;if(STOCK[k]!=null)o.textContent=T[k].n+' (dispo sol : '+(STOCK[k]-usedOn('grill',k))+')';});})();
-var _plDraw2=plDraw;plDraw=function(){_plDraw2();var h=document.querySelector('#pltools .hint');if(!h)return;var o=plStock();var w=document.getElementById('plStockWarn');if(!w){w=document.createElement('span');w.id='plStockWarn';w.style.cssText='width:100%;color:#C62828;font-size:11px';h.parentNode.insertBefore(w,h);}w.textContent=o.length?'⚠ Dépassement du stock — '+o.join(' · '):'';};
+function plCap(k){if(k==='ext')return Infinity;if(STOCK[k]!=null)return STOCK[k]-usedOn('grill',k);return usedOn('sol',k);}
+function plPalette(){var sel=document.getElementById('plType'),cur=sel.value;sel.innerHTML='';
+  PLTYPES.forEach(function(k){var cap=plCap(k),placed=PL.items.filter(function(it){return it.t===k;}).length,left=cap-placed;
+    if(k!=='ext'&&left<=0)return;var o=document.createElement('option');o.value=k;o.textContent=T[k].n+(k==='ext'?'':' ('+left+' dispo)');sel.appendChild(o);});
+  if(Array.prototype.some.call(sel.options,function(o){return o.value===cur;}))sel.value=cur;else sel.value='ext';}
+var _plDraw2=plDraw;plDraw=function(){_plDraw2();plPalette();var h=document.querySelector('#pltools .hint');if(!h)return;var o=plStock();var w=document.getElementById('plStockWarn');if(!w){w=document.createElement('span');w.id='plStockWarn';w.style.cssText='width:100%;color:#C62828;font-size:11px';h.parentNode.insertBefore(w,h);}w.textContent=o.length?'⚠ Dépassement du stock — '+o.join(' · '):'';};
 // export : alerte stock
 var _plExport2=plExport;plExport=function(){var o=plStock();if(!o.length){_plExport2();return;}var orig=XMLSerializer.prototype.serializeToString;
   XMLSerializer.prototype.serializeToString=function(node){if(node&&node.tagName==='svg'){var e2=document.createElementNS(ns,'text');e2.setAttribute('x',1140);e2.setAttribute('y',30);e2.setAttribute('text-anchor','end');e2.setAttribute('font-family','DM Mono, Menlo, monospace');e2.setAttribute('font-size',10);e2.setAttribute('fill','#C62828');e2.textContent='⚠ Stock dépassé : '+o.join(' · ');node.appendChild(e2);}return orig.call(this,node);};
