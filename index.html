@@ -154,7 +154,7 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 
 <div class="legend" id="legend"></div>
 
-<nav class="nav"><a href="#plan">Plan</a><a href="#carte">Carte DMX</a><a href="#liste">Liste compacte</a><a href="#types">Types · canaux · GDTF</a><a href="#patch">Patch complet</a></nav>
+<nav class="nav"><a href="#plan">Plan</a><a href="#stock">Stock</a><a href="#carte">Carte DMX</a><a href="#liste">Liste compacte</a><a href="#types">Types · canaux · GDTF</a><a href="#patch">Patch complet</a></nav>
 <main id="main">
 <div class="tabs" role="tablist" id="plan">
   <button class="tab" role="tab" id="tab-grill" aria-selected="true" aria-controls="plot-grill">Grill</button>
@@ -197,6 +197,7 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 
 <div class="modes" id="modes"></div>
 
+<section class="box" id="stock"><h2>Parc LED en stock (bon Novelty DC606044, 03/09/26)</h2><div id="stockt" style="padding:8px 12px"></div></section>
 <section class="box" id="carte"><h2>Carte DMX par univers</h2><div class="dmx" id="dmx"></div></section>
 <section class="box" id="liste"><h2>Liste compacte des fixtures</h2><div class="clist" id="clist"></div></section>
 <section class="box" id="types"><h2>Types de projecteurs — canaux, instances, GDTF</h2><div class="types" id="tcards"></div></section>
@@ -243,9 +244,12 @@ var T={
     ch:['Tilt','Tilt fine','Master dimmer','Plate dimmer','Beam dimmer','Plate flash duration','Plate flash rate','Beam flash duration','Beam flash rate','Plates red','Plates green','Plates blue','Beam FX','Plates foreground','Plates foreground dim.','Plates background','Plates background dim.','Plate 1 FX select','Plate 1 FX speed/dir','Plate 1 FX crossfade','Plate 2 FX select','Plate 2 FX speed/dir','Plate 2 FX crossfade','Beams 1 FX select','Beams 1 FX speed/dir','Beams 1 FX crossfade','Beams 2 FX select','Beams 2 FX speed/dir','Beams 2 FX crossfade','Control']},
   atomic:{n:'Martin Atomic 3000 DMX',mode:'4 ch',fp:4,sym:'strobe',mfr:'Martin',gdtf:'Atomic 3000 DMX',doc:'https://manualmachine.com/martin/atomic3000dmx/8115393-user-manual',inst:'Main uniquement',
     ch:['Intensity','Flash duration','Flash rate','Effects']},
-  funstripe:{n:'OXO Funstrip DMX',mode:'CH:15 (8 bits)',fp:15,sym:'strip',mfr:'OXO',gdtf:'Funstrip',doc:'https://manualslib.fr/manual/948975/Oxo-Funstrip-2R.html?page=8',inst:'Main (canaux de contrôle) + 10 sous-fixtures .1 à .10 (une par lampe). Le mode CH:15 est celui de la Funstrip DMX (2R) ; la Funstrip LED n\'a pas de mode 15 canaux, à vérifier sur la machine.',sub:10,chInst:[1,2,3,4,5,6,7,8,9,10,0,0,0,0,0],
+  funstripe:{n:'OXO Funstrip 180 LH',mode:'CH:15 (8 bits)',fp:15,sym:'strip',mfr:'OXO',gdtf:'Funstrip',doc:'https://manualslib.fr/manual/903685/Oxo-Funstrip-180-Lh.html?page=7',inst:'Main (canaux de contrôle) + 10 sous-fixtures .1 à .10 (une par cellule). Effet tungstène, COB 18 W. Ordre des 5 canaux de contrôle en CH:15 à vérifier dans le manuel 180 LH.',sub:10,chInst:[1,2,3,4,5,6,7,8,9,10,0,0,0,0,0],
     ch:['Lampe 1','Lampe 2','Lampe 3','Lampe 4','Lampe 5','Lampe 6','Lampe 7','Lampe 8','Lampe 9','Lampe 10','Contrôle (chase)','Contrôle (vitesse)','Contrôle (dimmer)','Contrôle','Contrôle']},
   blinder:{n:'Blinder LED WW/CW',mode:'à confirmer',fp:0,sym:'blinder',inst:'Modèle et mode à confirmer'},
+  tenore:{n:'DTS Tenore 1',mode:'à définir',fp:0,sym:'pc',mfr:'DTS',gdtf:'Tenore 1',inst:'PC LED 135 W blanc variable, zoom 8–68°'},
+  beamspot:{n:'Briteq Beamspot 4BAR WW',mode:'à définir',fp:0,sym:'acl',mfr:'Briteq',gdtf:'BEAMSPOT-4BAR WW',inst:'Barre de 4 projecteurs LED 15 W WW, 4°'},
+  nonabeam:{n:'Briteq BT-Nonabeam',mode:'à définir',fp:0,sym:'blinder',mfr:'Briteq',gdtf:'BT-NONABEAM',inst:'Svoboda LED RGB (9 cellules)'},
   ext:{n:'Source du groupe',mode:'—',sym:'ext'},
   smoke:{n:'Machine à fumée',mode:'DMX',fp:1,sym:'smoke',inst:'Modèle à confirmer'},
   par64:{n:'PAR 64',mode:'Gradateur',sym:'trad'},
@@ -518,7 +522,7 @@ Object.keys(T).forEach(function(k){
 
 // ── MODE IMPLANTATION SOL ──
 var PL={on:false,items:[],sel:-1,layer:null,KEY:'jj-implantation-sol'};
-var PLTYPES=['ledbeam','painte','funstripe','atomic','acl','versa','par64','pc650','pc1000','dec','quartz','smoke','ext'];
+var PLTYPES=['ledbeam','painte','quad','funstripe','csm','tenore','beamspot','nonabeam','atomic','acl','versa','par64','pc650','pc1000','dec','quartz','smoke','ext'];
 function plBase(){return F.filter(function(f){return f.v==='sol';}).map(function(f){return {t:f.t,uni:f.uni,addr:f.addr,fid:f.fid||null,x:f.x,y:f.y,rot:0,lbl:''};});}
 function plLoad(){try{var d=JSON.parse(localStorage.getItem(PL.KEY)||'null');if(d&&d.items){PL.items=d.items;document.getElementById('plGroup').value=d.group||'';document.getElementById('plDate').value=d.date||'';return;}}catch(e){}PL.items=plBase();}
 function plSave(){try{localStorage.setItem(PL.KEY,JSON.stringify({items:PL.items,group:document.getElementById('plGroup').value,date:document.getElementById('plDate').value}));}catch(e){}}
@@ -687,6 +691,27 @@ document.getElementById('patchCsv').onclick=function(){
     L.push(csvLine([f.fid||'',gr?'':instRange(f),ty.n,ty.mode,gr?'GRAD':'U'+f.uni,gr?'circuit '+f.addr:f.addr,gr?'':p[0]+'.'+String(+p[1]+fp-1).padStart(3,'0'),gr?'':(ty.fp||''),f.v==='grill'?'Grill':'Sol',f.pos,dec((f.x-OX)/PPM),dec((f.y-OY)/PPM),f.note]));});
   csvDownload('JackJack_patch_26-27.csv',L);
 };
+
+// ── STOCK ──
+var STOCK={quad:16,ledbeam:12,painte:7,beamspot:4,nonabeam:4,tenore:6,funstripe:6,csm:2};
+var STOCK_REF={quad:'COLORADO3QZL',ledbeam:'1007137',painte:'10018041',beamspot:'B05507',nonabeam:'B05513',tenore:'DTSTEN1PCVW',funstripe:'OFUNSTRIP180LH',csm:'COLORSTRIKEMV2'};
+function usedOn(v,k){return F.filter(function(f){return f.v===v&&f.t===k;}).length;}
+(function(){var tb=document.createElement('table');tb.className='p';tb.style.minWidth='0';
+  tb.innerHTML='<thead><tr><th>Réf.</th><th>Produit</th><th>Stock</th><th>Grill</th><th>Sol (base)</th><th>Disponible</th></tr></thead>';
+  var bd=document.createElement('tbody');Object.keys(STOCK).forEach(function(k){var g=usedOn('grill',k),so=usedOn('sol',k),d=STOCK[k]-g-so;var tr=document.createElement('tr');
+    [STOCK_REF[k],T[k].n,STOCK[k],g,so,d].forEach(function(v,i){var td=document.createElement('td');td.className=i===1?'':'m';td.textContent=v;if(i===5){td.style.fontWeight='500';td.style.color=d<0?'#C62828':(d>0?'#1A6B1A':'var(--ink-mid)');}tr.appendChild(td);});bd.appendChild(tr);});
+  tb.appendChild(bd);document.getElementById('stockt').appendChild(tb);
+  var n=document.createElement('div');n.className='inote';n.textContent='Console : grandMA3 compact XT. Les modes DMX des Tenore 1, Beamspot 4BAR WW et Nonabeam restent à définir.';document.getElementById('stockt').appendChild(n);
+})();
+// stock dans le mode implantation
+function plStock(){var over=[];Object.keys(STOCK).forEach(function(k){var sol=PL.items.filter(function(it){return it.t===k;}).length,av=STOCK[k]-usedOn('grill',k);if(sol>av)over.push(T[k].n+' : '+sol+' au sol pour '+av+' dispo');});return over;}
+(function(){var sel=document.getElementById('plType');Array.prototype.forEach.call(sel.options,function(o){var k=o.value;if(STOCK[k]!=null)o.textContent=T[k].n+' (dispo sol : '+(STOCK[k]-usedOn('grill',k))+')';});})();
+var _plDraw2=plDraw;plDraw=function(){_plDraw2();var h=document.querySelector('#pltools .hint');if(!h)return;var o=plStock();var w=document.getElementById('plStockWarn');if(!w){w=document.createElement('span');w.id='plStockWarn';w.style.cssText='width:100%;color:#C62828;font-size:11px';h.parentNode.insertBefore(w,h);}w.textContent=o.length?'⚠ Dépassement du stock — '+o.join(' · '):'';};
+// export : alerte stock
+var _plExport2=plExport;plExport=function(){var o=plStock();if(!o.length){_plExport2();return;}var orig=XMLSerializer.prototype.serializeToString;
+  XMLSerializer.prototype.serializeToString=function(node){if(node&&node.tagName==='svg'){var e2=document.createElementNS(ns,'text');e2.setAttribute('x',1140);e2.setAttribute('y',30);e2.setAttribute('text-anchor','end');e2.setAttribute('font-family','DM Mono, Menlo, monospace');e2.setAttribute('font-size',10);e2.setAttribute('fill','#C62828');e2.textContent='⚠ Stock dépassé : '+o.join(' · ');node.appendChild(e2);}return orig.call(this,node);};
+  try{_plExport2();}finally{XMLSerializer.prototype.serializeToString=orig;}};
+document.getElementById('plExport').onclick=plExport;
 </script>
 </body>
 </html>
