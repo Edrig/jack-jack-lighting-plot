@@ -793,6 +793,7 @@ function nRangeShow(){var el=document.getElementById('nRange');var it=PL.items[P
 var _nPanel=nPanel;nPanel=function(){_nPanel();nRangeShow();};
 
 // ── CSV ──
+function focusCols(f){if(!BEAM[f.t])return ['','','',''];var a=Math.round((f.aim!=null?f.aim:f.rot)||0)%360;if(a<0)a+=360;var o=f._orig||{},mod=(f.rot!==o.rot||f.aim!==o.aim||f.throw!==o.throw||f.beam!==o.beam);return [a,dec((f.throw||1)*FOCUS_LEN/PPM),f.beam||BEAM[f.t],mod?'oui':''];}
 function csvCell(v){v=v==null?'':String(v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function csvLine(a){return a.map(csvCell).join(';');}
 function csvDownload(name,lines){var b=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}
@@ -806,12 +807,12 @@ function csvParse(txt){txt=txt.replace(/^﻿/,'');var rows=[],row=[],f='',q=fals
   if(f!==''||row.length){row.push(f);rows.push(row);}return rows;}
 function num(v){return parseFloat(String(v).replace(',','.'));}
 function dec(v){return String(Math.round(v*100)/100).replace('.',',');}
-var PLCOLS=['type','nom','fixture_id','univers','adresse','x_m','y_m','rotation','quantite','alimentation','w_unite','dmx_ch_unite','patch_univers','patch_adresse','remarque'];
+var PLCOLS=['type','nom','fixture_id','univers','adresse','x_m','y_m','rotation','portee_m','ouverture_deg','quantite','alimentation','w_unite','dmx_ch_unite','patch_univers','patch_adresse','remarque'];
 function plCsvOut(){
   var g=document.getElementById('plGroup').value,d=document.getElementById('plDate').value;
   var L=['# Jack Jack — implantation sol;groupe='+csvCell(g)+';date='+d,'# x_m : mètres depuis l\'axe (négatif = jardin) · y_m : mètres depuis P1 vers la face',csvLine(PLCOLS)];
   PL.items.forEach(function(it){nDefaults(it);var ext=it.t==='ext';
-    L.push(csvLine([it.t,ext?(it.lbl||''):T[it.t].n,it.fid||'',it.uni==='G'?'GRAD':(ext?'':'U'+it.uni),it.addr||'',dec((it.x-OX)/PPM),dec((it.y-OY)/PPM),it.rot||0,
+    L.push(csvLine([it.t,ext?(it.lbl||''):T[it.t].n,it.fid||'',it.uni==='G'?'GRAD':(ext?'':'U'+it.uni),it.addr||'',dec((it.x-OX)/PPM),dec((it.y-OY)/PPM),it.rot||0,BEAM[it.t]?dec((it.throw||1)*FOCUS_LEN/PPM):'',BEAM[it.t]?(it.beam||BEAM[it.t]):'',
       ext?it.qty:'',ext?it.alim:'',ext?it.w:'',ext?it.ch:'',ext?it.uni2:'',ext?it.addr0:'',ext?it.note:'']));});
   csvDownload('JackJack_implantation_sol_'+(g||'groupe').replace(/[^\w-]+/g,'_')+(d?'_'+d:'')+'.csv',L);
 }
@@ -827,6 +828,7 @@ function plCsvIn(txt){
     var x=num(g(r,'x_m')),y=num(g(r,'y_m'));if(isNaN(x)||isNaN(y)){skipped++;return;}
     var un=g(r,'univers').toUpperCase(),it={t:k,uni:k==='ext'?'X':(un==='GRAD'||T[k].mode==='Gradateur'?'G':(parseInt(un.replace('U',''))||6)),addr:g(r,'adresse'),fid:g(r,'fixture_id')?+g(r,'fixture_id'):null,
       x:Math.round(OX+x*PPM),y:Math.round(OY+y*PPM),rot:num(g(r,'rotation'))||0,lbl:k==='ext'?g(r,'nom'):''};
+    var pm=num(g(r,'portee_m')),ob=num(g(r,'ouverture_deg'));if(!isNaN(pm)&&pm>0)it.throw=Math.round(pm*PPM/FOCUS_LEN*1000)/1000;if(!isNaN(ob)&&ob>0&&ob!==BEAM[k])it.beam=ob;
     if(k==='ext'){it.qty=+g(r,'quantite')||1;it.alim=g(r,'alimentation')||'direct';it.w=num(g(r,'w_unite'))||0;it.ch=+g(r,'dmx_ch_unite')||0;it.uni2=g(r,'patch_univers')||'U8 guest A';it.addr0=g(r,'patch_adresse')?+g(r,'patch_adresse'):'';it.note=g(r,'remarque');}
     items.push(it);});
   meta.forEach(function(r){r.forEach(function(c){var m=/^groupe=(.*)$/.exec(c);if(m)document.getElementById('plGroup').value=m[1];m=/^date=(.*)$/.exec(c);if(m)document.getElementById('plDate').value=m[1];});});
@@ -836,9 +838,9 @@ document.getElementById('plCsvOut').onclick=plCsvOut;
 document.getElementById('plCsvIn').onclick=function(){document.getElementById('plCsvFile').click();};
 document.getElementById('plCsvFile').onchange=function(){var fl=this.files[0];if(!fl)return;var rd=new FileReader();rd.onload=function(){try{var r=plCsvIn(rd.result);document.querySelector('#pltools .hint').textContent='Import CSV : '+r.n+' éléments chargés'+(r.skipped?', '+r.skipped+' lignes ignorées (coordonnées manquantes)':'')+'.';}catch(e){document.querySelector('#pltools .hint').textContent='Import CSV impossible : '+e.message;}};rd.readAsText(fl,'utf-8');this.value='';};
 document.getElementById('patchCsv').onclick=function(){
-  var L=[csvLine(['fixture_id','instances','type','mode','univers','adresse_debut','adresse_fin','canaux','plan','position','x_m','y_m','note'])];
+  var L=[csvLine(['fixture_id','instances','type','mode','univers','adresse_debut','adresse_fin','canaux','plan','position','x_m','y_m','orientation_deg','portee_m','ouverture_deg','focus_modifie','note'])];
   order.forEach(function(i){var f=F[i],ty=T[f.t],gr=f.uni==='G',p=gr?null:f.addr.split('.'),fp=Math.max(ty.fp||1,1);
-    L.push(csvLine([f.fid||'',gr?'':instRange(f),ty.n,ty.mode,gr?'GRAD':'U'+f.uni,gr?'circuit '+f.addr:f.addr,gr?'':p[0]+'.'+String(+p[1]+fp-1).padStart(3,'0'),gr?'':(ty.fp||''),f.v==='grill'?'Grill':'Sol',f.pos,dec((f.x-OX)/PPM),dec((f.y-OY)/PPM),f.note]));});
+    L.push(csvLine([f.fid||'',gr?'':instRange(f),ty.n,ty.mode,gr?'GRAD':'U'+f.uni,gr?'circuit '+f.addr:f.addr,gr?'':p[0]+'.'+String(+p[1]+fp-1).padStart(3,'0'),gr?'':(ty.fp||''),f.v==='grill'?'Grill':'Sol',f.pos,dec((f.x-OX)/PPM),dec((f.y-OY)/PPM)].concat(focusCols(f),[f.note])));});
   csvDownload('JackJack_patch_26-27.csv',L);
 };
 

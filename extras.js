@@ -55,6 +55,10 @@
     '  #fiche .fh .m{font:9px "DM Mono",monospace;color:#5C4A28;text-align:right}',
     '  #fiche h2{font:700 11px "DM Mono",monospace;letter-spacing:.06em;text-transform:uppercase;margin:8px 0 4px}',
     '  #fiche svg{width:100%;height:auto;max-height:165mm;display:block}',
+    '  #fiche .fp.pl{height:186mm;display:flex;flex-direction:column;overflow:hidden}',
+    '  #fiche .fp.pl>svg{flex:1 1 0;min-height:0;max-height:none;height:auto}',
+    '  #fiche .fp.pl>*:not(svg){flex:none}',
+    '  #fiche .side{display:grid;grid-template-columns:1fr auto;gap:0 8mm;align-items:start}',
     '  #fiche table{border-collapse:collapse;width:100%;font:8px "DM Mono",monospace}',
     '  #fiche th,#fiche td{border-bottom:.5px solid #C8B888;padding:1.5px 4px;text-align:left;vertical-align:top}',
     '  #fiche th{background:#E8DFC8;font-weight:500}',
@@ -219,6 +223,51 @@
     a.textContent = '↺ ' + n + ' focus modifié' + (n > 1 ? 's' : '') + ' — réinitialiser';
   }
   resetAllLink();
+  function applyFO(o){
+    saveFO(o || {});
+    F.forEach(function(f, i){
+      var ori = f._orig || {}, v = (o || {})[fkey(f)] || {}, before = [f.rot, f.aim, f.throw, f.beam].join();
+      f.rot = v.rot != null ? v.rot : ori.rot; f.aim = v.aim != null ? v.aim : ori.aim; f.throw = v.throw != null ? v.throw : ori.throw; f.beam = v.beam != null ? v.beam : ori.beam;
+      if ([f.rot, f.aim, f.throw, f.beam].join() !== before) refreshFx(i);
+    });
+    if (CUR >= 0){ showHandle(CUR); if (BOX && BOX.isConnected) BOX._set(F[CUR]); }
+    resetAllLink();
+  }
+  // import des focus depuis le CSV du patch (colonnes orientation_deg / portee_m / ouverture_deg)
+  function focusCsvIn(txt){
+    var rows = csvParse(txt).filter(function(r){ return r.length > 1 && (r[0] || '')[0] !== '#'; });
+    if (!rows.length) throw new Error('fichier vide');
+    var h = rows[0].map(function(x){ return x.trim().toLowerCase(); }), ix = {};
+    ['plan','adresse_debut','x_m','y_m','orientation_deg','portee_m','ouverture_deg'].forEach(function(c){ ix[c] = h.indexOf(c); });
+    if (ix.orientation_deg < 0) throw new Error('colonne « orientation_deg » introuvable (exporter d\'abord le patch en CSV)');
+    function g(r, c){ return ix[c] >= 0 ? (r[ix[c]] || '').trim() : ''; }
+    var n = 0;
+    rows.slice(1).forEach(function(r){
+      if (g(r, 'orientation_deg') === '') return;
+      F.forEach(function(f, i){
+        if (!BEAM[f.t]) return;
+        var plan = f.v === 'grill' ? 'grill' : 'sol', ad = f.uni === 'G' ? 'circuit ' + f.addr : f.addr;
+        if (g(r, 'plan').toLowerCase() !== plan || g(r, 'adresse_debut') !== ad) return;
+        if (Math.abs(num(g(r, 'x_m')) - (f.x - OX) / PPM) > .02 || Math.abs(num(g(r, 'y_m')) - (f.y - OY) / PPM) > .02) return;
+        var a = num(g(r, 'orientation_deg')), pm = num(g(r, 'portee_m')), ob = num(g(r, 'ouverture_deg'));
+        if (!isNaN(a)){ if (usesAim(f)) f.aim = norm(a); else if (norm(a) !== norm(f.rot || 0)) f.rot = norm(a); }
+        if (!isNaN(pm) && pm > 0){ var th = Math.round(pm * PPM / FOCUS_LEN * 1000) / 1000; if (Math.abs(th - (f.throw || 1)) > .004) f.throw = th; }
+        if (!isNaN(ob) && ob > 0 && ob !== (f.beam || BEAM[f.t])) f.beam = ob === BEAM[f.t] ? undefined : ob;
+        refreshFx(i); storeFx(i); n++;
+      });
+    });
+    if (CUR >= 0){ showHandle(CUR); if (BOX && BOX.isConnected) BOX._set(F[CUR]); }
+    return n;
+  }
+  var pc = $('#patchCsv');
+  if (pc){
+    var fi = el('input', { type: 'file', id: 'focusCsvFile', accept: '.csv,text/csv', style: 'display:none' }, document.body);
+    var ib2 = el('button', { type: 'button', id: 'focusCsvIn', title: 'Recharger les focus (orientation, portée, ouverture) depuis un CSV du patch exporté et modifié', style: pc.getAttribute('style') + ';margin-left:6px' });
+    ib2.textContent = '⬆ Focus CSV'; pc.parentNode.insertBefore(ib2, pc.nextSibling);
+    var wrap = el('span'); pc.parentNode.insertBefore(wrap, pc); wrap.appendChild(pc); wrap.appendChild(ib2);
+    ib2.onclick = function(){ fi.click(); };
+    fi.onchange = function(){ var fl = fi.files[0]; if (!fl) return; var rd = new FileReader(); rd.onload = function(){ try { var n = focusCsvIn(rd.result); toast(n + ' focus chargés depuis le CSV.'); } catch(e){ toast('Import impossible : ' + esc(e.message)); } }; rd.readAsText(fl, 'utf-8'); fi.value = ''; };
+  }
 
   /* ════════ 1. LIEN PARTAGEABLE ════════ */
   function b64u(bytes){ var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -236,14 +285,16 @@
   }
   function shareData(){
     var items = PL.items.map(function(it){ var c = {}; for (var k in it){ if (k === 'fid' || it[k] === '' || it[k] == null) continue; c[k] = it[k]; } return c; });
-    return { v: 1, g: $('#plGroup').value, d: $('#plDate').value, i: items };
+    var fo = loadFO();
+    return { v: 1, g: $('#plGroup').value, d: $('#plDate').value, i: items, fo: Object.keys(fo).length ? fo : undefined };
   }
   function shareLink(){
     if (!PL.on){ plLoad(); }
+    var nfo = Object.keys(loadFO()).length;
     encode(shareData()).then(function(code){
       var url = location.origin + location.pathname + '#impl=' + code;
       var done = function(ok){
-        var t = toast((ok ? '🔗 Lien copié. ' : '🔗 Lien de l\'implantation : ') + 'La personne qui l\'ouvre retrouve exactement ce plan.', [], 12000);
+        var t = toast((ok ? '🔗 Lien copié. ' : '🔗 Lien du plan : ') + 'Il contient l\'implantation sol' + (nfo ? ' et ' + nfo + ' focus modifié' + (nfo > 1 ? 's' : '') + ' (grill / sol)' : '') + ' : la personne qui l\'ouvre retrouve exactement ce plan.', [], 12000);
         var inp = el('input', { readonly: '', value: url }); t.insertBefore(inp, t.lastChild); inp.onfocus = function(){ inp.select(); };
         if (!ok){ inp.focus(); inp.select(); }
       };
@@ -263,19 +314,20 @@
       if (!d || !d.i) throw new Error('vide');
       var area = $('.plot-area');
       var bn = el('div', { 'class': 'x-banner', role: 'alert' });
-      bn.innerHTML = '📥 <span>Implantation partagée : <b>' + esc(d.g || 'sans nom') + '</b>' + (d.d ? ' · ' + esc(d.d.split('-').reverse().join('/')) : '') + ' · ' + d.i.length + ' éléments</span><span class="sp"></span>';
+      bn.innerHTML = '📥 <span>Implantation partagée : <b>' + esc(d.g || 'sans nom') + '</b>' + (d.d ? ' · ' + esc(d.d.split('-').reverse().join('/')) : '') + ' · ' + d.i.length + ' éléments' + (d.fo ? ' · ' + Object.keys(d.fo).length + ' focus modifiés' : '') + '</span><span class="sp"></span>';
       var ok = el('button', { 'class': 'go', type: 'button' }, bn); ok.textContent = 'Ouvrir';
       var no = el('button', { type: 'button' }, bn); no.textContent = 'Ignorer';
       area.parentNode.insertBefore(bn, area.parentNode.firstChild);
       function dropHash(){ history.replaceState(null, '', location.pathname + location.search); }
       no.onclick = function(){ bn.remove(); dropHash(); };
       ok.onclick = function(){
+        var prevFO = loadFO(); applyFO(d.fo || {});
         var prev = null; try { prev = localStorage.getItem(PL.KEY); if (prev) localStorage.setItem(PL.KEY + '-avant-lien', prev); localStorage.setItem(PL.KEY, JSON.stringify({ items: d.i, group: d.g || '', date: d.d || '' })); } catch(e){}
         bn.remove(); dropHash();
         if (PL.on) plSet(false);
         show('sol'); plSet(true);
         var plot = $('.plot-area'); if (plot) plot.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        toast('Implantation « ' + esc(d.g || 'sans nom') + ' » ouverte.' + (prev ? ' Ta version précédente est mise de côté.' : ''), prev ? [{ t: 'Restaurer la mienne', f: function(){ try { localStorage.setItem(PL.KEY, prev); } catch(e){} plSet(false); plSet(true); toast('Ta version est restaurée.'); } }] : [], 15000);
+        toast('Implantation « ' + esc(d.g || 'sans nom') + ' » ouverte.' + ((prev || Object.keys(prevFO).length) ? ' Ta version précédente est mise de côté.' : ''), (prev || Object.keys(prevFO).length) ? [{ t: 'Restaurer la mienne', f: function(){ try { if (prev) localStorage.setItem(PL.KEY, prev); } catch(e){} applyFO(prevFO); plSet(false); plSet(true); toast('Ta version est restaurée.'); } }] : [], 15000);
       };
     }).catch(function(){ toast('Ce lien d\'implantation est incomplet ou abîmé.'); });
   }
@@ -318,7 +370,7 @@
   function parcHTML(items){
     var cnt = {}; items.forEach(function(it){ if (it.t === 'ext') return; var k = T[it.t].n; cnt[k] = (cnt[k] || 0) + 1; });
     var ks = Object.keys(cnt); if (!ks.length) return '';
-    return '<h2>Parc maison utilisé au sol</h2><div class="cols">' + ks.map(function(k){ return cnt[k] + ' × ' + esc(k); }).join('<br>') + '</div>';
+    return '<h2>Parc maison utilisé au sol</h2><div>' + ks.map(function(k){ return cnt[k] + ' × ' + esc(k); }).join('<br>') + '</div>';
   }
   function makeFiche(){
     var wasPL = PL.on, wasSel = PL.sel, wasDark = window.THEME && THEME.isDark && THEME.isDark(), view = svgs.grill.hasAttribute('hidden') ? 'sol' : 'grill';
@@ -329,16 +381,16 @@
     var impl = null; try { var d = JSON.parse(localStorage.getItem(PL.KEY) || 'null'); if (d && d.items) impl = d; } catch(e){}
     var grp = impl && impl.group ? impl.group : '';
     // page 1 : grill
-    var p1 = el('div', { 'class': 'fp' }, fiche, header('Plan grill' + (grp ? ' · ' + grp : '')));
+    var p1 = el('div', { 'class': 'fp pl' }, fiche, header('Plan grill' + (grp ? ' · ' + grp : '')));
     p1.appendChild(cloneSvg(svgs.grill)); p1.insertAdjacentHTML('beforeend', legendHTML());
     // page 2 : sol (implantation si elle existe)
-    var p2 = el('div', { 'class': 'fp' }, fiche);
+    var p2 = el('div', { 'class': 'fp pl' }, fiche);
     if (impl){
       if (!PL.on){ show('sol'); plSet(true); }
       PL.sel = -1; PL.msel = []; plDraw();
       p2.innerHTML = header('Implantation sol' + (grp ? ' · ' + grp : '') + (impl.date ? ' · ' + impl.date.split('-').reverse().join('/') : ''));
       p2.appendChild(cloneSvg(svgs.sol));
-      p2.insertAdjacentHTML('beforeend', needsHTML(PL.items) + parcHTML(PL.items));
+      var nh = needsHTML(PL.items), ph = parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
       if (!wasPL) plSet(false); else { PL.sel = wasSel; plDraw(); }
     } else {
       p2.innerHTML = header('Plan sol (encodage de base)');
@@ -369,6 +421,9 @@
     var fb = el('button', { 'class': 'theme-btn x-fiche', id: 'ficheBtn', type: 'button', title: 'Fiche technique : plan grill, implantation sol, besoins de la compagnie et patch — « Enregistrer en PDF » dans la fenêtre d\'impression' });
     fb.textContent = '📄 Fiche technique PDF'; fb.onclick = printFiche;
     tb.parentNode.insertBefore(fb, tb.nextSibling);
+    var shb = el('button', { 'class': 'theme-btn x-fiche', id: 'shareBtn', type: 'button', title: 'Copier un lien qui contient l\'implantation sol et les focus modifiés (grill et sol)' });
+    shb.textContent = '🔗 Lien du plan'; shb.onclick = shareLink;
+    fb.parentNode.insertBefore(shb, fb.nextSibling);
   }
 
   /* ════════ 4. HORS LIGNE ════════ */
