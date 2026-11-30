@@ -325,7 +325,7 @@ F.forEach(function(f,idx){
   if(ty.sym==='quartz'&&f.y>740)dy=22;
   if(ty.sym==='ledpar'&&f.v==='grill')dy=-14;
   txt(g,f.x,f.y+dy,label(f),{fs:f.uni==='G'?13:10,fill:u.c,fw:500});
-  if(f.fid)txt(g,f.x,f.y+(dy>0?dy+11:dy-11),'#'+f.fid,{fs:9,fill:'#B8860B',fw:500});
+  if(f.fid&&f.uni!=='G')txt(g,f.x,f.y+(dy>0?dy+11:dy-11),'#'+f.fid,{fs:9,fill:'#B8860B',fw:500});
   g.addEventListener('click',function(ev){ev.stopPropagation();pick(idx);});
   g.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick(idx);}});
   groups.push(g);
