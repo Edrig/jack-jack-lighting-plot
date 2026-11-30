@@ -180,6 +180,8 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:900px){
   .plot-wrap{flex-direction:column;gap:10px}
+  .plot-wrap{align-items:stretch}.plot-wrap>.plot-area,.plot-wrap>.inspector{width:auto;max-width:100%;box-sizing:border-box}
+  .patch-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .inspector{width:100%;position:static;order:2}
   .title-block{flex-direction:column;align-items:flex-start}
   .title-meta{text-align:left}
@@ -259,7 +261,7 @@ svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-l
 
 <div class="modes" id="modes"></div>
 
-<section class="box" id="stock" hidden><h2>Parc en stock</h2><div id="stockt" style="padding:8px 12px"></div></section>
+<section class="box" id="stock" hidden><h2>Parc en stock</h2><div id="stockt" style="padding:8px 12px;overflow-x:auto"></div></section>
 <section class="box" id="carte"><h2>Carte DMX par univers</h2><div class="dmx" id="dmx"></div></section>
 <section class="box" id="liste"><h2>Liste compacte des fixtures</h2><div class="clist" id="clist"></div></section>
 <section class="box" id="types"><h2>Types de projecteurs — canaux, instances, GDTF</h2><div class="types" id="tcards"></div></section>
