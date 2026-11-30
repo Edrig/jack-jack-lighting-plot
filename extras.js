@@ -724,7 +724,7 @@
       b.onclick = function(){ if (i === cur) return; soGo(o || soInit(), i); };
     });
     var add = el('button', { type: 'button', title: 'Ajouter un groupe à la soirée (implantation et patch vides)' }, soBar); add.textContent = '+ Groupe';
-    add.onclick = function(){ var o2 = o || soInit(); soSync(o2); o2.groups.push({ name: 'Groupe ' + (o2.groups.length + 1), bal: '', set: '', impl: null, son: null }); soSave(o2); soGo(o2, o2.groups.length - 1); };
+    add.onclick = function(){ var o2 = o || soInit(); soSync(o2); var pm = (o2.groups[o2.cur].impl && o2.groups[o2.cur].impl.items || []).filter(function(it){ return it.perm; }); o2.groups.push({ name: 'Groupe ' + (o2.groups.length + 1), bal: '', set: '', impl: pm.length ? { items: JSON.parse(JSON.stringify(pm)), group: 'Groupe ' + (o2.groups.length + 1), date: '' } : null, son: null }); soSave(o2); soGo(o2, o2.groups.length - 1); };
     var dup = el('button', { type: 'button', title: 'Nouveau groupe à partir de celui-ci (même implantation et même patch)' }, soBar); dup.textContent = '⧉ Dupliquer';
     dup.onclick = function(){ var o2 = o || soInit(); soSync(o2); var c = JSON.parse(JSON.stringify(o2.groups[o2.cur])); c.name = c.name + ' (copie)'; if (c.impl) c.impl.group = c.name; o2.groups.splice(o2.cur + 1, 0, c); soSave(o2); soGo(o2, o2.cur + 1); };
     if (o && o.groups.length > 1){
@@ -829,11 +829,50 @@
     return h;
   };
 
+  /* ── éléments permanents : restent sur le plateau toute la soirée ── */
+  function uid(){ return 'u' + Math.random().toString(36).slice(2, 9); }
+  function permSpread(it, on){
+    var so = soLoad(); if (!so) return;
+    so.groups.forEach(function(g, i){ if (i === so.cur) return; g.impl = g.impl || { items: [], group: g.name, date: '' }; g.impl.items = g.impl.items || [];
+      var ex = g.impl.items.find(function(x){ return x.uid === it.uid; });
+      if (on && !ex){ var c = JSON.parse(JSON.stringify(it)); delete c.fid; g.impl.items.push(c); }
+      else if (ex) ex.perm = on; });
+    soSave(so);
+  }
+  var _pdP = plDraw; plDraw = function(){
+    var ch = false; PL.items.forEach(function(it){ if (!it.uid){ it.uid = uid(); ch = true; } }); if (ch) try { plSave(); } catch(e){}
+    _pdP();
+    if (!PL.on || !PL.layer) return;
+    var gs = PL.layer.querySelectorAll(':scope > .plitem');
+    PL.items.forEach(function(it, i){ if (!it.perm || !gs[i]) return; var b; try { b = gs[i].querySelector('g').getBBox(); } catch(e){ return; }
+      var pin = e('g', { 'class': 'perm-pin', 'pointer-events': 'none' }, gs[i]); e('circle', { cx: b.x + b.width + 2, cy: b.y - 2, r: 5.5, fill: '#1C1408' }, pin); txt(pin, b.x + b.width + 2, b.y + 1, '◆', { fs: 7, fill: '#FFD58A' }).setAttribute('style', 'stroke:none'); });
+    var host = $('#ib .ib'), it2 = PL.items[PL.sel];
+    if (!host || !it2 || PL.msel.length > 1 || host.querySelector('.perm-row')) return;
+    var row = el('label', { 'class': 'perm-row' }), cb = el('input', { type: 'checkbox' }, row); cb.checked = !!it2.perm;
+    row.appendChild(document.createTextNode(' 📌 Reste sur le plateau toute la soirée'));
+    cb.onchange = function(){ it2.perm = cb.checked; permSpread(it2, cb.checked); plSave(); plDraw(); };
+    var pli = host.querySelector('.pli'); host.insertBefore(row, pli ? pli.nextSibling : null);
+  };
+  // supprimer un élément permanent le retire de toute la soirée
+  var _pSave = plSave; var permBefore = null;
+  plSave = function(){ var so = soLoad();
+    if (so && permBefore){ var now = PL.items.filter(function(x){ return x.perm; }).map(function(x){ return x.uid; });
+      var gone = permBefore.filter(function(u){ return now.indexOf(u) < 0 && !PL.items.some(function(x){ return x.uid === u; }); });
+      if (gone.length){ so.groups.forEach(function(g, i){ if (i !== so.cur && g.impl && g.impl.items) g.impl.items = g.impl.items.filter(function(x){ return gone.indexOf(x.uid) < 0; }); }); soSave(so); } }
+    permBefore = PL.items.filter(function(x){ return x.perm; }).map(function(x){ return x.uid; });
+    _pSave(); };
+  el('style', null, document.head).textContent = '.perm-row{display:flex;align-items:center;gap:4px;margin:8px 0 2px;font:11px var(--fn,monospace);cursor:pointer}.perm-row input{width:auto}';
+
   /* ════════ 10. CHANGEMENTS DE PLATEAU (entre deux groupes de la soirée) ════════ */
-  function nm(it){ return (it.t === 'ext' ? (it.lbl || 'Source') : T[it.t] ? T[it.t].n : it.t) + (it.lbl && it.t !== 'ext' ? ' « ' + it.lbl + ' »' : ''); }
+  function nm(it){ return (it.perm ? '📌 ' : '') + (it.t === 'ext' ? (it.lbl || 'Source') : T[it.t] ? T[it.t].n : it.t) + (it.lbl && it.t !== 'ext' ? ' « ' + it.lbl + ' »' : ''); }
   function itemDiff(A, B){
     A = (A || []).slice(); B = (B || []).slice(); var stay = [], move = [], add = [], rem = [];
     var key = function(it){ return it.t === 'ext' ? 'ext:' + (it.lbl || '') : it.t; };
+    B.slice().forEach(function(b){
+      if (!b.uid) return; var i = A.findIndex(function(a){ return a.uid && a.uid === b.uid; }); if (i < 0) return;
+      var a = A.splice(i, 1)[0], d = Math.hypot(a.x - b.x, a.y - b.y); B.splice(B.indexOf(b), 1);
+      if (d < 3 && (a.rot || 0) === (b.rot || 0)) stay.push(b); else move.push({ a: a, b: b, d: d });
+    });
     B.forEach(function(b){
       var best = -1, bd = Infinity; A.forEach(function(a, i){ if (key(a) !== key(b)) return; var d = Math.hypot(a.x - b.x, a.y - b.y); if (d < bd){ bd = d; best = i; } });
       if (best < 0){ add.push(b); return; }

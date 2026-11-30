@@ -49,7 +49,7 @@
     { el: '#plot-sol', t: 'Le plan',
       h: 'Glissez les éléments pour les placer, <kbd>R</kbd> pour tourner. Les <b>ronds numérotés</b> sont les entrées de l’input list : en pointillé en bas, ils attendent d’être placés. Glissez-les sur le plateau ; double-clic pour les remettre en attente, clic pour retrouver la ligne.' },
     { el: '#inspector', t: 'L’inspecteur',
-      h: 'Élément sélectionné : étiquette (par ex. « Mix 1 · chant » pour un retour), position, rotation. <kbd>⧉</kbd> ou appui long pour sélectionner plusieurs éléments au doigt.' },
+      h: 'Élément sélectionné : étiquette (par ex. « Mix 1 · chant » pour un retour), position, rotation. <b>📌 Reste sur le plateau toute la soirée</b> le copie dans tous les groupes (repère ◆ sur le plan) : on peut le déplacer d’un groupe à l’autre, il ne sera jamais « à retirer ». <kbd>⧉</kbd> ou appui long pour sélectionner plusieurs éléments au doigt.' },
     { el: '#son', t: 'Input list et retours',
       h: '<b>+ Ligne</b> ou <b>Modèle groupe rock</b>, puis source, micro / DI (stock de la salle), pied, stage box et entrée. Le 48 V se coche tout seul pour les statiques et les DI actives. En dessous, les 6 lignes de retours.' },
     { el: '.son-warn', t: 'Contrôle',
