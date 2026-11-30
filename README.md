@@ -36,4 +36,6 @@ Les modes viennent du cartouche « MODES Machines » ; les types de trad (PAR, P
 
 Le patch DMX (IDs, univers, adresses, modes) est aligné sur l'export MVR du show grandMA3 ; les gradateurs sont en U9, adresse = numéro de circuit (ID 20xx).
 
+Exception : les 6 COLORado latéraux du sol (#309–#314, 6.089 → 6.169, 16 ch) remplacent les PAR 64 trad des circuits 7/8/9 et 16/17/18 ; ce patch est **proposé** et reste à reporter dans le show.
+
 Les projecteurs **au sol** correspondent à l'encodage de base ; leurs emplacements sont fictifs.

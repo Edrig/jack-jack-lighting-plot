@@ -233,7 +233,7 @@ var UC={
   3:{c:'#1A4A8B',b:'rgba(26,74,139,0.16)',t:'#0D2A5C',lbl:'U3',d:'P3'},
   4:{c:'#1A6B1A',b:'rgba(26,107,26,0.16)',t:'#0A4A0A',lbl:'U4',d:'P4'},
   5:{c:'#5C2A7A',b:'rgba(92,42,122,0.16)',t:'#3A1A5C',lbl:'U5',d:'P5'},
-  6:{c:'#0F6E6E',b:'rgba(15,110,110,0.16)',t:'#064A4A',lbl:'U6',d:'Sol (beam, Atomic, fumée)'},
+  6:{c:'#0F6E6E',b:'rgba(15,110,110,0.16)',t:'#064A4A',lbl:'U6',d:'Sol (beam, COLORado latéraux, Atomic, fumée)'},
   7:{c:'#A0522D',b:'rgba(160,82,45,0.16)',t:'#6B3010',lbl:'U7',d:'Sol (Painte, Funstripe)'},
   8:{c:'#555555',b:'rgba(85,85,85,0.12)',t:'#333333',lbl:'U8',d:'×2 guest'},
   X:{c:'#6A1B9A',b:'rgba(106,27,154,0.14)',t:'#4A0E70',lbl:'GROUPE',d:'Sources du groupe'},
@@ -314,8 +314,9 @@ add('sol','atomic',6,'6.400',601,138,'Sol lointain centre');
 [['7.100',435],['7.115',481],['7.130',528]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain jardin');});
 [['7.145',681],['7.160',728],['7.175',770]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain cour');});
 add('sol','versa','G','5',303,234,'Sol jardin');add('sol','versa','G','5',902,234,'Sol cour');
-[[9,292],[8,334],[7,383]].forEach(function(p){add('sol','par64','G',String(p[0]),301,p[1],'Sol jardin','Pointé vers cour.');});
-[[18,288],[17,335],[16,393]].forEach(function(p){add('sol','par64','G',String(p[0]),911,p[1],'Sol cour','Pointé vers jardin.');});
+// latéraux sol : COLORado (ex-PAR 64 trad, circuits 9/8/7 et 18/17/16) — patch proposé, à reporter dans le show
+[['6.089',292,9],['6.105',334,8],['6.121',383,7]].forEach(function(p){add('sol','quad',6,p[0],301,p[1],'Latéral sol jardin','Pointé vers cour. Remplace le PAR 64 du circuit '+p[2]+' (prise graduée toujours dispo). Patch proposé, à reporter dans le show.');F[F.length-1].rot=270;F[F.length-1].side=1;});
+[['6.137',288,18],['6.153',335,17],['6.169',393,16]].forEach(function(p){add('sol','quad',6,p[0],911,p[1],'Latéral sol cour','Pointé vers jardin. Remplace le PAR 64 du circuit '+p[2]+' (prise graduée toujours dispo). Patch proposé, à reporter dans le show.');F[F.length-1].rot=90;F[F.length-1].side=-1;});
 [['6.001',435],['6.023',509],['6.045',686],['6.067',766]].forEach(function(p){add('sol','ledbeam',6,p[0],p[1],264,'Sol milieu');});
 add('sol','painte',7,'7.001',472,326,'Sol milieu jardin');add('sol','painte',7,'7.046',733,323,'Sol milieu cour');
 add('sol','smoke',6,'6.500',160,232,'Coulisse jardin','Pas patchée dans le show actuel (absente du MVR).');
@@ -325,7 +326,7 @@ var FID={'4.001':101,'4.046':102,'3.001':103,'3.046':104,'2.001':105,'7.001':106
  '3.100':201,'3.122':202,'3.144':203,'3.166':204,'1.100':205,'1.122':206,'1.144':207,'1.166':208,
  '6.001':209,'6.023':210,'6.045':211,'6.067':212,
  '2.100':301,'2.132':302,'2.164':303,'2.196':304,'2.116':305,'2.148':306,'2.180':307,'2.212':308,
- '6.400':601,'6.500':501,'2.300':801,'2.330':802,'4.480':5001,'4.495':5002,
+ '6.400':601,'6.089':309,'6.105':310,'6.121':311,'6.137':312,'6.153':313,'6.169':314,'6.500':501,'2.300':801,'2.330':802,'4.480':5001,'4.495':5002,
  '7.100':1001,'7.115':1002,'7.130':1003,'7.145':1004,'7.160':1005,'7.175':1006};
 F.forEach(function(f){if(f.uni!=='G'&&FID[f.addr])f.fid=FID[f.addr];else if(f.uni==='G'&&/^\d+$/.test(f.addr))f.fid=2000+(+f.addr);});
 // Trad : ID 20xx, xx = numéro de circuit
@@ -418,8 +419,9 @@ F.forEach(function(f,idx){
   if(ty.sym==='pc'&&f.y>740)dy=28;
   if(ty.sym==='quartz'&&f.y>740)dy=22;
   if(ty.sym==='ledpar'&&f.v==='grill')dy=-14;
-  txt(g,f.x,f.y+dy,label(f),{fs:f.uni==='G'?13:10,fill:u.c,fw:500});
-  if(f.fid&&f.uni!=='G')txt(g,f.x,f.y+(dy>0?dy+11:dy-11),'#'+f.fid,{fs:9,fill:'#B8860B',fw:500});
+  if(f.side){var sx=f.x+f.side*16,an=f.side>0?'start':'end';txt(g,sx,f.y-1,label(f),{fs:10,fill:u.c,fw:500,a:an});if(f.fid)txt(g,sx,f.y+10,'#'+f.fid,{fs:9,fill:'#B8860B',fw:500,a:an});}
+  else txt(g,f.x,f.y+dy,label(f),{fs:f.uni==='G'?13:10,fill:u.c,fw:500});
+  if(!f.side&&f.fid&&f.uni!=='G')txt(g,f.x,f.y+(dy>0?dy+11:dy-11),'#'+f.fid,{fs:9,fill:'#B8860B',fw:500});
   g.addEventListener('click',function(ev){ev.stopPropagation();pick(idx);});
   g.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick(idx);}});
   groups.push(g);
@@ -536,7 +538,7 @@ var PLTYPES=['ledbeam','painte','quad','funstripe','csm','tenore','beamspot','no
 function plBase(){return F.filter(function(f){return f.v==='sol';}).map(function(f){
   // latéraux sol : COLORado à la place des PAR trad (circuits 7/8/9 et 16/17/18)
   if(f.t==='par64')return {t:'quad',uni:6,addr:'',fid:null,x:f.x,y:f.y,rot:f.x<OX?270:90,lbl:'',note:'à la place du PAR circuit '+f.addr};
-  return {t:f.t,uni:f.uni,addr:f.addr,fid:f.fid||null,x:f.x,y:f.y,rot:0,lbl:''};});}
+  return {t:f.t,uni:f.uni,addr:f.addr,fid:f.fid||null,x:f.x,y:f.y,rot:f.rot||0,lbl:''};});}
 function plLoad(){try{var d=JSON.parse(localStorage.getItem(PL.KEY)||'null');if(d&&d.items){PL.items=d.items;PL.items.forEach(function(it){if(it.t==='ext'||!it.addr)return;var f=F.find(function(v){return v.v==='sol'&&v.t===it.t&&v.addr===it.addr;});if(f)it.fid=f.fid||null;});document.getElementById('plGroup').value=d.group||'';document.getElementById('plDate').value=d.date||'';return;}}catch(e){}PL.items=plBase();}
 function plSave(){try{localStorage.setItem(PL.KEY,JSON.stringify({items:PL.items,group:document.getElementById('plGroup').value,date:document.getElementById('plDate').value}));}catch(e){}}
 function plLabel(it){if(it.t==='ext')return it.lbl||'Source';var SHORT={quad:'Quad Zoom',tenore:'Tenore',beamspot:'Beamspot',nonabeam:'Nonabeam',ledbeam:'LEDBeam',painte:'Painte',csm:'Strike M',funstripe:'Funstrip',atomic:'Atomic'};var base=it.addr||SHORT[it.t]||T[it.t].n.replace(/^(Robe|Chauvet|Martin|OXO|Briteq|DTS) /,'');return it.lbl?it.lbl:base;}
