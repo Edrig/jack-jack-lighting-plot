@@ -169,7 +169,17 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
         <button id="plRotL" title="Tourner -15°">⟲</button><button id="plRotR" title="Tourner +15°">⟳</button><button id="plDup">Dupliquer</button><button id="plDel">Supprimer</button>
         <input id="plGroup" placeholder="Nom du groupe / compagnie" size="22"><input id="plDate" type="date">
         <button id="plReset">Réinitialiser</button><button class="go" id="plExport">⬇ Exporter PNG</button>
-        <span class="hint">Glisser pour déplacer · R / Maj+R pour tourner · Suppr pour retirer · les modifs restent dans ce navigateur.</span>
+        <span class="grp" id="plNeeds" style="display:none;width:100%;border:1px solid var(--rule);padding:5px 7px;background:var(--paper-dark)">
+          <b style="color:#6A1B9A">Besoins de la source :</b>
+          <input id="nLbl" placeholder="Nom" size="14">
+          Qté <input id="nQty" type="number" min="1" value="1" style="width:52px">
+          Alim <select id="nAlim"><option value="direct">Direct 16 A</option><option value="grad">Gradué</option><option value="none">Aucune</option></select>
+          W/unité <input id="nW" type="number" min="0" step="10" value="0" style="width:70px">
+          DMX ch/unité <input id="nCh" type="number" min="0" value="0" style="width:58px">
+          Univers <select id="nUni"><option>U8 guest A</option><option>U8 guest B</option><option>U6</option><option>U7</option><option>—</option></select>
+          <input id="nNote" placeholder="Remarque (ex. prise côté jardin)" size="26">
+        </span>
+        <span class="hint">Glisser pour déplacer · R / Maj+R pour tourner · Suppr pour retirer · sélectionner une « source du groupe » pour saisir ses besoins alim / DMX · les modifs restent dans ce navigateur.</span>
       </span>
     </div>
     <div class="orient"><span>← Jardin</span><span>↑ Lointain</span><span>Cour →</span></div>
@@ -535,7 +545,7 @@ function plSet(on){PL.on=on;var tb=document.getElementById('pltools');tb.classLi
 (function(){
   var sel=document.getElementById('plType');PLTYPES.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=T[k].n;sel.appendChild(o);});sel.value='ext';
   document.getElementById('plToggle').onclick=function(){plSet(!PL.on);};
-  document.getElementById('plAdd').onclick=function(){var k=sel.value,l=document.getElementById('plLabel').value.trim();PL.items.push({t:k,uni:k==='ext'?'X':(T[k].mode==='Gradateur'?'G':6),addr:'',fid:null,x:OX,y:330,rot:0,lbl:l});PL.sel=PL.items.length-1;plSave();plDraw();};
+  document.getElementById('plAdd').onclick=function(){var k=sel.value,l=document.getElementById('plLabel').value.trim();PL.items.push({t:k,uni:k==='ext'?'X':(T[k].mode==='Gradateur'?'G':6),addr:'',fid:null,x:OX+((PL.items.length%6)-3)*30,y:330+((PL.items.length%4))*25,rot:0,lbl:l});PL.sel=PL.items.length-1;plSave();plDraw();};
   function rot(d){if(PL.sel<0)return;var it=PL.items[PL.sel];it.rot=((it.rot||0)+d+360)%360;plSave();plDraw();}
   document.getElementById('plRotL').onclick=function(){rot(-15);};document.getElementById('plRotR').onclick=function(){rot(15);};
   document.getElementById('plDup').onclick=function(){if(PL.sel<0)return;var c=JSON.parse(JSON.stringify(PL.items[PL.sel]));c.x+=30;c.y+=20;c.fid=null;c.addr='';PL.items.push(c);PL.sel=PL.items.length-1;plSave();plDraw();};
@@ -558,7 +568,7 @@ function plExport(){
   function t(x,y,str,fs,fw,fill,anchor){var n=document.createElementNS(ns,'text');n.setAttribute('x',x);n.setAttribute('y',y);n.setAttribute('font-family','DM Mono, Menlo, Consolas, monospace');n.setAttribute('font-size',fs);n.setAttribute('font-weight',fw||400);n.setAttribute('fill',fill||'#1C1408');n.setAttribute('text-anchor',anchor||'start');n.textContent=str;c.appendChild(n);}
   t(24,30,'JACK JACK — PROPOSITION D\'IMPLANTATION SOL',16,700);
   t(24,48,grp+(dts?'  ·  '+dts:'')+'  ·  saison 26-27  ·  échelle 1/35',11,400,'#5C4A28');
-  var cnt={};PL.items.forEach(function(it){var k=it.t==='ext'?'Groupe : '+(it.lbl||'source'):T[it.t].n;cnt[k]=(cnt[k]||0)+1;});
+  var cnt={};PL.items.forEach(function(it){var k=it.t==='ext'?'Groupe : '+(it.lbl||'source'):T[it.t].n;cnt[k]=(cnt[k]||0)+(it.t==='ext'?(+it.qty||1):1);});
   var lines=Object.keys(cnt).map(function(k){return cnt[k]+'× '+k;});
   t(24,572,'Parc utilisé :',10,700);
   lines.forEach(function(l,i){t(24+Math.floor(i/4)*285,588+(i%4)*13,l,10,400,'#3A2A10');});
@@ -568,6 +578,49 @@ function plExport(){
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
   PL.sel=keepSel;plDraw();
 }
+
+// ── BESOINS ALIM / DMX DES SOURCES DU GROUPE ──
+var NF={nLbl:'lbl',nQty:'qty',nAlim:'alim',nW:'w',nCh:'ch',nUni:'uni2',nNote:'note'};
+function nDefaults(it){if(it.qty==null)it.qty=1;if(!it.alim)it.alim='direct';if(it.w==null)it.w=0;if(it.ch==null)it.ch=0;if(!it.uni2)it.uni2='U8 guest A';if(it.note==null)it.note='';}
+function nPanel(){var pn=document.getElementById('plNeeds');var it=PL.sel>=0?PL.items[PL.sel]:null;
+  if(!it||it.t!=='ext'){pn.style.display='none';return;}nDefaults(it);pn.style.display='flex';
+  for(var id in NF){var el=document.getElementById(id);if(document.activeElement!==el)el.value=it[NF[id]];}}
+for(var id in NF)(function(id){document.getElementById(id).addEventListener('input',function(){var it=PL.items[PL.sel];if(!it||it.t!=='ext')return;var v=this.value;if(['qty','w','ch'].indexOf(NF[id])>=0)v=Math.max(0,+v||0);it[NF[id]]=v;plSave();if(id==='nLbl'||id==='nQty')plDraw();});})(id);
+var _plDraw=plDraw;plDraw=function(){_plDraw();nPanel();};
+var _plLabel=plLabel;plLabel=function(it){var l=_plLabel(it);return it.t==='ext'&&it.qty>1?l+' ×'+it.qty:l;};
+function nSummary(){
+  var ex=PL.items.filter(function(it){return it.t==='ext';});ex.forEach(nDefaults);
+  var tot={direct:0,grad:0},uni={};
+  ex.forEach(function(it){var q=+it.qty||1;if(it.alim!=='none')tot[it.alim]+=q*(+it.w||0);if(+it.ch&&it.uni2!=='—')uni[it.uni2]=(uni[it.uni2]||0)+q*(+it.ch);});
+  return {ex:ex,tot:tot,uni:uni};
+}
+// étend l'export : tableau des besoins
+var _plExport=plExport;
+plExport=function(){
+  var sm=nSummary();
+  if(!sm.ex.length){_plExport();return;}
+  // on injecte un hook temporaire dans XMLSerializer via un clone enrichi
+  var orig=XMLSerializer.prototype.serializeToString;
+  XMLSerializer.prototype.serializeToString=function(node){
+    if(node&&node.tagName==='svg'){
+      var H0=640,rowH=15,n=sm.ex.length,H=H0+60+n*rowH+40;
+      node.setAttribute('viewBox','10 0 1150 '+H);node.setAttribute('height',H*2);
+      var bg=node.firstChild;if(bg&&bg.tagName==='rect')bg.setAttribute('height',H);
+      function t(x,y,str,fs,fw,fill,anchor){var e2=document.createElementNS(ns,'text');e2.setAttribute('x',x);e2.setAttribute('y',y);e2.setAttribute('font-family','DM Mono, Menlo, Consolas, monospace');e2.setAttribute('font-size',fs);e2.setAttribute('font-weight',fw||400);e2.setAttribute('fill',fill||'#1C1408');e2.setAttribute('text-anchor',anchor||'start');e2.textContent=str;node.appendChild(e2);}
+      var y=H0+24;t(24,y,'BESOINS DU GROUPE — alimentation et DMX (package floor)',12,700,'#6A1B9A');
+      y+=18;var cols=[24,250,300,420,520,620,760];['Source','Qté','Alim','W/unité','Total W','DMX ch','Univers / remarque'].forEach(function(h,i){t(cols[i],y,h,10,700);});
+      var ln=document.createElementNS(ns,'line');ln.setAttribute('x1',24);ln.setAttribute('x2',1140);ln.setAttribute('y1',y+4);ln.setAttribute('y2',y+4);ln.setAttribute('stroke','#C8B888');node.appendChild(ln);
+      sm.ex.forEach(function(it){y+=rowH;var q=+it.qty||1;var al={direct:'Direct 16 A',grad:'Gradué',none:'—'}[it.alim];
+        [it.lbl||'Source',String(q),al,String(+it.w||0),String(q*(+it.w||0)),(+it.ch?q+'×'+it.ch+' = '+q*(+it.ch):'—'),(it.uni2||'—')+(it.note?' · '+it.note:'')].forEach(function(v,i){t(cols[i],y,v,10,400,'#3A2A10');});});
+      y+=22;
+      var dmx=Object.keys(sm.uni).map(function(u){return u+' : '+sm.uni[u]+' ch';}).join(' · ')||'aucun';
+      t(24,y,'Total direct : '+sm.tot.direct+' W ('+(sm.tot.direct/230).toFixed(1)+' A)   ·   Total gradué : '+sm.tot.grad+' W   ·   DMX : '+dmx,10,700);
+    }
+    return orig.call(this,node);
+  };
+  try{_plExport();}finally{XMLSerializer.prototype.serializeToString=orig;}
+};
+document.getElementById('plExport').onclick=plExport;
 </script>
 </body>
 </html>
