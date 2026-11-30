@@ -175,7 +175,6 @@ var T={
   smoke:{n:'Machine à fumée',mode:'DMX',fp:1,sym:'smoke'},
   par64:{n:'PAR 64',mode:'Gradateur',sym:'trad'},
   acl:{n:'Rampe ACL (4× PAR 64)',mode:'Gradateur',sym:'acl'},
-  bar4:{n:'Barre 4× PAR 64',mode:'Gradateur',sym:'acl'},
   pc1000:{n:'PC 1000 W',mode:'Gradateur',sym:'pc'},
   pc650:{n:'PC 650 W',mode:'Gradateur',sym:'pc'},
   versa:{n:'Versatile',mode:'Gradateur',sym:'versa'},
@@ -218,7 +217,7 @@ add('grill','painte',4,'4.001',361,386,'P4');add('grill','painte',4,'4.046',842,
 [441,565,648,781].forEach(function(x){add('grill','quartz','G','47',x,762,'Perche public','Éclairage public (salle).');});
 
 // ═════ SOL ═════ (emplacements fictifs — encodage de base)
-add('sol','bar4','G','6',303,142,'Sol lointain jardin');add('sol','bar4','G','6',906,142,'Sol lointain cour');
+add('sol','acl','G','6',303,142,'Sol lointain jardin');add('sol','acl','G','6',906,142,'Sol lointain cour');
 add('sol','robe300',6,'6.100',383,152,'Sol lointain jardin');add('sol','robe300',6,'6.137',822,152,'Sol lointain cour');
 add('sol','csm',6,'6.400',601,138,'Sol lointain centre');
 [['7.100',435],['7.115',481],['7.130',528]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain jardin');});
