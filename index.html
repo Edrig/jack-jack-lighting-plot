@@ -112,6 +112,13 @@ body.dark table.p tr.active-row td{box-shadow:inset 3px 0 0 #FFF27A}
 .chg div{display:flex;gap:5px;border-bottom:1px dotted var(--rule);padding:1px 0}
 .chg span{color:var(--ink-light);min-width:18px;text-align:right}
 .tc .inst{font-size:11px;color:var(--ink-mid);margin-top:4px}
+.focus{pointer-events:none}
+.focus path,.focus circle{transition:opacity .15s}
+.focus .fc{opacity:.55}
+.focus.fsel .fc{opacity:1}
+.focus.fsel path{stroke-width:1.6}
+.focus-hidden .focus{display:none}
+.focus-tgl{display:flex;align-items:center;gap:5px;margin-left:auto;font-family:var(--fn);font-size:11px;color:var(--ink-mid);padding:0 4px 4px}
 .nav-fx{background:none;border:1px solid var(--gold-bright);color:var(--gold-bright);font-size:10px;line-height:1;padding:3px 5px;cursor:pointer;border-radius:2px}
 .nav-fx:hover{background:var(--gold-bright);color:var(--ink)}
 .pli{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:11px}
@@ -201,6 +208,7 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
 <div class="tabs" role="tablist" id="plan">
   <button class="tab" role="tab" id="tab-grill" aria-selected="true" aria-controls="plot-grill">Grill</button>
   <button class="tab" role="tab" id="tab-sol" aria-selected="false" aria-controls="plot-sol">Sol</button>
+  <label class="focus-tgl"><input type="checkbox" id="focusTgl"> focus approximatif (projecteurs fixes)</label>
 </div>
 <div class="plot-wrap">
   <div class="plot-area">
@@ -342,6 +350,9 @@ add('grill','painte',4,'4.001',361,396,'P4');add('grill','painte',4,'4.046',830,
 [[44,318],[45,495],[46,664],[47,841]].forEach(function(p){add('grill','pc650','G',String(p[0]),p[1],762,'Perche public');});
 [251,912].forEach(function(x){add('grill','publicl','G','48',x,762,'Perche public','Éclairage public, ajouté à la main sur la feuille.');});
 
+// focus : douches / plateau plus courts
+F.forEach(function(f){if(f.t==='quartz'||f.t==='publicl')f.throw=0.4;});
+F.forEach(function(f){if(f.pos==='Perche public'&&f.t==='pc650')f.rot=180;}); // face depuis la salle, vers le plateau
 // ═════ SOL ═════ (emplacements fictifs — encodage de base)
 add('sol','acl','G','6',303,142,'Sol lointain jardin');add('sol','acl','G','6',906,142,'Sol lointain cour');
 add('sol','atomic',6,'6.400',601,138,'Sol lointain centre');
@@ -443,6 +454,18 @@ function sym(g,f){
 }
 var LABEL_DY={dec:-26,beam:21,spot:25,wash:24,ledpar:-15,strobe:21,strip:43,blinder:23,smoke:22,trad:-18,acl:-44,pc:-24,versa:24,quartz:-12};
 
+// ── FOCUS APPROXIMATIF (projecteurs non motorisés) ──
+var BEAM={fresnel:40,pc650:40,pc1000:40,publicl:40,par56:25,par64:20,dec:15,acl:6,versa:45,parkolor:25,rush:25,quad:20,tenore:30,beamspot:4};
+var FOCUS_LEN=200;
+function drawFocus(layer,o,u,idx){
+  var ang=BEAM[o.t];if(!ang)return null;
+  var L=FOCUS_LEN*(o.throw||1),r=(o.rot||0)*Math.PI/180,dx=-Math.sin(r),dy=Math.cos(r);
+  var cx=o.x+dx*L,cy=o.y+dy*L,R=Math.max(6,L*Math.tan(ang*Math.PI/360)),px=-dy,py=dx;
+  var g=e('g',{'class':'focus'},layer);if(idx!=null)g.setAttribute('data-i',idx);
+  e('path',{d:'M'+o.x+','+o.y+' L'+(cx+px*R)+','+(cy+py*R)+' L'+(cx-px*R)+','+(cy-py*R)+' Z',fill:u.c,'fill-opacity':'0.07',stroke:u.c,'stroke-opacity':'0.35','stroke-width':'0.8','stroke-dasharray':'4 3'},g);
+  e('circle',{cx:cx,cy:cy,r:R,fill:u.c,'fill-opacity':'0.14',stroke:u.c,'stroke-opacity':'0.6','stroke-width':'1',class:'fc'},g);
+  return g;
+}
 var groups=[],sel=null;
 F.forEach(function(f,idx){
   var s=svgs[f.v],u=UC[f.uni],ty=T[f.t];
@@ -460,6 +483,8 @@ F.forEach(function(f,idx){
   g.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick(idx);}});
   groups.push(g);
 });
+(function(){var layers={};F.forEach(function(f,idx){if(!BEAM[f.t])return;var s=svgs[f.v];if(!layers[f.v]){layers[f.v]=e('g',{'class':'focus-layer'},s);var first=groups.find(function(g){return g.parentNode===s;});if(first)s.insertBefore(layers[f.v],first);}
+  drawFocus(layers[f.v],f,UC[f.uni],idx);});})();
 function label(f){return f.uni==='G'?f.addr:f.addr;}
 function addrRange(f){var ty=T[f.t];if(f.uni==='G'||!ty.fp||ty.fp<2)return f.addr;var p=f.addr.split('.');return f.addr+' → '+p[0]+'.'+String(+p[1]+ty.fp-1).padStart(3,'0');}
 function meters(f){var x=(f.x-OX)/PPM,y=(f.y-OY)/PPM;return (x<0?'J ':x>0?'C ':'')+Math.abs(x).toFixed(1)+' / '+y.toFixed(1);}
@@ -473,7 +498,8 @@ function pick(idx){
   var f=F[idx];show(f.v);
   groups.forEach(function(g2){g2.classList.remove('sel');});sel=groups[idx];
   document.querySelectorAll('#ptb tr.active-row').forEach(function(r){r.classList.remove('active-row');});
-  var sib=grpOf(idx);sib.forEach(function(j){groups[j].classList.add('sel');var rw=document.querySelector('#ptb tr[data-i="'+j+'"]');if(rw)rw.classList.add('active-row');});
+  document.querySelectorAll('.focus.fsel').forEach(function(n){n.classList.remove('fsel');});
+  var sib=grpOf(idx);sib.forEach(function(j){groups[j].classList.add('sel');var fz=document.querySelector('.focus[data-i="'+j+'"]');if(fz)fz.classList.add('fsel');var rw=document.querySelector('#ptb tr[data-i="'+j+'"]');if(rw)rw.classList.add('active-row');});
   document.getElementById('inspector').classList.add('active');
   var u=UC[f.uni],ty=T[f.t];
   document.getElementById('ich').textContent=f.uni==='G'?(f.fid?'FIX '+f.fid+' · ':'')+'circ. '+f.addr:(f.fid?'FIX '+f.fid+' · ':'')+f.addr;
@@ -572,14 +598,15 @@ var PLTYPES=['ledbeam','painte','quad','funstripe','csm','tenore','beamspot','no
 function plBase(){return F.filter(function(f){return f.v==='sol';}).map(function(f){
   // latéraux sol : COLORado à la place des PAR trad (circuits 7/8/9 et 16/17/18)
   if(f.t==='par64')return {t:'quad',uni:6,addr:'',fid:null,x:f.x,y:f.y,rot:f.x<OX?270:90,lbl:'',note:'à la place du PAR circuit '+f.addr};
-  return {t:f.t,uni:f.uni,addr:f.addr,fid:f.fid||null,x:f.x,y:f.y,rot:f.rot||0,lbl:''};});}
+  return {t:f.t,uni:f.uni,addr:f.addr,fid:f.fid||null,x:f.x,y:f.y,rot:f.rot||0,throw:f.throw,lbl:''};});}
 function plLoad(){try{var d=JSON.parse(localStorage.getItem(PL.KEY)||'null');if(d&&d.items){PL.items=d.items;PL.items.forEach(function(it){if(it.t==='ext'||!it.addr)return;var f=F.find(function(v){return v.v==='sol'&&v.t===it.t&&v.addr===it.addr;});if(f)it.fid=f.fid||null;});document.getElementById('plGroup').value=d.group||'';document.getElementById('plDate').value=d.date||'';return;}}catch(e){}PL.items=plBase();}
 function plSave(){try{localStorage.setItem(PL.KEY,JSON.stringify({items:PL.items,group:document.getElementById('plGroup').value,date:document.getElementById('plDate').value}));}catch(e){}}
 function plLabel(it){if(it.t==='ext')return it.lbl||'Source';var SHORT={quad:'Quad Zoom',tenore:'Tenore',beamspot:'Beamspot',nonabeam:'Nonabeam',ledbeam:'LEDBeam',painte:'Painte',csm:'Strike M',funstripe:'Funstrip',atomic:'Atomic'};var base=it.addr||SHORT[it.t]||T[it.t].n.replace(/^(Robe|Chauvet|Martin|OXO|Briteq|DTS) /,'');return it.lbl?it.lbl:base;}
 function plDraw(){
   if(PL.layer)PL.layer.remove();
   PL.layer=e('g',{id:'pl-layer'},svgs.sol);
-  var labs=[];
+  var labs=[];var fl=e('g',{'class':'focus-layer'},PL.layer);
+  PL.items.forEach(function(it,i){var fz=drawFocus(fl,{t:it.t,x:it.x,y:it.y,rot:it.rot,throw:it.throw},UC[it.t==='ext'?'X':(it.uni||'G')]||UC.G,null);if(fz&&(i===PL.sel))fz.classList.add('fsel');});
   PL.items.forEach(function(it,i){
     var fake={t:it.t,uni:it.t==='ext'?'X':(it.uni||'G'),x:it.x,y:it.y,v:'sol'};
     var g=e('g',{'class':'plitem fixture-group'+((i===PL.sel||(PL.sel>=0&&plKey(PL.items[PL.sel])&&plKey(PL.items[PL.sel])===plKey(it)))?' sel':'')},PL.layer);
@@ -943,6 +970,10 @@ var THEME=(function(){
 })();
 document.getElementById('themeBtn').onclick=function(){THEME.set(!THEME.isDark());};
 try{if(localStorage.getItem('jj-theme')==='dark')THEME.set(true);}catch(e){}
+
+// bascule focus
+(function(){var cb=document.getElementById('focusTgl');var k='focus-on';try{cb.checked=localStorage.getItem(k)==='1';}catch(e){cb.checked=false;}
+  function ap(){document.body.classList.toggle('focus-hidden',!cb.checked);try{localStorage.setItem(k,cb.checked?'1':'0');}catch(e){}}cb.addEventListener('change',ap);ap();})();
 </script>
 </body>
 </html>
