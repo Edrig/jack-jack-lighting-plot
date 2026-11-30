@@ -177,6 +177,8 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
           W/unité <input id="nW" type="number" min="0" step="10" value="0" style="width:70px">
           DMX ch/unité <input id="nCh" type="number" min="0" value="0" style="width:58px">
           Univers <select id="nUni"><option>U8 guest A</option><option>U8 guest B</option><option>U6</option><option>U7</option><option>—</option></select>
+          Adresse <input id="nAddr" type="number" min="1" max="512" placeholder="1–512" style="width:64px">
+          <span id="nRange" style="font-family:var(--fn);font-size:11px"></span>
           <input id="nNote" placeholder="Remarque (ex. prise côté jardin)" size="26">
         </span>
         <span class="hint">Glisser pour déplacer · R / Maj+R pour tourner · Suppr pour retirer · sélectionner une « source du groupe » pour saisir ses besoins alim / DMX · les modifs restent dans ce navigateur.</span>
@@ -580,12 +582,12 @@ function plExport(){
 }
 
 // ── BESOINS ALIM / DMX DES SOURCES DU GROUPE ──
-var NF={nLbl:'lbl',nQty:'qty',nAlim:'alim',nW:'w',nCh:'ch',nUni:'uni2',nNote:'note'};
-function nDefaults(it){if(it.qty==null)it.qty=1;if(!it.alim)it.alim='direct';if(it.w==null)it.w=0;if(it.ch==null)it.ch=0;if(!it.uni2)it.uni2='U8 guest A';if(it.note==null)it.note='';}
+var NF={nLbl:'lbl',nQty:'qty',nAlim:'alim',nW:'w',nCh:'ch',nUni:'uni2',nNote:'note',nAddr:'addr0'};
+function nDefaults(it){if(it.qty==null)it.qty=1;if(!it.alim)it.alim='direct';if(it.w==null)it.w=0;if(it.ch==null)it.ch=0;if(!it.uni2)it.uni2='U8 guest A';if(it.note==null)it.note='';if(it.addr0==null)it.addr0='';}
 function nPanel(){var pn=document.getElementById('plNeeds');var it=PL.sel>=0?PL.items[PL.sel]:null;
   if(!it||it.t!=='ext'){pn.style.display='none';return;}nDefaults(it);pn.style.display='flex';
   for(var id in NF){var el=document.getElementById(id);if(document.activeElement!==el)el.value=it[NF[id]];}}
-for(var id in NF)(function(id){document.getElementById(id).addEventListener('input',function(){var it=PL.items[PL.sel];if(!it||it.t!=='ext')return;var v=this.value;if(['qty','w','ch'].indexOf(NF[id])>=0)v=Math.max(0,+v||0);it[NF[id]]=v;plSave();if(id==='nLbl'||id==='nQty')plDraw();});})(id);
+for(var id in NF)(function(id){document.getElementById(id).addEventListener('input',function(){var it=PL.items[PL.sel];if(!it||it.t!=='ext')return;var v=this.value;if(['qty','w','ch'].indexOf(NF[id])>=0)v=Math.max(0,+v||0);if(NF[id]==='addr0')v=v===''?'':Math.min(512,Math.max(1,Math.round(+v)||1));it[NF[id]]=v;plSave();nRangeShow();if(id==='nLbl'||id==='nQty')plDraw();});})(id);
 var _plDraw=plDraw;plDraw=function(){_plDraw();nPanel();};
 var _plLabel=plLabel;plLabel=function(it){var l=_plLabel(it);return it.t==='ext'&&it.qty>1?l+' ×'+it.qty:l;};
 function nSummary(){
@@ -608,10 +610,10 @@ plExport=function(){
       var bg=node.firstChild;if(bg&&bg.tagName==='rect')bg.setAttribute('height',H);
       function t(x,y,str,fs,fw,fill,anchor){var e2=document.createElementNS(ns,'text');e2.setAttribute('x',x);e2.setAttribute('y',y);e2.setAttribute('font-family','DM Mono, Menlo, Consolas, monospace');e2.setAttribute('font-size',fs);e2.setAttribute('font-weight',fw||400);e2.setAttribute('fill',fill||'#1C1408');e2.setAttribute('text-anchor',anchor||'start');e2.textContent=str;node.appendChild(e2);}
       var y=H0+24;t(24,y,'BESOINS DU GROUPE — alimentation et DMX (package floor)',12,700,'#6A1B9A');
-      y+=18;var cols=[24,250,300,420,520,620,760];['Source','Qté','Alim','W/unité','Total W','DMX ch','Univers / remarque'].forEach(function(h,i){t(cols[i],y,h,10,700);});
+      y+=18;var cols=[24,250,300,420,520,620,760];['Source','Qté','Alim','W/unité','Total W','DMX ch','Patch (univers · adresses) / remarque'].forEach(function(h,i){t(cols[i],y,h,10,700);});
       var ln=document.createElementNS(ns,'line');ln.setAttribute('x1',24);ln.setAttribute('x2',1140);ln.setAttribute('y1',y+4);ln.setAttribute('y2',y+4);ln.setAttribute('stroke','#C8B888');node.appendChild(ln);
       sm.ex.forEach(function(it){y+=rowH;var q=+it.qty||1;var al={direct:'Direct 16 A',grad:'Gradué',none:'—'}[it.alim];
-        [it.lbl||'Source',String(q),al,String(+it.w||0),String(q*(+it.w||0)),(+it.ch?q+'×'+it.ch+' = '+q*(+it.ch):'—'),(it.uni2||'—')+(it.note?' · '+it.note:'')].forEach(function(v,i){t(cols[i],y,v,10,400,'#3A2A10');});});
+        [it.lbl||'Source',String(q),al,String(+it.w||0),String(q*(+it.w||0)),(+it.ch?q+'×'+it.ch+' = '+q*(+it.ch):'—'),(function(){var r=gRange(it),is=gIssues(it);return (r?gFmt(r):(it.uni2||'—')+(+it.ch?' · adresse à définir':''))+(is.length?'  ⚠ '+is.join(', '):'')+(it.note?' · '+it.note:'');})()].forEach(function(v,i){t(cols[i],y,v,10,400,i===6&&/⚠/.test(v)?'#C62828':'#3A2A10');});});
       y+=22;
       var dmx=Object.keys(sm.uni).map(function(u){return u+' : '+sm.uni[u]+' ch';}).join(' · ')||'aucun';
       t(24,y,'Total direct : '+sm.tot.direct+' W ('+(sm.tot.direct/230).toFixed(1)+' A)   ·   Total gradué : '+sm.tot.grad+' W   ·   DMX : '+dmx,10,700);
@@ -621,6 +623,20 @@ plExport=function(){
   try{_plExport();}finally{XMLSerializer.prototype.serializeToString=orig;}
 };
 document.getElementById('plExport').onclick=plExport;
+
+// ── PATCH GUEST (saisi à la main) : plages + conflits ──
+function gRange(it){nDefaults(it);var n=(+it.qty||1)*(+it.ch||0);if(!n||it.addr0===''||it.uni2==='—')return null;var a=+it.addr0;return {u:it.uni2,a:a,b:a+n-1,n:n};}
+function gFmt(r){return r.u+' · '+String(r.a).padStart(3,'0')+' → '+String(r.b).padStart(3,'0');}
+function gIssues(it){var r=gRange(it),out=[];if(!r)return out;
+  if(r.b>512)out.push('dépasse 512');
+  var uh={'U6':6,'U7':7}[r.u];
+  if(uh)dmxF.forEach(function(f){if(f.uni!==uh)return;var a=startCh(f),b=a+Math.max(T[f.t].fp||1,1)-1;if(a<=r.b&&b>=r.a)out.push('chevauche '+(f.fid?'#'+f.fid:'')+' '+f.addr);});
+  PL.items.forEach(function(o){if(o===it||o.t!=='ext')return;var q=gRange(o);if(q&&q.u===r.u&&q.a<=r.b&&q.b>=r.a)out.push('chevauche « '+(o.lbl||'source')+' »');});
+  return out;}
+function nRangeShow(){var el=document.getElementById('nRange');var it=PL.items[PL.sel];if(!it||it.t!=='ext'){el.textContent='';return;}
+  var r=gRange(it);if(!r){el.textContent=(+it.ch?'(saisir l\'adresse)':'');el.style.color='var(--ink-light)';return;}
+  var is=gIssues(it);el.textContent=gFmt(r)+(is.length?'  ⚠ '+is.join(', '):'  ✓');el.style.color=is.length?'#C62828':'#1A6B1A';}
+var _nPanel=nPanel;nPanel=function(){_nPanel();nRangeShow();};
 </script>
 </body>
 </html>
