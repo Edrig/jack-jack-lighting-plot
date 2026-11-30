@@ -911,7 +911,8 @@
       var why = gb ? blocker(a, gb, itd) : 'position inconnue', reuse = (later || []).filter(function(g){ return (g.son && g.son.inputs || []).some(function(r){ return k(r) === key && r.mic === a.mic && r.src === a.src; }); })[0];
       if (!why && a.mic && left[a.mic] != null){ if (left[a.mic] <= 0) why = a.mic + ' nécessaire pour la suite'; else left[a.mic]--; }
       var txt0 = a.src + ' (' + (a.mic || '—') + ')';
-      if (why) out.push(['débrancher', key, txt0, why]);
+      var line = (later || []).filter(function(g){ return (g.son && g.son.inputs || []).some(function(r){ return k(r) === key; }); })[0];
+      if (why) out.push(['en attente au sol', key, txt0, 'retirer le micro · ' + why + (line ? ' · ligne pour ' + line.name : '')]);
       else out.push(['laisser branché', key, txt0, reuse ? 'resservira pour ' + reuse.name : 'ne gêne pas']);
     });
     return out;
@@ -926,7 +927,7 @@
       + list('À déplacer / tourner', it.move, function(x){ return esc(nm(x.b)); }) + list('Reste en place', it.stay, function(x){ return esc(nm(x)); }) + '</div>';
     if (window.SON){
       var d = inDiff(ga.son && ga.son.inputs, gb.son && gb.son.inputs, gb, later, it), m = mixDiff(ga.son && ga.son.mixes, gb.son && gb.son.mixes);
-      if (d.length) h += '<table class="chg-tb"><thead><tr><th>Action</th><th>Entrée</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + d.map(function(r){ return '<tr class="' + (r[0] === 'laisser branché' ? 'keep' : r[0] === 'débrancher' ? 'unplug' : '') + '"><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>';
+      if (d.length) h += '<table class="chg-tb"><thead><tr><th>Action</th><th>Entrée</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + d.map(function(r){ return '<tr class="' + (r[0] === 'laisser branché' ? 'keep' : r[0] === 'en attente au sol' ? 'wait' : '') + '"><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>';
       if (m.length) h += '<table class="chg-tb"><thead><tr><th>Retour</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + m.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table>';
     }
     return h;
@@ -940,7 +941,7 @@
     '.chg-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}',
     '.chg-c{border:1px solid var(--rule);padding:6px 8px;font:11px var(--fn,monospace);background:var(--paper)}',
     '.chg-c b{display:block;margin-bottom:3px}.chg-c ul{margin:0;padding-left:16px}',
-    '.chg-tb tr.keep td{color:#1A6B1A}.chg-tb tr.unplug td:first-child{color:#C62828}',
+    '.chg-tb tr.keep td{color:#1A6B1A}.chg-tb tr.wait td:first-child{color:#B26A00}',
     '.chg-tb{border-collapse:collapse;width:100%;font:11px var(--fn,monospace);margin-top:6px}.chg-tb th{text-align:left;background:var(--paper-dark);padding:3px 5px}.chg-tb td{padding:2px 5px;border-bottom:1px dotted var(--rule)}',
     '#fiche .chg-g{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}#fiche .chg-c{border:.5px solid #C8B888;padding:2mm;font-size:8px}#fiche .chg-c ul{margin:0;padding-left:4mm}'
   ].join('\n');
