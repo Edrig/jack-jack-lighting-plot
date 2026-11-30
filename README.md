@@ -48,3 +48,10 @@ Le dossier `toitoi/` contient la même appli adaptée au Toï Toï Le Zinc (plan
 - Sol : 6 ParKolor en U4 — contre 214/213/212/215 (4.016 → 4.061), latéraux sur pied 211 (4.001) et 216 (4.076, ajouté : à créer dans le show).
 - Positions reprises de la vue de dessus de `TTZ-plans_de_feux_mars26` (A.xxx = U1, B.xxx = U2). Pas d'échelle sur le plan : positions en unités plan.
 - Positions au sol : implantation de base (pas de plan de sol fourni).
+
+## Fonctions communes (extras.js)
+
+- **Lien à partager** (mode implantation sol) : toute l'implantation est encodée dans l'adresse (`#impl=…`). La personne qui ouvre le lien choisit « Ouvrir » ; sa propre implantation est mise de côté et peut être restaurée.
+- **📄 Fiche technique PDF** : plan grill, implantation sol (ou plan sol de base), besoins des sources de la compagnie, parc utilisé et patch, mis en page en A4 paysage. « Enregistrer en PDF » dans la fenêtre d'impression.
+- **Focus éditable** : sélectionner un projecteur fixe, puis glisser la poignée jaune au bout du cône (orientation par pas de 5°, Alt pour un réglage libre) ou saisir orientation, portée et ouverture dans l'inspecteur. Réglages gardés dans le navigateur, lien « réinitialiser » à côté de la case focus.
+- **Hors ligne** : service worker (`sw.js`) + manifestes ; les deux plans s'installent sur tablette / téléphone et restent consultables sans réseau.

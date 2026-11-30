@@ -13,24 +13,26 @@
       h: 'Chaque symbole est un projecteur, avec son ID et son adresse DMX (univers.adresse). Les chiffres rouges sont les circuits gradués.<br><b>À vous :</b> cliquez sur un projecteur.',
       wait: selected },
     { el: '#inspector', t: 'L’inspecteur',
-      h: 'Fiche du projecteur sélectionné : type, mode, adresse, canaux, lien GDTF.<br>• <kbd>◀</kbd> <kbd>▶</kbd> ou <kbd>←</kbd> <kbd>→</kbd> : projecteur précédent / suivant<br>• <kbd>Ctrl</kbd>/<kbd>Maj</kbd> + clic : multi-sélection<br>• <kbd>✕</kbd> ou <kbd>Échap</kbd> : désélectionner' },
+      h: 'Fiche du projecteur sélectionné : type, mode, adresse, canaux, lien GDTF.<br>• <kbd>◀</kbd> <kbd>▶</kbd> ou <kbd>←</kbd> <kbd>→</kbd> : projecteur précédent / suivant<br>• <kbd>Ctrl</kbd>/<kbd>Maj</kbd> + clic : multi-sélection<br>• <kbd>✕</kbd> ou <kbd>Échap</kbd> : désélectionner<br>• Projecteur fixe : glissez la <b>poignée jaune</b> au bout du cône pour régler son focus' },
     { el: '.focus-tgl', t: 'Focus approximatif',
       h: 'Affiche les cônes de focus des projecteurs fixes (trad, PAR, découpes…). Caché par défaut pour garder le plan lisible.' },
     { el: '#tab-sol', t: 'Le plan du sol',
       h: '<b>À vous :</b> cliquez sur l’onglet <b>Sol</b>.',
       wait: function(){ var t = $('#tab-sol'); return t && t.getAttribute('aria-selected') === 'true'; } },
     { el: '#pltools', pre: function(){ var t = $('#tab-sol'); if (t && t.getAttribute('aria-selected') !== 'true') t.click(); }, t: 'Mode implantation sol',
-      h: 'Le bouton <b>✎ Mode implantation sol</b> permet de préparer l’implantation d’une compagnie : ajouter, glisser, tourner, dupliquer des sources, noter leurs besoins (alim, DMX, adresse avec contrôle des conflits), puis <b>exporter en image</b> ou en <b>CSV</b>. Tout reste enregistré dans votre navigateur.' },
+      h: 'Le bouton <b>✎ Mode implantation sol</b> permet de préparer l’implantation d’une compagnie : ajouter, glisser, tourner, dupliquer des sources, noter leurs besoins (alim, DMX, adresse avec contrôle des conflits), puis <b>exporter en image</b> ou en <b>CSV</b>, ou copier un <b>🔗 lien à partager</b> qui contient tout le plan. Tout reste enregistré dans votre navigateur.' },
     { el: '.nav', t: 'Les autres vues',
       h: 'Raccourcis vers le reste de la page : carte DMX par univers, liste compacte, types de projecteurs (canaux, instances, lien GDTF Share) et patch complet.' },
     { el: '#carte', t: 'Carte DMX',
       h: 'Occupation de chaque univers, adresse par adresse : pratique pour trouver un trou pour un guest.' },
     { el: '#patch', t: 'Patch complet',
       h: 'Tout le patch grill + sol. Cliquez une ligne pour retrouver le projecteur sur le plan. Le bouton <b>CSV</b> exporte le patch.' },
+    { el: '#ficheBtn', t: 'Fiche technique PDF',
+      h: 'Plan grill, implantation sol, besoins de la compagnie et patch, prêts à imprimer ou à « Enregistrer en PDF ».' },
     { el: '#themeBtn', t: 'Thème',
       h: 'Bascule entre le thème clair et le thème sombre néon. Les exports restent toujours en clair.' },
     { el: '#tourBtn', t: 'C’est tout !',
-      h: 'Vous pouvez relancer cette visite à tout moment avec ce bouton.' }
+      h: 'Vous pouvez relancer cette visite à tout moment avec ce bouton. Le site marche aussi hors ligne : ajoutez-le à l’écran d’accueil de la tablette pour la régie.' }
   ];
 
   var css = document.createElement('style');
@@ -169,5 +171,5 @@
   function place(){ if (!tip || cur < 0) return; if (anim) return; dock(target(steps[cur])); placeSpot(false); }
 
   var seen = false; try { seen = localStorage.getItem(KEY) === '1'; } catch(e){}
-  if (!seen && !/[?&]notour\b/.test(location.search)) setTimeout(start, 700);
+  if (!seen && !/[?&]notour\b/.test(location.search) && !/impl=/.test(location.hash)) setTimeout(start, 700);
 })();

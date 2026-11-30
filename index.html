@@ -10,6 +10,9 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://edrig.github.io/jack-jack-lighting-plot/">
 <meta property="og:image" content="https://edrig.github.io/jack-jack-lighting-plot/og-card.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1C1408">
 <title>Jack Jack — Plan feu saison 26-27</title>
 <style>
@@ -125,7 +128,7 @@ body.has-sel svg.plot .fixture-group:not(.sel):hover{opacity:.6}
 .focus .fc{opacity:.55}
 .focus.fsel .fc{opacity:1}
 .focus.fsel path{stroke-width:1.6}
-.focus-hidden .focus{display:none}
+.focus-hidden .focus:not(.fsel){display:none}
 .focus-tgl{display:flex;align-items:center;gap:5px;margin-left:auto;font-family:var(--fn);font-size:11px;color:var(--ink-mid);padding:0 4px 4px}
 .nav-fx{background:none;border:1px solid var(--gold-bright);color:var(--gold-bright);font-size:10px;line-height:1;padding:3px 5px;cursor:pointer;border-radius:2px}
 .nav-fx:hover{background:var(--gold-bright);color:var(--ink)}
@@ -468,7 +471,7 @@ var LABEL_DY={dec:-26,ledrect:-18,beam:21,spot:25,wash:24,ledpar:-15,strobe:21,s
 var BEAM={fresnel:40,pc650:40,pc1000:40,publicl:40,par56:25,par64:20,dec:15,acl:6,versa:45,parkolor:25,rush:25,quad:20,tenore:30,beamspot:4};
 var FOCUS_LEN=200;
 function drawFocus(layer,o,u,idx){
-  var ang=BEAM[o.t];if(!ang)return null;
+  var ang=o.beam||BEAM[o.t];if(!ang)return null;
   if(T[o.t]&&T[o.t].sym==='acl')return drawBarFocus(layer,o,u,idx,ang);
   var L=FOCUS_LEN*(o.throw||1),r=(o.rot||0)*Math.PI/180,dx=-Math.sin(r),dy=Math.cos(r);
   var cx=o.x+dx*L,cy=o.y+dy*L,R=Math.max(6,L*Math.tan(ang*Math.PI/360)),px=-dy,py=dx;
@@ -489,11 +492,13 @@ function drawBarFocus(layer,o,u,idx,ang){
     e('ellipse',{cx:cx,cy:cy,rx:R,ry:R,fill:u.c,'fill-opacity':'0.16',stroke:u.c,'stroke-opacity':'0.6','stroke-width':'1',class:'fc'},g);}
   return g;
 }
+// réglages de focus faits dans ce navigateur (voir extras.js)
+(function(){var o={};try{o=JSON.parse(localStorage.getItem('focus-edit:'+location.pathname)||'{}');}catch(e){}F.forEach(function(f){f._orig={rot:f.rot,aim:f.aim,throw:f.throw,beam:f.beam};var v=o[f.v+'|'+f.addr+'|'+f.x+'|'+f.y];if(v)['rot','aim','throw','beam'].forEach(function(p){if(v[p]!=null)f[p]=v[p];});});})();
 var groups=[],sel=null;
 F.forEach(function(f,idx){
   var s=svgs[f.v],u=UC[f.uni],ty=T[f.t];
   var g=e('g',{'class':'fixture-group',tabindex:'0',role:'button','aria-label':ty.n+' '+label(f)+' — '+f.pos},s);
-  if(f.rot){var gr=e('g',{transform:'rotate('+f.rot+' '+f.x+' '+f.y+')'},g);sym(gr,f);}else sym(g,f);
+  var gr=e('g',{'class':'fxrot',transform:'rotate('+(f.rot||0)+' '+f.x+' '+f.y+')'},g);sym(gr,f);
   var dy=LABEL_DY[ty.sym];
   if(ty.sym==='acl'&&f.v==='sol')dy=-14;
   if(ty.sym==='pc'&&f.y>740)dy=28;
@@ -629,7 +634,7 @@ function plDraw(){
   if(PL.layer)PL.layer.remove();
   PL.layer=e('g',{id:'pl-layer'},svgs.sol);
   var labs=[];var fl=e('g',{'class':'focus-layer'},PL.layer);
-  PL.items.forEach(function(it,i){var fz=drawFocus(fl,{t:it.t,v:'sol',x:it.x,y:it.y,rot:it.rot,throw:it.throw},UC[it.t==='ext'?'X':(it.uni||'G')]||UC.G,null);if(fz&&(i===PL.sel))fz.classList.add('fsel');});
+  PL.items.forEach(function(it,i){var fz=drawFocus(fl,{t:it.t,v:'sol',x:it.x,y:it.y,rot:it.rot,throw:it.throw,beam:it.beam},UC[it.t==='ext'?'X':(it.uni||'G')]||UC.G,null);if(fz&&(i===PL.sel))fz.classList.add('fsel');});
   PL.items.forEach(function(it,i){
     var fake={t:it.t,uni:it.t==='ext'?'X':(it.uni||'G'),x:it.x,y:it.y,v:'sol'};
     var g=e('g',{'class':'plitem fixture-group'+((i===PL.sel||PL.msel.indexOf(i)>=0||(PL.sel>=0&&plKey(PL.items[PL.sel])&&plKey(PL.items[PL.sel])===plKey(it)))?' sel':'')},PL.layer);
@@ -1068,6 +1073,7 @@ svgs.sol.addEventListener('click',function(){if(PL.on){PL.msel=[];}});
   if(typeof INS.for==='string')INS.for=-1;
   _pi();};})();
 </script>
+<script src="extras.js"></script>
 <script src="tour.js"></script>
 </body>
 </html>
