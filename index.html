@@ -367,7 +367,7 @@ add('sol','acl','G','6',303,142,'Sol lointain jardin');add('sol','acl','G','6',9
 add('sol','atomic',6,'6.400',601,138,'Sol lointain centre');
 [['7.100',435],['7.115',481],['7.130',528]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain jardin');});
 [['7.145',681],['7.160',728],['7.175',770]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain cour');});
-add('sol','versa','G','5',303,234,'Sol jardin','Pointé vers le lointain (d\'après le plan).');F[F.length-1].rot=180;F[F.length-1].throw=0.55;add('sol','versa','G','5',902,234,'Sol cour','Pointé vers le lointain (d\'après le plan).');F[F.length-1].rot=180;F[F.length-1].throw=0.55;
+add('sol','versa','G','5',303,234,'Sol jardin','Pointé vers le ciel, incliné côté face (faisceaux en l\'air, au-dessus du public).');F[F.length-1].throw=0.55;add('sol','versa','G','5',902,234,'Sol cour','Pointé vers le ciel, incliné côté face (faisceaux en l\'air, au-dessus du public).');F[F.length-1].throw=0.55;
 // latéraux sol : COLORado (ex-PAR 64 trad, circuits 9/8/7 et 18/17/16) — patch proposé, à reporter dans le show
 [['6.089',292,9],['6.105',334,8],['6.121',383,7]].forEach(function(p){add('sol','quad',6,p[0],301,p[1],'Latéral sol jardin','Pointé vers cour. Remplace le PAR 64 du circuit '+p[2]+' (prise graduée toujours dispo). Patch proposé, à reporter dans le show.');F[F.length-1].rot=270;F[F.length-1].side=1;});
 [['6.137',288,18],['6.153',335,17],['6.169',393,16]].forEach(function(p){add('sol','quad',6,p[0],911,p[1],'Latéral sol cour','Pointé vers jardin. Remplace le PAR 64 du circuit '+p[2]+' (prise graduée toujours dispo). Patch proposé, à reporter dans le show.');F[F.length-1].rot=90;F[F.length-1].side=-1;});
