@@ -188,6 +188,7 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
   svg.plot{max-height:none;min-width:0;break-inside:avoid;margin-bottom:8px}
   .patch-section{break-before:page}
 }
+svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-linejoin:round;stroke-opacity:.92}
 </style>
 </head>
 <body>
@@ -405,13 +406,13 @@ function drawGrill(s){
   wall(s,97,94,270);wall(s,97,429,514);wall(s,1101,94,249);wall(s,1101,335,524);
   // Pendrillons / frises
   borderLine(s,105,1090,104);borderLine(s,903,1091,239);borderLine(s,113,206,279);borderLine(s,979,1091,358);borderLine(s,105,290,513);borderLine(s,903,1095,513);
-  pipe(s,113,'P1 / U1','départs 10/11/12 · 13/14/15');
-  pipe(s,202,'P2 / U2','départs 19/20/21/22/23/24');
-  pipe(s,279,'P3 / U3','départs 25/26/27/28/29/30');
-  pipe(s,358,'P4 / U4','départs 31/32/33/34/35/36');
-  pipe(s,458,'P5 / U5','départs 37/38/39/40/41/42');
+  pipe(s,113,'P1 / U1','départs 10–12 · 13–15');
+  pipe(s,202,'P2 / U2','départs 19–24');
+  pipe(s,279,'P3 / U3','départs 25–30');
+  pipe(s,358,'P4 / U4','départs 31–36');
+  pipe(s,458,'P5 / U5','départs 37–42');
   e('line',{x1:100,y1:498,x2:1095,y2:498,stroke:'#9B8560','stroke-width':'1.2','stroke-dasharray':'6 3'},s);txt(s,86,503,'Service',{a:'end',fs:12,fill:'#1C1408'});
-  [354,598,810].forEach(function(x){txt(s,x,478,'Plateau',{fs:9});});
+  [354,598,810].forEach(function(x){txt(s,x,515,'Plateau',{fs:9});});
   // Perche public
   e('line',{x1:240,y1:762,x2:960,y2:762,stroke:'#7B6A40','stroke-width':'2'},s);
   txt(s,965,766,'Public · 43–48',{a:'start',fs:10,fill:'#C62828'});
@@ -485,7 +486,7 @@ F.forEach(function(f,idx){
   if(ty.sym==='pc'&&f.y>740)dy=28;
   if(ty.sym==='quartz'&&f.y>740)dy=22;
   if(ty.sym==='ledpar'&&f.v==='grill')dy=-14;
-  if(f.side){var sx=f.x+f.side*16,an=f.side>0?'start':'end';txt(g,sx,f.y-1,label(f),{fs:10,fill:u.c,fw:500,a:an});if(f.fid)txt(g,sx,f.y+10,'#'+f.fid,{fs:9,fill:'#B8860B',fw:500,a:an});}
+  if(f.side){var sx=f.x+f.side*16,an=f.side>0?'start':'end';txt(g,sx,f.y-4,label(f),{fs:10,fill:u.c,fw:500,a:an});if(f.fid)txt(g,sx,f.y+12,'#'+f.fid,{fs:9,fill:'#B8860B',fw:500,a:an});}
   else txt(g,f.x,f.y+dy,label(f),{fs:f.uni==='G'?13:10,fill:u.c,fw:500});
   if(!f.side&&f.fid&&f.uni!=='G')txt(g,f.x,f.y+(dy>0?dy+11:dy-11),'#'+f.fid,{fs:9,fill:'#B8860B',fw:500});
   g.addEventListener('click',function(ev){ev.stopPropagation();selClick(idx,ev);});
@@ -697,7 +698,7 @@ function plSet(on){PL.on=on;var tb=document.getElementById('pltools');tb.classLi
 })();
 function plExport(){
   var keepSel=PL.sel;PL.sel=-1;plDraw();
-  var c=svgs.sol.cloneNode(true);c.removeAttribute('hidden');c.removeAttribute('class');if(window.THEME)THEME.toLight(c);
+  var c=svgs.sol.cloneNode(true);c.removeAttribute('hidden');c.removeAttribute('class');if(window.THEME)THEME.toLight(c);var hs=document.createElementNS(ns,'style');hs.textContent='text{paint-order:stroke;stroke:#F2EDE0;stroke-width:2.6px;stroke-linejoin:round;stroke-opacity:.92}';c.insertBefore(hs,c.firstChild);
   var grp=document.getElementById('plGroup').value.trim()||'Groupe',dt=document.getElementById('plDate').value;
   var dts=dt?dt.split('-').reverse().join('/'):'';
   var W=1150,H=640;c.setAttribute('viewBox','10 0 '+W+' '+H);c.setAttribute('width',W*2);c.setAttribute('height',H*2);c.setAttribute('xmlns','http://www.w3.org/2000/svg');

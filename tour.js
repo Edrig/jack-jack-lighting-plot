@@ -37,9 +37,9 @@
   css.textContent =
     '#tourBtn{position:fixed;right:14px;bottom:14px;z-index:9000;font:600 12px/1 var(--fn,monospace);padding:8px 11px;border-radius:18px;border:1px solid #C9A227;background:#1C1A2B;color:#F3D77A;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
     '#tourBtn:hover{background:#2A2740}' +
-    '.tour-spot{position:fixed;z-index:9001;pointer-events:none;border-radius:6px;box-shadow:0 0 0 3px #F3D77A,0 0 0 9999px rgba(10,8,20,.55);transition:all .25s ease}' +
+    '.tour-spot{position:fixed;z-index:9001;pointer-events:none;border-radius:6px;box-shadow:0 0 0 3px #F3D77A,0 0 0 9999px rgba(10,8,20,.55);will-change:left,top,width,height}' +
     '.tour-spot.none{box-shadow:0 0 0 9999px rgba(10,8,20,.55)}' +
-    '.tour-tip{position:fixed;z-index:9002;max-width:360px;background:#1C1A2B;color:#EDE9FF;border:1px solid #C9A227;border-radius:8px;padding:14px 16px 12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.45)}' +
+    '.tour-tip{position:fixed;z-index:9002;left:50%;width:380px;max-width:calc(100vw - 24px);transform:translateX(-50%);transition:top .45s cubic-bezier(.4,0,.2,1),bottom .45s cubic-bezier(.4,0,.2,1),opacity .2s;'+'background:#1C1A2B;color:#EDE9FF;border:1px solid #C9A227;border-radius:8px;padding:14px 16px 12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.45)}' +
     '.tour-tip h3{margin:0 0 6px;font:700 15px/1.2 system-ui,sans-serif;color:#F3D77A}' +
     '.tour-tip kbd{font:11px var(--fn,monospace);background:#0E0C17;border:1px solid #5D597F;border-radius:3px;padding:0 4px}' +
     '.tour-tip .tb{display:flex;align-items:center;gap:6px;margin-top:12px}' +
@@ -69,7 +69,7 @@
     go(0);
   }
   function end(silent){
-    clearInterval(poll); poll = null;
+    clearInterval(poll); poll = null; cancelAnimationFrame(anim); anim = null;
     if (spot) spot.remove(); if (tip) tip.remove(); spot = tip = null; cur = -1;
     window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true);
     document.removeEventListener('keydown', onKey, true);
@@ -101,40 +101,72 @@
     tip.querySelector('[data-a=next]').onclick = function(){ go(cur + 1); };
     tip.querySelector('[data-a=prev]').onclick = function(){ go(cur - 1); };
     var sk = tip.querySelector('[data-a=skip]'); if (sk) sk.onclick = function(){ end(); };
-    if (el){
-      var r = el.getBoundingClientRect();
-      if (r.top < 60 || r.bottom > innerHeight - 20) el.scrollIntoView({ block: r.height > innerHeight * .6 ? 'start' : 'center', behavior: 'smooth' });
-    }
+    dock(el); scrollTo(el);
     if (waiting) poll = setInterval(function(){ if (s.wait()){ clearInterval(poll); poll = null; setTimeout(function(){ go(cur + 1); }, 450); } }, 250);
-    place(); setTimeout(place, 400);
     tip.querySelector('[data-a=next]').focus({ preventScroll: true });
   }
 
-  function place(){
-    if (!tip || cur < 0) return;
-    var el = target(steps[cur]), tw = tip.offsetWidth, th = tip.offsetHeight, pad = 8, x, y;
+  // ── popup ancré en bas (ou en haut si la cible est en bas) : il ne saute plus d'un coin à l'autre
+  var side = 'bottom';
+  function isFixed(el){ for (var n = el; n && n !== document.body; n = n.parentElement){ if (getComputedStyle(n).position === 'fixed') return true; } return false; }
+  function dock(el){
+    var want = 'bottom';
+    if (el && !isFixed(el)){
+      var r = el.getBoundingClientRect(), H = el.offsetHeight || r.height;
+      // cible très basse dans la page (fin de page) : popup en haut
+      var maxScroll = document.documentElement.scrollHeight - innerHeight;
+      var docTop = r.top + scrollY;
+      if (docTop - 80 > maxScroll && H < innerHeight * .5) want = 'top';
+    }
+    side = want;
+    if (side === 'bottom'){ tip.style.top = (innerHeight - tip.offsetHeight - 18) + 'px'; }
+    else { tip.style.top = '18px'; }
+  }
+  // zone libre pour la cible = écran moins le popup
+  function freeZone(){
+    var th = tip ? tip.offsetHeight + 30 : 0;
+    return side === 'bottom' ? { top: 14, bottom: innerHeight - th } : { top: th + 14, bottom: innerHeight - 14 };
+  }
+  // défilement maison, lent et adouci
+  var anim = null;
+  function scrollTo(el){
+    cancelAnimationFrame(anim); anim = null;
+    if (!el){ follow(); return; }
+    var r = el.getBoundingClientRect(), z = freeZone(), room = z.bottom - z.top, dy;
+    if (isFixed(el)) dy = 0;                                           // élément fixe (bouton Visite) : pas de défilement
+    else if (r.height > room) dy = (r.top >= z.top && r.top < z.top + room * .45) ? 0 : r.top - z.top - 6; // grande cible : haut visible suffit
+    else if (r.top >= z.top + 6 && r.bottom <= z.bottom - 6) dy = 0;  // déjà visible : on ne bouge pas
+    else dy = r.top - (z.top + (room - r.height) / 2);          // sinon : centrée dans la zone libre
+    var y0 = scrollY, y1 = Math.max(0, Math.min(y0 + dy, document.documentElement.scrollHeight - innerHeight));
+    var d = Math.abs(y1 - y0), dur = Math.min(1100, Math.max(350, d * .6)), t0 = performance.now();
+    function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+    function step(now){
+      var t = Math.min(1, (now - t0) / dur);
+      window.scrollTo(0, y0 + (y1 - y0) * ease(t));
+      placeSpot(false);
+      if (t < 1) anim = requestAnimationFrame(step); else { anim = null; follow(); }
+    }
+    if (d < 2) { anim = null; follow(); } else anim = requestAnimationFrame(step);
+  }
+  // le halo glisse vers la nouvelle cible (transition CSS), puis suit sans retard
+  function follow(){ placeSpot(true); }
+  function placeSpot(smooth){
+    if (!spot || cur < 0) return;
+    var el = target(steps[cur]), pad = 8;
+    spot.style.transition = smooth ? 'left .4s cubic-bezier(.4,0,.2,1),top .4s cubic-bezier(.4,0,.2,1),width .4s cubic-bezier(.4,0,.2,1),height .4s cubic-bezier(.4,0,.2,1)' : 'none';
     if (!el){
       spot.className = 'tour-spot none';
-      spot.style.cssText = 'left:50%;top:50%;width:0;height:0';
-      x = (innerWidth - tw) / 2; y = (innerHeight - th) / 2;
-    } else {
-      spot.className = 'tour-spot';
-      var r = el.getBoundingClientRect();
-      var L = Math.max(r.left - pad, 2), T = Math.max(r.top - pad, 2);
-      var R = Math.min(r.right + pad, innerWidth - 2), B = Math.min(r.bottom + pad, innerHeight - 2);
-      spot.style.left = L + 'px'; spot.style.top = T + 'px';
-      spot.style.width = Math.max(R - L, 0) + 'px'; spot.style.height = Math.max(B - T, 0) + 'px';
-      // à droite, à gauche, dessous, dessus, sinon dans le coin bas droit
-      if (innerWidth - R > tw + 16){ x = R + 12; y = T; }
-      else if (L > tw + 16){ x = L - tw - 12; y = T; }
-      else if (innerHeight - B > th + 16){ x = L; y = B + 12; }
-      else if (T > th + 16){ x = L; y = T - th - 12; }
-      else { x = innerWidth - tw - 16; y = innerHeight - th - 60; }
+      spot.style.left = innerWidth / 2 + 'px'; spot.style.top = innerHeight / 2 + 'px'; spot.style.width = '0px'; spot.style.height = '0px';
+      return;
     }
-    x = Math.min(Math.max(x, 10), innerWidth - tw - 10);
-    y = Math.min(Math.max(y, 10), innerHeight - th - 10);
-    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    spot.className = 'tour-spot';
+    var r = el.getBoundingClientRect();
+    var L = Math.max(r.left - pad, 2), T = Math.max(r.top - pad, 2);
+    var R = Math.min(r.right + pad, innerWidth - 2), B = Math.min(r.bottom + pad, innerHeight - 2);
+    spot.style.left = L + 'px'; spot.style.top = T + 'px';
+    spot.style.width = Math.max(R - L, 0) + 'px'; spot.style.height = Math.max(B - T, 0) + 'px';
   }
+  function place(){ if (!tip || cur < 0) return; if (anim) return; dock(target(steps[cur])); placeSpot(false); }
 
   var seen = false; try { seen = localStorage.getItem(KEY) === '1'; } catch(e){}
   if (!seen && !/[?&]notour\b/.test(location.search)) setTimeout(start, 700);

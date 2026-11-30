@@ -188,6 +188,7 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
   svg.plot{max-height:none;min-width:0;break-inside:avoid;margin-bottom:8px}
   .patch-section{break-before:page}
 }
+svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-linejoin:round;stroke-opacity:.92}
 </style>
 </head>
 <body>
@@ -327,12 +328,12 @@ add('grill','pc650','G','11',762,110,'Douche contre batterie');
 [['2.101',518,468,'Face <<'],['2.118',691,641,'Face <'],['2.135',837,641,'Face >'],['2.152',1010,468,'Face >>']].forEach(function(p){add('grill','mac',2,p[0],p[1],p[2],p[3]);});
 // ParKolor 120HD (U2 « B »)
 [['2.169',600,300,'Mid <<',35],['2.184',705,300,'Mid <',12],['2.199',820,300,'Mid >',-12],['2.214',925,300,'Mid >>',-35]].forEach(function(p){add('grill','parkolor',2,p[0],p[1],p[2],p[3]);rot(p[4]);});
-[['2.229',590,118,'Contre <<',35],['2.244',700,118,'Contre <',12],['2.259',818,116,'Contre >',-12],['2.274',925,118,'Contre >>',-35]].forEach(function(p){add('grill','parkolor',2,p[0],p[1],p[2],p[3]);rot(p[4]);});
+[['2.229',590,118,'Contre <<',35],['2.244',700,118,'Contre <',12],['2.259',818,116,'Contre >',-12],['2.274',925,118,'Contre >>',-35]].forEach(function(p){add('grill','parkolor',2,p[0],p[1],p[2],p[3]);rot(p[4]);F[F.length-1].ldy=30;});
 // RUSH PAR 1 RGBW (U1 « A »)
-[['1.169',400,138,'<<<',-45],['1.176',510,285,'<<',-30],['1.183',570,355,'<',0],['1.190',955,355,'>',0],['1.197',1018,285,'>>',30],['1.204',1115,138,'>>>',45]].forEach(function(p){add('grill','rush',1,p[0],p[1],p[2],p[3]);rot(p[4]);});
+[['1.169',400,138,'<<<',-45],['1.176',510,285,'<<',-30],['1.183',570,355,'<',0],['1.190',955,355,'>',0],['1.197',1018,285,'>>',30],['1.204',1115,138,'>>>',45]].forEach(function(p){add('grill','rush',1,p[0],p[1],p[2],p[3]);rot(p[4]);if(p[0]==='1.169')F[F.length-1].side=1;if(p[0]==='1.204')F[F.length-1].side=-1;});
 // Proton Eclypse
-add('grill','proton',2,'2.319',376,218,'Side jardin');
-add('grill','proton',1,'1.268',1138,230,'Side cour');
+add('grill','proton',2,'2.319',376,218,'Side jardin');F[F.length-1].side=1;
+add('grill','proton',1,'1.268',1138,230,'Side cour');F[F.length-1].side=-1;
 // Guirlande salle (sur demande)
 add('grill','guirl','G','24',762,738,'Salle','Guirlande salle, sur demande.');
 
@@ -448,7 +449,8 @@ F.forEach(function(f,idx){
   if(ty.sym==='pc'&&f.y>740)dy=28;
   if(ty.sym==='quartz'&&f.y>740)dy=22;
   if(ty.sym==='ledpar'&&f.v==='grill')dy=-14;
-  if(f.side){var sx=f.x+f.side*16,an=f.side>0?'start':'end';txt(g,sx,f.y-1,label(f),{fs:10,fill:u.c,fw:500,a:an});if(f.fid&&f.uni!=='G')txt(g,sx,f.y+10,'#'+f.fid,{fs:9,fill:'#B8860B',fw:500,a:an});}
+  if(f.ldy)dy=f.ldy;
+  if(f.side){var sx=f.x+f.side*16,an=f.side>0?'start':'end';txt(g,sx,f.y-4,label(f),{fs:10,fill:u.c,fw:500,a:an});if(f.fid&&f.uni!=='G')txt(g,sx,f.y+12,'#'+f.fid,{fs:9,fill:'#B8860B',fw:500,a:an});}
   else txt(g,f.x,f.y+dy,label(f),{fs:f.uni==='G'?13:10,fill:u.c,fw:500});
   if(!f.side&&f.fid&&f.uni!=='G')txt(g,f.x,f.y+(dy>0?dy+11:dy-11),'#'+f.fid,{fs:9,fill:'#B8860B',fw:500});
   g.addEventListener('click',function(ev){ev.stopPropagation();selClick(idx,ev);});
@@ -660,7 +662,7 @@ function plSet(on){PL.on=on;var tb=document.getElementById('pltools');tb.classLi
 })();
 function plExport(){
   var keepSel=PL.sel;PL.sel=-1;plDraw();
-  var c=svgs.sol.cloneNode(true);c.removeAttribute('hidden');c.removeAttribute('class');if(window.THEME)THEME.toLight(c);
+  var c=svgs.sol.cloneNode(true);c.removeAttribute('hidden');c.removeAttribute('class');if(window.THEME)THEME.toLight(c);var hs=document.createElementNS(ns,'style');hs.textContent='text{paint-order:stroke;stroke:#F2EDE0;stroke-width:2.6px;stroke-linejoin:round;stroke-opacity:.92}';c.insertBefore(hs,c.firstChild);
   var grp=document.getElementById('plGroup').value.trim()||'Groupe',dt=document.getElementById('plDate').value;
   var dts=dt?dt.split('-').reverse().join('/'):'';
   var W=1150,H=640;c.setAttribute('viewBox','10 0 '+W+' '+H);c.setAttribute('width',W*2);c.setAttribute('height',H*2);c.setAttribute('xmlns','http://www.w3.org/2000/svg');
