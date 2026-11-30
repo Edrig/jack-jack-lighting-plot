@@ -192,7 +192,7 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
 </div>
 </header>
 
-<div class="context-note"><strong>Grill :</strong> structure en truss (contre, mid, face) d'après la vue de dessus des plans de feux. Sur le plan, les adresses sont notées A.xxx (U1) et B.xxx (U2). Les trads passent par deux gradateurs de 12 circuits patchés en U2 (2.001 → 2.024) ; circuits 16 à 23 libres, 24 = guirlande salle sur demande. <strong>Sol :</strong> pas de plan de sol fourni — les 4 ParKolor « option » et la Look Unique sont placés à titre indicatif.</div>
+<div class="context-note"><strong>Grill :</strong> structure en truss (contre, mid, face) d'après la vue de dessus des plans de feux. Sur le plan, les adresses sont notées A.xxx (U1) et B.xxx (U2). Les trads passent par deux gradateurs de 12 circuits patchés en U2 (2.001 → 2.024) ; circuits 16 à 23 libres, 24 = guirlande salle sur demande. <strong>Sol :</strong> 4 ParKolor en contre au sol (U4, option), 2 ParKolor latéraux sur pied (209/210, U2), Look Unique au lointain cour près du rack qui sort U3 et U4.</div>
 
 <div class="legend" id="legend"></div>
 
@@ -265,7 +265,7 @@ var UC={
   1:{c:'#7B3F00',b:'rgba(123,63,0,0.16)',t:'#5C2A00',lbl:'U1',d:'« A » : Mac contre, Rush, Proton cour'},
   2:{c:'#8B1A1A',b:'rgba(139,26,26,0.16)',t:'#6B0A0A',lbl:'U2',d:'« B » : Mac face, ParKolor, Proton jardin, gradas'},
   3:{c:'#1A4A8B',b:'rgba(26,74,139,0.16)',t:'#0D2A5C',lbl:'U3',d:'Look Unique'},
-  4:{c:'#1A6B1A',b:'rgba(26,107,26,0.16)',t:'#0A4A0A',lbl:'U4',d:'ParKolor sol (option)'},
+  4:{c:'#1A6B1A',b:'rgba(26,107,26,0.16)',t:'#0A4A0A',lbl:'U4',d:'ParKolor contre sol (option)'},
   X:{c:'#6A1B9A',b:'rgba(106,27,154,0.14)',t:'#4A0E70',lbl:'GROUPE',d:'Sources du groupe'},
   G:{c:'#C62828',b:'rgba(198,40,40,0.12)',t:'#8B1010',lbl:'GRAD',d:'Circuits gradués (2 gradas × 12, DMX 2.001 → 2.024)'}
 };
@@ -314,8 +314,6 @@ add('grill','pc650','G','11',762,110,'Douche contre batterie');
 // ParKolor 120HD (U2 « B »)
 [['2.169',600,300,'Mid <<',20],['2.184',705,300,'Mid <',15],['2.199',820,300,'Mid >',-15],['2.214',925,300,'Mid >>',-20]].forEach(function(p){add('grill','parkolor',2,p[0],p[1],p[2],p[3]);rot(p[4]);});
 [['2.229',590,118,'Contre <<',35],['2.244',700,118,'Contre <',35],['2.259',818,116,'Contre >',0],['2.274',925,118,'Contre >>',-20]].forEach(function(p){add('grill','parkolor',2,p[0],p[1],p[2],p[3]);rot(p[4]);});
-add('grill','parkolor',2,'2.289',340,560,'Lat jardin','Pas visible sur la vue de dessus : position latérale indicative.');
-add('grill','parkolor',2,'2.304',1180,560,'Lat cour','Pas visible sur la vue de dessus : position latérale indicative.');
 // RUSH PAR 1 RGBW (U1 « A »)
 [['1.169',400,138,'<<<',-45],['1.176',510,285,'<<',-30],['1.183',570,355,'<',0],['1.190',955,355,'>',0],['1.197',1018,285,'>>',30],['1.204',1115,138,'>>>',45]].forEach(function(p){add('grill','rush',1,p[0],p[1],p[2],p[3]);rot(p[4]);});
 // Proton Eclypse
@@ -325,8 +323,13 @@ add('grill','proton',1,'1.268',1138,230,'Side cour');
 add('grill','guirl','G','24',762,738,'Salle','Guirlande salle, sur demande.');
 
 // ═════ SOL ═════  (positions indicatives)
-[['4.016',480],['4.031',640],['4.046',884],['4.061',1044]].forEach(function(p){add('sol','parkolor',4,p[0],p[1],640,'Sol (option)','Option. Position indicative : pas de plan de sol fourni.');});
-add('sol','look',3,'3.511',300,700,'Sol / coulisse','Position non précisée sur les plans.');
+// 4 ParKolor au sol en contre (U4), pointés vers la face
+[['4.016',480,'Contre sol <<'],['4.031',640,'Contre sol <'],['4.046',884,'Contre sol >'],['4.061',1044,'Contre sol >>']].forEach(function(p){add('sol','parkolor',4,p[0],p[1],150,p[2],'Au sol, en contre (lointain), pointé vers la face. Option.');});
+// 2 ParKolor latéraux sur pied (U2 « B »)
+add('sol','parkolor',2,'2.289',405,470,'Lat jardin · sur pied','Sur pied, pointé vers cour.');rot(270);F[F.length-1].side=1;
+add('sol','parkolor',2,'2.304',1115,470,'Lat cour · sur pied','Sur pied, pointé vers jardin.');rot(90);F[F.length-1].side=-1;
+// Look Unique au lointain cour, près du rack U3 / U4
+add('sol','look',3,'3.511',1040,215,'Lointain cour','Au lointain cour, à côté du rack qui sort U3 et U4.');
 
 // ── NUMÉROS DE FIXTURE (feuille de patch) ──
 var FID={'1.101':101,'1.118':102,'1.135':103,'1.152':104,'2.101':105,'2.118':106,'2.135':107,'2.152':108,
@@ -376,7 +379,11 @@ function drawSol(s){
   txt(s,760,80,'emprise du grill (référence)',{fs:9,fill:'#9B8560'});
   e('line',{x1:OX,y1:90,x2:OX,y2:700,stroke:'#9B8560','stroke-width':'0.7','stroke-dasharray':'8 3 2 3'},s);
   e('line',{x1:340,y1:712,x2:1175,y2:712,stroke:'#1C1408','stroke-width':'2'},s);
-  txt(s,OX,732,'Pas de plan de sol fourni — positions indicatives, implantation libre',{fs:10,fill:'#9B8560'}).setAttribute('id','solFictif');
+  // rack DMX lointain cour (sorties U3 / U4)
+  e('rect',{x:1092,y:196,width:44,height:40,fill:'#E8DFC8',stroke:'#5C4A28','stroke-width':'1.2',rx:2},s);txt(s,1114,212,'RACK',{fs:8,fill:'#5C4A28',fw:500});txt(s,1114,226,'U3 · U4',{fs:8,fill:'#5C4A28'});
+  // pieds des latéraux
+  [[405,470],[1115,470]].forEach(function(p){e('circle',{cx:p[0],cy:p[1],r:17,fill:'none',stroke:'#9B8560','stroke-width':'1','stroke-dasharray':'3 3'},s);txt(s,p[0],p[1]+30,'pied',{fs:8,fill:'#9B8560'});});
+  txt(s,OX,732,'Pas de plan de sol fourni — implantation de base, à adapter',{fs:10,fill:'#9B8560'}).setAttribute('id','solFictif');
 }
 
 var svgs={grill:document.getElementById('plot-grill'),sol:document.getElementById('plot-sol')};
@@ -544,7 +551,7 @@ function plDraw(){
     var fake={t:it.t,uni:it.t==='ext'?'X':(it.uni||'G'),x:it.x,y:it.y,v:'sol'};
     var g=e('g',{'class':'plitem fixture-group'+((i===PL.sel||(PL.sel>=0&&plKey(PL.items[PL.sel])&&plKey(PL.items[PL.sel])===plKey(it)))?' sel':'')},PL.layer);
     var gr=e('g',{transform:'rotate('+(it.rot||0)+' '+it.x+' '+it.y+')'},g);sym(gr,fake);
-    if(PL.marks&&['smoke','funstripe'].indexOf(it.t)<0&&T[it.t].mode!=='Gradateur'){try{var lb=gr.getBBox(),bx=lb.x,by=lb.y,bw=lb.width,bh=lb.height,cx=bx+bw/2;
+    if(PL.marks&&['smoke','funstripe','look','proton'].indexOf(it.t)<0&&T[it.t].mode!=='Gradateur'){try{var lb=gr.getBBox(),bx=lb.x,by=lb.y,bw=lb.width,bh=lb.height,cx=bx+bw/2;
       e('line',{x1:bx+2,y1:by+bh+2.5,x2:bx+bw-2,y2:by+bh+2.5,stroke:'#1C1408','stroke-width':'2.6','stroke-linecap':'round','class':'mk'},gr);}catch(err){}}
     var u=UC[fake.uni],sy=T[it.t].sym,dy=LABEL_DY[sy]||22;if(sy==='acl')dy=-14;
     // étiquette : placée après coup, sans chevauchement (voir plLabels)
