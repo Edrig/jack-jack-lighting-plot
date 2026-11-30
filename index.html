@@ -334,7 +334,7 @@ function add(v,t,uni,addr,x,y,pos,note){F.push({v:v,t:t,uni:uni,addr:addr,x:x,y:
 [[10,381],[10,430],[11,524],[11,559],[13,645],[13,674],[14,776],[14,826]].forEach(function(p){add('grill','par64','G',String(p[0]),p[1],129,'P1');});
 add('grill','versa','G','12',601,129,'P1 (centre)');
 [['1.100',335],['1.122',472],['1.144',735],['1.166',863]].forEach(function(p){add('grill','ledbeam',1,p[0],p[1],129,'P1');});
-add('grill','acl','G','19',283,150,'P1 jardin');add('grill','acl','G','19',920,150,'P1 cour');
+add('grill','acl','G','19',283,150,'P1 jardin','4 lampes pointées vers cour (d\'après le plan).');F[F.length-1].aim=270;F[F.length-1].throw=1.1;add('grill','acl','G','19',920,150,'P1 cour','4 lampes pointées vers jardin (d\'après le plan).');F[F.length-1].aim=90;F[F.length-1].throw=1.1;
 // P2 / U2
 add('grill','dec','G','20',365,214,'P2','Découpe pointée vers la face (613SX ou 614S d\'après le symbole, à confirmer).');add('grill','dec','G','23',839,214,'P2','Découpe pointée vers la face (613SX ou 614S d\'après le symbole, à confirmer).');
 add('grill','pc650','G','21',529,212,'P2','Pointé en biais vers le centre.');F[F.length-1].rot=-40;add('grill','pc650','G','22',674,212,'P2','Pointé en biais vers le centre.');F[F.length-1].rot=40;
@@ -367,7 +367,7 @@ add('sol','acl','G','6',303,142,'Sol lointain jardin');add('sol','acl','G','6',9
 add('sol','atomic',6,'6.400',601,138,'Sol lointain centre');
 [['7.100',435],['7.115',481],['7.130',528]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain jardin');});
 [['7.145',681],['7.160',728],['7.175',770]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain cour');});
-add('sol','versa','G','5',303,234,'Sol jardin');add('sol','versa','G','5',902,234,'Sol cour');
+add('sol','versa','G','5',303,234,'Sol jardin','Pointé vers le lointain (d\'après le plan).');F[F.length-1].rot=180;F[F.length-1].throw=0.55;add('sol','versa','G','5',902,234,'Sol cour','Pointé vers le lointain (d\'après le plan).');F[F.length-1].rot=180;F[F.length-1].throw=0.55;
 // latéraux sol : COLORado (ex-PAR 64 trad, circuits 9/8/7 et 18/17/16) — patch proposé, à reporter dans le show
 [['6.089',292,9],['6.105',334,8],['6.121',383,7]].forEach(function(p){add('sol','quad',6,p[0],301,p[1],'Latéral sol jardin','Pointé vers cour. Remplace le PAR 64 du circuit '+p[2]+' (prise graduée toujours dispo). Patch proposé, à reporter dans le show.');F[F.length-1].rot=270;F[F.length-1].side=1;});
 [['6.137',288,18],['6.153',335,17],['6.169',393,16]].forEach(function(p){add('sol','quad',6,p[0],911,p[1],'Latéral sol cour','Pointé vers jardin. Remplace le PAR 64 du circuit '+p[2]+' (prise graduée toujours dispo). Patch proposé, à reporter dans le show.');F[F.length-1].rot=90;F[F.length-1].side=-1;});
@@ -469,11 +469,24 @@ var BEAM={fresnel:40,pc650:40,pc1000:40,publicl:40,par56:25,par64:20,dec:15,acl:
 var FOCUS_LEN=200;
 function drawFocus(layer,o,u,idx){
   var ang=BEAM[o.t];if(!ang)return null;
+  if(T[o.t]&&T[o.t].sym==='acl')return drawBarFocus(layer,o,u,idx,ang);
   var L=FOCUS_LEN*(o.throw||1),r=(o.rot||0)*Math.PI/180,dx=-Math.sin(r),dy=Math.cos(r);
   var cx=o.x+dx*L,cy=o.y+dy*L,R=Math.max(6,L*Math.tan(ang*Math.PI/360)),px=-dy,py=dx;
   var g=e('g',{'class':'focus'},layer);if(idx!=null)g.setAttribute('data-i',idx);
   e('path',{d:'M'+o.x+','+o.y+' L'+(cx+px*R)+','+(cy+py*R)+' L'+(cx-px*R)+','+(cy-py*R)+' Z',fill:u.c,'fill-opacity':'0.07',stroke:u.c,'stroke-opacity':'0.35','stroke-width':'0.8','stroke-dasharray':'4 3'},g);
   e('circle',{cx:cx,cy:cy,r:R,fill:u.c,'fill-opacity':'0.14',stroke:u.c,'stroke-opacity':'0.6','stroke-width':'1',class:'fc'},g);
+  return g;
+}
+// barres ACL / 4 lampes : un faisceau par lampe, perpendiculaire à la barre
+// (o.aim = direction du faisceau si elle diffère de la rotation du symbole)
+function drawBarFocus(layer,o,u,idx,ang){
+  var vert=(o.v==='grill'),L=FOCUS_LEN*(o.throw||1),r=(o.rot||0)*Math.PI/180,a=((o.aim!=null?o.aim:o.rot)||0)*Math.PI/180;
+  var dx=-Math.sin(a),dy=Math.cos(a),px=-dy,py=dx,R=Math.max(4,L*Math.tan(ang*Math.PI/360));
+  var g=e('g',{'class':'focus'},layer);if(idx!=null)g.setAttribute('data-i',idx);
+  for(var k=0;k<4;k++){var lx=vert?0:(k-1.5)*19,ly=vert?(k-1.5)*19:0;
+    var x0=o.x+lx*Math.cos(r)-ly*Math.sin(r),y0=o.y+lx*Math.sin(r)+ly*Math.cos(r),cx=x0+dx*L,cy=y0+dy*L;
+    e('path',{d:'M'+x0+','+y0+' L'+(cx+px*R)+','+(cy+py*R)+' L'+(cx-px*R)+','+(cy-py*R)+' Z',fill:u.c,'fill-opacity':'0.10',stroke:u.c,'stroke-opacity':'0.45','stroke-width':'0.8','stroke-dasharray':'4 3'},g);
+    e('ellipse',{cx:cx,cy:cy,rx:R,ry:R,fill:u.c,'fill-opacity':'0.16',stroke:u.c,'stroke-opacity':'0.6','stroke-width':'1',class:'fc'},g);}
   return g;
 }
 var groups=[],sel=null;
@@ -616,7 +629,7 @@ function plDraw(){
   if(PL.layer)PL.layer.remove();
   PL.layer=e('g',{id:'pl-layer'},svgs.sol);
   var labs=[];var fl=e('g',{'class':'focus-layer'},PL.layer);
-  PL.items.forEach(function(it,i){var fz=drawFocus(fl,{t:it.t,x:it.x,y:it.y,rot:it.rot,throw:it.throw},UC[it.t==='ext'?'X':(it.uni||'G')]||UC.G,null);if(fz&&(i===PL.sel))fz.classList.add('fsel');});
+  PL.items.forEach(function(it,i){var fz=drawFocus(fl,{t:it.t,v:'sol',x:it.x,y:it.y,rot:it.rot,throw:it.throw},UC[it.t==='ext'?'X':(it.uni||'G')]||UC.G,null);if(fz&&(i===PL.sel))fz.classList.add('fsel');});
   PL.items.forEach(function(it,i){
     var fake={t:it.t,uni:it.t==='ext'?'X':(it.uni||'G'),x:it.x,y:it.y,v:'sol'};
     var g=e('g',{'class':'plitem fixture-group'+((i===PL.sel||PL.msel.indexOf(i)>=0||(PL.sel>=0&&plKey(PL.items[PL.sel])&&plKey(PL.items[PL.sel])===plKey(it)))?' sel':'')},PL.layer);
