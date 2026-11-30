@@ -100,6 +100,7 @@ body.dark table.p tr.active-row td{box-shadow:inset 3px 0 0 #FFF27A}
 .useg:hover{filter:brightness(.9)}
 .uused{width:70px;text-align:right;font-family:var(--fn);font-size:10px;color:var(--ink-mid)}
 .uscale{display:flex;justify-content:space-between;margin-left:42px;margin-right:78px;font-family:var(--fn);font-size:9px;color:var(--ink-light)}
+.tc.tc-off{opacity:.6}
 .clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px;padding:8px 12px}
 .ci{display:flex;gap:6px;align-items:baseline;font-family:var(--fn);font-size:11px;padding:3px 6px;border-left:3px solid;background:var(--paper-dark);cursor:pointer}
 .ci b{min-width:38px;color:var(--gold)}
@@ -528,7 +529,7 @@ order.forEach(function(i){
   var tr=document.createElement('tr');tr.dataset.i=i;tr.tabIndex=0;tr.setAttribute('role','button');
   var cells=[f.fid?String(f.fid):'',u.lbl,f.uni==='G'?'Circuit '+f.addr:addrRange(f),T[f.t].n,T[f.t].mode,f.v==='grill'?'Grill':'Sol',f.pos,meters(f)];
   cells.forEach(function(v,k){var td=document.createElement('td');td.className=k<3||k===7?'m':(k===4||k===6?'mt':'');if(k===0){td.style.color='#B8860B';td.style.fontWeight='500';}if(k===2)td.style.color=u.c;td.textContent=v;tr.appendChild(td);});
-  tr.addEventListener('click',function(ev){var multi=ev.ctrlKey||ev.metaKey||ev.shiftKey;selClick(i,ev);if(!multi)document.querySelector('.plot-area').scrollIntoView({behavior:'smooth',block:'start'});});
+  tr.addEventListener('click',function(ev){var multi=ev.ctrlKey||ev.metaKey||ev.shiftKey||window.MULTI_ON;selClick(i,ev);if(!multi)document.querySelector('.plot-area').scrollIntoView({behavior:'smooth',block:'start'});});
   tr.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tr.click();}});
   tb.appendChild(tr);
 });
@@ -564,15 +565,15 @@ dmxF.slice().sort(function(a,b){return (a.fid||1e9)-(b.fid||1e9)||addrKey(a)-add
 });
 var tcs=document.getElementById('tcards');
 Object.keys(T).forEach(function(k){
-  var ty=T[k],inst=dmxF.filter(function(f){return f.t===k;});if(!inst.length)return;
+  if(k==='ext'||T[k].mode==='Gradateur')return;var ty=T[k],inst=F.filter(function(f){return f.t===k;}),grad=ty.mode==='Gradateur';
   var c=document.createElement('div');c.className='tc';c.id='type-'+k;
   var h=document.createElement('h3');h.textContent=ty.n;c.appendChild(h);
-  var sb=document.createElement('div');sb.className='sub';sb.textContent=(ty.mfr?ty.mfr+' · ':'')+ty.mode+' · '+inst.length+' fixture'+(inst.length>1?'s':'');c.appendChild(sb);
+  var sb=document.createElement('div');sb.className='sub';sb.textContent=(ty.mfr?ty.mfr+' · ':'')+ty.mode+' · '+(inst.length?inst.length+(grad?' projecteur':' fixture')+(inst.length>1?'s':''):'pas implanté sur le plan');if(!inst.length)c.classList.add('tc-off');c.appendChild(sb);
   var lk=document.createElement('div');lk.className='links';
   if(GQ[k]){var g=document.createElement('a');g.href=gdtfUrl(k);g.target='_blank';g.rel='noopener';g.textContent='GDTF Share : « '+(GQ[k]||ty.gdtf||ty.n)+' » ↗';g.title='Recherche GDTF Share (connexion gratuite pour télécharger)';lk.appendChild(g);}
   if(ty.doc){var dc=document.createElement('a');dc.href=ty.doc;dc.target='_blank';dc.rel='noopener';dc.textContent='Table DMX fabricant ↗';lk.appendChild(dc);}
   c.appendChild(lk);
-  var ids=document.createElement('div');ids.className='ids';ids.textContent=inst.map(function(f){return (f.fid?'#'+(ty.sub?f.fid+'(.1–.'+ty.sub+')':f.fid):'')+' '+f.addr;}).join(' · ');c.appendChild(ids);
+  var ids=document.createElement('div');ids.className='ids';ids.textContent=inst.map(function(f){return grad?(f.fid?'#'+f.fid+' ':'')+'circ. '+f.addr+(f.name?' ('+f.name+')':''):(f.fid?'#'+(ty.sub?f.fid+'(.1–.'+ty.sub+')':f.fid):'')+' '+f.addr;}).filter(function(v,i,a){return a.indexOf(v)===i;}).join(' · ');if(grad&&inst.length){var gn=document.createElement('div');gn.className='inst';gn.textContent='Gradué : 1 canal par circuit (gradateurs patchés en U2), sans GDTF propre (Generic Dimmer dans la console).';c.appendChild(gn);}c.appendChild(ids);
   if(ty.inst){var ins=document.createElement('div');ins.className='inst';ins.textContent='Instances : '+ty.inst;c.appendChild(ins);}
   if(ty.ch){var gr=document.createElement('div');gr.className='chg';ty.ch.forEach(function(n,i){var d=document.createElement('div');var s=document.createElement('span');s.textContent=i+1;d.appendChild(s);var ci=ty.chInst?ty.chInst[i]:0;var t=document.createElement('em');t.style.cssText='font-style:normal;color:var(--gold);min-width:22px';t.textContent=ci?'.'+ci:'main';d.appendChild(t);d.appendChild(document.createTextNode(n));gr.appendChild(d);});c.appendChild(gr);}
   tcs.appendChild(c);
@@ -608,7 +609,7 @@ function plDraw(){
     var lbx=null;try{lbx=gr.getBBox();}catch(err){}
     labs.push({g:g,lg:lg,sb:sb,lb:lbx,pref:dy>0?0:1,it:it});
     g.addEventListener('pointerdown',function(ev){ev.stopPropagation();ev.preventDefault();
-      if(ev.ctrlKey||ev.metaKey||ev.shiftKey){var k=PL.msel.indexOf(i);if(PL.msel.length===0&&PL.sel>=0)PL.msel=[PL.sel];k=PL.msel.indexOf(i);if(k>=0){PL.msel.splice(k,1);PL.sel=PL.msel.length?PL.msel[PL.msel.length-1]:-1;}else{PL.msel.push(i);PL.sel=i;}if(PL.msel.length<2)PL.msel=[];plDraw();return;}
+      if(ev.ctrlKey||ev.metaKey||ev.shiftKey||window.MULTI_ON){var k=PL.msel.indexOf(i);if(PL.msel.length===0&&PL.sel>=0)PL.msel=[PL.sel];k=PL.msel.indexOf(i);if(k>=0){PL.msel.splice(k,1);PL.sel=PL.msel.length?PL.msel[PL.msel.length-1]:-1;}else{PL.msel.push(i);PL.sel=i;}if(PL.msel.length<2)PL.msel=[];plDraw();return;}
       var wasSel=(PL.sel===i&&PL.msel.length<2),moved=false;
       var team=(PL.msel.length>1&&PL.msel.indexOf(i)>=0)?PL.msel.slice():[i];if(team.length<2){PL.msel=[];}PL.sel=i;
       var pt=svgPt(ev),offs=team.map(function(j){return {it:PL.items[j],ox:PL.items[j].x-pt.x,oy:PL.items[j].y-pt.y};});
@@ -976,7 +977,7 @@ try{if(localStorage.getItem('ttz-theme')==='dark')THEME.set(true);}catch(e){}
 var MSEL=[];
 function selClick(idx,ev){
   if(PL.on)return;
-  var multi=ev&&(ev.ctrlKey||ev.metaKey||ev.shiftKey),grp=grpOf(idx);
+  var multi=ev&&(ev.ctrlKey||ev.metaKey||ev.shiftKey||window.MULTI_ON),grp=grpOf(idx);
   if(!multi){if(sel===groups[idx]&&MSEL.length<=grpOf(groups.indexOf(sel)).length){clear();return;}pick(idx);MSEL=grp.slice();return;}
   if(!sel){pick(idx);MSEL=grp.slice();return;}
   if(!MSEL.length)MSEL=grpOf(groups.indexOf(sel));

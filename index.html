@@ -100,6 +100,7 @@ body.dark table.p tr.active-row td{box-shadow:inset 3px 0 0 #FFF27A}
 .useg:hover{filter:brightness(.9)}
 .uused{width:70px;text-align:right;font-family:var(--fn);font-size:10px;color:var(--ink-mid)}
 .uscale{display:flex;justify-content:space-between;margin-left:42px;margin-right:78px;font-family:var(--fn);font-size:9px;color:var(--ink-light)}
+.tc.tc-off{opacity:.6}
 .clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px;padding:8px 12px}
 .ci{display:flex;gap:6px;align-items:baseline;font-family:var(--fn);font-size:11px;padding:3px 6px;border-left:3px solid;background:var(--paper-dark);cursor:pointer}
 .ci b{min-width:38px;color:var(--gold)}
@@ -297,7 +298,7 @@ var UC={
 };
 
 // ── TYPES ──  (modes repris du cartouche « MODES Machines » des plans)
-var GQ={ledbeam:'LEDBeam 350',painte:'Painte',quad:'COLORado 3 Quad',csm:'Color Strike M',funstripe:'Funstrip',atomic:'Atomic 3000',blinder:'Audience Blinder',tenore:'Tenore',beamspot:'Beamspot',nonabeam:'Nonabeam'};
+var GQ={ledbeam:'LEDBeam 350',painte:'Painte',quad:'COLORado 3 Quad',csm:'Color Strike M',funstripe:'Funstrip',atomic:'Atomic 3000',blinder:'Audience Blinder',tenore:'Tenore',beamspot:'Beamspot',nonabeam:'Nonabeam',smoke:'Unique 2.1'};
 function gdtfUrl(k){var q=GQ[k]||(T[k]&&(T[k].gdtf||T[k].n))||'';return 'https://gdtf-share.com/share.php?page=home&query='+encodeURIComponent(q)+'&man=1&fix=1&rev=1&use=0';}
 var T={
   ledbeam:{n:'Robe LEDBeam 350',mode:'Mode 1 · 22 ch (RGBW 16 bit)',fp:22,sym:'beam',mfr:'Robe Lighting',gdtf:'Robin LEDBeam 350',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_LedBeam_350_Robin_LEDBeam_350_FW_DMX_charts.pdf',inst:'Main uniquement (pas de sous-fixture)',
@@ -317,7 +318,7 @@ var T={
   beamspot:{n:'Briteq Beamspot 4BAR WW',mode:'à définir',fp:0,sym:'acl',mfr:'Briteq',gdtf:'BEAMSPOT-4BAR WW',inst:'Barre de 4 projecteurs LED 15 W WW, 4°'},
   nonabeam:{n:'Briteq BT-Nonabeam',mode:'à définir',fp:0,sym:'blinder',mfr:'Briteq',gdtf:'BT-NONABEAM',inst:'Svoboda LED RGB (9 cellules)'},
   ext:{n:'Source du groupe',mode:'—',sym:'ext'},
-  smoke:{n:'Machine à fumée',mode:'DMX',fp:1,sym:'smoke',inst:'Modèle à confirmer'},
+  smoke:{n:'Look Solutions Unique 2.1',mode:'2 canaux',fp:2,sym:'smoke',mfr:'Look Solutions',gdtf:'Unique 2.1',inst:'Machine à brouillard (hazer) : 1 seule instance',ch:['Pompe (débit)','Ventilateur']},
   par64:{n:'PAR 64',mode:'Gradateur',sym:'trad'},
   acl:{n:'Rampe ACL (4× PAR 64)',mode:'Gradateur',sym:'acl'},
   pc1000:{n:'PC 1000 W',mode:'Gradateur',sym:'pc'},
@@ -378,7 +379,7 @@ add('sol','versa','G','5',303,234,'Sol jardin','Pointé vers le ciel, incliné c
 [['6.137',288,18],['6.153',335,17],['6.169',393,16]].forEach(function(p){add('sol','quad',6,p[0],911,p[1],'Latéral sol cour','Pointé vers jardin. Remplace le PAR 64 du circuit '+p[2]+' (prise graduée toujours dispo). Patch proposé, à reporter dans le show.');F[F.length-1].rot=90;F[F.length-1].side=-1;});
 [['6.001',435],['6.023',509],['6.045',686],['6.067',766]].forEach(function(p){add('sol','ledbeam',6,p[0],p[1],264,'Sol milieu');});
 add('sol','painte',7,'7.001',472,326,'Sol milieu jardin');add('sol','painte',7,'7.046',733,323,'Sol milieu cour');
-add('sol','smoke',6,'6.500',160,232,'Coulisse jardin','Pas patchée dans le show actuel (absente du MVR).');
+add('sol','smoke',6,'6.500',160,232,'Coulisse jardin','Look Unique 2.1 (2 canaux : 6.500 pompe, 6.501 ventilateur). Pas patchée dans le show actuel (absente du MVR).');
 
 // ── NUMÉROS DE FIXTURE (console) ──
 var FID={'4.001':101,'4.046':102,'3.001':103,'3.046':104,'2.001':105,'7.001':111,'7.046':112,
@@ -582,7 +583,7 @@ order.forEach(function(i){
   var tr=document.createElement('tr');tr.dataset.i=i;tr.tabIndex=0;tr.setAttribute('role','button');
   var cells=[f.fid?String(f.fid):'',f.name||'',u.lbl,f.uni==='G'?'Circuit '+f.addr:addrRange(f),T[f.t].n,T[f.t].mode,f.v==='grill'?'Grill':'Sol',f.pos,meters(f)];
   cells.forEach(function(v,k){var td=document.createElement('td');td.className=k===1?'':(k<4||k===8?'m':(k===5||k===7?'mt':''));if(k===0){td.style.color='#B8860B';td.style.fontWeight='500';}if(k===1)td.style.fontWeight='500';if(k===3)td.style.color=u.c;td.textContent=v;tr.appendChild(td);});
-  tr.addEventListener('click',function(ev){var multi=ev.ctrlKey||ev.metaKey||ev.shiftKey;selClick(i,ev);if(!multi)document.querySelector('.plot-area').scrollIntoView({behavior:'smooth',block:'start'});});
+  tr.addEventListener('click',function(ev){var multi=ev.ctrlKey||ev.metaKey||ev.shiftKey||window.MULTI_ON;selClick(i,ev);if(!multi)document.querySelector('.plot-area').scrollIntoView({behavior:'smooth',block:'start'});});
   tr.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tr.click();}});
   tb.appendChild(tr);
 });
@@ -618,15 +619,15 @@ dmxF.slice().sort(function(a,b){return (a.fid||1e9)-(b.fid||1e9)||addrKey(a)-add
 });
 var tcs=document.getElementById('tcards');
 Object.keys(T).forEach(function(k){
-  var ty=T[k],inst=dmxF.filter(function(f){return f.t===k;});if(!inst.length)return;
+  if(k==='ext'||T[k].n==='Sub (son)'||T[k].mode==='Gradateur')return;var ty=T[k],inst=F.filter(function(f){return f.t===k;}),grad=ty.mode==='Gradateur';
   var c=document.createElement('div');c.className='tc';c.id='type-'+k;
   var h=document.createElement('h3');h.textContent=ty.n;c.appendChild(h);
-  var sb=document.createElement('div');sb.className='sub';sb.textContent=(ty.mfr?ty.mfr+' · ':'')+ty.mode+' · '+inst.length+' fixture'+(inst.length>1?'s':'');c.appendChild(sb);
+  var sb=document.createElement('div');sb.className='sub';sb.textContent=(ty.mfr?ty.mfr+' · ':'')+ty.mode+' · '+(inst.length?inst.length+(grad?' projecteur':' fixture')+(inst.length>1?'s':''):'en stock, pas implanté sur le plan');if(!inst.length)c.classList.add('tc-off');c.appendChild(sb);
   var lk=document.createElement('div');lk.className='links';
   if(GQ[k]){var g=document.createElement('a');g.href=gdtfUrl(k);g.target='_blank';g.rel='noopener';g.textContent='GDTF Share : « '+(GQ[k]||ty.gdtf||ty.n)+' » ↗';g.title='Recherche GDTF Share (connexion gratuite pour télécharger)';lk.appendChild(g);}
   if(ty.doc){var dc=document.createElement('a');dc.href=ty.doc;dc.target='_blank';dc.rel='noopener';dc.textContent='Table DMX fabricant ↗';lk.appendChild(dc);}
   c.appendChild(lk);
-  var ids=document.createElement('div');ids.className='ids';ids.textContent=inst.map(function(f){return (f.fid?'#'+(ty.sub?f.fid+'(.1–.'+ty.sub+')':f.fid):'')+' '+f.addr;}).join(' · ');c.appendChild(ids);
+  var ids=document.createElement('div');ids.className='ids';ids.textContent=inst.map(function(f){return grad?(f.fid?'#'+f.fid+' ':'')+'circ. '+f.addr+(f.name?' ('+f.name+')':''):(f.fid?'#'+(ty.sub?f.fid+'(.1–.'+ty.sub+')':f.fid):'')+' '+f.addr;}).filter(function(v,i,a){return a.indexOf(v)===i;}).join(' · ');if(grad&&inst.length){var gn=document.createElement('div');gn.className='inst';gn.textContent='Gradué : 1 canal par circuit (DMX U9, adresse = n° de circuit), sans GDTF propre (Generic Dimmer dans la console).';c.appendChild(gn);}c.appendChild(ids);
   if(ty.inst){var ins=document.createElement('div');ins.className='inst';ins.textContent='Instances : '+ty.inst;c.appendChild(ins);}
   if(ty.ch){var gr=document.createElement('div');gr.className='chg';ty.ch.forEach(function(n,i){var d=document.createElement('div');var s=document.createElement('span');s.textContent=i+1;d.appendChild(s);var ci=ty.chInst?ty.chInst[i]:0;var t=document.createElement('em');t.style.cssText='font-style:normal;color:var(--gold);min-width:22px';t.textContent=ci?'.'+ci:'main';d.appendChild(t);d.appendChild(document.createTextNode(n));gr.appendChild(d);});c.appendChild(gr);}
   tcs.appendChild(c);
@@ -662,7 +663,7 @@ function plDraw(){
     var lbx=null;try{lbx=gr.getBBox();}catch(err){}
     labs.push({g:g,lg:lg,sb:sb,lb:lbx,pref:dy>0?0:1,it:it});
     g.addEventListener('pointerdown',function(ev){ev.stopPropagation();ev.preventDefault();
-      if(ev.ctrlKey||ev.metaKey||ev.shiftKey){var k=PL.msel.indexOf(i);if(PL.msel.length===0&&PL.sel>=0)PL.msel=[PL.sel];k=PL.msel.indexOf(i);if(k>=0){PL.msel.splice(k,1);PL.sel=PL.msel.length?PL.msel[PL.msel.length-1]:-1;}else{PL.msel.push(i);PL.sel=i;}if(PL.msel.length<2)PL.msel=[];plDraw();return;}
+      if(ev.ctrlKey||ev.metaKey||ev.shiftKey||window.MULTI_ON){var k=PL.msel.indexOf(i);if(PL.msel.length===0&&PL.sel>=0)PL.msel=[PL.sel];k=PL.msel.indexOf(i);if(k>=0){PL.msel.splice(k,1);PL.sel=PL.msel.length?PL.msel[PL.msel.length-1]:-1;}else{PL.msel.push(i);PL.sel=i;}if(PL.msel.length<2)PL.msel=[];plDraw();return;}
       var wasSel=(PL.sel===i&&PL.msel.length<2),moved=false;
       var team=(PL.msel.length>1&&PL.msel.indexOf(i)>=0)?PL.msel.slice():[i];if(team.length<2){PL.msel=[];}PL.sel=i;
       var pt=svgPt(ev),offs=team.map(function(j){return {it:PL.items[j],ox:PL.items[j].x-pt.x,oy:PL.items[j].y-pt.y};});
@@ -1030,7 +1031,7 @@ try{if(localStorage.getItem('jj-theme')==='dark')THEME.set(true);}catch(e){}
 var MSEL=[];
 function selClick(idx,ev){
   if(PL.on)return;
-  var multi=ev&&(ev.ctrlKey||ev.metaKey||ev.shiftKey),grp=grpOf(idx);
+  var multi=ev&&(ev.ctrlKey||ev.metaKey||ev.shiftKey||window.MULTI_ON),grp=grpOf(idx);
   if(!multi){if(sel===groups[idx]&&MSEL.length<=grpOf(groups.indexOf(sel)).length){clear();return;}pick(idx);MSEL=grp.slice();return;}
   if(!sel){pick(idx);MSEL=grp.slice();return;}
   if(!MSEL.length)MSEL=grpOf(groups.indexOf(sel));
