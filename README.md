@@ -32,7 +32,8 @@ Les coordonnées sont en points PDF du plan A3 (centre x = 595, perche P1 y = 11
 Les modes viennent du cartouche « MODES Machines » ; les types de trad (PAR, PC, versatiles…) sont lus d'après les symboles.
 
 À confirmer sur place :
-- mode des blinders LED WW/CW (4.480 / 4.495) ;
 - puissance exacte des PC (650 W / 1000 W) d'après symboles.
+
+Le patch DMX (IDs, univers, adresses, modes) est aligné sur l'export MVR du show grandMA3 ; les gradateurs sont en U9, adresse = numéro de circuit (ID 20xx).
 
 Les projecteurs **au sol** correspondent à l'encodage de base ; leurs emplacements sont fictifs.

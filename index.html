@@ -229,7 +229,7 @@ var UC={
   7:{c:'#A0522D',b:'rgba(160,82,45,0.16)',t:'#6B3010',lbl:'U7',d:'Sol (Painte, Funstripe)'},
   8:{c:'#555555',b:'rgba(85,85,85,0.12)',t:'#333333',lbl:'U8',d:'×2 guest'},
   X:{c:'#6A1B9A',b:'rgba(106,27,154,0.14)',t:'#4A0E70',lbl:'GROUPE',d:'Sources du groupe'},
-  G:{c:'#C62828',b:'rgba(198,40,40,0.12)',t:'#8B1010',lbl:'GRAD',d:'Circuits gradués'}
+  G:{c:'#C62828',b:'rgba(198,40,40,0.12)',t:'#8B1010',lbl:'GRAD',d:'Circuits gradués (DMX U9, adresse = circuit)'}
 };
 
 // ── TYPES ──  (modes repris du cartouche « MODES Machines » des plans)
@@ -238,15 +238,15 @@ var T={
     ch:['Pan','Pan fine','Tilt','Tilt fine','Pan/Tilt speed','Power / special','Virtual colour wheel','Red','Red fine','Green','Green fine','Blue','Blue fine','White','White fine','CTC','Colour mix control','Zoom','Zoom fine','Shutter / strobe','Dimmer','Dimmer fine']},
   painte:{n:'Robe Painte',mode:'Mode 2 · 45 ch (enhanced gobo)',fp:45,sym:'spot',mfr:'Robe Lighting',gdtf:'Robin Painte',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_Painte_DMX_charts.pdf',inst:'Main uniquement · le show utilise le type « Robin iPainte » (même protocole)',
     ch:['Pan','Pan fine','Tilt','Tilt fine','Pan/Tilt speed','Power / special','LED frequency','LED frequency fine','Max intensity','Colour wheel','Colour wheel fine','Cyan','Magenta','Yellow','Virtual CTO','Green correction','Virtual colour wheel','CMY / CW time','Framing/zoom/focus… time','Static gobo','Rot. gobo','Rot. gobo fine','Gobo index/rot.','Gobo index/rot. fine','Prism','Prism index/rot.','Frost','Iris','Iris fine','Zoom','Zoom fine','Focus','Focus fine','Framing module rot.','Blade 1','Blade 1 swivel','Blade 2','Blade 2 swivel','Blade 3','Blade 3 swivel','Blade 4','Blade 4 swivel','Shutter / strobe','Dimmer','Dimmer fine']},
-  quad:{n:'Chauvet COLORado 3 Quad Zoom',mode:'16 Ch (RGBL 16 bit)',fp:16,sym:'ledpar',mfr:'Chauvet Professional',gdtf:'COLORado 3 Quad Zoom',doc:'https://www.chauvetprofessional.com/wp-content/uploads/2024/12/COLORado_3_Quad_Zoom_UM_Rev3.pdf',inst:'Main uniquement (RGB + Lime)',
+  quad:{n:'Chauvet COLORado 3 Quad Zoom',mode:'16 channel (RGBL 16 bit)',fp:16,sym:'ledpar',mfr:'Chauvet Professional',gdtf:'COLORado 3 Quad Zoom',doc:'https://www.chauvetprofessional.com/wp-content/uploads/2024/12/COLORado_3_Quad_Zoom_UM_Rev3.pdf',inst:'Main uniquement (RGB + Lime)',
     ch:['Dimmer','Dimmer fine','Red','Red fine','Green','Green fine','Blue','Blue fine','Lime','Lime fine','Strobe','Virtual colour wheel','Colour temp.','Hue','Control','Zoom']},
-  csm:{n:'Chauvet Color STRIKE M',mode:'30CH',fp:30,sym:'strobe',mfr:'Chauvet Professional',gdtf:'Color STRIKE M',doc:'https://chauvetprofessional.com/wp-content/uploads/2021/09/Color_STRIKE_M_UM_Rev13.pdf',inst:'Main uniquement en 30CH : les 2 zones plaque et 2 zones beam sont pilotées par FX, sans sous-fixture',
+  csm:{n:'Chauvet Color STRIKE M',mode:'30 channel',fp:30,sym:'strobe',mfr:'Chauvet Professional',gdtf:'Color STRIKE M',doc:'https://chauvetprofessional.com/wp-content/uploads/2021/09/Color_STRIKE_M_UM_Rev13.pdf',inst:'Main uniquement en 30CH : les 2 zones plaque et 2 zones beam sont pilotées par FX, sans sous-fixture',
     ch:['Tilt','Tilt fine','Master dimmer','Plate dimmer','Beam dimmer','Plate flash duration','Plate flash rate','Beam flash duration','Beam flash rate','Plates red','Plates green','Plates blue','Beam FX','Plates foreground','Plates foreground dim.','Plates background','Plates background dim.','Plate 1 FX select','Plate 1 FX speed/dir','Plate 1 FX crossfade','Plate 2 FX select','Plate 2 FX speed/dir','Plate 2 FX crossfade','Beams 1 FX select','Beams 1 FX speed/dir','Beams 1 FX crossfade','Beams 2 FX select','Beams 2 FX speed/dir','Beams 2 FX crossfade','Control']},
-  atomic:{n:'Martin Atomic 3000 DMX',mode:'4 ch',fp:4,sym:'strobe',mfr:'Martin',gdtf:'Atomic 3000 DMX',doc:'https://manualmachine.com/martin/atomic3000dmx/8115393-user-manual',inst:'Main uniquement',
-    ch:['Intensity','Flash duration','Flash rate','Effects']},
-  funstripe:{n:'OXO Funstrip 180 LH',mode:'CH:15 (8 bits)',fp:15,sym:'strip',mfr:'OXO',gdtf:'Funstrip',doc:'https://manualslib.fr/manual/903685/Oxo-Funstrip-180-Lh.html?page=7',inst:'Main (canaux de contrôle) + 10 sous-fixtures .1 à .10 (une par cellule). Effet tungstène, COB 18 W. Ordre des 5 canaux de contrôle en CH:15 à vérifier dans le manuel 180 LH.',sub:10,chInst:[1,2,3,4,5,6,7,8,9,10,0,0,0,0,0],
-    ch:['Lampe 1','Lampe 2','Lampe 3','Lampe 4','Lampe 5','Lampe 6','Lampe 7','Lampe 8','Lampe 9','Lampe 10','Contrôle (chase)','Contrôle (vitesse)','Contrôle (dimmer)','Contrôle','Contrôle']},
-  blinder:{n:'Blinder LED WW/CW',mode:'à confirmer',fp:0,sym:'blinder',inst:'Modèle et mode à confirmer'},
+  atomic:{n:'Acme Atom 3000',mode:'4 channel',fp:4,sym:'strobe',mfr:'Acme',gdtf:'Atom 3000',inst:'Main uniquement',
+    ch:['Dimmer','à vérifier','à vérifier','à vérifier']},
+  funstripe:{n:'OXO Funstrip 180 LH',mode:'Mode 15/8bits',fp:15,sym:'strip',mfr:'OXO',gdtf:'Funstrip',doc:'https://manualslib.fr/manual/903685/Oxo-Funstrip-180-Lh.html?page=7',inst:'Main (effets + strobe, dimmer virtuel) + 10 sous-fixtures .1 à .10 (Led 1 à 10). Effet tungstène, COB 18 W.',sub:10,chInst:[1,2,3,4,5,6,7,8,9,10,0,0,0,0,0],
+    ch:['Led 1 dimmer','Led 2 dimmer','Led 3 dimmer','Led 4 dimmer','Led 5 dimmer','Led 6 dimmer','Led 7 dimmer','Led 8 dimmer','Led 9 dimmer','Led 10 dimmer','Effects','Effects rate','Effects fade','Effects pos','Shutter / strobe']},
+  blinder:{n:'Eurolite Audience Blinder 2x100W COB WW',mode:'4 channel',fp:4,sym:'blinder',mfr:'Eurolite',gdtf:'Audience Blinder 2x100W LED COB WW',inst:'Main (le GDTF du show est un profil « Dummy » : détail des canaux non fourni)'},
   tenore:{n:'DTS Tenore 1',mode:'à définir',fp:0,sym:'pc',mfr:'DTS',gdtf:'Tenore 1',inst:'PC LED 135 W blanc variable, zoom 8–68°'},
   beamspot:{n:'Briteq Beamspot 4BAR WW',mode:'à définir',fp:0,sym:'acl',mfr:'Briteq',gdtf:'BEAMSPOT-4BAR WW',inst:'Barre de 4 projecteurs LED 15 W WW, 4°'},
   nonabeam:{n:'Briteq BT-Nonabeam',mode:'à définir',fp:0,sym:'blinder',mfr:'Briteq',gdtf:'BT-NONABEAM',inst:'Svoboda LED RGB (9 cellules)'},
@@ -308,14 +308,14 @@ add('sol','versa','G','5',303,234,'Sol jardin');add('sol','versa','G','5',902,23
 [[18,288],[17,335],[16,393]].forEach(function(p){add('sol','par64','G',String(p[0]),911,p[1],'Sol cour','Pointé vers jardin.');});
 [['6.001',435],['6.023',509],['6.045',686],['6.067',766]].forEach(function(p){add('sol','ledbeam',6,p[0],p[1],264,'Sol milieu');});
 add('sol','painte',7,'7.001',472,326,'Sol milieu jardin');add('sol','painte',7,'7.046',733,323,'Sol milieu cour');
-add('sol','smoke',6,'6.500',160,232,'Coulisse jardin');
+add('sol','smoke',6,'6.500',160,232,'Coulisse jardin','Pas patchée dans le show actuel (absente du MVR).');
 
 // ── NUMÉROS DE FIXTURE (console) ──
-var FID={'2.001':101,'3.001':102,'3.046':103,'4.001':104,'4.046':105,'7.001':106,'7.046':107,
- '1.100':201,'1.122':202,'1.144':203,'1.166':204,'3.100':205,'3.122':206,'3.144':207,'3.166':208,
+var FID={'4.001':101,'4.046':102,'3.001':103,'3.046':104,'2.001':105,'7.001':106,'7.046':107,
+ '3.100':201,'3.122':202,'3.144':203,'3.166':204,'1.100':205,'1.122':206,'1.144':207,'1.166':208,
  '6.001':209,'6.023':210,'6.045':211,'6.067':212,
  '2.100':301,'2.132':302,'2.164':303,'2.196':304,'2.116':305,'2.148':306,'2.180':307,'2.212':308,
- '6.400':401,'6.500':501,'2.300':801,'2.330':802,'4.480':901,'4.495':902,
+ '6.400':601,'6.500':501,'2.300':801,'2.330':802,'4.480':5001,'4.495':5002,
  '7.100':1001,'7.115':1002,'7.130':1003,'7.145':1004,'7.160':1005,'7.175':1006};
 F.forEach(function(f){if(f.uni!=='G'&&FID[f.addr])f.fid=FID[f.addr];else if(f.uni==='G'&&/^\d+$/.test(f.addr))f.fid=2000+(+f.addr);});
 // Trad : ID 20xx, xx = numéro de circuit
@@ -438,7 +438,7 @@ function pick(idx){
   var ut=r('Univers','');var tg=document.createElement('span');tg.className='itag';tg.style.background=u.b;tg.style.borderColor=u.c;tg.style.color=u.t;tg.textContent=u.lbl;ut.appendChild(tg);
   if(f.fid)r('Fixture ID',String(f.fid),'addr');
   if(f.fid&&ty.sub)r('Instances',instRange(f));
-  if(f.uni==='G')r('Circuit',f.addr,'addr');else r('Adresse DMX',addrRange(f),'addr');
+  if(f.uni==='G'){r('Circuit',f.addr,'addr');if(/^\d+$/.test(f.addr))r('DMX','9.'+String(+f.addr).padStart(3,'0'));}else r('Adresse DMX',addrRange(f),'addr');
   r('Mode',ty.mode);r('Plan',f.v==='grill'?'Grill':'Sol');r('Position',f.pos);r('X / Y (m)',meters(f));
   if(f.v==='sol'&&f.t!=='smoke'){f._n=f._n||'';}
   if(ty.ch&&f.uni!=='G'){var p=f.addr.split('.'),box=document.createElement('div');box.className='ichs';ty.ch.forEach(function(c,k){var d=document.createElement('div');var a=document.createElement('span');a.textContent=p[0]+'.'+String(+p[1]+k).padStart(3,'0');d.appendChild(a);var ins=document.createElement('span');ins.style.color=UC[f.uni].c;ins.style.minWidth='52px';ins.textContent=instOf(f,k);d.appendChild(ins);d.appendChild(document.createTextNode((k+1)+' · '+c));box.appendChild(d);});ib.appendChild(box);}
@@ -726,6 +726,15 @@ var _plExport3=plExport;plExport=function(){if(!PL.marks){_plExport3();return;}v
     node.appendChild(g);}return orig.call(this,node);};
   try{_plExport3();}finally{XMLSerializer.prototype.serializeToString=orig;}};
 document.getElementById('plExport').onclick=plExport;
+
+// U9 : gradateurs (Dim 2001–2054 en 9.001–9.054 dans le show)
+(function(){var dm=document.getElementById('dmx');var row=document.createElement('div');row.className='urow';
+  var l=document.createElement('div');l.className='ulbl';l.textContent='U9';l.style.color=UC.G.c;row.appendChild(l);
+  var bar=document.createElement('div');bar.className='ubar';row.appendChild(bar);
+  var used={};F.forEach(function(f){if(f.uni==='G'&&/^\d+$/.test(f.addr))used[+f.addr]=true;});
+  for(var c=1;c<=54;c++){var d=document.createElement('div');d.className='useg';d.style.left=((c-1)/512*100)+'%';d.style.width=(1/512*100)+'%';
+    d.style.background=used[c]?UC.G.b:'transparent';d.style.borderColor=used[c]?UC.G.c:'var(--rule)';d.title='#'+(2000+c)+' · circuit '+c+' · 9.'+String(c).padStart(3,'0')+(used[c]?'':' (non utilisé sur le plan)');bar.appendChild(d);}
+  var us=document.createElement('div');us.className='uused';us.textContent='54 / 512';row.appendChild(us);dm.appendChild(row);})();
 </script>
 </body>
 </html>
