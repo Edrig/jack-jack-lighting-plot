@@ -122,6 +122,13 @@
   function multiName(u){ var m = multis().filter(function(x){ return x.uid === u; })[0]; return m ? (m.lbl || 'Multi') : ''; }
   function freePair(u, self){ var used = D.inputs.filter(function(r){ return r !== self && r.mu === u; }).map(function(r){ return +r.pa; }); for (var i = 1; i <= PAIRS; i++) if (used.indexOf(i) < 0) return i; return ''; }
   function freeDL(self){ for (var b = 0; b < C.boxes.length; b++){ var bx = C.boxes[b]; if (/multi/i.test(bx[0])) continue; var used = D.inputs.filter(function(r){ return r !== self && r.sb === bx[0]; }).map(function(r){ return +r['in']; }); for (var i = 1; i <= bx[1]; i++) if (used.indexOf(i) < 0) return [bx[0], i]; } return null; }
+  function capOf(sb){ var b = C.boxes.find(function(x){ return x[0] === sb; }); return b ? b[1] : 0; }
+  function freeIn(sb, self){ var u = D.inputs.filter(function(r){ return r !== self && r.sb === sb; }).map(function(r){ return +r['in']; }), n = capOf(sb) || 99; for (var i = 1; i <= n; i++) if (u.indexOf(i) < 0) return i; return ''; }
+  function inOpts(x, r){ var n = capOf(r.sb), own = {}; D.inputs.forEach(function(o, j){ if (o !== r && o.sb === r.sb && o['in']) own[+o['in']] = (j + 1) + ' ' + (o.src || ''); });
+    var h = '<option value="">—</option>'; for (var i = 1; i <= Math.max(n, +r['in'] || 0); i++) h += '<option value="' + i + '"' + (own[i] ? ' disabled' : '') + '>' + i + (own[i] ? ' · ' + esc(own[i]).slice(0, 18) : ' · libre') + '</option>'; x.innerHTML = h; x.value = r['in'] || ''; }
+  function pairOpts(x, r){ var own = {}; D.inputs.forEach(function(o, j){ if (o !== r && o.mu === r.mu && o.pa) own[+o.pa] = (j + 1) + ' ' + (o.src || ''); });
+    var h = '<option value="">—</option>'; for (var i = 1; i <= Math.max(PAIRS, +r.pa || 0); i++) h += '<option value="' + i + '"' + (own[i] ? ' disabled' : '') + '>' + i + (own[i] ? ' · ' + esc(own[i]).slice(0, 18) : ' · libre') + '</option>'; x.innerHTML = h; x.value = r.pa || ''; }
+  function setBox(r, sb){ r.sb = sb; r['in'] = sb ? freeIn(sb, r) : ''; }
   function setMulti(r, u){ if (!u){ delete r.mu; delete r.pa; return; } r.mu = u; r.mun = multiName(u); r.pa = freePair(u, r); if (!r.sb || !r['in'] || /multi/i.test(r.sb)){ var f = freeDL(r); if (f){ r.sb = f[0]; r['in'] = f[1]; } } }
   function opt(sel, vals, cur){ sel.innerHTML = ''; vals.forEach(function(v){ var o = el('option', { value: v }, sel); o.textContent = v || '—'; }); if (cur && vals.indexOf(cur) < 0){ var o2 = el('option', { value: cur }, sel); o2.textContent = cur; } sel.value = cur || ''; }
   function render(){
@@ -138,12 +145,12 @@
       sel('mic', [''].concat(MICS, ['Autre (fourni)']));
       sel('pied', ['', 'Grand', 'Petit', 'Batterie', 'Pince', 'Sans']);
       var td48 = el('td', { style: 'text-align:center' }, tr), cb = el('input', { type: 'checkbox' }, td48); cb.checked = !!r.ph; cb.onchange = function(){ r.ph = cb.checked; save(); };
-      sel('sb', [''].concat(C.boxes.map(function(b){ return b[0]; })));
-      inp('in', '', 'number').style.width = '56px';
+      var sbx = sel('sb', [''].concat(C.boxes.map(function(b){ return b[0]; }))); sbx.onchange = function(){ setBox(r, sbx.value); save(); render(); };
+      var tin = el('td', null, tr), xin = el('select', null, tin); inOpts(xin, r); xin.onchange = function(){ r['in'] = xin.value === '' ? '' : +xin.value; save(); render(); };
       var tdm = el('td', null, tr), sm = el('select', null, tdm), ml = multis();
       sm.innerHTML = '<option value="">—</option>' + ml.map(function(m){ return '<option value="' + m.uid + '">' + esc(m.lbl || 'Multi') + '</option>'; }).join(''); sm.value = r.mu || ''; if (!ml.length) sm.disabled = true;
       sm.onchange = function(){ setMulti(r, sm.value); save(); render(); };
-      var pa = inp('pa', '', 'number'); pa.style.width = '50px'; if (!r.mu) pa.disabled = true;
+      var tpa = el('td', null, tr), pa = el('select', null, tpa); pairOpts(pa, r); pa.onchange = function(){ r.pa = pa.value === '' ? '' : +pa.value; save(); render(); }; if (!r.mu) pa.disabled = true;
       inp('note', '');
       var tx = el('td', { 'class': 'x' }, tr), bx = el('button', { type: 'button', title: 'Supprimer la ligne' }, tx); bx.textContent = '✕'; bx.onclick = function(){ D.inputs.splice(i, 1); save(); render(); };
     });
@@ -183,7 +190,7 @@
   }
   // barre d'outils
   function btn(t, f, title){ var b = el('button', { type: 'button', title: title || '' }, bar); b.textContent = t; b.onclick = f; return b; }
-  btn('+ Ligne', function(){ D.inputs.push({ src: '', mic: '', pied: '', ph: false, sb: C.boxes[0][0], 'in': nextIn(C.boxes[0][0]), note: '' }); save(); render(); var ins = tblBox.querySelectorAll('tbody tr:last-child input'); if (ins[0]) ins[0].focus(); });
+  btn('+ Ligne', function(){ var f = freeDL(null) || [C.boxes[0][0], '']; D.inputs.push({ src: '', mic: '', pied: '', ph: false, sb: f[0], 'in': f[1], note: '' }); save(); render(); var ins = tblBox.querySelectorAll('tbody tr:last-child input'); if (ins[0]) ins[0].focus(); });
   function nextIn(sb){ var u = D.inputs.filter(function(r){ return r.sb === sb; }).map(function(r){ return +r['in']; }); for (var i = 1; i < 99; i++) if (u.indexOf(i) < 0) return i; return ''; }
   btn('Modèle groupe rock', function(){ if (D.inputs.length) return; D.inputs = C.template.map(function(r, i){ return { src: r[0], mic: r[1], pied: r[2], ph: !!r[3], sb: C.boxes[0][0], 'in': i + 1, note: '' }; }); save(); render(); }, 'Remplit une input list type (seulement si la liste est vide)');
   var COLS = ['n', 'source', 'micro_di', 'pied', 'phantom_48v', 'stage_box', 'entree', 'multi', 'paire', 'remarque'];
@@ -250,11 +257,11 @@
     sel('Micro / DI', 'mic', [''].concat(MICS, ['Autre (fourni)']));
     sel('Pied', 'pied', ['', 'Grand', 'Petit', 'Batterie', 'Pince', 'Sans']);
     lab('48 V'); var cb = el('input', { type: 'checkbox', style: 'width:auto;justify-self:start' }, g); cb.checked = !!r.ph; cb.onchange = function(){ r.ph = cb.checked; save(); render(); };
-    sel('Stage box', 'sb', [''].concat(C.boxes.map(function(b){ return b[0]; })));
-    inp('Entrée', 'in', 'number');
+    lab('Stage box'); var isb = el('select', null, g); opt(isb, [''].concat(C.boxes.map(function(b){ return b[0]; })), r.sb); isb.onchange = function(){ setBox(r, isb.value); save(); render(); micInspector(i); };
+    lab('Entrée'); var iin = el('select', null, g); inOpts(iin, r); iin.onchange = function(){ r['in'] = iin.value === '' ? '' : +iin.value; save(); render(); micInspector(i); };
     lab('Multi'); var xm = el('select', null, g); var ml = multis(); xm.innerHTML = '<option value="">— (direct au rack)</option>' + ml.map(function(m){ return '<option value="' + m.uid + '">' + esc(m.lbl || 'Multi') + '</option>'; }).join(''); xm.value = r.mu || '';
     xm.onchange = function(){ setMulti(r, xm.value); save(); render(); micInspector(i); };
-    if (r.mu) inp('Paire', 'pa', 'number');
+    if (r.mu){ lab('Paire'); var ipa = el('select', null, g); pairOpts(ipa, r); ipa.onchange = function(){ r.pa = ipa.value === '' ? '' : +ipa.value; save(); render(); micInspector(i); }; }
     inp('Remarque', 'note');
     var bt = el('div', { 'class': 'plbtns' }, box);
     var b1 = el('button', { type: 'button' }, bt); b1.textContent = r.x != null ? 'Remettre en attente' : 'Placer au centre';
