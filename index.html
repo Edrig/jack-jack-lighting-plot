@@ -218,7 +218,7 @@ svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-l
 
 <div class="legend" id="legend"></div>
 
-<nav class="nav"><a href="#plan">Plan</a><a href="#stock">Stock</a><a href="#carte">Carte DMX</a><a href="#liste">Liste compacte</a><a href="#types">Types · canaux · GDTF</a><a href="#patch">Patch complet</a></nav>
+<nav class="nav"><a href="#plan">Plan</a><a href="#stock">Stock</a><a href="#carte">Carte DMX</a><a href="#liste">Liste compacte</a><a href="#types">Types · canaux · GDTF</a><a href="#groupings">Groupings console</a><a href="#patch">Patch complet</a></nav>
 <main id="main">
 <div class="tabs" role="tablist" id="plan">
   <button class="tab" role="tab" id="tab-grill" aria-selected="true" aria-controls="plot-grill">Grill</button>
@@ -265,6 +265,7 @@ svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-l
 <section class="box" id="stock"><h2>Parc LED en stock</h2><div id="stockt" style="padding:8px 12px;overflow-x:auto"></div></section>
 <section class="box" id="carte"><h2>Carte DMX par univers</h2><div class="dmx" id="dmx"></div></section>
 <section class="box" id="liste"><h2>Liste compacte des fixtures</h2><div class="clist" id="clist"></div></section>
+<section class="box" id="groupings"><h2>Groupings et IDs — grandMA3</h2><div id="grpt" style="padding:8px 12px;overflow-x:auto"></div></section>
 <section class="box" id="types"><h2>Types de projecteurs — canaux, instances, GDTF</h2><div class="types" id="tcards"></div></section>
 
 <div class="patch-section" id="patch">
@@ -641,6 +642,16 @@ Object.keys(T).forEach(function(k){
   if(ty.ch){var gr=document.createElement('div');gr.className='chg';ty.ch.forEach(function(n,i){var d=document.createElement('div');var s=document.createElement('span');s.textContent=i+1;d.appendChild(s);var ci=ty.chInst?ty.chInst[i]:0;var t=document.createElement('em');t.style.cssText='font-style:normal;color:var(--gold);min-width:22px';t.textContent=ci?'.'+ci:'main';d.appendChild(t);d.appendChild(document.createTextNode(n));gr.appendChild(d);});c.appendChild(gr);}
   tcs.appendChild(c);
 });
+
+// ── GROUPINGS CONSOLE ──
+(function(){var h='<table class="p"><thead><tr><th>Grouping</th><th>ID</th><th>Projecteurs</th><th>Type</th></tr></thead><tbody>',done={};
+  function rng(a){if(a==='G')return '901 → 954 (900 + circuit)';var o=[],st=a[0],pv=a[0];a.slice(1).concat([null]).forEach(function(x){if(x===pv+1){pv=x;return;}o.push(st===pv?String(st):st+'–'+pv);st=pv=x;});return o.join(', ');}
+  function typ(a){if(a==='G')return 'Trad (dimmers)';var f=F.find(function(v){return v.fid===a[0];});return f?T[f.t].n:'';}
+  GRP.forEach(function(g){var fam=g[3]?GFAM.find(function(x){return x[0]===g[3];}):null;
+    if(fam&&!done[fam[0]]){done[fam[0]]=1;h+='<tr class="sec-row"><td><b>'+fam[0]+'</b></td><td class="m"><b>'+fam[1]+'</b></td><td colspan="2" class="mt">famille</td></tr>';}
+    h+='<tr><td>'+(fam?'&nbsp;&nbsp;↳ ':'<b>')+g[0]+(fam?'':'</b>')+'</td><td class="m">'+(fam?g[1]:'<b>'+g[1]+'</b>')+'</td><td class="m">'+rng(g[2])+'</td><td class="mt">'+typ(g[2])+'</td></tr>';});
+  h+='</tbody></table><div class="inote" style="margin-top:6px">Familles en centaine pleine, sous-groupings par dizaine à partir de x50 (les projecteurs d\'une famille ne dépassent pas x14). Hors grouping : Unique 2.1 (501), Atomic 3000 (601). Ces IDs sont appliqués par l\'export MVR (section Patch).</div>';
+  document.getElementById('grpt').innerHTML=h;})();
 
 // ── MODE IMPLANTATION SOL ──
 var PL={msel:[],marks:true,on:false,items:[],sel:-1,layer:null,KEY:'jj-implantation-sol'};
