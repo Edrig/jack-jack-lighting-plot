@@ -28,7 +28,11 @@
     s_di: { n: 'DI', sym: 's_di' },
     s_pwr: { n: 'Prise 16 A', sym: 's_pwr' }
   };
-  Object.keys(SONT).forEach(function(k){ T[k] = { n: SONT[k].n, mode: 'Son', sym: SONT[k].sym, son: true }; if (PLTYPES.indexOf(k) < 0) PLTYPES.splice(PLTYPES.indexOf('ext'), 0, k); });
+  Object.keys(SONT).forEach(function(k){ T[k] = { n: SONT[k].n, mode: 'Son', sym: SONT[k].sym, son: true }; if (C.rack && SONT[k].sym === 's_box') return; if (PLTYPES.indexOf(k) < 0) PLTYPES.splice(PLTYPES.indexOf('ext'), 0, k); });
+  // stage boxes fixes : rack dessiné sur le plan
+  if (C.rack){ var rk = C.rack, rg = e('g', { 'class': 'son-rack' }, svgs.sol);
+    e('rect', { x: rk.x, y: rk.y, width: rk.w, height: rk.h, rx: 3, fill: 'rgba(0,105,92,0.13)', stroke: '#00695C', 'stroke-width': 1.4 }, rg);
+    (rk.lines || []).forEach(function(l, i){ txt(rg, rk.x + rk.w / 2, rk.y + 14 + i * 12, l, { fs: i ? 8 : 9, fill: '#004D40', fw: i ? 400 : 500 }); }); }
   var SC = C.stock || {};
   function soCap(k){ var st = SONT[k].st; return st && SC[st] != null ? SC[st] : Infinity; }
   var _cap = plCap; plCap = function(k){ return SONT[k] ? soCap(k) : _cap(k); };
