@@ -8,7 +8,7 @@ Fork de [DaveHomeAssist/lansdowne-lighting-plot](https://github.com/DaveHomeAssi
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Toute l'appli (HTML/CSS/JS autonome). Onglets Grill / Sol, inspecteur au clic, patch trié par univers puis par circuit. |
+| `index.html` | Toute l'appli (HTML/CSS/JS autonome). Onglets Grill / Sol, inspecteur au clic (avec la carte des canaux en adresses absolues), carte DMX par univers, liste compacte par fixture ID, fiches types (canaux du mode, instances, lien GDTF Share + table DMX fabricant), patch complet. |
 | `og-card.svg` | Image de partage. |
 | `favicon.svg` | Favicon. |
 

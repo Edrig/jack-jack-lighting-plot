@@ -63,6 +63,37 @@ svg.plot[hidden]{display:none}
 .ipreview{margin:0 0 7px;height:38px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:var(--fn);font-size:10px;letter-spacing:.07em;border:1px solid var(--rule);text-transform:uppercase}
 .modes{margin:0 16px 14px;background:var(--paper);border:1px solid var(--rule);padding:8px 12px;font-family:var(--fn);font-size:11px;color:var(--ink-mid);display:flex;gap:18px;flex-wrap:wrap}
 .modes b{color:var(--ink);font-weight:500}
+.nav{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;background:var(--paper);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5}
+.nav a{font-family:var(--fn);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink);text-decoration:none;border:1px solid var(--rule);padding:4px 9px;border-radius:2px;background:var(--paper-dark)}
+.nav a:hover{border-color:var(--ink)}
+.box{margin:0 16px 16px;border:1px solid var(--rule);background:var(--paper)}
+.box h2{background:var(--ink);color:var(--paper);padding:8px 12px;font-family:var(--fd);font-size:14px}
+.dmx{padding:8px 12px}
+.urow{display:flex;align-items:center;gap:8px;margin:5px 0}
+.ulbl{width:34px;font-family:var(--fn);font-size:11px;font-weight:500}
+.ubar{position:relative;flex:1;height:26px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/16 - 1px),var(--rule) calc(100%/16 - 1px) calc(100%/16));border:1px solid var(--rule);background-color:var(--paper-dark)}
+.useg{position:absolute;top:2px;bottom:2px;border:1px solid;border-radius:2px;font-family:var(--fn);font-size:9px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;cursor:pointer}
+.useg:hover{filter:brightness(.9)}
+.uused{width:70px;text-align:right;font-family:var(--fn);font-size:10px;color:var(--ink-mid)}
+.uscale{display:flex;justify-content:space-between;margin-left:42px;margin-right:78px;font-family:var(--fn);font-size:9px;color:var(--ink-light)}
+.clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px;padding:8px 12px}
+.ci{display:flex;gap:6px;align-items:baseline;font-family:var(--fn);font-size:11px;padding:3px 6px;border-left:3px solid;background:var(--paper-dark);cursor:pointer}
+.ci b{min-width:38px;color:var(--gold)}
+.ci .a{margin-left:auto;white-space:nowrap}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;padding:10px 12px}
+.tc{border:1px solid var(--rule);background:#fff8;padding:9px 11px}
+.tc h3{font-family:var(--fd);font-size:15px;margin-bottom:2px}
+.tc .sub{font-family:var(--fn);font-size:10px;color:var(--ink-mid);margin-bottom:6px}
+.tc .links{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tc .links a,.tc .links button{font-family:var(--fn);font-size:10px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:3px 7px;border-radius:2px;text-decoration:none;cursor:pointer}
+.tc .ids{font-family:var(--fn);font-size:10px;color:var(--gold);margin:4px 0}
+.chg{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;font-family:var(--fn);font-size:10px;margin-top:4px}
+.chg div{display:flex;gap:5px;border-bottom:1px dotted var(--rule);padding:1px 0}
+.chg span{color:var(--ink-light);min-width:18px;text-align:right}
+.tc .inst{font-size:11px;color:var(--ink-mid);margin-top:4px}
+.ichs{margin-top:7px;max-height:220px;overflow:auto;border:1px solid var(--rule)}
+.ichs div{display:flex;gap:6px;font-family:var(--fn);font-size:10px;padding:1px 6px;border-bottom:1px dotted var(--rule)}
+.ichs span{color:var(--gold);min-width:40px}
 .patch-section{margin:0 16px 18px;border:1px solid var(--rule);border-radius:2px;overflow:hidden}
 .patch-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .pt{background:var(--ink);color:var(--paper);padding:8px 12px;font-family:var(--fd);font-size:14px;font-weight:700}
@@ -114,8 +145,9 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 
 <div class="legend" id="legend"></div>
 
+<nav class="nav"><a href="#plan">Plan</a><a href="#carte">Carte DMX</a><a href="#liste">Liste compacte</a><a href="#types">Types · canaux · GDTF</a><a href="#patch">Patch complet</a></nav>
 <main id="main">
-<div class="tabs" role="tablist">
+<div class="tabs" role="tablist" id="plan">
   <button class="tab" role="tab" id="tab-grill" aria-selected="true" aria-controls="plot-grill">Grill</button>
   <button class="tab" role="tab" id="tab-sol" aria-selected="false" aria-controls="plot-sol">Sol</button>
 </div>
@@ -134,7 +166,11 @@ table.p tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 
 <div class="modes" id="modes"></div>
 
-<div class="patch-section">
+<section class="box" id="carte"><h2>Carte DMX par univers</h2><div class="dmx" id="dmx"></div></section>
+<section class="box" id="liste"><h2>Liste compacte des fixtures</h2><div class="clist" id="clist"></div></section>
+<section class="box" id="types"><h2>Types de projecteurs — canaux, instances, GDTF</h2><div class="types" id="tcards"></div></section>
+
+<div class="patch-section" id="patch">
   <h2 class="pt">Patch complet — grill + sol</h2>
   <div class="patch-scroll">
     <table class="p">
@@ -165,14 +201,19 @@ var UC={
 
 // ── TYPES ──  (modes repris du cartouche « MODES Machines » des plans)
 var T={
-  ledbeam:{n:'Robe LEDBeam 350',mode:'22 ch (RGBW)',fp:22,sym:'beam'},
-  painte:{n:'Robe Painte',mode:'45 ch',fp:45,sym:'spot'},
-  quad:{n:'Colorado Quad Zoom',mode:'16 ch',fp:16,sym:'ledpar'},
-  csm:{n:'Color Strike M',mode:'30 ch',fp:30,sym:'strobe'},
-  atomic:{n:'Martin Atomic 3000 DMX',mode:'4 ch',fp:4,sym:'strobe'},
-  funstripe:{n:'Funstripe',mode:'15 ch (8 bits)',fp:15,sym:'strip'},
-  blinder:{n:'Blinder LED WW/CW',mode:'à confirmer',fp:0,sym:'blinder'},
-  smoke:{n:'Machine à fumée',mode:'DMX',fp:1,sym:'smoke'},
+  ledbeam:{n:'Robe LEDBeam 350',mode:'Mode 1 · 22 ch (RGBW 16 bit)',fp:22,sym:'beam',mfr:'Robe Lighting',gdtf:'Robin LEDBeam 350',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_LedBeam_350_Robin_LEDBeam_350_FW_DMX_charts.pdf',inst:'1 instance (pas de pixel)',
+    ch:['Pan','Pan fine','Tilt','Tilt fine','Pan/Tilt speed','Power / special','Virtual colour wheel','Red','Red fine','Green','Green fine','Blue','Blue fine','White','White fine','CTC','Colour mix control','Zoom','Zoom fine','Shutter / strobe','Dimmer','Dimmer fine']},
+  painte:{n:'Robe Painte',mode:'Mode 2 · 45 ch (enhanced gobo)',fp:45,sym:'spot',mfr:'Robe Lighting',gdtf:'Robin Painte',doc:'https://www.robe.cz/res/downloads/dmx_charts/Robin_Painte_DMX_charts.pdf',inst:'1 instance · le show utilise le type « Robin iPainte » (même protocole)',
+    ch:['Pan','Pan fine','Tilt','Tilt fine','Pan/Tilt speed','Power / special','LED frequency','LED frequency fine','Max intensity','Colour wheel','Colour wheel fine','Cyan','Magenta','Yellow','Virtual CTO','Green correction','Virtual colour wheel','CMY / CW time','Framing/zoom/focus… time','Static gobo','Rot. gobo','Rot. gobo fine','Gobo index/rot.','Gobo index/rot. fine','Prism','Prism index/rot.','Frost','Iris','Iris fine','Zoom','Zoom fine','Focus','Focus fine','Framing module rot.','Blade 1','Blade 1 swivel','Blade 2','Blade 2 swivel','Blade 3','Blade 3 swivel','Blade 4','Blade 4 swivel','Shutter / strobe','Dimmer','Dimmer fine']},
+  quad:{n:'Chauvet COLORado 3 Quad Zoom',mode:'16 Ch (RGBL 16 bit)',fp:16,sym:'ledpar',mfr:'Chauvet Professional',gdtf:'COLORado 3 Quad Zoom',doc:'https://www.chauvetprofessional.com/wp-content/uploads/2024/12/COLORado_3_Quad_Zoom_UM_Rev3.pdf',inst:'1 instance (RGB + Lime, pas de pixel)',
+    ch:['Dimmer','Dimmer fine','Red','Red fine','Green','Green fine','Blue','Blue fine','Lime','Lime fine','Strobe','Virtual colour wheel','Colour temp.','Hue','Control','Zoom']},
+  csm:{n:'Chauvet Color STRIKE M',mode:'30CH',fp:30,sym:'strobe',mfr:'Chauvet Professional',gdtf:'Color STRIKE M',doc:'https://chauvetprofessional.com/wp-content/uploads/2021/09/Color_STRIKE_M_UM_Rev13.pdf',inst:'Pas de pixel en 30CH : 2 zones plaque (px 1–7 / 8–14) et 2 zones beam (px 1–14 / 15–28) pilotées par FX',
+    ch:['Tilt','Tilt fine','Master dimmer','Plate dimmer','Beam dimmer','Plate flash duration','Plate flash rate','Beam flash duration','Beam flash rate','Plates red','Plates green','Plates blue','Beam FX','Plates foreground','Plates foreground dim.','Plates background','Plates background dim.','Plate 1 FX select','Plate 1 FX speed/dir','Plate 1 FX crossfade','Plate 2 FX select','Plate 2 FX speed/dir','Plate 2 FX crossfade','Beams 1 FX select','Beams 1 FX speed/dir','Beams 1 FX crossfade','Beams 2 FX select','Beams 2 FX speed/dir','Beams 2 FX crossfade','Control']},
+  atomic:{n:'Martin Atomic 3000 DMX',mode:'4 ch',fp:4,sym:'strobe',mfr:'Martin',gdtf:'Atomic 3000 DMX',doc:'https://manualmachine.com/martin/atomic3000dmx/8115393-user-manual',inst:'1 instance',
+    ch:['Intensity','Flash duration','Flash rate','Effects']},
+  funstripe:{n:'Funstripe',mode:'15 ch (8 bits)',fp:15,sym:'strip',gdtf:'Funstrip',inst:'Détail des canaux à compléter (fabricant non confirmé)'},
+  blinder:{n:'Blinder LED WW/CW',mode:'à confirmer',fp:0,sym:'blinder',inst:'Modèle et mode à confirmer'},
+  smoke:{n:'Machine à fumée',mode:'DMX',fp:1,sym:'smoke',inst:'Modèle à confirmer'},
   par64:{n:'PAR 64',mode:'Gradateur',sym:'trad'},
   acl:{n:'Rampe ACL (4× PAR 64)',mode:'Gradateur',sym:'acl'},
   pc1000:{n:'PC 1000 W',mode:'Gradateur',sym:'pc'},
@@ -228,7 +269,7 @@ add('sol','versa','G','5',303,234,'Sol jardin');add('sol','versa','G','5',902,23
 [[18,288],[17,335],[16,393]].forEach(function(p){add('sol','par64','G',String(p[0]),911,p[1],'Sol cour','Pointé vers jardin.');});
 [['6.001',435],['6.023',509],['6.045',686],['6.067',766]].forEach(function(p){add('sol','ledbeam',6,p[0],p[1],264,'Sol milieu');});
 add('sol','painte',7,'7.001',472,326,'Sol milieu jardin');add('sol','painte',7,'7.046',733,323,'Sol milieu cour');
-add('sol','smoke',6,'6.500',150,262,'Coulisse jardin');
+add('sol','smoke',6,'6.500',160,232,'Coulisse jardin');
 
 // ── NUMÉROS DE FIXTURE (console) ──
 var FID={'2.001':101,'3.001':102,'3.046':103,'4.001':104,'4.046':105,'7.001':106,'7.046':107,
@@ -358,6 +399,8 @@ function pick(idx){
   if(f.uni==='G')r('Circuit',f.addr,'addr');else r('Adresse DMX',addrRange(f),'addr');
   r('Mode',ty.mode);r('Plan',f.v==='grill'?'Grill':'Sol');r('Position',f.pos);r('X / Y (m)',meters(f));
   if(f.v==='sol'&&f.t!=='smoke'){f._n=f._n||'';}
+  if(ty.ch&&f.uni!=='G'){var p=f.addr.split('.'),box=document.createElement('div');box.className='ichs';ty.ch.forEach(function(c,k){var d=document.createElement('div');var a=document.createElement('span');a.textContent=p[0]+'.'+String(+p[1]+k).padStart(3,'0');d.appendChild(a);d.appendChild(document.createTextNode((k+1)+' · '+c));box.appendChild(d);});ib.appendChild(box);}
+  if(ty.gdtf){var lk=document.createElement('div');lk.className='inote';lk.innerHTML='';var a1=document.createElement('a');a1.href='#type-'+f.t;a1.textContent='Fiche type / GDTF →';lk.appendChild(a1);ib.appendChild(lk);}
   var notes=[f.note];if(f.v==='sol')notes.push('Emplacement sol fictif (encodage de base).');
   notes.filter(Boolean).forEach(function(n){var d=document.createElement('div');d.className='inote';d.textContent=n;ib.appendChild(d);});
 }
@@ -387,6 +430,50 @@ order.forEach(function(i){
   tr.addEventListener('click',function(){pick(i);document.querySelector('.plot-area').scrollIntoView({behavior:'smooth',block:'start'});});
   tr.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tr.click();}});
   tb.appendChild(tr);
+});
+
+// ── VUES COMPACTES ──
+function startCh(f){return +f.addr.split('.')[1];}
+var dmxF=F.filter(function(f){return f.uni!=='G';});
+function seg(f){var ty=T[f.t];return Math.max(ty.fp||1,1);}
+var dm=document.getElementById('dmx');
+var sc=document.createElement('div');sc.className='uscale';[1,65,129,193,257,321,385,449,512].forEach(function(n){var x=document.createElement('span');x.textContent=n;sc.appendChild(x);});dm.appendChild(sc);
+[1,2,3,4,5,6,7].forEach(function(u){
+  var list=dmxF.filter(function(f){return f.uni===u;});
+  var row=document.createElement('div');row.className='urow';
+  var l=document.createElement('div');l.className='ulbl';l.textContent='U'+u;l.style.color=UC[u].c;row.appendChild(l);
+  var bar=document.createElement('div');bar.className='ubar';row.appendChild(bar);
+  var used=0;
+  list.forEach(function(f){var st=startCh(f),n=seg(f);used+=n;var d=document.createElement('div');d.className='useg';
+    d.style.left=((st-1)/512*100)+'%';d.style.width='max(14px,'+(n/512*100)+'%)';d.style.background=UC[u].b;d.style.borderColor=UC[u].c;d.style.color=UC[u].t;
+    d.textContent=(f.fid?f.fid:f.addr.split('.')[1]);d.title=(f.fid?'#'+f.fid+' · ':'')+T[f.t].n+' · '+addrRange(f);
+    d.onclick=function(){pick(F.indexOf(f));document.getElementById('plan').scrollIntoView({behavior:'smooth'});};bar.appendChild(d);});
+  var us=document.createElement('div');us.className='uused';us.textContent=used+' / 512';row.appendChild(us);
+  dm.appendChild(row);
+});
+var cl=document.getElementById('clist');
+dmxF.slice().sort(function(a,b){return (a.fid||1e9)-(b.fid||1e9)||addrKey(a)-addrKey(b);}).forEach(function(f){
+  var d=document.createElement('div');d.className='ci';d.style.borderLeftColor=UC[f.uni].c;
+  var b=document.createElement('b');b.textContent=f.fid?'#'+f.fid:'—';d.appendChild(b);
+  d.appendChild(document.createTextNode(T[f.t].n.replace(/^(Robe|Chauvet|Martin) /,'')));
+  var a=document.createElement('span');a.className='a';a.style.color=UC[f.uni].c;a.textContent=addrRange(f);d.appendChild(a);
+  d.onclick=function(){pick(F.indexOf(f));document.getElementById('plan').scrollIntoView({behavior:'smooth'});};cl.appendChild(d);
+});
+var tcs=document.getElementById('tcards');
+Object.keys(T).forEach(function(k){
+  var ty=T[k],inst=dmxF.filter(function(f){return f.t===k;});if(!inst.length)return;
+  var c=document.createElement('div');c.className='tc';c.id='type-'+k;
+  var h=document.createElement('h3');h.textContent=ty.n;c.appendChild(h);
+  var sb=document.createElement('div');sb.className='sub';sb.textContent=(ty.mfr?ty.mfr+' · ':'')+ty.mode+' · '+inst.length+' fixture'+(inst.length>1?'s':'');c.appendChild(sb);
+  var lk=document.createElement('div');lk.className='links';
+  var g=document.createElement('a');g.href='https://gdtf-share.com/';g.target='_blank';g.rel='noopener';g.textContent='GDTF Share ↗';lk.appendChild(g);
+  if(ty.gdtf){var bt=document.createElement('button');bt.textContent='Copier « '+ty.gdtf+' »';bt.onclick=function(){var t=ty.gdtf;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){bt.textContent='Copié ✓';setTimeout(function(){bt.textContent='Copier « '+t+' »';},1500);}).catch(function(){prompt('Nom à chercher :',t);});};lk.appendChild(bt);}
+  if(ty.doc){var dc=document.createElement('a');dc.href=ty.doc;dc.target='_blank';dc.rel='noopener';dc.textContent='Table DMX fabricant ↗';lk.appendChild(dc);}
+  c.appendChild(lk);
+  var ids=document.createElement('div');ids.className='ids';ids.textContent=inst.map(function(f){return (f.fid?'#'+f.fid:'')+' '+f.addr;}).join(' · ');c.appendChild(ids);
+  if(ty.inst){var ins=document.createElement('div');ins.className='inst';ins.textContent='Instances : '+ty.inst;c.appendChild(ins);}
+  if(ty.ch){var gr=document.createElement('div');gr.className='chg';ty.ch.forEach(function(n,i){var d=document.createElement('div');var s=document.createElement('span');s.textContent=i+1;d.appendChild(s);d.appendChild(document.createTextNode(n));gr.appendChild(d);});c.appendChild(gr);}
+  tcs.appendChild(c);
 });
 </script>
 </body>
