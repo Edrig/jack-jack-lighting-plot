@@ -534,7 +534,7 @@ function plDraw(){
     var fake={t:it.t,uni:it.t==='ext'?'X':(it.uni||'G'),x:it.x,y:it.y,v:'sol'};
     var g=e('g',{'class':'plitem fixture-group'+(i===PL.sel?' sel':'')},PL.layer);
     var gr=e('g',{transform:'rotate('+(it.rot||0)+' '+it.x+' '+it.y+')'},g);sym(gr,fake);
-    if(PL.marks&&it.t!=='smoke'){try{var lb=gr.getBBox(),bx=lb.x,by=lb.y,bw=lb.width,bh=lb.height,cx=bx+bw/2;
+    if(PL.marks&&['smoke','funstripe'].indexOf(it.t)<0&&T[it.t].mode!=='Gradateur'){try{var lb=gr.getBBox(),bx=lb.x,by=lb.y,bw=lb.width,bh=lb.height,cx=bx+bw/2;
       e('line',{x1:bx+2,y1:by+bh+2.5,x2:bx+bw-2,y2:by+bh+2.5,stroke:'#1C1408','stroke-width':'2.6','stroke-linecap':'round','class':'mk'},gr);}catch(err){}}
     var u=UC[fake.uni],sy=T[it.t].sym,dy=LABEL_DY[sy]||22;if(sy==='acl')dy=-14;
     // position des étiquettes calée sur l'encombrement réel du symbole (rotation comprise)
