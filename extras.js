@@ -51,6 +51,10 @@
     'body.ge-on #plot-grill .fixture-group{cursor:move;touch-action:none}',
     '.nav-x.on{background:#6A1B9A;border-color:#6A1B9A;color:#fff}',
     '#inspector .ih{flex-wrap:wrap;row-gap:4px}',
+    '.so-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 4px 8px;margin-bottom:4px;border-bottom:1px dashed var(--rule);font:11px var(--fn,monospace)}',
+    '.so-bar .so-l{color:var(--ink-light);text-transform:uppercase;letter-spacing:.06em;font-size:10px}',
+    '.so-bar button,.so-bar input{font:11px var(--fn,monospace);border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:3px 8px;border-radius:2px;cursor:pointer}',
+    '.so-bar .so-t.on{background:#00695C;border-color:#00695C;color:#fff}',
     '.fe-reset-all{margin-left:8px;font:10px var(--fn,monospace);background:none;border:none;color:var(--gold,#B8860B);text-decoration:underline;cursor:pointer;padding:0}',
     '#fiche{display:none}',
     '@media print{',
@@ -691,6 +695,140 @@
   var _clr = clear; clear = function(){ _clr(); if (window.MULTI_ON) setMulti(false); };
   var scb = $('#selClear'); if (scb){ var _o = scb.onclick; scb.onclick = function(e){ if (_o) _o.call(this, e); if (window.MULTI_ON) setMulti(false); }; }
 
+  /* ════════ 8. SOIRÉE : plusieurs groupes, chacun son implantation et son patch ════════ */
+  var SOK = PL.KEY + '-soiree';
+  function soLoad(){ try { var o = JSON.parse(localStorage.getItem(SOK) || 'null'); if (o && o.groups && o.groups.length) return o; } catch(e){} return null; }
+  function soSave(o){ try { if (o) localStorage.setItem(SOK, JSON.stringify(o)); else localStorage.removeItem(SOK); } catch(e){} }
+  function curImpl(){ try { return JSON.parse(localStorage.getItem(PL.KEY) || 'null'); } catch(e){ return null; } }
+  function snap(g){ var im = curImpl(); if (PL.on) im = { items: PL.items, group: $('#plGroup').value, date: $('#plDate').value }; g.impl = im ? JSON.parse(JSON.stringify(im)) : null; g.son = window.SON ? JSON.parse(JSON.stringify(SON.get())) : null; if (im && im.group) g.name = im.group; return g; }
+  function soInit(){ var o = soLoad(); if (o) return o; var g = snap({ name: $('#plGroup') && $('#plGroup').value || 'Groupe 1', bal: '', set: '' }); return { cur: 0, groups: [g] }; }
+  function soSync(o){ snap(o.groups[o.cur]); soSave(o); }
+  function soGo(o, i){
+    soSync(o); o.cur = i; soSave(o);
+    var g = o.groups[i];
+    try { if (g.impl) localStorage.setItem(PL.KEY, JSON.stringify(g.impl)); else localStorage.setItem(PL.KEY, JSON.stringify({ items: window.PAGE_MODE === 'son' ? [] : plBase(), group: g.name, date: '' })); } catch(e){}
+    if (window.SON) SON.put(g.son);
+    try { sessionStorage.setItem('so-open', '1'); } catch(e){}
+    location.reload();
+  }
+  window.SOIREE = { load: soLoad };
+  var soBar = el('div', { id: 'soiree', 'class': 'so-bar' });
+  var pa0 = $('.plot-area'); if (pa0) pa0.insertBefore(soBar, $('#pltools'));
+  function soRender(){
+    var o = soLoad(); soBar.innerHTML = '';
+    el('span', { 'class': 'so-l' }, soBar).textContent = 'Soirée';
+    var list = o ? o.groups : [{ name: $('#plGroup').value || 'Groupe 1' }], cur = o ? o.cur : 0;
+    list.forEach(function(g, i){
+      var b = el('button', { type: 'button', 'class': 'so-t' + (i === cur ? ' on' : '') }, soBar);
+      b.textContent = (i + 1) + ' · ' + (g.name || 'Groupe ' + (i + 1)) + (g.set ? ' · ' + g.set : '');
+      b.onclick = function(){ if (i === cur) return; soGo(o || soInit(), i); };
+    });
+    var add = el('button', { type: 'button', title: 'Ajouter un groupe à la soirée (implantation et patch vides)' }, soBar); add.textContent = '+ Groupe';
+    add.onclick = function(){ var o2 = o || soInit(); soSync(o2); o2.groups.push({ name: 'Groupe ' + (o2.groups.length + 1), bal: '', set: '', impl: null, son: null }); soSave(o2); soGo(o2, o2.groups.length - 1); };
+    var dup = el('button', { type: 'button', title: 'Nouveau groupe à partir de celui-ci (même implantation et même patch)' }, soBar); dup.textContent = '⧉ Dupliquer';
+    dup.onclick = function(){ var o2 = o || soInit(); soSync(o2); var c = JSON.parse(JSON.stringify(o2.groups[o2.cur])); c.name = c.name + ' (copie)'; if (c.impl) c.impl.group = c.name; o2.groups.splice(o2.cur + 1, 0, c); soSave(o2); soGo(o2, o2.cur + 1); };
+    if (o && o.groups.length > 1){
+      var g = o.groups[cur];
+      el('span', { 'class': 'so-l' }, soBar).textContent = 'Balance';
+      var ib = el('input', { type: 'time', value: g.bal || '' }, soBar); ib.onchange = function(){ g.bal = ib.value; soSave(o); };
+      el('span', { 'class': 'so-l' }, soBar).textContent = 'Set';
+      var is = el('input', { type: 'time', value: g.set || '' }, soBar); is.onchange = function(){ g.set = is.value; soSave(o); soRender(); };
+      var mv = el('button', { type: 'button', title: 'Avancer dans l\'ordre de passage' }, soBar); mv.textContent = '◀';
+      mv.onclick = function(){ if (cur < 1) return; soSync(o); var t = o.groups.splice(cur, 1)[0]; o.groups.splice(cur - 1, 0, t); o.cur = cur - 1; soSave(o); soRender(); };
+      var mv2 = el('button', { type: 'button', title: 'Reculer dans l\'ordre de passage' }, soBar); mv2.textContent = '▶';
+      mv2.onclick = function(){ if (cur >= o.groups.length - 1) return; soSync(o); var t = o.groups.splice(cur, 1)[0]; o.groups.splice(cur + 1, 0, t); o.cur = cur + 1; soSave(o); soRender(); };
+      var del = el('button', { type: 'button', title: 'Retirer ce groupe de la soirée' }, soBar); del.textContent = '✕ Retirer';
+      del.onclick = function(){ var rm = o.groups.splice(cur, 1)[0]; o.cur = Math.max(0, cur - 1); soSave(o); var g2 = o.groups[o.cur]; o.cur = -1; o.cur = o.groups.indexOf(g2);
+        try { if (g2.impl) localStorage.setItem(PL.KEY, JSON.stringify(g2.impl)); else localStorage.removeItem(PL.KEY); } catch(e){} if (window.SON) SON.put(g2.son);
+        if (o.groups.length === 1) soSave(null);
+        try { sessionStorage.setItem('so-open', '1'); sessionStorage.setItem('x-msg', '« ' + (rm.name || 'groupe') + ' » retiré de la soirée.'); } catch(e){} location.reload(); };
+    }
+  }
+  // le nom du groupe (champ « Nom du groupe ») renomme l'onglet
+  var gIn = $('#plGroup'); if (gIn) gIn.addEventListener('input', function(){ var o = soLoad(); if (!o) { soRender(); return; } o.groups[o.cur].name = gIn.value || 'Groupe ' + (o.cur + 1); soSave(o); soRender(); });
+  // la soirée suit chaque enregistrement
+  var _ps = plSave; plSave = function(){ _ps(); var o = soLoad(); if (o) soSync(o); };
+  soRender();
+  (function(){ var f = null; try { f = sessionStorage.getItem('so-open'); sessionStorage.removeItem('so-open'); } catch(e){} if (f && window.PAGE_MODE !== 'son'){ show('sol'); if (!PL.on) plSet(true); } })();
+  var _sh2 = show; show = function(v){ _sh2(v); soBar.style.display = v === 'sol' ? '' : 'none'; };
+  soBar.style.display = svgs.sol.hasAttribute('hidden') ? 'none' : '';
+
+  /* ════════ 9. FEUILLE DE ROUTE (commune aux pages lumière et son de la salle) ════════ */
+  var RK = 'route:' + SHORT;
+  var RDEF = SHORT === 'Toï Toï'
+    ? { h: [['', 'Déchargement'], ['', 'Installation'], ['', 'Balances'], ['17:00', 'Ouverture public'], ['00:30', 'Fin des concerts (au plus tard)'], ['01:30', 'Fermeture']],
+        c: [['Régie', '', '09 51 90 85 04 · regie.toitoilezinc@gmail.com'], ['Accueil', '', 'contact@toitoilezinc.fr']] }
+    : { h: [['', 'Déchargement'], ['', 'Installation'], ['', 'Balances'], ['', 'Ouverture public'], ['', 'Fin']],
+        c: [['Régie générale', '', '+33 (0)4 78 26 87 25 · regie@jackjack.fr']] };
+  function rLoad(){ try { var o = JSON.parse(localStorage.getItem(RK) || 'null'); if (o) return o; } catch(e){} return { d: '', h: RDEF.h.map(function(x){ return x.slice(); }), c: RDEF.c.map(function(x){ return x.slice(); }), e: [] }; }
+  var R = rLoad();
+  function rSave(){ try { localStorage.setItem(RK, JSON.stringify(R)); } catch(e){} }
+  window.ROUTE = { get: function(){ return R; }, put: function(v){ try { if (v) localStorage.setItem(RK, JSON.stringify(v)); } catch(e){} } };
+  var rs = el('section', { 'class': 'box', id: 'route' });
+  var ranchor = $('#son') || $('#types') || $('#patch'); if (ranchor) ranchor.parentNode.insertBefore(rs, ranchor);
+  el('h2', null, rs, 'Feuille de route');
+  var rb = el('div', { 'class': 'rt', style: 'padding:8px 12px' }, rs);
+  var nav2 = $('.nav'); if (nav2){ var ra = el('a', { href: '#route' }); ra.textContent = 'Feuille de route'; nav2.insertBefore(ra, nav2.querySelector('a[href="#son"]') || nav2.querySelector('a[href="#types"]') || null); }
+  el('style', null, document.head).textContent = [
+    '.rt .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font:11px var(--fn,monospace)}',
+    '.rt h3{font:600 11px var(--fn,monospace);letter-spacing:.08em;text-transform:uppercase;margin:12px 0 4px;color:var(--gold,#B8860B)}',
+    '.rt table{border-collapse:collapse;width:100%;font:11px var(--fn,monospace)}',
+    '.rt td{padding:2px 3px;border-bottom:1px dotted var(--rule)}',
+    '.rt th{text-align:left;background:var(--paper-dark);padding:4px 5px;font-weight:500}',
+    '.rt input{font:11px var(--fn,monospace);border:1px solid transparent;background:transparent;color:var(--ink);padding:3px 4px;width:100%;box-sizing:border-box}',
+    '.rt input:focus{border-color:var(--rule);background:var(--paper)}',
+    '.rt button{font:11px var(--fn,monospace);border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:3px 8px;border-radius:2px;cursor:pointer}',
+    '.rt td.x button{border:none;background:none;color:var(--ink-light)}',
+    '.rt .auto td{color:var(--ink-mid)}'
+  ].join('\n');
+  function rTable(title, cols, rows, widths, add){
+    el('h3', null, rb).textContent = title;
+    var t = el('table', null, rb), th = '<thead><tr>' + cols.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '<th></th></tr></thead>'; t.innerHTML = th;
+    var tb = el('tbody', null, t);
+    rows.forEach(function(r, i){
+      var tr = el('tr', null, tb);
+      cols.forEach(function(c, k){ var td = el('td', widths[k] ? { style: 'width:' + widths[k] } : null, tr), x = el('input', k === 0 && title === 'Horaires' ? { type: 'time' } : null, td); x.value = r[k] || ''; x.oninput = function(){ r[k] = x.value; rSave(); }; });
+      var tx = el('td', { 'class': 'x' }, tr), bx = el('button', { type: 'button' }, tx); bx.textContent = '✕'; bx.onclick = function(){ rows.splice(i, 1); rSave(); rRender(); };
+    });
+    var b = el('button', { type: 'button' }, rb); b.textContent = '+ ' + add; b.onclick = function(){ rows.push(cols.map(function(){ return ''; })); rSave(); rRender(); };
+  }
+  // besoins électriques par zone, calculés depuis l'implantation (sources des compagnies)
+  function zone(x){ var vb = svgs.sol.viewBox.baseVal, w = vb.width / 3; return x < vb.x + w ? 'Jardin' : (x > vb.x + 2 * w ? 'Cour' : 'Centre'); }
+  function powerAuto(items){
+    var z = {};
+    (items || []).forEach(function(it){ if (it.t !== 'ext' || it.alim === 'none') return; var q = +it.qty || 1, w = q * (+it.w || 0), k = zone(it.x) + (it.alim === 'grad' ? ' · gradué' : ' · direct');
+      z[k] = z[k] || { w: 0, n: [] }; z[k].w += w; z[k].n.push(q + '× ' + (it.lbl || 'source')); });
+    (items || []).forEach(function(it){ if (it.t !== 's_pwr') return; var k = zone(it.x) + ' · prise 16 A'; z[k] = z[k] || { w: 0, n: [] }; z[k].n.push(it.lbl || 'prise'); });
+    return z;
+  }
+  function rRender(){
+    rb.innerHTML = '';
+    var r1 = el('div', { 'class': 'row' }, rb); el('span', null, r1).textContent = 'Date';
+    var di = el('input', { type: 'date', style: 'width:auto;border:1px solid var(--rule)' }, r1); di.value = R.d || ''; di.oninput = function(){ R.d = di.value; rSave(); };
+    var bt = el('button', { type: 'button', title: 'Ajoute les balances et les sets de la soirée' }, r1); bt.textContent = '+ Horaires de la soirée';
+    bt.onclick = function(){ var so = window.SOIREE && SOIREE.load(); if (!so) return; so.groups.slice().reverse().forEach(function(g){ if (g.bal) R.h.push([g.bal, 'Balance · ' + g.name]); });
+      so.groups.forEach(function(g){ if (g.set) R.h.push([g.set, 'Set · ' + g.name]); }); function tk(v){ if (!v) return -1; var m = /^(\d+):(\d+)/.exec(v); if (!m) return -1; var h = +m[1]; if (h < 6) h += 24; return h * 60 + (+m[2]); } R.h.sort(function(a, b){ return tk(a[0]) - tk(b[0]); }); rSave(); rRender(); };
+    rTable('Horaires', ['Heure', 'Quoi'], R.h, ['90px'], 'horaire');
+    rTable('Contacts', ['Rôle', 'Nom', 'Téléphone / mail'], R.c, ['140px', '180px'], 'contact');
+    rTable('Électricité — besoins par zone', ['Zone', 'Besoin', 'Remarque'], R.e, ['140px', '220px'], 'besoin');
+    var z = powerAuto(PL.items && PL.items.length ? PL.items : ((curImpl() || {}).items));
+    var ks = Object.keys(z);
+    if (ks.length){ var t = el('table', { 'class': 'auto', style: 'margin-top:6px' }, rb); t.innerHTML = '<thead><tr><th>Depuis l\'implantation</th><th>Puissance</th><th>Sources</th></tr></thead><tbody>' + ks.map(function(k){ return '<tr><td>' + esc(k) + '</td><td>' + (z[k].w ? z[k].w + ' W' : '') + '</td><td>' + esc(z[k].n.join(', ')) + '</td></tr>'; }).join('') + '</tbody>'; }
+  }
+  rRender();
+  window.FICHE_ROUTE = function(){
+    var so = window.SOIREE && SOIREE.load(), groups = so ? so.groups : [];
+    function tb(cols, rows){ rows = rows.filter(function(r){ return r.some(function(v){ return v; }); }); if (!rows.length) return ''; return '<table><thead><tr>' + cols.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r){ return '<tr>' + r.map(function(v){ return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }
+    var h = '', hs = tb(['Heure', 'Quoi'], R.h), cs = tb(['Rôle', 'Nom', 'Téléphone / mail'], R.c), es = tb(['Zone', 'Besoin', 'Remarque'], R.e);
+    var all = [], items = groups.length ? groups.map(function(g){ return g.impl && g.impl.items || []; }) : [PL.items];
+    items.forEach(function(a){ all = all.concat(a); });
+    var z = powerAuto(all), zk = Object.keys(z), zs = zk.length ? tb(['Zone (implantations)', 'Puissance', 'Sources'], zk.map(function(k){ return [k, z[k].w ? z[k].w + ' W' : '', z[k].n.join(', ')]; })) : '';
+    if (!hs && !cs && !es && !zs) return '';
+    if (R.d) h += '<h2>' + esc(R.d.split('-').reverse().join('/')) + '</h2>';
+    if (hs) h += '<h2>Horaires</h2>' + hs; if (cs) h += '<h2>Contacts</h2>' + cs; if (es || zs) h += '<h2>Électricité</h2>' + es + zs;
+    return h;
+  };
+
   /* ════════ 1. LIEN PARTAGEABLE ════════ */
   function b64u(bytes){ var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function unb64u(str){ str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var s = atob(str), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
@@ -709,7 +847,8 @@
     var items = PL.items.map(function(it){ var c = {}; for (var k in it){ if (k === 'fid' || it[k] === '' || it[k] == null) continue; c[k] = it[k]; } return c; });
     var fo = loadFO();
     var son = window.SON ? SON.get() : null; if (son && !son.inputs.length && !son.mixes.some(function(x){ return x.who || x.spk; })) son = null;
-    return { v: 1, g: $('#plGroup').value, d: $('#plDate').value, i: items, fo: Object.keys(fo).length ? fo : undefined, son: son || undefined };
+    var so = window.SOIREE && SOIREE.load(); if (so){ snap(so.groups[so.cur]); }
+    return { v: 1, g: $('#plGroup').value, d: $('#plDate').value, i: items, fo: Object.keys(fo).length ? fo : undefined, son: son || undefined, so: so || undefined, rt: window.ROUTE ? ROUTE.get() : undefined };
   }
   function shareLink(){
     if (!PL.on){ plLoad(); }
@@ -737,7 +876,7 @@
       if (!d || !d.i) throw new Error('vide');
       var area = $('.plot-area');
       var bn = el('div', { 'class': 'x-banner', role: 'alert' });
-      bn.innerHTML = '📥 <span>Implantation partagée : <b>' + esc(d.g || 'sans nom') + '</b>' + (d.d ? ' · ' + esc(d.d.split('-').reverse().join('/')) : '') + ' · ' + d.i.length + ' éléments' + (d.fo ? ' · ' + Object.keys(d.fo).length + ' réglages grill / sol' : '') + (d.son ? ' · input list ' + d.son.inputs.length + ' entrées' : '') + '</span><span class="sp"></span>';
+      bn.innerHTML = '📥 <span>Implantation partagée : <b>' + esc(d.g || 'sans nom') + '</b>' + (d.d ? ' · ' + esc(d.d.split('-').reverse().join('/')) : '') + ' · ' + d.i.length + ' éléments' + (d.fo ? ' · ' + Object.keys(d.fo).length + ' réglages grill / sol' : '') + (d.son ? ' · input list ' + d.son.inputs.length + ' entrées' : '') + (d.so && d.so.groups.length > 1 ? ' · soirée de ' + d.so.groups.length + ' groupes' : '') + '</span><span class="sp"></span>';
       var ok = el('button', { 'class': 'go', type: 'button' }, bn); ok.textContent = 'Ouvrir';
       var no = el('button', { type: 'button' }, bn); no.textContent = 'Ignorer';
       area.parentNode.insertBefore(bn, area.parentNode.firstChild);
@@ -750,6 +889,8 @@
           localStorage.setItem(PL.KEY, JSON.stringify({ items: d.i, group: d.g || '', date: d.d || '' }));
           saveFO(d.fo || {});
           if (d.son && window.SON) SON.put(d.son);
+          if (d.rt && window.ROUTE) ROUTE.put(d.rt);
+          if (d.so){ localStorage.setItem(PL.KEY + '-soiree-avant-lien', localStorage.getItem(PL.KEY + '-soiree') || ''); localStorage.setItem(PL.KEY + '-soiree', JSON.stringify(d.so)); } else localStorage.removeItem(PL.KEY + '-soiree');
           sessionStorage.setItem('x-opened', JSON.stringify({ g: d.g || '', had: !!(prev || prevFO) }));
         } catch(e){}
         location.replace(location.pathname + location.search);
@@ -760,7 +901,7 @@
   (function(){ var o = null; try { o = JSON.parse(sessionStorage.getItem('x-opened') || 'null'); sessionStorage.removeItem('x-opened'); } catch(e){} if (!o) return;
     show('sol'); plSet(true);
     var plot = $('.plot-area'); if (plot) setTimeout(function(){ plot.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
-    toast('Plan « ' + esc(o.g || 'sans nom') + ' » ouvert.' + (o.had ? ' Ta version précédente est mise de côté.' : ''), o.had ? [{ t: 'Restaurer la mienne', f: function(){ try { var a = localStorage.getItem(PL.KEY + '-avant-lien'), b = localStorage.getItem(FK + '-avant-lien'); if (a) localStorage.setItem(PL.KEY, a); else localStorage.removeItem(PL.KEY); if (b) localStorage.setItem(FK, b); else localStorage.removeItem(FK); } catch(e){} location.reload(); } }] : [], 15000);
+    toast('Plan « ' + esc(o.g || 'sans nom') + ' » ouvert.' + (o.had ? ' Ta version précédente est mise de côté.' : ''), o.had ? [{ t: 'Restaurer la mienne', f: function(){ try { var a = localStorage.getItem(PL.KEY + '-avant-lien'), b = localStorage.getItem(FK + '-avant-lien'); if (a) localStorage.setItem(PL.KEY, a); else localStorage.removeItem(PL.KEY); if (b) localStorage.setItem(FK, b); else localStorage.removeItem(FK); var c = localStorage.getItem(PL.KEY + '-soiree-avant-lien'); if (c) localStorage.setItem(PL.KEY + '-soiree', c); else localStorage.removeItem(PL.KEY + '-soiree'); } catch(e){} location.reload(); } }] : [], 15000);
   })();
   window.addEventListener('hashchange', receive);
 
@@ -822,27 +963,40 @@
     var grp = impl && impl.group ? impl.group : '';
     // page 1 : grill
     var SONP = window.PAGE_MODE === 'son';
+    if (window.FICHE_ROUTE){ var rh = FICHE_ROUTE(); if (rh) el('div', { 'class': 'fp' }, fiche, header('Feuille de route') + rh); }
     if (!SONP){ var p1 = el('div', { 'class': 'fp pl' }, fiche, header('Plan grill' + (grp ? ' · ' + grp : '')));
     p1.appendChild(cloneSvg(svgs.grill)); p1.insertAdjacentHTML('beforeend', legendHTML()); }
-    // page 2 : sol (implantation si elle existe)
-    var p2 = el('div', { 'class': 'fp pl' }, fiche);
-    if (impl){
-      if (!PL.on){ show('sol'); plSet(true); }
-      PL.sel = -1; PL.msel = []; plDraw();
-      p2.innerHTML = header((SONP ? 'Plateau son' : 'Implantation sol') + (grp ? ' · ' + grp : '') + (impl.date ? ' · ' + impl.date.split('-').reverse().join('/') : ''));
-      p2.appendChild(cloneSvg(svgs.sol));
-      var nh = needsHTML(PL.items), ph = parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
-      if (!wasPL) plSet(false); else { PL.sel = wasSel; plDraw(); }
-    } else {
-      p2.innerHTML = header('Plan sol (encodage de base)');
-      p2.appendChild(cloneSvg(svgs.sol));
+    // soirée : une page plateau (+ son) par groupe, après l'ordre de passage
+    var SO = window.SOIREE && SOIREE.load(); if (SO) snap(SO.groups[SO.cur]);
+    var many = SO && SO.groups.length > 1;
+    if (many){
+      var po = el('div', { 'class': 'fp' }, fiche, header('Soirée · ordre de passage'));
+      po.insertAdjacentHTML('beforeend', '<table><thead><tr><th>#</th><th>Groupe</th><th>Balance</th><th>Set</th><th>Plateau</th>' + (window.SON ? '<th>Entrées</th>' : '') + '</tr></thead><tbody>' + SO.groups.map(function(g, i){
+        var n = g.impl && g.impl.items ? g.impl.items.length : 0; return '<tr><td>' + (i + 1) + '</td><td>' + esc(g.name || '') + '</td><td>' + esc(g.bal || '') + '</td><td>' + esc(g.set || '') + '</td><td>' + n + ' éléments</td>' + (window.SON ? '<td>' + (g.son ? g.son.inputs.length : 0) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table>');
     }
+    var keepItems = PL.items, keepG = $('#plGroup').value, keepD = $('#plDate').value;
+    (many ? SO.groups : [null]).forEach(function(g){
+      var im = g ? g.impl : impl, nm = g ? (g.name || '') : grp;
+      var p2 = el('div', { 'class': 'fp pl' }, fiche);
+      if (im || g){
+        if (!PL.on){ show('sol'); plSet(true); }
+        if (g){ PL.items = im && im.items ? JSON.parse(JSON.stringify(im.items)) : (SONP ? [] : plBase()); }
+        PL.sel = -1; PL.msel = []; plDraw();
+        p2.innerHTML = header((SONP ? 'Plateau son' : 'Implantation sol') + (nm ? ' · ' + nm : '') + (g && (g.bal || g.set) ? ' · ' + [g.bal ? 'balance ' + g.bal : '', g.set ? 'set ' + g.set : ''].filter(Boolean).join(' · ') : (im && im.date ? ' · ' + im.date.split('-').reverse().join('/') : '')));
+        p2.appendChild(cloneSvg(svgs.sol));
+        var nh = needsHTML(PL.items), ph = parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
+      } else {
+        p2.innerHTML = header('Plan sol (encodage de base)');
+        p2.appendChild(cloneSvg(svgs.sol));
+      }
+      if (window.FICHE_SON){ var sh = FICHE_SON(g ? g.son : null); if (sh) el('div', { 'class': 'fp' }, fiche, header('Son' + (nm ? ' · ' + nm : '')) + sh); }
+    });
+    if (PL.on){ PL.items = keepItems; $('#plGroup').value = keepG; $('#plDate').value = keepD; if (!wasPL) plSet(false); else { PL.sel = wasSel; plDraw(); } }
     // page 3 : patch + stock
     if (!SONP){ var p3 = el('div', { 'class': 'fp' }, fiche, header('Patch complet'));
     var tbl = $('#patch table'); if (tbl){ var tc = tbl.cloneNode(true); tc.removeAttribute('class'); tc.querySelectorAll('[class]').forEach(function(n){ n.removeAttribute('class'); }); tc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); p3.appendChild(tc); }
     var st = $('#stock'); if (st && !st.hidden && $('#stockt')){ var s2 = el('div', null, p3, '<h2>Parc LED en stock</h2>'); var sc = $('#stockt').cloneNode(true); sc.removeAttribute('id'); sc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); s2.appendChild(sc); }
     }
-    if (window.FICHE_SON){ var sh = FICHE_SON(); if (sh) el('div', { 'class': 'fp' }, fiche, header('Son') + sh); }
     show(view);
     return { dark: wasDark, grp: grp };
   }

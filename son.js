@@ -67,7 +67,7 @@
   function blank(){ return { inputs: [], mixes: (C.mixes || []).map(function(m, i){ return { n: i + 1, who: '', spk: '' }; }) }; }
   function load(){ try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.inputs) return d; } catch(e){} return blank(); }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){} check(); }
-  window.SON = { get: function(){ return D; }, put: function(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e){} } };
+  window.SON = { get: function(){ return D; }, put: function(v){ try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch(e){} } };
 
   var sec = el('section', { 'class': 'box', id: 'son' });
   var anchor = $('#types') || $('#patch'); anchor.parentNode.insertBefore(sec, anchor);
@@ -165,13 +165,46 @@
   btn('Vider', function(){ D = blank(); save(); render(); });
   render();
 
+
+  /* ── 3. micros de l'input list sur le plan ── */
+  var ML = null, VB = svgs.sol.viewBox.baseVal;
+  function park(i, n){ var w = VB.width - 120; return { x: Math.round(VB.x + 60 + (n > 1 ? w * i / (n - 1) : w / 2)), y: Math.round(VB.y + VB.height - 40) }; }
+  function svgPt2(ev){ var pt = svgs.sol.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; return pt.matrixTransform(svgs.sol.getScreenCTM().inverse()); }
+  function drawMics(){
+    if (ML) ML.remove(); if (!PL.on) return;
+    ML = e('g', { id: 'mic-layer' }, svgs.sol);
+    var free = D.inputs.filter(function(r){ return r.x == null; }), fi = 0;
+    D.inputs.forEach(function(r, i){
+      var pos = r.x != null ? { x: r.x, y: r.y } : park(fi++, free.length), placed = r.x != null;
+      var g = e('g', { 'class': 'mic' + (placed ? '' : ' mic-park'), transform: 'translate(' + pos.x + ' ' + pos.y + ')' }, ML);
+      e('circle', { cx: 0, cy: 0, r: 9, fill: placed ? '#00695C' : 'none', stroke: '#00695C', 'stroke-width': 1.4, 'stroke-dasharray': placed ? '' : '3 2' }, g);
+      txt(g, 0, 3.5, String(i + 1), { fs: 9, fill: placed ? '#fff' : '#00695C', fw: 500 });
+      var lb = txt(g, 0, 20, (r.src || '').slice(0, 16), { fs: 8, fill: '#004D40' }); lb.setAttribute('class', 'mic-lbl');
+      var t = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t.textContent = (i + 1) + ' · ' + (r.src || '') + (r.mic ? ' · ' + r.mic : '') + (r.sb ? ' · ' + r.sb + ' ' + (r['in'] || '') : ''); g.appendChild(t);
+      g.addEventListener('pointerdown', function(ev){
+        ev.stopPropagation(); ev.preventDefault(); var p0 = svgPt2(ev), ox = pos.x, oy = pos.y, moved = false;
+        function mv(e2){ var p = svgPt2(e2); if (!moved && Math.hypot(p.x - p0.x, p.y - p0.y) < 3) return; moved = true; r.x = Math.round(ox + p.x - p0.x); r.y = Math.round(oy + p.y - p0.y); g.setAttribute('transform', 'translate(' + r.x + ' ' + r.y + ')'); }
+        function up(){ window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); if (moved){ save(); drawMics(); } else flash(i); }
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+      });
+      g.addEventListener('click', function(ev){ ev.stopPropagation(); });
+      g.addEventListener('dblclick', function(ev){ ev.stopPropagation(); delete r.x; delete r.y; save(); drawMics(); });
+    });
+  }
+  function flash(i){ var tr = tblBox.querySelectorAll('tbody tr')[i]; if (!tr) return; tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); tr.classList.add('son-hl'); setTimeout(function(){ tr.classList.remove('son-hl'); }, 1600); }
+  el('style', null, document.head).textContent = '#mic-layer .mic{cursor:grab;touch-action:none}#mic-layer .mic-lbl{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px}#son tr.son-hl td{background:rgba(0,105,92,.15)}';
+  var _pd3 = plDraw; plDraw = function(){ _pd3(); drawMics(); };
+  var _save0 = save; save = function(){ _save0(); drawMics(); };
+  drawMics();
+
   // fiche PDF : page son
-  window.FICHE_SON = function(){
+  window.FICHE_SON = function(d0){
+    var D = d0 || window.SON.get();
     if (!D.inputs.length && !D.mixes.some(function(x){ return x.who || x.spk; })) return '';
     var h = '<h2>Input list</h2><table><thead><tr><th>#</th><th>Source</th><th>Micro / DI</th><th>Pied</th><th>48 V</th><th>Stage box</th><th>Entrée</th><th>Remarque</th></tr></thead><tbody>';
     D.inputs.forEach(function(r, i){ h += '<tr><td>' + (i + 1) + '</td><td>' + esc(r.src) + '</td><td>' + esc(r.mic) + '</td><td>' + esc(r.pied) + '</td><td>' + (r.ph ? '48 V' : '') + '</td><td>' + esc(r.sb) + '</td><td>' + esc(r['in']) + '</td><td>' + esc(r.note) + '</td></tr>'; });
     h += '</tbody></table><h2>Retours</h2><table><thead><tr><th>Ligne</th><th>Pour</th><th>Enceinte(s)</th></tr></thead><tbody>';
     D.mixes.forEach(function(x){ h += '<tr><td>' + x.n + '</td><td>' + esc(x.who) + '</td><td>' + esc(x.spk) + '</td></tr>'; });
-    return h + '</tbody></table><div class="note">' + esc(warn.textContent) + '</div>';
+    return h + '</tbody></table>' + (d0 ? '' : '<div class="note">' + esc(warn.textContent) + '</div>');
   };
 })();

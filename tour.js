@@ -21,10 +21,14 @@
       wait: function(){ var t = $('#tab-sol'); return t && t.getAttribute('aria-selected') === 'true'; } },
     { el: '#pltools', pre: function(){ var t = $('#tab-sol'); if (t && t.getAttribute('aria-selected') !== 'true') t.click(); }, t: 'Mode implantation sol',
       h: 'Le bouton <b>✎ Mode implantation sol</b> permet de préparer l’implantation d’une compagnie : ajouter, glisser, tourner, dupliquer des sources, noter leurs besoins (alim, DMX, adresse avec contrôle des conflits), puis <b>exporter en image</b> ou en <b>CSV</b>, ou copier un <b>🔗 lien à partager</b> qui contient tout le plan. Tout reste enregistré dans votre navigateur.' },
+    { el: '#soiree', t: 'Soirée à plusieurs groupes',
+      h: 'Un onglet par groupe : chacun a son implantation et ses besoins. <b>+ Groupe</b> en ajoute un, <b>⧉ Dupliquer</b> part du groupe courant, ◀ ▶ règlent l’ordre de passage, avec les heures de balance et de set.' },
     { el: '.nav', t: 'Les autres vues',
       h: 'Raccourcis vers le reste de la page : carte DMX par univers, liste compacte, types de projecteurs (canaux, instances, lien GDTF Share) et patch complet.' },
     { el: '#carte', t: 'Carte DMX',
       h: 'Occupation de chaque univers, adresse par adresse : pratique pour trouver un trou pour un guest.' },
+    { el: '#route', t: 'Feuille de route',
+      h: 'Date, horaires, contacts et besoins électriques par zone (calculés depuis l’implantation). Elle est commune aux pages lumière et son de la salle, et ouvre la fiche PDF.' },
     { el: '#patch', t: 'Patch complet',
       h: 'Tout le patch grill + sol. Cliquez une ligne pour retrouver le projecteur sur le plan. Le bouton <b>CSV</b> exporte le patch.' },
     { el: '#ficheBtn', t: 'Fiche technique PDF',
@@ -35,6 +39,30 @@
       h: 'Vous pouvez relancer cette visite à tout moment avec ce bouton. Le site marche aussi hors ligne : ajoutez-le à l’écran d’accueil de la tablette pour la régie.' }
   ];
 
+  var SON_STEPS = [
+    { t: 'Plateau son 👋',
+      h: 'Cette page sert à préparer le plateau son d’une soirée : implantation, micros, input list, retours et feuille de route. Visite rapide, <kbd>Échap</kbd> pour quitter.' },
+    { el: '#soiree', t: 'La soirée',
+      h: 'Un onglet par groupe, chacun avec <b>son plateau et son patch</b>. <b>+ Groupe</b> en ajoute un, <b>⧉ Dupliquer</b> repart du groupe courant, ◀ ▶ règlent l’ordre de passage, avec les heures de balance et de set.' },
+    { el: '#pltools', t: 'Poser le matériel',
+      h: 'Choisissez un élément (retours MAX12 / MAX15 / SX300, stage boxes, batterie, amplis, praticable, pieds, DI, prise 16 A…) puis <b>+ Ajouter</b>. Le stock disponible est indiqué. Le nom du groupe se tape ici.' },
+    { el: '#plot-sol', t: 'Le plan',
+      h: 'Glissez les éléments pour les placer, <kbd>R</kbd> pour tourner. Les <b>ronds numérotés</b> sont les entrées de l’input list : en pointillé en bas, ils attendent d’être placés. Glissez-les sur le plateau ; double-clic pour les remettre en attente, clic pour retrouver la ligne.' },
+    { el: '#inspector', t: 'L’inspecteur',
+      h: 'Élément sélectionné : étiquette (par ex. « Mix 1 · chant » pour un retour), position, rotation. <kbd>⧉</kbd> ou appui long pour sélectionner plusieurs éléments au doigt.' },
+    { el: '#son', t: 'Input list et retours',
+      h: '<b>+ Ligne</b> ou <b>Modèle groupe rock</b>, puis source, micro / DI (stock de la salle), pied, stage box et entrée. Le 48 V se coche tout seul pour les statiques et les DI actives. En dessous, les 6 lignes de retours.' },
+    { el: '.son-warn', t: 'Contrôle',
+      h: 'Vert si tout va bien. En rouge : micros, pieds ou retours au-delà du stock, entrée de stage box en double ou inexistante, plus de 40 entrées sur la PRO1.' },
+    { el: '#route', t: 'Feuille de route',
+      h: 'Date, horaires (le bouton ajoute balances et sets de la soirée), contacts, besoins électriques par zone. Commune avec la page lumière.' },
+    { el: '#ficheBtn', t: 'Fiche PDF',
+      h: 'Feuille de route, ordre de passage, puis pour chaque groupe : plateau avec les micros, input list et retours.' },
+    { el: '#shareBtn', t: 'Lien du plan',
+      h: 'Un lien qui contient toute la soirée (groupes, plateaux, input lists, feuille de route) à envoyer aux groupes ou au collègue.' },
+    { el: '#tourBtn', t: 'C’est tout !', h: 'La visite se relance avec ce bouton.' }
+  ];
+  if (window.PAGE_MODE === 'son') STEPS = SON_STEPS;
   var css = document.createElement('style');
   css.textContent =
     '#tourBtn{position:fixed;right:14px;bottom:14px;z-index:9000;font:600 12px/1 var(--fn,monospace);padding:8px 11px;border-radius:18px;border:1px solid #C9A227;background:#1C1A2B;color:#F3D77A;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
