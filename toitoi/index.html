@@ -307,10 +307,8 @@ function rot(r){F[F.length-1].rot=r;}
 
 // ═════ GRILL ═════  (pos = libellé de la feuille de patch)
 // Trads (gradas, U2) — ID = circuit
-add('grill','fresnel','G','1',396,672,'Face · truss face');rot(205);F[F.length-1].side=1;
-add('grill','fresnel','G','2',606,672,'Face · truss face');rot(180);
-add('grill','fresnel','G','3',886,672,'Face · truss face');rot(180);
-add('grill','fresnel','G','4',1100,672,'Face · truss face');rot(155);F[F.length-1].side=-1;
+// Faces 1–4 : réparties sur le pont de face, pointées vers le plateau
+[[1,427],[2,637],[3,887],[4,1097]].forEach(function(p){add('grill','fresnel','G',String(p[0]),p[1],672,'Face · pont de face');rot(180);});
 add('grill','pc650','G','5',386,648,'Perroquet face jardin');rot(215);
 add('grill','pc650','G','6',1127,648,'Perroquet face cour');rot(145);
 add('grill','pc650','G','7',556,282,'Douche jardin');rot(30);
