@@ -30,7 +30,7 @@
     { el: '.lp-pal', pre: function(){ if (window.PL && !PL.on && window.plSet) plSet(true); }, t: 'Poser au doigt',
       h: 'En mode implantation : touchez un projecteur (le chiffre = ce qu’il reste en stock), puis touchez le plan. Il arrive à cet endroit avec la <b>première adresse libre</b> déjà remplie ; l’inspecteur propose une adresse libre et signale les chevauchements.' },
     { el: '#consignes', t: 'Consignes lumière & setlist',
-      h: 'Pour chaque groupe : consignes rapides en un toucher (strobe, fumée, noirs…), notes, et la setlist (📋 coller celle envoyée par le groupe). Elles suivent le groupe dans la soirée, le lien et la fiche PDF.' },
+      h: 'Pour chaque groupe : consignes rapides en un toucher (strobe, fumée, noirs…), notes, et la setlist (📋 coller celle envoyée par le groupe) et <b>▶ Mode concert</b> : morceau en cours, suivant, gros boutons. Elles suivent le groupe dans la soirée, le lien et la fiche PDF.' },
     { el: '#route', t: 'Feuille de route',
       h: 'Date, horaires, contacts et besoins électriques par zone (calculés depuis l’implantation). Elle est commune aux pages lumière et son de la salle, et ouvre la fiche PDF.' },
     { el: '#patch', t: 'Patch complet',
