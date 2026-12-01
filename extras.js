@@ -2280,6 +2280,28 @@
       _fxS.apply(this, arguments); };   // un seul élément à la fois (le cadre du groupe lié reste affiché dans l'inspecteur)
   }
 
+  /* ════════ 24. NOUVELLE SOIRÉE VIERGE ════════ */
+  if (typeof soRender === 'function' && typeof PL !== 'undefined'){
+    var NBK = PL.KEY + '-avant-nouvelle';
+    function soNew(){ var o = soLoad(), nm = o ? o.groups.map(function(g){ return g.name; }).join(', ') : (($('#plGroup') || {}).value || 'le plan actuel');
+      if (!confirm('Nouvelle soirée vierge ?\n\nLa soirée actuelle (' + nm + ') est mise de côté sur cet appareil : un bouton permet de la retrouver. Ta sauvegarde ☁ en ligne n\'est pas touchée.')) return;
+      try { if (o) soSync(o); } catch(e){}
+      var bk = {}; [SOK, PL.KEY, LK, CSK].forEach(function(k){ try { bk[k] = localStorage.getItem(k); } catch(e){} });
+      if (window.SON){ bk.son = JSON.stringify(SON.get()); SON.put(null); }
+      try { localStorage.setItem(NBK, JSON.stringify(bk)); } catch(e){}
+      [SOK, PL.KEY, LK, CSK].forEach(function(k){ try { localStorage.removeItem(k); } catch(e){} });
+      try { sessionStorage.setItem('so-new', '1'); sessionStorage.removeItem('so-open'); } catch(e){}
+      location.replace(location.pathname + location.search); }
+    function soBack(){ var bk = null; try { bk = JSON.parse(localStorage.getItem(NBK) || 'null'); } catch(e){} if (!bk) return;
+      Object.keys(bk).forEach(function(k){ if (k === 'son'){ if (window.SON) SON.put(JSON.parse(bk.son || 'null')); return; } try { if (bk[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, bk[k]); } catch(e){} });
+      try { localStorage.removeItem(NBK); sessionStorage.setItem('so-open', '1'); } catch(e){} location.replace(location.pathname + location.search); }
+    var _srN = soRender; soRender = function(){ _srN(); var b = el('button', { type: 'button', title: 'Repartir d\'une soirée vierge (la soirée actuelle est mise de côté)' }, null); b.textContent = '🆕 Nouvelle';
+      b.onclick = soNew; var ref = Array.prototype.find.call(soBar.querySelectorAll('button'), function(x){ return /Dupliquer/.test(x.textContent); }); soBar.insertBefore(b, ref ? ref.nextSibling : null); };
+    soRender();
+    (function(){ var f = null; try { f = sessionStorage.getItem('so-new'); sessionStorage.removeItem('so-new'); } catch(e){} if (!f) return;
+      setTimeout(function(){ toast('🆕 Soirée vierge : renomme le groupe, ajoute les autres avec « + Groupe ». « ☁ » l\'enregistrera sous un nouveau nom.', [{ t: 'Retrouver l\'ancienne', f: soBack }], 12000); }, 300); })();
+  }
+
   /* ════════ 21. CHANGEMENT DE GROUPE FLUIDE (sans rechargement) ════════ */
   window.SO_SOFT = function(){
     var y = window.scrollY; PL.sel = -1; PL.msel = []; plLoad();
