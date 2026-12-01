@@ -10,6 +10,9 @@
   var TITLE = (document.querySelector('.title-main') || {}).textContent || document.title;
   var SHORT = /toï toï|toi toi/i.test(TITLE) ? 'Toï Toï' : 'Jack Jack';
   var FK = 'focus-edit:' + location.pathname;
+  // visiteur sans accès régie : plan de base et patch seulement (voir regie.js)
+  var VISITOR = function(){ return document.documentElement.classList.contains('visitor'); };
+  if (VISITOR() && typeof plSet === 'function'){ var _plSetV = plSet; plSet = function(on){ if (on && VISITOR()) return; return _plSetV.apply(this, arguments); }; }
   function $(s, r){ return (r || document).querySelector(s); }
   function el(tag, attrs, parent, html){
     var n = document.createElement(tag);
@@ -806,7 +809,7 @@
   (function(){ var f = null; try { f = sessionStorage.getItem('so-open'); sessionStorage.removeItem('so-open'); } catch(e){} if (f && window.PAGE_MODE !== 'son'){ show('sol'); if (!PL.on) plSet(true); } })();
   var _sh2 = show; show = function(v){ _sh2(v); soBar.style.display = v === 'sol' ? '' : 'none'; };
   // onglet Sol : avec une soirée (ou un plan modifié), on montre directement l'implantation du groupe, pas le plan de la salle
-  var shBusy = false, _shSol = show; show = function(v){ _shSol(v); if (shBusy || v !== 'sol' || window.PAGE_MODE === 'son' || !window.plSet || PL.on) return;
+  var shBusy = false, _shSol = show; show = function(v){ _shSol(v); if (shBusy || VISITOR() || v !== 'sol' || window.PAGE_MODE === 'son' || !window.plSet || PL.on) return;
     var mod = false; try { var strip = function(L){ return JSON.stringify((L || []).map(function(it){ return [it.t, it.x, it.y, it.rot || 0, it.addr || '']; })); }; mod = !!soLoad() || (PL.items.length > 0 && strip(PL.items) !== strip(plBase())); } catch(e){} if (mod){ shBusy = true; try { plSet(true); } finally { shBusy = false; } } };
   soBar.style.display = svgs.sol.hasAttribute('hidden') ? 'none' : '';
 
@@ -1810,7 +1813,7 @@
     history.replaceState(null, '', location.pathname + location.search);
     toast('☁ Chargement de « ' + slug + ' »…', [], 4000);
     getFile(slug).then(function(r){ if (!r) throw new Error('soirée introuvable');
-      function tryPw(pw, rem){ if (!pw) return; open1(r.f, pw).then(function(d){ ssx('cloud-pw:' + slug, pw); if (rem) lsx('cloud-pw:' + slug, pw); lsx(CSK, slug);
+      function tryPw(pw, rem){ if (!pw) return; open1(r.f, pw).then(function(d){ if (window.REGIE_GRANT) REGIE_GRANT(); ssx('cloud-pw:' + slug, pw); if (rem) lsx('cloud-pw:' + slug, pw); lsx(CSK, slug);
           lsx('cloud-st:' + slug + ':' + PART, (d.stamp && d.stamp[PART]) || '');
           var part = d.parts && d.parts[PART]; if (!part){ toast('Cette soirée n\'a pas encore de partie ' + (PART === 'son' ? 'son' : 'lumière') + '. Ouvre-la depuis l\'autre page, ou prépare-la ici puis « ☁ Enregistrer ».', [], 9000); return; }
           return encode(part).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); RX_AUTO = true; receive(); }); },
@@ -2020,10 +2023,12 @@
   var RX_AUTO = false;   // soirée ☁ ouverte avec son mot de passe : on l'ouvre directement, sans bandeau « Ouvrir »
   function receive(){
     // lien court vers une soirée rangée dans le dépôt : #demo=nom (fichier demos/nom.txt)
+    if (VISITOR() && /[#&](impl|demo)=/.test(location.hash)){ if (window.REGIE_ASK) setTimeout(function(){ REGIE_ASK('Ce lien ouvre une soirée : accès régie nécessaire.'); }, 0); return; }
     var dm = /[#&]demo=([A-Za-z0-9_-]+)/.exec(location.hash);
     if (dm){ var base = (($('script[src*="extras.js"]') || {}).src || 'extras.js').replace(/extras\.js[^/]*$/, '');
       fetch(base + 'demos/' + dm[1] + '.txt', { cache: 'no-cache' }).then(function(r){ if (!r.ok) throw 0; return r.text(); }).then(function(t){ var c = (/impl=([A-Za-z0-9_-]+)/.exec(t) || [])[1]; if (!c) throw 0; history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); receive(); }, function(){ toast('Démo introuvable.', [], 5000); });
       return; }
+    if (VISITOR() && /[#&](impl|demo)=/.test(location.hash)){ if (window.REGIE_ASK) setTimeout(function(){ REGIE_ASK('Ce lien ouvre une soirée : accès régie nécessaire.'); }, 0); return; }
     var m = /[#&]impl=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
     decode(m[1]).then(function(d){
       d = unpackShare(d);
