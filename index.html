@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script>try{if(sessionStorage.getItem('so-open'))document.documentElement.classList.add('so-boot');}catch(e){}</script><style>.so-boot #plot-grill{visibility:hidden}</style>
-<script src="demo.js?v=2612012309"></script>
+<script src="demo.js?v=2612012310"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -450,8 +450,9 @@ function drawSol(s){
   // Prises sol / univers
   txt(s,110,128,'Grad 7/8/9/10',{a:'start',fs:10,fill:'#C62828'});
   txt(s,1090,128,'Grad 16/17/18',{a:'end',fs:10,fill:'#C62828'});
-  txt(s,118,186,'U6',{a:'start',fs:16,fill:UC[6].c,fw:500});txt(s,1088,190,'U6',{a:'end',fs:16,fill:UC[6].c,fw:500});
-  txt(s,118,447,'U7',{a:'start',fs:16,fill:UC[7].c,fw:500});txt(s,1088,405,'U7',{a:'end',fs:16,fill:UC[7].c,fw:500});
+  // prises DMX sol : U7 au lointain, U6 à la face
+  txt(s,118,186,'U7',{a:'start',fs:16,fill:UC[7].c,fw:500});txt(s,1088,190,'U7',{a:'end',fs:16,fill:UC[7].c,fw:500});
+  txt(s,118,447,'U6',{a:'start',fs:16,fill:UC[6].c,fw:500});txt(s,1088,405,'U6',{a:'end',fs:16,fill:UC[6].c,fw:500});
   txt(s,110,485,'OUT',{a:'start',fs:10});txt(s,110,500,'1/2/3/4/5/6',{a:'start',fs:10,fill:'#C62828'});
   txt(s,1090,375,'Copy grad 7/8/9/10/11/12',{a:'end',fs:10,fill:'#C62828'});
   txt(s,1100,85,'U8 ×2 Guest',{a:'end',fs:14,fill:UC[8].c,fw:500});
@@ -1112,8 +1113,8 @@ svgs.sol.addEventListener('click',function(){if(PL.on){PL.msel=[];}});
   if(typeof INS.for==='string')INS.for=-1;
   _pi();};})();
 </script>
-<script src="consignes.js?v=2612012309"></script>
-<script src="extras.js?v=2612012309"></script>
-<script src="tour.js?v=2612012309"></script>
+<script src="consignes.js?v=2612012310"></script>
+<script src="extras.js?v=2612012310"></script>
+<script src="tour.js?v=2612012310"></script>
 </body>
 </html>
