@@ -1428,23 +1428,29 @@
         g.setAttribute('pointer-events', 'none');
         e('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, fill: 'rgba(120,90,40,.10)', stroke: '#8B6B2E', 'stroke-width': 1.2, 'stroke-dasharray': '6 3' }, g);
         e('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, fill: 'none', stroke: 'transparent', 'stroke-width': 10, 'pointer-events': 'stroke' }, g);
-        e('rect', { x: x - 26, y: y - 8, width: 52, height: 15, rx: 3, fill: 'rgba(255,248,230,.9)', stroke: '#8B6B2E', 'stroke-width': .6, 'pointer-events': 'all' }, g);
+        var lx = x - w / 2 + 30, lyy = y - h / 2 + 11;   // étiquette (poignée) dans un coin : le centre reste libre pour le musicien
+        e('rect', { x: lx - 26, y: lyy - 8, width: 52, height: 15, rx: 3, fill: 'rgba(255,248,230,.9)', stroke: '#8B6B2E', 'stroke-width': .6, 'pointer-events': 'all' }, g);
         e('line', { x1: x - w / 2, y1: y - h / 2, x2: x + w / 2, y2: y + h / 2, stroke: '#8B6B2E', 'stroke-width': .5 }, g); e('line', { x1: x + w / 2, y1: y - h / 2, x2: x - w / 2, y2: y + h / 2, stroke: '#8B6B2E', 'stroke-width': .5 }, g);
-        txt(g, x, y + 3, 'prato 2×1', { fs: 8, fill: '#8B6B2E' }).setAttribute('pointer-events', 'none');
+        txt(g, lx, lyy + 3, 'prato 2×1', { fs: 8, fill: '#8B6B2E' }).setAttribute('pointer-events', 'none');
         if (PL.on) drag(g, function(px, py){ r[0] = px; r[1] = py; }, function(){ return [x, y]; }, function(){
           toast('<b>Praticable 2 × 1 m</b>', [{ t: '⟳ Tourner', f: function(){ r[2] = r[2] ? 0 : 1; musSave(); musLayer(); } }, { t: '⧉ Dupliquer', f: function(){ LT.pr.push([Math.min(100, r[0] + (r[2] ? 10 : 18)), r[1], r[2]]); musSave(); musLayer(); } }, { t: '✕ Retirer', f: function(){ LT.pr.splice(i, 1); musSave(); musLayer(); } }], 6000); }); });
       pl.forEach(function(m, i){ var x = mX(m[2]), y = mY(m[3]), g = e('g', { 'data-m': i, style: 'cursor:' + (PL.on ? 'grab' : 'default') }, gl);
         // instrument à l'échelle, côté face du musicien : batterie (≈ Ø 1,6 m), clavier (≈ 1,4 × 0,4 m)
         var ins = String(m[1] || ''), K = PPM / 100, fy = FACE_DOWN ? 1 : -1, gi = e('g', { 'pointer-events': 'none' }, g);
-        if (/Batterie/.test(ins)){ var dy = fy * 70 * K, kc = 'rgba(106,27,154,.07)';
-          e('circle', { cx: x, cy: y + dy, r: 62 * K, fill: kc, stroke: pc, 'stroke-width': 1, 'stroke-dasharray': '3 2' }, gi);
-          [[0, 18, 20], [-30, -2, 13], [30, -2, 13], [-40, 26, 15], [40, 26, 15], [-20, -25, 9], [22, -24, 9]].forEach(function(t){ e('circle', { cx: x + t[0] * K, cy: y + dy + fy * t[1] * K, r: t[2] * K, fill: 'none', stroke: pc, 'stroke-width': .8 }, gi); }); }
+        if (/Batterie/.test(ins)){ // batterie vue de dessus, à l'échelle (cm), le batteur derrière, grosse caisse vers la face
+          var D = function(cx, cy){ return [x + cx * K, y + fy * cy * K]; }, kf = 'rgba(106,27,154,.10)';
+          [[-50, 62, 22], [56, 64, 25]].forEach(function(c){ var q = D(c[0], c[1]); e('circle', { cx: q[0], cy: q[1], r: c[2] * K, fill: 'none', stroke: pc, 'stroke-width': .6, 'stroke-dasharray': '2 1.5' }, gi); });   // crash, ride
+          var kq = D(0, 62); e('rect', { x: kq[0] - 26 * K, y: kq[1] - 24 * K, width: 52 * K, height: 48 * K, rx: 6 * K, fill: kf, stroke: pc, 'stroke-width': 1 }, gi);   // grosse caisse
+          [[-15, 48, 12], [15, 48, 12]].forEach(function(c){ var q = D(c[0], c[1]); e('circle', { cx: q[0], cy: q[1], r: c[2] * K, fill: '#F2EDE0', stroke: pc, 'stroke-width': .9 }, gi); });   // toms
+          [[-30, 30, 17, 'S'], [-60, 18, 17, 'H'], [44, 28, 20, 'F']].forEach(function(c){ var q = D(c[0], c[1]); e('circle', { cx: q[0], cy: q[1], r: c[2] * K, fill: '#F2EDE0', stroke: pc, 'stroke-width': 1 }, gi); });   // caisse claire, charley, tom basse
+          var tq = D(0, 0); e('circle', { cx: tq[0], cy: tq[1], r: 16 * K, fill: 'none', stroke: pc, 'stroke-width': .6 }, gi); }   // siège
         if (/Clavier/.test(ins)){ var ky = y + fy * 60 * K; e('rect', { x: x - 70 * K, y: ky - 18 * K, width: 140 * K, height: 36 * K, rx: 2, fill: 'rgba(106,27,154,.07)', stroke: pc, 'stroke-width': 1 }, gi);
           for (var kk = 1; kk < 14; kk++) e('line', { x1: x - 70 * K + kk * 10 * K, y1: ky - 18 * K + (fy > 0 ? 0 : 18 * K), x2: x - 70 * K + kk * 10 * K, y2: ky + (fy > 0 ? 0 : 18 * K), stroke: pc, 'stroke-width': .5 }, gi); }
         e('circle', { cx: x, cy: y - 8, r: 7, fill: pc, stroke: '#fff', 'stroke-width': 1 }, g);
         e('path', { d: 'M' + (x - 14) + ',' + (y + 10) + ' Q' + x + ',' + (y - 8) + ' ' + (x + 14) + ',' + (y + 10) + ' Z', fill: pc, stroke: '#fff', 'stroke-width': 1 }, g);
-        txt(g, x, y + 21, m[0] || '?', { fs: 9, fill: pc, fw: 600 });
-        if (m[1]) txt(g, x, y + 31, String(m[1]).replace(/\s*\+\s*/g, ', ').toLowerCase(), { fs: 7.5, fill: pc });
+        var up = /Batterie/.test(ins) ? -fy : 1, ly = up > 0 ? y + 21 : y - 28;   // batteur : nom du côté lointain, la batterie occupe la face
+        txt(g, x, ly, m[0] || '?', { fs: 9, fill: pc, fw: 600 });
+        if (m[1]) txt(g, x, ly + 10, String(m[1]).replace(/\s*\+\s*/g, ', ').toLowerCase(), { fs: 7.5, fill: pc });
         if (!PL.on) return;
         g.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); ev.preventDefault(); var m0 = svgs.sol.getScreenCTM().inverse(), moved = false, x0 = ev.clientX, y0 = ev.clientY; g.setPointerCapture(ev.pointerId);
           function mv(e2){ if (!moved && Math.hypot(e2.clientX - x0, e2.clientY - y0) < 4) return; moved = true; var pt = svgs.sol.createSVGPoint(); pt.x = e2.clientX; pt.y = e2.clientY; pt = pt.matrixTransform(m0);
