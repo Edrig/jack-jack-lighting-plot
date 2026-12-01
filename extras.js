@@ -1478,9 +1478,14 @@
       PL.items.forEach(function(it){ if (it.lk && ids[it.lk]){ delete it.lk; n++; } }); if (!n){ toast('Rien à délier.', [], 1500); return; } plSave(); plDraw(); toast('⛓ Groupe délié (' + n + ' éléments).', [], 2000); }
     document.addEventListener('keydown', function(ev){ if (!PL.on || !(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== 'g') return; var a = document.activeElement; if (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return; ev.preventDefault(); if (ev.shiftKey) unlink(); else link(); });
     var _pdL = plDraw; plDraw = function(){ var r = _pdL.apply(this, arguments); if (!PL.on || !PL.layer) return r;
-      var sel = PL.items[PL.sel]; if (!sel || !sel.lk) return r; var gs = PL.layer.querySelectorAll(':scope > .plitem'), bb = null;
-      PL.items.forEach(function(it, j){ if (it.lk !== sel.lk || !gs[j]) return; try { var b = gs[j].getBBox(); bb = bb ? { l: Math.min(bb.l, b.x), t: Math.min(bb.t, b.y), r: Math.max(bb.r, b.x + b.width), b: Math.max(bb.b, b.y + b.height) } : { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height }; } catch(e){} });
-      if (bb) e('rect', { x: bb.l - 6, y: bb.t - 6, width: bb.r - bb.l + 12, height: bb.b - bb.t + 12, rx: 4, fill: 'none', stroke: '#d9822b', 'stroke-width': 1.2, 'stroke-dasharray': '5 3', 'pointer-events': 'none' }, PL.layer);
+      var sel = PL.items[PL.sel]; if (!sel || !sel.lk) return r; var gs = PL.layer.querySelectorAll(':scope > .plitem'), L0 = PL.layer.getScreenCTM(); if (!L0) return r; L0 = L0.inverse();
+      // cadre aligné sur l'orientation du groupe (celle du premier prato, sinon de l'élément sélectionné)
+      var pr = PL.items.filter(function(it){ return it.lk === sel.lk && it.t === 'prato'; })[0], th = (((pr || sel).rot || 0) % 90 + 90) % 90 * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), bb = null;
+      PL.items.forEach(function(it, j){ if (it.lk !== sel.lk || !gs[j]) return;
+        Array.prototype.forEach.call(gs[j].children, function(ch){ if (ch.tagName !== 'g') return; try { var b = ch.getBBox(), M = L0.multiply(ch.getScreenCTM()); if (!b.width && !b.height) return;
+          [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].forEach(function(q){ var X = M.a * q[0] + M.c * q[1] + M.e, Y = M.b * q[0] + M.d * q[1] + M.f, u = X * c + Y * sn, v = -X * sn + Y * c;
+            bb = bb ? { l: Math.min(bb.l, u), t: Math.min(bb.t, v), r: Math.max(bb.r, u), b: Math.max(bb.b, v) } : { l: u, t: v, r: u, b: v }; }); } catch(e){} }); });
+      if (bb) e('rect', { x: bb.l - 6, y: bb.t - 6, width: bb.r - bb.l + 12, height: bb.b - bb.t + 12, rx: 4, transform: 'rotate(' + (th * 180 / Math.PI).toFixed(2) + ')', fill: 'none', stroke: '#d9822b', 'stroke-width': 1.2, 'stroke-dasharray': '5 3', 'pointer-events': 'none' }, PL.layer);
       return r; };
     var _plLabD = plLabel; plLabel = function(it){ if (it && it.t === 'mus') return it.lbl || 'Musicien'; if (it && it.t === 'prato') return ''; return _plLabD(it); };
     // inspecteur
