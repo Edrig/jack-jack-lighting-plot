@@ -1674,8 +1674,13 @@
     G.forEach(function(g){ var b = slot('balance', g.name); if (b && lim && b.b != null && b.b > lim.a) out.push([doors ? 'warn' : 'bad', 'Balance de « ' + g.name + ' » jusqu\'à ' + hm2(b.b) + (doors ? ' : ouverture des portes à ' : ' : le premier set commence à ') + hm2(lim.a) + '.']); });
     var bal = G.map(function(g){ return [g.name, slot('balance', g.name)]; }).filter(function(x){ return x[1] && x[1].a != null && x[1].b != null; });
     for (var i = 0; i < bal.length; i++) for (var j = i + 1; j < bal.length; j++){ var x = bal[i][1], y = bal[j][1]; if (x.a < y.b && y.a < x.b) out.push(['warn', 'Balances de « ' + bal[i][0] + ' » et « ' + bal[j][0] + ' » en même temps.']); }
-    for (var k = 0; k < G.length - 1; k++){
-      var A = G[k], B = G[k + 1], sa = slot('set', A.name), sb = slot('set', B.name);
+    // ordre de passage réel = heure de début du set (feuille de route, sinon horaire du groupe), pas l'ordre des onglets
+    var last = -1e9, O = G.map(function(g, i){ var r = slot('set', g.name), st = r && r.a != null ? r.a : tmin2(g.set); if (st != null) last = st; return { g: g, k: st != null ? st : last + i * 1e-3, i: i }; })
+      .sort(function(x, y){ return x.k - y.k || x.i - y.i; }).map(function(x){ return x.g; });
+    var oth = function(r){ return r && /\((club|autre sc[eè]ne|ext[ée]rieur|bar)\)/i.test(r.q); };
+    O = O.filter(function(g){ return !oth(slot('set', g.name)); });   // autre scène : ni chevauchement ni changement de plateau
+    for (var k = 0; k < O.length - 1; k++){
+      var A = O[k], B = O[k + 1], sa = slot('set', A.name), sb = slot('set', B.name);
       var aEnd = sa && sa.b, bStart = sb ? sb.a : tmin2(B.set);
       if (aEnd != null && bStart != null && bStart < aEnd) out.push(['bad', 'Le set de « ' + B.name + ' » (' + hm2(bStart) + ') commence avant la fin de « ' + A.name + ' » (' + hm2(aEnd) + ').']);
       // temps de changement prévu / travail à faire
@@ -1685,7 +1690,7 @@
       // musiciens et pratos ne comptent pas comme travail lumière
       var noDeco = function(L){ return (L || []).filter(function(x){ return !(T[x.t] && T[x.t].deco); }); };
       var it = itemDiff(noDeco(A.impl && A.impl.items), noDeco(B.impl && B.impl.items)), work = it.rem.length + it.add.length + it.move.length * (window.PAGE_MODE === 'son' ? 1 : .5);
-      if (window.SON){ var d = inDiff(A.son && A.son.inputs, B.son && B.son.inputs, B, G.slice(k + 2), it); work += d.filter(function(r){ return !/laisser branché|pré-installer|pré-câbler/.test(r[0]); }).length * .5; }
+      if (window.SON){ var d = inDiff(A.son && A.son.inputs, B.son && B.son.inputs, B, O.slice(k + 2), it); work += d.filter(function(r){ return !/laisser branché|pré-installer|pré-câbler/.test(r[0]); }).length * .5; }
       work = Math.ceil(work);
       if (aEnd != null && bStart != null && work > 3){ var gap = bStart - aEnd; if (gap < work) out.push([gap < work * .6 ? 'bad' : 'warn', 'Changement « ' + A.name + ' » → « ' + B.name + ' » : environ ' + work + ' min de travail pour ' + gap + ' min prévues.']); }
       // fumée qui reste dans la salle
