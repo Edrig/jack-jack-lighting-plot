@@ -921,7 +921,7 @@
     var so = soLoad(); if (!so) return;
     so.groups.forEach(function(g, i){ if (i === so.cur) return; g.impl = g.impl || { items: [], group: g.name, date: '' }; g.impl.items = g.impl.items || [];
       var ex = g.impl.items.find(function(x){ return x.uid === it.uid; });
-      if (on && !ex){ var c = JSON.parse(JSON.stringify(it)); delete c.fid; delete c.lk; if (c.t === 'mus') delete c.lbl; g.impl.items.push(c); }
+      if (on && !ex){ var c = JSON.parse(JSON.stringify(it)); delete c.fid; if (c.t === 'mus') delete c.lbl; g.impl.items.push(c); }
       else if (ex) ex.perm = on; });
     soSave(so);
   }
@@ -958,8 +958,9 @@
   function permSync(so){ var ch = false, P = PL.items.filter(function(x){ return x.perm && x.uid; }); if (!P.length) return false;
     so.groups.forEach(function(g, i){ if (i === so.cur) return; g.impl = g.impl || { items: [], group: g.name, date: '' }; var L = g.impl.items = g.impl.items || [];
       P.forEach(function(p){ var ex = L.find(function(x){ return x.uid === p.uid; });
-        if (!ex){ var c = JSON.parse(JSON.stringify(p)); delete c.fid; delete c.lk; if (p.t === 'mus'){ delete c.lbl; } L.push(c); ch = true; return; }
+        if (!ex){ var c = JSON.parse(JSON.stringify(p)); delete c.fid; if (p.t === 'mus'){ delete c.lbl; } L.push(c); ch = true; return; }
         if (!ex.perm){ ex.perm = true; ch = true; }
+        if (ex.lk !== p.lk){ if (p.lk) ex.lk = p.lk; else delete ex.lk; ch = true; }   // groupes liés gardés partout
         if (p.t === 'mus') return;
         ['t', 'x', 'y', 'rot', 'addr', 'uni', 'lbl', 'ins'].forEach(function(k){ if (JSON.stringify(ex[k]) !== JSON.stringify(p[k])){ if (p[k] === undefined) delete ex[k]; else ex[k] = JSON.parse(JSON.stringify(p[k])); ch = true; } }); }); });
     return ch; }
