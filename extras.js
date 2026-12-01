@@ -1617,7 +1617,12 @@
       var aEnd = sa && sa.b, bStart = sb ? sb.a : tmin2(B.set);
       if (aEnd != null && bStart != null && bStart < aEnd) out.push(['bad', 'Le set de « ' + B.name + ' » (' + hm2(bStart) + ') commence avant la fin de « ' + A.name + ' » (' + hm2(aEnd) + ').']);
       // temps de changement prévu / travail à faire
-      var it = itemDiff(A.impl && A.impl.items, B.impl && B.impl.items), work = it.rem.length + it.add.length + it.move.length * (window.PAGE_MODE === 'son' ? 1 : .5);
+      // groupe sur une autre scène (ex. « Set · X (club) » dans la feuille de route) : pas de changement de plateau
+      var other = function(r){ return r && /\((club|autre sc[eè]ne|ext[ée]rieur|bar)\)/i.test(r.q); };
+      if (other(sa) || other(sb)) continue;
+      // musiciens et pratos ne comptent pas comme travail lumière
+      var noDeco = function(L){ return (L || []).filter(function(x){ return !(T[x.t] && T[x.t].deco); }); };
+      var it = itemDiff(noDeco(A.impl && A.impl.items), noDeco(B.impl && B.impl.items)), work = it.rem.length + it.add.length + it.move.length * (window.PAGE_MODE === 'son' ? 1 : .5);
       if (window.SON){ var d = inDiff(A.son && A.son.inputs, B.son && B.son.inputs, B, G.slice(k + 2), it); work += d.filter(function(r){ return !/laisser branché|pré-installer|pré-câbler/.test(r[0]); }).length * .5; }
       work = Math.ceil(work);
       if (aEnd != null && bStart != null && work > 3){ var gap = bStart - aEnd; if (gap < work) out.push([gap < work * .6 ? 'bad' : 'warn', 'Changement « ' + A.name + ' » → « ' + B.name + ' » : environ ' + work + ' min de travail pour ' + gap + ' min prévues.']); }
