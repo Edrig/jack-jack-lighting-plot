@@ -27,7 +27,8 @@
     '.x-toast button{font:12px system-ui,sans-serif;padding:4px 9px;border-radius:4px;border:1px solid #5D597F;background:#2A2740;color:#EDE9FF;cursor:pointer}',
     '.x-toast button.go{background:#C9A227;border-color:#C9A227;color:#1C1A2B;font-weight:700}',
     '.x-toast input{flex:1;min-width:220px;font:11px var(--fn,monospace);padding:4px 6px;border-radius:3px;border:1px solid #5D597F;background:#0E0C17;color:#EDE9FF}',
-    '.x-banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px;padding:9px 12px;border:1.5px solid #6A1B9A;background:#F3E5F5;color:#3A1450;font:13px/1.4 system-ui,sans-serif;border-radius:4px}',
+    '.x-banner{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9500;width:min(480px,92vw);box-sizing:border-box;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:18px 18px 14px;border:1.5px solid #6A1B9A;background:#F3E5F5;color:#3A1450;font:14px/1.5 system-ui,sans-serif;border-radius:10px;box-shadow:0 0 0 100vmax rgba(20,10,30,.45),0 10px 30px rgba(0,0,0,.35)}',
+    '.x-banner>span{flex:1 1 100%}.x-banner button{flex:1 1 0;padding:9px 12px!important;font-size:14px!important}',
     'body.dark .x-banner{background:#2A1D3A;color:#F1E4FF;border-color:#B794FF}',
     '.x-banner b{font-weight:700}.x-banner .sp{flex:1}',
     '.x-banner button{font:12px system-ui,sans-serif;padding:5px 11px;border-radius:4px;border:1px solid #6A1B9A;background:#fff;color:#3A1450;cursor:pointer}',
@@ -793,9 +794,11 @@
   }
   // le nom du groupe (champ « Nom du groupe ») renomme l'onglet
   var gIn = $('#plGroup'); if (gIn) gIn.addEventListener('input', function(){ var o = soLoad(); if (!o) { soRender(); return; } o.groups[o.cur].name = gIn.value || 'Groupe ' + (o.cur + 1); soSave(o); soRender(); });
-  // plan du groupe courant absent (stockage vidé, autre onglet…) alors que la soirée existe : on le reprend dans la soirée plutôt que d'afficher le plan de base
+  // plan affiché = plan du groupe courant de la soirée (évite d'afficher le plan de base au premier affichage)
   (function(){ var o = soLoad(); if (!o) return; var g = o.groups[o.cur]; if (!g || !g.impl || !g.impl.items) return; var raw = null; try { raw = localStorage.getItem(PL.KEY); } catch(e){}
-    var d = null; try { d = JSON.parse(raw || 'null'); } catch(e){} if (d && d.items && d.items.length) return;
+    var d = null; try { d = JSON.parse(raw || 'null'); } catch(e){}
+    // la soirée est mise à jour à chaque enregistrement : si le plan seul diffère (plan de base, autre version), c'est la soirée qui fait foi
+    if (d && d.items && JSON.stringify(d.items) === JSON.stringify(g.impl.items)) return;
     try { localStorage.setItem(PL.KEY, JSON.stringify(g.impl)); } catch(e){} plLoad(); if (PL.layer) plDraw(); })();
   // la soirée suit chaque enregistrement
   var _ps = plSave; plSave = function(){ _ps(); var o = soLoad(); if (o) soSync(o); };
@@ -2024,7 +2027,7 @@
       if (!d || !d.i) throw new Error('vide');
       var area = $('.plot-area');
       var bn = el('div', { 'class': 'x-banner', role: 'alert' });
-      bn.innerHTML = '📥 <span>Implantation partagée : <b>' + esc(d.g || 'sans nom') + '</b>' + (d.d ? ' · ' + esc(d.d.split('-').reverse().join('/')) : '') + ' · ' + d.i.length + ' éléments' + (d.fo ? ' · ' + Object.keys(d.fo).length + ' réglages grill / sol' : '') + (d.son ? ' · input list ' + d.son.inputs.length + ' entrées' : '') + (d.so && d.so.groups.length > 1 ? ' · soirée de ' + d.so.groups.length + ' groupes' : '') + '</span><span class="sp"></span>';
+      bn.innerHTML = '<span>📥 Implantation partagée : <b>' + esc(d.g || 'sans nom') + '</b>' + (d.d ? ' · ' + esc(d.d.split('-').reverse().join('/')) : '') + ' · ' + d.i.length + ' éléments' + (d.fo ? ' · ' + Object.keys(d.fo).length + ' réglages grill / sol' : '') + (d.son ? ' · input list ' + d.son.inputs.length + ' entrées' : '') + (d.so && d.so.groups.length > 1 ? ' · soirée de ' + d.so.groups.length + ' groupes' : '') + '</span><span class="sp"></span>';
       var ok = el('button', { 'class': 'go', type: 'button' }, bn); ok.textContent = 'Ouvrir';
       var no = el('button', { type: 'button' }, bn); no.textContent = 'Ignorer';
       area.parentNode.insertBefore(bn, area.parentNode.firstChild);
