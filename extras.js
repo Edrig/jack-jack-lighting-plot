@@ -1411,6 +1411,52 @@
     placeTg(); sonLayer();
   }
 
+  // ═══ 20 · Musiciens sur le plan sol (placement du formulaire groupe, ajout à la main) ═══
+  // LT.pl = [[prénom, instruments, x%, y%]] : x jardin → cour, y lointain → face (mêmes données que le formulaire)
+  if (typeof LT !== 'undefined' && window.PAGE_MODE !== 'son' && svgs && svgs.sol && window.STAGE){
+    var MB = SHORT === 'Jack Jack' ? [105, 107, 1090, 513] : [360, 100, 1160, 700];   // zone de jeu sur le plan sol
+    var musOn = true; try { musOn = localStorage.getItem('mus-layer') !== '0'; } catch(e){}
+    function mX(p){ return MB[0] + p / 100 * (MB[2] - MB[0]); } function mY(p){ return MB[1] + p / 100 * (MB[3] - MB[1]); }
+    function pX(x){ return Math.max(0, Math.min(100, Math.round((x - MB[0]) / (MB[2] - MB[0]) * 100))); } function pY(y){ return Math.max(0, Math.min(100, Math.round((y - MB[1]) / (MB[3] - MB[1]) * 100))); }
+    function musSave(){ try { localStorage.setItem(LK, JSON.stringify(LT)); } catch(e){} if (typeof ltRender === 'function') ltRender(); }
+    function musLayer(){ var old = svgs.sol.querySelector('#mus-layer'); if (old) old.remove();
+      var pl = LT.pl || []; if (!musOn || !pl.length) return;
+      var gl = e('g', { id: 'mus-layer' }); svgs.sol.appendChild(gl); var pc = '#6A1B9A';
+      pl.forEach(function(m, i){ var x = mX(m[2]), y = mY(m[3]), g = e('g', { 'data-m': i, style: 'cursor:' + (PL.on ? 'grab' : 'default') }, gl);
+        e('circle', { cx: x, cy: y - 8, r: 7, fill: pc, stroke: '#fff', 'stroke-width': 1 }, g);
+        e('path', { d: 'M' + (x - 14) + ',' + (y + 10) + ' Q' + x + ',' + (y - 8) + ' ' + (x + 14) + ',' + (y + 10) + ' Z', fill: pc, stroke: '#fff', 'stroke-width': 1 }, g);
+        txt(g, x, y + 21, m[0] || '?', { fs: 9, fill: pc, fw: 600 });
+        if (m[1]) txt(g, x, y + 31, String(m[1]).replace(/\s*\+\s*/g, ', ').toLowerCase(), { fs: 7.5, fill: pc });
+        if (!PL.on) return;
+        g.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); ev.preventDefault(); var m0 = svgs.sol.getScreenCTM().inverse(), moved = false, x0 = ev.clientX, y0 = ev.clientY; g.setPointerCapture(ev.pointerId);
+          function mv(e2){ if (!moved && Math.hypot(e2.clientX - x0, e2.clientY - y0) < 4) return; moved = true; var pt = svgs.sol.createSVGPoint(); pt.x = e2.clientX; pt.y = e2.clientY; pt = pt.matrixTransform(m0);
+            m[2] = pX(pt.x); m[3] = pY(pt.y); g.setAttribute('transform', 'translate(' + (mX(m[2]) - x) + ' ' + (mY(m[3]) - y) + ')'); }
+          function up(){ g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+            if (moved){ musSave(); musLayer(); return; }
+            toast('<b>' + esc(m[0] || 'Musicien') + '</b>' + (m[1] ? ' · ' + esc(m[1]) : ''), [{ t: '✎ Renommer', f: function(){ var v = prompt('Prénom et instrument (ex. « Théo chant guitare »)', (m[0] + ' ' + (m[1] || '').replace(/\s*\+\s*/g, ' ').toLowerCase()).trim()); if (v == null) return; var r = musParse(v); m[0] = r[0]; m[1] = r[1]; musSave(); musLayer(); } },
+              { t: '✕ Retirer', f: function(){ LT.pl.splice(i, 1); musSave(); musLayer(); } }], 6000); }
+          g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up); }); }); }
+    // « Théo chant guitare » → ['Théo', 'Chant + Guitare']
+    function musParse(v){ var w = String(v || '').trim().split(/\s+/), ins = [], nm = [];
+      w.forEach(function(x){ var k = STAGE.INS.filter(function(a){ var n = a[0].toLowerCase(), y = x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return y === n.normalize('NFD').replace(/[̀-ͯ]/g, '') || y.replace(/s$/, '') === n || (y.length > 3 && n.indexOf(y) === 0) || (/^(voix|chanteur|chanteuse)$/.test(y) && n === 'chant') || (/^(guitariste|gtr)$/.test(y) && n === 'guitare') || (/^(bassiste)$/.test(y) && n === 'basse') || (/^(batteur|batteuse|drums?)$/.test(y) && n === 'batterie') || (/^(claviers?|piano|synth|claviériste)$/.test(y) && n === 'clavier'); })[0];
+        if (k){ if (ins.indexOf(k[0]) < 0) ins.push(k[0]); } else nm.push(x); });
+      return [nm.join(' '), ins.join(' + ')]; }
+    function musAdd(){ var v = prompt('Prénom et instrument du musicien (ex. « Théo chant guitare »)'); if (!v) return; var r = musParse(v);
+      LT.pl = LT.pl || []; var n = LT.pl.length, drum = /Batterie/.test(r[1]); LT.pl.push([r[0], r[1], drum ? 50 : [50, 25, 75, 12, 88, 38, 62][n % 7], drum ? 25 : 70]);
+      if (!musOn){ musOn = true; mCb.checked = true; try { localStorage.setItem('mus-layer', '1'); } catch(e){} }
+      musSave(); musLayer(); toast('Musicien ajouté : fais-le glisser à sa place (mode implantation).', [], 3500); }
+    var _pdM = plDraw; plDraw = function(){ _pdM(); musLayer(); };
+    var _plSetM = plSet; plSet = function(on){ _plSetM(on); musLayer(); };
+    var mTg = el('label', { 'class': 'son-tg', style: 'display:flex;gap:4px;align-items:center;font:11px var(--fn,monospace);color:#6A1B9A' }), mCb = el('input', { type: 'checkbox', style: 'padding:0' }, mTg);
+    mTg.appendChild(document.createTextNode('🎤 musiciens')); mCb.checked = musOn; mCb.onchange = function(){ musOn = mCb.checked; try { localStorage.setItem('mus-layer', musOn ? '1' : '0'); } catch(e){} musLayer(); };
+    var mAdd = el('button', { type: 'button', title: 'Ajouter un musicien sur le plan sol (prénom et instrument)' }); mAdd.textContent = '+ Musicien'; mAdd.onclick = musAdd;
+    function placeMus(){ var bar = $('#soiree'); if (!bar) return; if (mTg.parentNode !== bar) bar.appendChild(mTg); if (mAdd.parentNode !== bar) bar.appendChild(mAdd); mTg.style.display = (LT.pl && LT.pl.length) ? '' : 'none'; }
+    var _srM = soRender; soRender = function(){ _srM(); placeMus(); musLayer(); };
+    var pal0 = $('.lp-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien' }); pb.textContent = '🎤 Musicien'; pb.onclick = musAdd; pal0.appendChild(pb); }
+    placeMus(); musLayer();
+    window.MUS = { add: musAdd, parse: musParse, layer: musLayer };
+  }
+
   /* ════════ 14. BIBLIOTHÈQUE DE GROUPES (groupes déjà venus) ════════ */
   var LIBK = 'lib:' + SHORT, PART = window.PAGE_MODE === 'son' ? 'son' : 'lum';   // une bibliothèque par salle, partagée entre pages son et lumière
   function libLoad(){ try { return JSON.parse(localStorage.getItem(LIBK) || '{}') || {}; } catch(e){ return {}; } }
