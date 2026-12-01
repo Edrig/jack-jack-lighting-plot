@@ -746,6 +746,7 @@
     var g = o.groups[i];
     try { if (g.impl) localStorage.setItem(PL.KEY, JSON.stringify(g.impl)); else localStorage.setItem(PL.KEY, JSON.stringify({ items: window.PAGE_MODE === 'son' ? [] : plBase(), group: g.name, date: '' })); } catch(e){}
     if (window.SON) SON.put(g.son);
+    if (window.SO_SOFT && window.PAGE_MODE !== 'son'){ try { SO_SOFT(); return; } catch(e){ console.error(e); } }   // changement sans recharger la page
     try { sessionStorage.setItem('so-open', '1'); } catch(e){}
     location.reload();
   }
@@ -2190,4 +2191,13 @@
     if (rs){ UB = {}; [['u', '↶', 'Annuler (Ctrl+Z)', undo], ['r', '↷', 'Rétablir (Ctrl+Y)', redo], ['c', '⧉', 'Copier la sélection (Ctrl+C)', function(){ copy(false); }], ['v', '📋', 'Coller (Ctrl+V)', paste]].forEach(function(b){
         var x = document.createElement('button'); x.type = 'button'; x.textContent = b[1]; x.title = b[2]; x.onclick = b[3]; rs.parentNode.insertBefore(x, rs); UB[b[0]] = x; }); uhBtns(); }
   }
+  /* ════════ 21. CHANGEMENT DE GROUPE FLUIDE (sans rechargement) ════════ */
+  window.SO_SOFT = function(){
+    var y = window.scrollY; PL.sel = -1; PL.msel = []; plLoad();
+    var lt = null; try { lt = JSON.parse(localStorage.getItem(LK) || 'null'); } catch(e){}
+    if (LIGHT.set) LIGHT.set(lt);
+    show('sol'); if (!PL.on) plSet(true); soRender(); chgRender(); plDraw();
+    if (typeof INS !== 'undefined'){ INS.for = -1; plInspector(); }
+    window.scrollTo(0, y); document.dispatchEvent(new CustomEvent('so-switch'));
+  };
 })();
