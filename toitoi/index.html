@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<script src="../demo.js?v=2612012230"></script>
+<script>try{if(sessionStorage.getItem('so-open'))document.documentElement.classList.add('so-boot');}catch(e){}</script><style>.so-boot #plot-grill{visibility:hidden}</style>
+<script src="../demo.js?v=2612012232"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -479,6 +480,7 @@ function meters(f){var x=(f.x-OX)/PPM,y=(f.y-OY)/PPM;return (x<0?'J ':x>0?'C ':'
 var tabs={grill:document.getElementById('tab-grill'),sol:document.getElementById('tab-sol')};
 function show(v){var tb=document.getElementById('pltools');if(tb)tb.classList.toggle('vis',v==='sol');if(v!=='sol'&&window.PL&&PL.on)plSet(false);for(var k in svgs){if(k===v)svgs[k].removeAttribute('hidden');else svgs[k].setAttribute('hidden','');tabs[k].setAttribute('aria-selected',k===v?'true':'false');}}
 tabs.grill.onclick=function(){show('grill');};tabs.sol.onclick=function(){show('sol');};
+if(document.documentElement.classList.contains('so-boot')){show('sol');document.documentElement.classList.remove('so-boot');}
 
 function pick(idx){
   var f=F[idx];show(f.v);
@@ -1030,8 +1032,8 @@ svgs.sol.addEventListener('click',function(){if(PL.on){PL.msel=[];}});
   if(typeof INS.for==='string')INS.for=-1;
   _pi();};})();
 </script>
-<script src="../consignes.js?v=2612012230"></script>
-<script src="../extras.js?v=2612012230"></script>
-<script src="../tour.js?v=2612012230"></script>
+<script src="../consignes.js?v=2612012232"></script>
+<script src="../extras.js?v=2612012232"></script>
+<script src="../tour.js?v=2612012232"></script>
 </body>
 </html>
