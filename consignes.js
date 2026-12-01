@@ -86,3 +86,24 @@
     return [l, d, amb.join(' / '), rest.join(', '), bpm, fx, tr, '', ev]; }).filter(Boolean); }
   window.SL_PARSE = parse;
 })();
+
+/* Contradictions entre les consignes « Pas de … » du groupe et sa setlist
+   (ex. « Pas de strobe » + strobe à 3:40). Renvoie [{ i, tag, txt }]. */
+(function(){
+  'use strict';
+  function nz(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function mmss(s){ return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function conflicts(lt){ var out = []; if (!lt || !lt.tags || !lt.sl) return out;
+    lt.tags.forEach(function(tag){ var m = /^\s*(?:pas de|pas d'|sans|jamais de|no)\s+(.+)$/i.exec(tag); if (!m) return;
+      var w = nz(m[1]).trim().replace(/s$/, ''); if (w.length < 3) return; var stem = w.split(/\s+/)[0].slice(0, Math.max(4, Math.min(6, w.length)));
+      var hit = function(s){ s = nz(s); return s.indexOf(w) >= 0 || (stem.length >= 4 && w.indexOf(' ') < 0 && s.indexOf(stem) >= 0); };
+      lt.sl.forEach(function(r, i){ var why = [];
+        (r[5] || []).forEach(function(f){ if (hit(f)) why.push(f); });
+        (r[8] || []).forEach(function(e){ if (hit(e[1] + ' ' + (e[2] || ''))) why.push((e[2] || e[1]) + ' à ' + mmss(e[0])); });
+        if (hit(r[2])) why.push('ambiance ' + r[2]);
+        if (r[6] && hit(r[6])) why.push('puis ' + r[6]);
+        if (hit(r[3])) why.push('note « ' + String(r[3]).slice(0, 40) + ' »');
+        if (why.length) out.push({ i: i, tag: tag, txt: (i + 1) + '. ' + (r[0] || 'morceau') + ' : ' + why.join(', ') + ' — consigne « ' + tag + ' »' }); }); });
+    return out.sort(function(a, b){ return a.i - b.i; }); }
+  window.SL_CONFLICTS = conflicts;
+})();

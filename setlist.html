@@ -47,6 +47,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 #tsum{font:12px var(--fn);color:var(--gold)}
 /* morceaux */
 .songs{margin-top:8px}
+#slwarn{background:#fff3e0;border:1px solid #e0a040;border-left:6px solid #d9822b;margin:8px 0;padding:8px 12px;font:13px var(--fb);color:#6a3a00}#slwarn b{display:block;margin-bottom:3px}
+.song .cw{grid-column:2;font:12px var(--fn);color:#a0520a;background:#fff3e0;border-radius:4px;padding:3px 8px}
 .song{background:var(--paper);border:1px solid var(--rule);border-left:8px solid var(--rule);margin:6px 0;padding:8px 10px 8px 6px;display:grid;grid-template-columns:28px 1fr;gap:4px 8px;position:relative}
 .song.drag{opacity:.85;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:5;background:#fff}
 .song .hd{grid-row:1/span 4;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:2px}
@@ -207,7 +209,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612011652"></script>
+<script src="consignes.js?v=2612011654"></script>
 <script>
 (function(){
   'use strict';
@@ -244,7 +246,11 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   }
   function grpName(){ if (SO) return SO.groups[CUR].name || 'Groupe ' + (CUR + 1); var im = J(K); return (im && im.group) || 'Groupe en cours'; }
   function empty(v){ return !v.n && !v.tags.length && !v.sl.length; }
-  function save(){
+  function renderWarn(){ if (!window.SL_CONFLICTS) return; var w = $('#slwarn'); if (!w){ w = el('div', { id: 'slwarn' }); gh.parentNode.insertBefore(w, gh.nextSibling); }
+    var c = VIEW === 'son' ? [] : SL_CONFLICTS(LT); w.hidden = !c.length; w.innerHTML = c.length ? '<b>⚠ À vérifier avec le groupe</b>' : ''; c.forEach(function(x){ el('div', null, w).textContent = x.txt; });
+    Array.prototype.forEach.call(list.querySelectorAll('.song'), function(card){ var i = +card.dataset.i, m = c.filter(function(x){ return x.i === i; }), cw = card.querySelector('.cw');
+      if (!m.length){ if (cw) cw.remove(); return; } if (!cw) cw = el('div', { 'class': 'cw' }, card); cw.textContent = '⚠ ' + m.map(function(x){ return 'consigne « ' + x.tag + ' »'; }).join(' · '); }); }
+  function save(){ setTimeout(renderWarn, 0);
     var v = JSON.parse(JSON.stringify(LT)); v.sl = v.sl.filter(function(r){ return r[0] || r[1] || r[2] || r[3]; }).length ? v.sl : [];
     if (SO){ var o = J(KS) || SO; o.groups[CUR].lt = empty(v) ? null : v; W(KS, o); SO = o; if (CUR === o.cur) W(KC, empty(v) ? null : v); }
     else W(KC, empty(v) ? null : v);
@@ -290,7 +296,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
       return [l, d, amb.join(' / '), rest.join(', '), bpm, fx, '', '']; }).filter(Boolean); }
   /* ── rendu ── */
   var tabs = $('#tabs'), gh = $('#ghead'), list = $('#songs');
-  function render(){ renderTabs(); renderHead(); if (VIEW === 'son'){ $('#tsum').textContent = LT.ns ? 'notes' : ''; } else renderTags(); $('#notes').value = VIEW === 'son' ? (LT.ns || '') : LT.n; renderSongs(); }
+  function render(){ setTimeout(renderWarn, 0); renderTabs(); renderHead(); if (VIEW === 'son'){ $('#tsum').textContent = LT.ns ? 'notes' : ''; } else renderTags(); $('#notes').value = VIEW === 'son' ? (LT.ns || '') : LT.n; renderSongs(); }
   function renderTabs(){ tabs.innerHTML = ''; if (!SO) { tabs.style.display = 'none'; return; } tabs.style.display = '';
     SO.groups.forEach(function(g, i){ var b = el('button', { type: 'button', 'class': i === CUR ? 'on' : '' }, tabs); var v = norm(i === CUR ? LT : (i === SO.cur ? J(KC) || g.lt : g.lt));
       b.innerHTML = esc((i + 1) + ' · ' + (g.name || 'Groupe ' + (i + 1))) + '<i>' + (v.sl.length ? v.sl.length + ' ♪' : '—') + '</i>'; b.onclick = function(){ if (i === CUR) return; HIST = []; load(i); render(); }; }); }
@@ -316,7 +322,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     list.innerHTML = '';
     if (!LT.sl.length){ el('div', { 'class': 'empty' }, list).innerHTML = 'Pas encore de morceau.<br>« + Morceau », ou « 📋 Coller une setlist » envoyée par le groupe.'; return; }
     LT.sl.forEach(function(r, i){
-      var c = colorsOf(r[2]), card = el('div', { 'class': 'song', style: 'border-left-color:' + (c[0] ? c[0][1] : 'var(--rule)') }, list);
+      var c = colorsOf(r[2]), card = el('div', { 'class': 'song', 'data-i': i, style: 'border-left-color:' + (c[0] ? c[0][1] : 'var(--rule)') }, list);
       var hd = el('div', { 'class': 'hd' }, card); el('span', { 'class': 'num' }, hd).textContent = i + 1; var grip = el('span', { 'class': 'grip', title: 'Glisser pour déplacer' }, hd); grip.textContent = '⋮⋮';
       var r1 = el('div', { 'class': 'r1' }, card);
       var t = el('input', { 'class': 't', placeholder: 'Titre', value: r[0] }, r1); bind(t, 0);

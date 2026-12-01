@@ -1,5 +1,5 @@
 /* Service worker : plans consultables hors ligne (Jack Jack + Toï Toï) */
-var V = 'plans-v25';
+var V = 'plans-v26';
 var CORE = ['./', 'index.html', 'tour.js', 'extras.js', 'son.js', 'qr.js', 'consignes.js', 'favicon.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
             'toitoi/', 'toitoi/index.html', 'toitoi/son.html', 'toitoi/groupe.html', 'setlist.html', 'toitoi/manifest.webmanifest'];
 self.addEventListener('install', function(e){

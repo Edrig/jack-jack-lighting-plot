@@ -1108,6 +1108,8 @@
       el('h3', null, lb).textContent = 'Notes';
       var ta = el('textarea', { placeholder: 'ex. couleurs du groupe, morceaux calmes, demandes du chanteur…' }, lb); ta.value = LT.n || ''; ta.oninput = function(){ LT.n = ta.value; ltSave(); };
       el('h3', null, lb).textContent = 'Setlist';
+      var cfx = window.SL_CONFLICTS ? SL_CONFLICTS(LT) : []; if (cfx.length){ var wb = el('div', { style: 'background:#fff3e0;border-left:5px solid #d9822b;padding:6px 10px;margin:4px 0 8px;font:12px var(--fn);color:#6a3a00' }, lb);
+        el('b', null, wb).textContent = '⚠ Consignes et setlist se contredisent'; cfx.forEach(function(x){ el('div', null, wb).textContent = x.txt; }); }
       if (LT.sl.length){
         var t = el('table', null, lb); t.innerHTML = '<thead><tr><th>#</th><th>Titre</th><th>Durée</th><th>Ambiance / couleur</th><th>Notes lumière</th><th></th><th></th></tr></thead>';
         var tb = el('tbody', null, t);
@@ -1431,7 +1433,8 @@
     } else if (window.LIGHT && LIGHT.set){
       // on garde ce que le groupe n'a pas rempli (setlist modèle, réglages des pauses…)
       var lt0 = (LIGHT.get && LIGHT.get()) || {}, nsl = window.PARSE_SL ? PARSE_SL(d.sl || '') : [];
-      LIGHT.set(Object.assign({}, lt0, { tags: (d.tags || []).length ? d.tags.slice() : (lt0.tags || []), n: d.n || lt0.n || '', sl: nsl.length ? nsl : (lt0.sl || []) }));
+      var lt1 = Object.assign({}, lt0, { tags: (d.tags || []).length ? d.tags.slice() : (lt0.tags || []), n: d.n || lt0.n || '', sl: nsl.length ? nsl : (lt0.sl || []) }); LIGHT.set(lt1);
+      var cfl = window.SL_CONFLICTS ? SL_CONFLICTS(lt1) : []; if (cfl.length) setTimeout(function(){ toast('⚠ ' + esc(nm) + ' : ' + cfl.length + ' contradiction' + (cfl.length > 1 ? 's' : '') + ' entre consignes et setlist (ex. ' + esc(cfl[0].txt) + '). À vérifier avec le groupe.', [], 12000); }, 900);
     }
     if (window.ROUTE && (d.ct || d.tel || d.mail)) ROUTE.contact(nm, d.ct || 'Contact groupe', [d.tel, d.mail].filter(Boolean).join(' · '));
     if (window.ROUTE && d.pw){ var R2 = ROUTE.get(); if (R2 && R2.e && !R2.e.some(function(x){ return x[2] === nm; })){ R2.e.push(['Scène', d.pw, nm]); ROUTE.put(R2); } }
