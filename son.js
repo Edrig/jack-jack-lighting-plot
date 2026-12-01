@@ -406,7 +406,29 @@
     el('div', { 'class': 'rp-sum' }, rout).textContent = p.inputs.length + ' entrées' + (p.wedges ? ' · ' + p.wedges + ' retours' : '') + ' : ' + p.inputs.map(function(r){ return r.src + (r.micTxt ? ' (' + r.micTxt + ')' : ''); }).join(', ');
     var b1 = el('button', { type: 'button', 'class': 'go' }, rout); b1.textContent = D.inputs.length ? 'Remplacer le plateau' : 'Importer'; b1.onclick = function(){ riderApply(p, true); rp.classList.remove('open'); rta.value = ''; rout.innerHTML = ''; };
     if (D.inputs.length){ var b2 = el('button', { type: 'button' }, rout); b2.textContent = 'Ajouter à la suite'; b2.onclick = function(){ riderApply(p, false); rp.classList.remove('open'); rta.value = ''; rout.innerHTML = ''; }; } };
-  window.RIDER = { parse: riderParse, apply: riderApply };
+  // placement envoyé par le groupe (formulaire) : musiciens [nom, instruments, x%, y%] + matériel [type, x%, y%, mix]
+  // x% : jardin → cour vu du public, y% : lointain → face, ramenés sur la zone de jeu du plan
+  function placeFrom(d, p){ var pl = d.pl || [], ob = d.ob || []; if (!pl.length && !ob.length) return false;
+    function X(v){ return VB.x + VB.width * (.12 + .76 * v / 100); } function Y(v){ return VB.y + VB.height * (.26 + .62 * v / 100); }
+    PL.items = PL.items.filter(function(it){ return it.perm; }); D.inputs = [];
+    var OT = { wed: 's_max12', pied: 's_mic', amp_g: 's_gtr', amp_b: 's_bass', di: 's_di', pwr: 's_pwr' }, usedAmp = {};
+    ob.forEach(function(b){ var t = OT[b[0]]; if (!t || !T[t]) return; var it = addEl(t, X(b[1]), Y(b[2])); if (b[0] === 'wed'){ it.rot = 180; if (b[3]) it.mix = +b[3]; } });
+    var IT = [[/^(Batterie|Percussions)$/, 's_drum', 0], [/^(Basse|Contrebasse)$/, 's_bass', 1], [/^(Guitare|Banjo)$/, 's_gtr', 1], [/^Clavier$/, 's_keys', 0], [/^Machines$/, 's_dj', 0]];
+    pl.forEach(function(m){ (m[1] || '').split(/\s*\+\s*/).forEach(function(ins){ var r = IT.filter(function(x){ return x[0].test(ins); })[0]; if (!r) return;
+      // un ampli posé par le groupe sert d'instrument au musicien le plus proche
+      if (r[2]){ var amps = PL.items.filter(function(it){ return it.t === r[1] && !usedAmp[PL.items.indexOf(it)]; }); if (amps.length){ var best = amps.sort(function(a, b){ return Math.hypot(a.x - X(m[2]), a.y - Y(m[3])) - Math.hypot(b.x - X(m[2]), b.y - Y(m[3])); })[0]; usedAmp[PL.items.indexOf(best)] = 1; if (m[0]) best.lbl = m[0]; return; } }
+      var it = addEl(r[1], X(m[2]), Y(m[3]) - (r[2] ? 40 : 0)); if (m[0]) it.lbl = m[0]; }); });
+    riderApply(p, false);
+    // plusieurs guitares / basses / claviers : k-ième entrée → k-ième instrument posé (ordre des musiciens)
+    [[/^(guitare|gtr|banjo)/i, 's_gtr'], [/^(basse|bass|contrebasse)/i, 's_bass'], [/^(clavier|piano|synth|keys)/i, 's_keys']].forEach(function(a){
+      var its = PL.items.filter(function(it){ return it.t === a[1]; }); if (its.length < 2) return;
+      D.inputs.filter(function(r){ return a[0].test(r.src || ''); }).forEach(function(r, k){ var it = its[Math.min(k, its.length - 1)]; r.x = Math.round(it.x); r.y = Math.round(it.y + 34); }); });
+    // micros chant : sur le chanteur (par prénom si l'input list le cite, sinon dans l'ordre)
+    var singers = pl.filter(function(m){ return /Chant/.test(m[1] || ''); }), voc = D.inputs.filter(function(r){ return /^(chant|ch(œ|oe)ur|voix|vocal|lead)/i.test(r.src || ''); }), done = [];
+    voc.forEach(function(r){ var m = singers.filter(function(s){ return s[0] && done.indexOf(s) < 0 && (r.src || '').toLowerCase().indexOf(s[0].toLowerCase()) >= 0; })[0] || singers.filter(function(s){ return done.indexOf(s) < 0; })[0];
+      if (!m) return; done.push(m); r.x = Math.round(X(m[2])); r.y = Math.round(Y(m[3]) + 22); });
+    plSave(); plDraw(); save(); render(); return true; }
+  window.RIDER = { parse: riderParse, apply: riderApply, place: placeFrom };
   var ap = el('button', { type: 'button' }, pal); ap.textContent = '📍 Placer les micros'; ap.onclick = function(){ autoPlace(); save(); };
   el('style', null, document.head).textContent = [
     '.son-pal{display:flex;flex-wrap:wrap;gap:6px;padding:6px 4px 8px;border-bottom:1px dashed var(--rule);margin-bottom:4px;position:relative}',

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<script src="demo.js?v=2612011945"></script>
+<script src="demo.js?v=2612012019"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -210,7 +210,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612011945"></script>
+<script src="consignes.js?v=2612012019"></script>
 <script>
 (function(){
   'use strict';
@@ -317,7 +317,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
         d.onclick = function(){ var c2 = list.children[i * 2]; if (c2) c2.scrollIntoView({ behavior: 'smooth', block: 'center' }); }; }); } }
   function renderStage(){ var w = $('#stagepl'); if (!w){ w = el('div', { id: 'stagepl', style: 'margin:8px 0' }); var nt = $('#notes'); nt.parentNode.insertBefore(w, nt.nextSibling); }
     var has = !!(LT.pl && LT.pl.length && window.STAGE); w.hidden = !has; if (!has) return;
-    w.innerHTML = '<div style="font:600 11px var(--fn);letter-spacing:.06em;color:var(--ink-mid);margin-bottom:3px">PLACEMENT SUR SCÈNE (DONNÉ PAR LE GROUPE)</div>' + STAGE.svg(LT.pl, { max: 420 }) + (LT.plt ? '<div style="font:12px var(--fb);margin-top:3px"></div>' : '');
+    w.innerHTML = '<div style="font:600 11px var(--fn);letter-spacing:.06em;color:var(--ink-mid);margin-bottom:3px">PLACEMENT SUR SCÈNE (DONNÉ PAR LE GROUPE)</div>' + STAGE.svg(LT.pl, { max: 420, ob: LT.ob }) + (LT.plt ? '<div style="font:12px var(--fb);margin-top:3px"></div>' : '');
     if (LT.plt) w.lastChild.textContent = LT.plt; }
   function renderTags(){ setTimeout(renderStage, 0); $('#tsum').textContent = LT.tags.length ? LT.tags.join(' · ') : (LT.n ? 'notes' : 'aucune'); if (renderTags.first !== CUR){ renderTags.first = CUR; $('#cons').open = !LT.tags.length && !LT.n && innerWidth > 640; }
     TAGCAT.render($('#tags'), { salle: SALLE, implKey: K, selected: LT.tags, onChange: function(){ save(); $('#tsum').textContent = LT.tags.length ? LT.tags.join(' · ') : 'aucune'; } }); }
@@ -590,6 +590,6 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   if (Q.get('play') === '1') setTimeout(function(){ $('#d-play').click(); }, 100);
 })();
 </script>
-<script src="tour.js?v=2612011945"></script>
+<script src="tour.js?v=2612012019"></script>
 </body>
 </html>

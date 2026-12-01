@@ -132,6 +132,17 @@
       + '<text x="' + W / 2 + '" y="' + (H + 6) + '" font-size="3.6" text-anchor="middle" fill="#6b5d40" font-weight="700">FACE · PUBLIC</text>'
       + '<text x="-4" y="' + H / 2 + '" font-size="3.2" text-anchor="middle" fill="#8a7b5c" transform="rotate(-90 -4 ' + H / 2 + ')">JARDIN</text>'
       + '<text x="' + (W + 4) + '" y="' + H / 2 + '" font-size="3.2" text-anchor="middle" fill="#8a7b5c" transform="rotate(90 ' + (W + 4) + ' ' + H / 2 + ')">COUR</text>';
+    // matériel posé par le groupe : retours (n° de mix), pieds de micro, amplis, DI, prises
+    (o.ob || []).forEach(function(b, i){ var x = b[1] * W / 100, y = b[2] * H / 100, sel = o.sel === 'o' + i, st = sel ? '#d9822b' : '#1C1A2B', g = '<g data-o="' + i + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" style="cursor:' + (o.edit ? 'grab' : 'default') + '">';
+      if (sel) g += '<circle r="6" fill="none" stroke="#d9822b" stroke-width=".6" stroke-dasharray="1 1"/>';
+      if (b[0] === 'wed') g += '<path d="M-4.2 1.8 L4.2 1.8 L3 -1.8 L-3 -1.8 Z" fill="#5d5540" stroke="' + st + '" stroke-width=".5"/><text y="1.1" font-size="2.8" text-anchor="middle" fill="#fff" font-weight="700">' + (b[3] || '') + '</text>';
+      else if (b[0] === 'pied') g += '<circle r="1.3" fill="none" stroke="' + st + '" stroke-width=".6"/><path d="M0 0 L2.6 -2.2" stroke="' + st + '" stroke-width=".6"/><circle cx="2.8" cy="-2.4" r=".6" fill="' + st + '"/>';
+      else if (b[0] === 'amp_g' || b[0] === 'amp_b') g += '<rect x="-3.6" y="-2.3" width="7.2" height="4.6" rx=".6" fill="#3a3530" stroke="' + st + '" stroke-width=".5"/><text y="1.1" font-size="2.8" text-anchor="middle" fill="#F3D77A" font-weight="700">' + (b[0] === 'amp_g' ? 'G' : 'B') + '</text>';
+      else if (b[0] === 'di') g += '<rect x="-1.8" y="-1.2" width="3.6" height="2.4" rx=".3" fill="#eee" stroke="' + st + '" stroke-width=".4"/><text y=".8" font-size="1.8" text-anchor="middle" fill="#1C1A2B" font-weight="700">DI</text>';
+      else if (b[0] === 'pwr') g += '<rect x="-2.2" y="-1.6" width="4.4" height="3.2" rx=".5" fill="#fff4c2" stroke="' + st + '" stroke-width=".4"/><text y="1" font-size="2.6" text-anchor="middle">⚡</text>';
+      var lb = { wed: 'retour' + (b[3] ? ' ' + b[3] : ''), amp_g: 'ampli guit.', amp_b: 'ampli basse', pwr: '16 A' }[b[0]];
+      if (lb) g += '<text y="4.6" font-size="2.2" text-anchor="middle" fill="#6b5d40">' + lb + '</text>';
+      s += g + '</g>'; });
     (pl || []).forEach(function(p, i){ var x = p[2] * W / 100, y = p[3] * H / 100, sing = /Chant/.test(p[1]) && !/^Chant/.test(p[1]);
       s += '<g data-i="' + i + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" style="cursor:' + (o.edit ? 'grab' : 'default') + '">'
         + '<circle r="5.2" fill="#1C1A2B" stroke="#C9A227" stroke-width=".7"/><text y="2" font-size="5.4" text-anchor="middle">' + ico(p[1]) + '</text>'
@@ -141,5 +152,15 @@
     return s + '</svg>'; }
   function text(pl){ return (pl || []).map(function(p){ var x = p[2] < 34 ? 'jardin' : p[2] > 66 ? 'cour' : 'centre', y = p[3] < 40 ? 'lointain' : p[3] > 70 ? 'face' : 'milieu';
     return (p[0] || '?') + ' (' + String(p[1] || '').replace(/\s*\+\s*/g, ', ').toLowerCase() + ') : ' + x + ', ' + y; }).join(' · '); }
-  window.STAGE = { INS: INS, svg: svg, text: text, ico: ico };
+  var OBJ = [['wed', 'Retour'], ['pied', 'Pied micro'], ['amp_g', 'Ampli guit.'], ['amp_b', 'Ampli basse'], ['di', 'DI'], ['pwr', 'Prise 16 A']];
+  // modèles de départ : musiciens [instrument, x, y] et matériel [type, x, y, n° mix]
+  var TPL = {
+    rock4: { n: 'Rock à 4', pl: [['Chant', 50, 66], ['Guitare', 22, 62], ['Basse', 78, 62], ['Batterie', 50, 22]],
+      ob: [['wed', 50, 94, 1], ['wed', 22, 94, 2], ['wed', 78, 94, 3], ['wed', 66, 24, 4], ['pied', 57, 78], ['amp_g', 14, 36], ['amp_b', 86, 36]] },
+    rock5: { n: 'Rock à 5 (2 guitares)', pl: [['Chant', 50, 68], ['Guitare', 20, 62], ['Guitare', 80, 62], ['Basse', 66, 34], ['Batterie', 36, 22]],
+      ob: [['wed', 50, 94, 1], ['wed', 20, 94, 2], ['wed', 80, 94, 3], ['wed', 66, 62, 4], ['wed', 52, 22, 5], ['pied', 57, 80], ['amp_g', 10, 36], ['amp_g', 90, 36], ['amp_b', 82, 20]] },
+    chgtr: { n: 'Chant-guitare', pl: [['Chant + Guitare', 50, 60]], ob: [['wed', 50, 92, 1], ['pied', 57, 76], ['di', 40, 74]] },
+    duo: { n: 'Duo chant + machines', pl: [['Chant', 36, 66], ['Machines', 64, 50]], ob: [['wed', 36, 93, 1], ['wed', 64, 80, 2], ['pied', 43, 79], ['di', 76, 50], ['pwr', 78, 36]] }
+  };
+  window.STAGE = { INS: INS, OBJ: OBJ, TPL: TPL, svg: svg, text: text, ico: ico };
 })();
