@@ -171,7 +171,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612010120"></script>
+<script src="consignes.js?v=2612010130"></script>
 <script>
 (function(){
   'use strict';
@@ -386,7 +386,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     var o = el('div', { id: 'sc' }, document.body), hd = el('div', { 'class': 'hd' }, o); el('b', null, hd).textContent = grpName(); var pos = el('span', { style: 'color:#888' }, hd);
     if (LT.n){ var nb = el('button', { type: 'button' }, hd); nb.textContent = 'Notes'; nb.onclick = function(){ np.hidden = !np.hidden; }; }
     var mk = el('button', { type: 'button', title: 'Ajouter un repère au temps actuel du morceau (pendant les balances, par exemple)' }, hd); mk.textContent = '⏱ Repère';
-    mk.onclick = function(){ if (!SC.t0) return; var r = sl[SCI], sec = Math.round((Date.now() - SC.s0) / 1000); r[8] = r[8] || []; r[8].push([sec, 'Repère', '']); r[8].sort(function(a, b){ return a[0] - b[0]; }); save(); flash('Repère à ' + durF(sec)); };
+    mk.onclick = function(){ if (!SC.t0){ flash('Touchez d\'abord « Top départ »'); return; } var r = sl[SCI], sec = Math.round((Date.now() - SC.s0) / 1000); r[8] = r[8] || []; r[8].push([sec, 'Repère', '']); r[8].sort(function(a, b){ return a[0] - b[0]; }); save(); flash('Repère à ' + durF(sec) + ' enregistré'); };
     var x = el('button', { type: 'button' }, hd); x.textContent = '✕'; x.onclick = close;
     var clk = el('div', { 'class': 'clk' }, o), prg = el('div', { 'class': 'prg' }, o), nev = el('div', { 'class': 'nev' }, o); if (LT.tags.length) el('div', { 'class': 'tg' }, o).textContent = LT.tags.join(' · ');
     var np = el('div', { 'class': 'np' }, o); np.textContent = LT.n; np.hidden = !!sl.length;
@@ -424,7 +424,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     var sx = null; o.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; }, { passive: true });
     o.addEventListener('touchend', function(e){ if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60 && SC.t0) go(SCI + (dx < 0 ? 1 : -1)); });
     function key(ev){ if (ev.key === 'Escape') close(); else if (/^(ArrowDown|ArrowRight| |PageDown)$/.test(ev.key)){ ev.preventDefault(); nx.click(); } else if (/^(ArrowUp|ArrowLeft|PageUp)$/.test(ev.key)){ ev.preventDefault(); go(SCI - 1); } }
-    function close(){ clearInterval(tm); clearInterval(bt); document.removeEventListener('keydown', key, true); o.remove(); document.body.style.overflow = ''; try { lock && lock.release(); } catch(e){} }
+    function close(){ clearInterval(tm); clearInterval(bt); document.removeEventListener('keydown', key, true); o.remove(); render(); document.body.style.overflow = ''; try { lock && lock.release(); } catch(e){} }
     document.addEventListener('keydown', key, true); document.body.style.overflow = 'hidden';
     var lock = null; try { navigator.wakeLock && navigator.wakeLock.request('screen').then(function(l){ lock = l; }, function(){}); } catch(e){}
     SC = { t0: 0, s0: 0, done: {} }; if (SCI >= sl.length) SCI = 0; if (sl.length) go(SCI); else tick(); };

@@ -1134,6 +1134,8 @@
     function scene(){
       var sl = LT.sl.filter(function(r){ return r.some(Boolean); }), o = el('div', { id: 'lt-scene' }, document.body);
       var hd = el('div', { 'class': 'hd' }, o); el('b', null, hd).textContent = grpName() || 'Setlist'; var pos = el('span', { 'class': 'pos' }, hd);
+      var mk = el('button', { type: 'button', title: 'Noter un repère au temps actuel du morceau' }, hd); mk.textContent = '⏱ Repère';
+      mk.onclick = function(){ if (!SC.t0){ flash('Touchez d\'abord « Top départ »'); return; } var r = sl[SC_I]; if (!r) return; var sec = Math.round((Date.now() - SC.s0) / 1000); while (r.length < 9) r.push(r.length === 5 || r.length === 8 ? [] : ''); if (!Array.isArray(r[8])) r[8] = []; r[8].push([sec, 'Repère', '']); r[8].sort(function(a, b){ return a[0] - b[0]; }); ltSave(); flash('Repère à ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' enregistré'); };
       if (LT.n){ var nb = el('button', { type: 'button' }, hd); nb.textContent = 'Notes'; nb.onclick = function(){ np.hidden = !np.hidden; }; }
       var x = el('button', { type: 'button' }, hd); x.textContent = '✕'; x.onclick = close;
       var clk = el('div', { 'class': 'clk' }, o);   // chrono : morceau, set, retard sur la feuille de route
@@ -1176,7 +1178,7 @@
       var sx = null; o.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; }, { passive: true });
       o.addEventListener('touchend', function(e){ if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60 && SC.t0) go(SC_I + (dx < 0 ? 1 : -1)); });
       function key(ev){ if (ev.key === 'Escape') close(); else if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'PageDown'){ ev.preventDefault(); if (!SC.t0) start(); else go(SC_I + 1); } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft' || ev.key === 'PageUp'){ ev.preventDefault(); go(SC_I - 1); } }
-      function close(){ clearInterval(tm); document.removeEventListener('keydown', key, true); o.remove(); document.body.style.overflow = ''; try { if (lock) lock.release(); } catch(e){} }
+      function close(){ clearInterval(tm); document.removeEventListener('keydown', key, true); o.remove(); ltRender(); document.body.style.overflow = ''; try { if (lock) lock.release(); } catch(e){} }
       document.addEventListener('keydown', key, true); document.body.style.overflow = 'hidden';
       var lock = null; try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l){ lock = l; }, function(){}); } catch(e){}
       if (SC_I >= sl.length) SC_I = 0; if (sl.length) go(SC_I); else tick();
