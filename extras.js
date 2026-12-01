@@ -1109,7 +1109,7 @@
       var ta = el('textarea', { placeholder: 'ex. couleurs du groupe, morceaux calmes, demandes du chanteur…' }, lb); ta.value = LT.n || ''; ta.oninput = function(){ LT.n = ta.value; ltSave(); };
       el('h3', null, lb).textContent = 'Setlist';
       var cfx = window.SL_CONFLICTS ? SL_CONFLICTS(LT) : []; if (cfx.length){ var wb = el('div', { style: 'background:#fff3e0;border-left:5px solid #d9822b;padding:6px 10px;margin:4px 0 8px;font:12px var(--fn);color:#6a3a00' }, lb);
-        el('b', null, wb).textContent = '⚠ Consignes et setlist se contredisent'; cfx.forEach(function(x){ el('div', null, wb).textContent = x.txt; }); }
+        el('b', null, wb).textContent = '⚠ À vérifier avec le groupe'; cfx.forEach(function(x){ el('div', null, wb).textContent = x.txt; }); }
       if (LT.sl.length){
         var t = el('table', null, lb); t.innerHTML = '<thead><tr><th>#</th><th>Titre</th><th>Durée</th><th>Ambiance / couleur</th><th>Notes lumière</th><th></th><th></th></tr></thead>';
         var tb = el('tbody', null, t);

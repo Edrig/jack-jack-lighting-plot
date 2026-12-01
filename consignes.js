@@ -93,7 +93,18 @@
   'use strict';
   function nz(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   function mmss(s){ return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-  function conflicts(lt){ var out = []; if (!lt || !lt.tags || !lt.sl) return out;
+  // consignes contradictoires entre elles : paires connues + « Pas de X » face à une consigne qui demande X
+  var PAIRS = [['Strobe OK', 'Pas de strobe'], ['Fumée OK', 'Pas de fumée'], ['Blinders OK', 'Pas de blinders'], ['Noir entre les morceaux', 'Pas de noir'], ['Ambiance chaude', 'Ambiance froide']];
+  var NEG = /^\s*(?:pas de|pas d'|sans|jamais de|no)\s+(.+)$/i;
+  function tagConflicts(tags){ var out = [], seen = {}; tags = tags || [];
+    function add(a, b){ var k = [a, b].sort().join('|'); if (seen[k]) return; seen[k] = 1; out.push({ i: -1, tag: a, txt: 'Consignes « ' + a + ' » et « ' + b + ' » se contredisent' }); }
+    var low = tags.map(nz);
+    PAIRS.forEach(function(p){ var a = low.indexOf(nz(p[0])), b = low.indexOf(nz(p[1])); if (a >= 0 && b >= 0) add(tags[a], tags[b]); });
+    tags.forEach(function(t){ var m = NEG.exec(t); if (!m) return; var w = nz(m[1]).trim().replace(/s$/, ''); if (w.length < 3 || w.indexOf(' ') >= 0) return; var stem = w.slice(0, Math.max(4, Math.min(6, w.length)));
+      tags.forEach(function(u){ if (u === t || NEG.test(u) || /^\s*peu de|tres peu/i.test(nz(u))) return; var z = nz(u); if (z.indexOf(w) >= 0 || z.indexOf(stem) >= 0) add(t, u); }); });
+    return out; }
+  window.TAG_CONFLICTS = tagConflicts;
+  function conflicts(lt){ var out = []; if (!lt) return out; out = tagConflicts(lt.tags); if (!lt.tags || !lt.sl) return out;
     lt.tags.forEach(function(tag){ var m = /^\s*(?:pas de|pas d'|sans|jamais de|no)\s+(.+)$/i.exec(tag); if (!m) return;
       var w = nz(m[1]).trim().replace(/s$/, ''); if (w.length < 3) return; var stem = w.split(/\s+/)[0].slice(0, Math.max(4, Math.min(6, w.length)));
       var hit = function(s){ s = nz(s); return s.indexOf(w) >= 0 || (stem.length >= 4 && w.indexOf(' ') < 0 && s.indexOf(stem) >= 0); };

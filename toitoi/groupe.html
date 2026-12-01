@@ -100,6 +100,7 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
+<script src="../consignes.js"></script>
 <script>
 (function(){
   var JJ = /[?&]s=jj\b/.test(location.search), SALLE = JJ ? 'Jack Jack' : 'Toï Toï Le Zinc';
@@ -142,7 +143,9 @@ textarea{min-height:110px;font:13px var(--fn)}
   if (q.get('d')) $('#f-date').value = q.get('d');
   var KEY = 'fiche-groupe:' + (JJ ? 'jj:' : '') + (q.get('g') || '');
   var tags = [], tg = $('#f-tags');
-  function drawTags(){ tg.innerHTML = ''; TAGS.concat(tags.filter(function(t){ return TAGS.indexOf(t) < 0; })).forEach(function(t){ var b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (tags.indexOf(t) >= 0) b.className = 'on';
+  function warnTags(){ var w = $('#f-tw'); if (!w){ w = document.createElement('p'); w.id = 'f-tw'; w.style.cssText = 'font:12px var(--fn);color:#a0520a;background:#fff3e0;border-radius:6px;padding:6px 10px;margin:8px 0 0'; tg.parentNode.insertBefore(w, tg.nextSibling); }
+    var c = window.SL_CONFLICTS ? SL_CONFLICTS({ tags: tags, sl: window.SL_PARSE ? SL_PARSE($('#f-sl').value) : [] }) : []; w.hidden = !c.length; w.innerHTML = c.map(function(x){ return '⚠ ' + esc(x.txt); }).join('<br>'); }
+  function drawTags(){ setTimeout(warnTags, 0); tg.innerHTML = ''; TAGS.concat(tags.filter(function(t){ return TAGS.indexOf(t) < 0; })).forEach(function(t){ var b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (tags.indexOf(t) >= 0) b.className = 'on';
     b.onclick = function(){ var i = tags.indexOf(t); if (i >= 0) tags.splice(i, 1); else tags.push(t); drawTags(); keep(); }; tg.appendChild(b); });
     // consigne libre, absente de la liste
     var ad = document.createElement('button'); ad.type = 'button'; ad.className = 'add'; ad.textContent = '+ Autre consigne…'; tg.appendChild(ad);
@@ -155,7 +158,7 @@ textarea{min-height:110px;font:13px var(--fn)}
   try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && q.get('g')) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; } } catch(e){}
   function data(){ var d = { v: 1, tags: tags }; F.forEach(function(k){ var v = $('#f-' + k).value.trim(); if (v) d[k === 'in' ? 'rider' : k] = k === 'w' ? +v : v; }); return d; }
   function keep(){ try { var d = {}; F.forEach(function(k){ d[k] = $('#f-' + k).value; }); d.tags = tags; localStorage.setItem(KEY, JSON.stringify(d)); } catch(e){} }
-  F.forEach(function(k){ $('#f-' + k).addEventListener('input', keep); });
+  F.forEach(function(k){ $('#f-' + k).addEventListener('input', keep); }); $('#f-sl').addEventListener('input', function(){ clearTimeout(warnTags.t); warnTags.t = setTimeout(warnTags, 400); });
   drawTags();
   $('#go').onclick = function(){
     var d = data(); if (!d.name){ $('#f-name').focus(); return; }
