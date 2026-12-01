@@ -35,6 +35,9 @@ textarea{min-height:110px;font:13px var(--fn)}
 .out input{font:12px var(--fn)}
 .rc li{margin:2px 0}.rc .k{color:var(--ink-mid);font:12px var(--fn)}
 .ok{color:#1A6B1A;font:13px var(--fn)}
+.doc{border:1px solid var(--rule);border-radius:6px;padding:8px 10px;margin:8px 0;background:#fff;font:13px var(--fb)}.doc b{word-break:break-all}.doc .k{font:11px var(--fn);color:var(--ink-mid)}
+.doc .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.doc .acts button{font:12px var(--fb);border:1px solid var(--rule);background:var(--paper);border-radius:14px;padding:6px 10px;cursor:pointer}
+.doc .acts button.x{margin-left:auto;color:#a33}.doc pre{max-height:140px;overflow:auto;background:var(--paper);font:11px var(--fn);padding:6px;margin:6px 0 0;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -54,6 +57,13 @@ textarea{min-height:110px;font:13px var(--fn)}
       <div><label for="f-tel">Téléphone</label><input id="f-tel" type="tel" autocomplete="tel"></div>
       <div><label for="f-mail">Mail</label><input id="f-mail" type="email" autocomplete="email"></div>
     </div>
+  </section>
+  <section id="s-doc">
+    <h2>Documents (facultatif)</h2>
+    <label class="btn sec" style="display:inline-block;margin:0;cursor:pointer;font:500 14px var(--fb)">📎 Joindre la fiche technique / la setlist (PDF ou photo)
+      <input id="f-files" type="file" accept="application/pdf,.pdf,image/*" multiple hidden></label>
+    <p class="hint">Les PDF sont lus sur ton appareil : l'input list et la setlist qu'ils contiennent remplissent les champs plus bas, à vérifier. Les fichiers eux-mêmes partent avec « Partager » ou en pièce jointe du mail.</p>
+    <div id="f-docs"></div>
   </section>
   <section id="s-son">
     <h2>Son</h2>
@@ -85,6 +95,7 @@ textarea{min-height:110px;font:13px var(--fn)}
       <button class="btn sec" id="o-share" type="button">Partager…</button>
       <button class="btn sec" id="o-copy" type="button">Copier</button>
     </p>
+    <p class="hint" id="o-att" hidden style="color:#a0520a;font-size:12px"></p>
     <p class="ok" id="o-msg"></p>
   </section>
 </main>
@@ -130,6 +141,7 @@ textarea{min-height:110px;font:13px var(--fn)}
         + (d.ct || d.tel || d.mail ? '<li><span class="k">Contact</span> ' + esc([d.ct, d.tel, d.mail].filter(Boolean).join(' · ')) + '</li>' : '')
         + '<li><span class="k">Son</span> ' + n + ' entrées' + (d.w ? ' · ' + d.w + ' retours' : '') + (d.bl ? ' · backline : ' + esc(d.bl) : '') + '</li>'
         + (d.pw ? '<li><span class="k">Électricité</span> ' + esc(d.pw) + '</li>' : '')
+        + (d.att && d.att.length ? '<li><span class="k">Documents</span> ' + esc(d.att.join(', ')) + ' (envoyés à part : mail ou partage)</li>' : '')
         + '<li><span class="k">Lumière</span> ' + ((d.tags || []).length ? esc(d.tags.join(', ')) : 'pas de consignes') + (sl ? ' · ' + sl + ' morceaux' : '') + '</li></ul>';
       $('#r-son').href = base + 'son.html#grp=' + m[1];
       $('#r-lum').href = (JJ ? base + '../' : base) + 'index.html#grp=' + m[1];
@@ -153,10 +165,54 @@ textarea{min-height:110px;font:13px var(--fn)}
       tg.replaceChild(inp, ad); inp.focus(); var done = false;
       function end(){ if (done) return; done = true; var v = inp.value.trim().replace(/\s+/g, ' ').slice(0, 60); if (v && tags.indexOf(v) < 0) tags.push(v); drawTags(); keep(); }
       inp.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); end(); } else if (e.key === 'Escape'){ inp.value = ''; end(); } }; inp.onblur = end; }; }
+  // ── documents joints : lecture du texte des PDF sur l'appareil (pdf.js), fichiers gardés pour le partage ──
+  var DOCS = [], PDFJS = null;
+  function pdfjs(){ if (PDFJS) return PDFJS; var v = base + '../vendor/pdfjs/';
+    PDFJS = import(v + 'pdf.min.mjs').then(function(m){ m.GlobalWorkerOptions.workerSrc = v + 'pdf.worker.min.mjs'; return m; }); return PDFJS; }
+  function pdfText(file){ return file.arrayBuffer().then(function(buf){ return pdfjs().then(function(m){ return m.getDocument({ data: new Uint8Array(buf) }).promise; }); }).then(function(doc){
+    var pages = []; for (var i = 1; i <= Math.min(doc.numPages, 12); i++) pages.push(doc.getPage(i).then(function(pg){ return pg.getTextContent(); }).then(function(tc){
+      var rows = {}; tc.items.forEach(function(it){ if (!it.str || !it.str.trim()) return; var y = Math.round(it.transform[5] / 3); (rows[y] = rows[y] || []).push(it); });
+      return Object.keys(rows).sort(function(a, b){ return b - a; }).map(function(y){ var r = rows[y].sort(function(a, b){ return a.transform[4] - b.transform[4]; }), out = '', end = null;
+        r.forEach(function(it){ var x = it.transform[4]; if (end != null) out += x - end > 12 ? '  ' : (x - end > 1 ? ' ' : ''); out += it.str; end = x + (it.width || 0); }); return out.replace(/\s+$/, ''); }).join('\n'); }));
+    return Promise.all(pages).then(function(t){ return t.join('\n'); }); }); }
+  var MIC = /\b(sm ?\d{2}|beta ?\d{2}|e ?6\d\d|e ?9\d\d|md ?\d{3}|km ?\d{3}|c ?\d{3}|di\b|d\.i|micro|mic\b|pied|stand|boom|xlr|wedge|ret(our)?|\d{2,3} ?v\b|phantom|kick|snare|overhead|oh\b|grosse caisse|caisse claire)/i;
+  var NUM = /^\s*(?:ch\.?|in|#)?\s*\d{1,2}\s*[\.\)\-–:|]?\s+\S/i, DUR = /\b\d{1,2}\s*[:'’]\s*\d{2}\b/;
+  function guess(t){ var L = t.split('\n').map(function(l){ return l.trim(); }).filter(Boolean);
+    var rid = L.filter(function(l){ return NUM.test(l) && MIC.test(l); }), sl = L.filter(function(l){ return !MIC.test(l) && (NUM.test(l) || DUR.test(l)) && /[a-zà-ÿ]{2}/i.test(l) && l.length < 90; });
+    return { rid: rid, sl: sl, lines: L }; }
+  // ligne de tableau de setlist → « Titre 4:30 - 126 bpm, reste » (lisible par l'analyseur de la régie)
+  function slNorm(lines){ var out = []; lines.forEach(function(l){ l = l.replace(/\s{2,}/g, ' ').trim(); var num = (/^\s*(\d{1,2})\s*[\.\)\-–:]\s*/.exec(l) || [])[0] || ''; l = l.slice(num.length);
+      var dm = /\b(\d{1,2})\s*[:'’]\s*(\d{2})\b/.exec(l), bm = /\b(\d{2,3})\s*bpm\b/i.exec(l), cut = Math.min(dm ? dm.index : 1e9, bm ? bm.index : 1e9);
+      if (cut === 1e9){ out.push(num + l); return; }
+      var title = l.slice(0, cut).replace(/[\s\-–:]+$/, '').trim(), rest = l.replace(title, '').replace(dm ? dm[0] : '', '').replace(bm ? bm[0] : '', '').replace(/^[\s,\-–:]+|[\s,\-–:]+$/g, '').replace(/\s+/g, ' ');
+      var extra = [bm ? bm[1] + ' bpm' : '', rest].filter(Boolean).join(', ');
+      if (!title && out.length){ out[out.length - 1] += (/ - /.test(out[out.length - 1]) ? ', ' : ' - ') + extra; return; }
+      out.push(num + title + (dm ? ' ' + dm[1] + ':' + dm[2] : '') + (extra ? ' - ' + extra : '')); }); return out; }
+  function fill(id, lines, what){ var f = $('#f-' + id); if (f.value.trim() && !confirm(what + ' : remplacer ce qui est déjà écrit ?')){ f.value = f.value.replace(/\s*$/, '\n') + lines.join('\n'); } else f.value = lines.join('\n'); f.dispatchEvent(new Event('input')); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  function drawDocs(){ var w = $('#f-docs'); w.innerHTML = ''; DOCS.forEach(function(d, i){ var c = document.createElement('div'); c.className = 'doc'; w.appendChild(c);
+    c.innerHTML = '<b>' + esc(d.f.name) + '</b> <span class="k">' + Math.max(1, Math.round(d.f.size / 1024)) + ' ko</span><div class="k st"></div><div class="acts"></div>';
+    var st = c.querySelector('.st'), acts = c.querySelector('.acts');
+    function act(lbl, fn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = lbl; b.onclick = fn; acts.appendChild(b); return b; }
+    if (d.state === 'lecture') st.textContent = 'Lecture du PDF…';
+    else if (d.state === 'erreur') st.textContent = 'Texte illisible (PDF scanné ?) : le fichier sera simplement joint.';
+    else if (d.g){ var g = d.g; st.textContent = (g.rid.length ? g.rid.length + ' lignes d\'input list repérées · ' : '') + (g.sl.length ? g.sl.length + ' morceaux possibles · ' : '') + g.lines.length + ' lignes de texte';
+      if (g.rid.length && !JJ) act('→ Input list (' + g.rid.length + ')', function(){ fill('in', g.rid, 'Input list'); });
+      if (g.sl.length) act('→ Setlist (' + g.sl.length + ')', function(){ fill('sl', slNorm(g.sl), 'Setlist'); });
+      act('Voir le texte', function(){ var pre = c.querySelector('pre'); if (pre){ pre.remove(); return; } pre = document.createElement('pre'); pre.textContent = g.lines.join('\n'); c.appendChild(pre); }); }
+    else if (/^image\//.test(d.f.type)) st.textContent = 'Photo : jointe telle quelle.';
+    act('✕ Retirer', function(){ DOCS.splice(i, 1); drawDocs(); }).className = 'x'; }); }
+  $('#f-files').onchange = function(){ Array.prototype.forEach.call(this.files, function(f){ if (f.size > 25e6) { alert(f.name + ' : fichier trop lourd (25 Mo max).'); return; }
+      var d = { f: f }; DOCS.push(d);
+      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)){ d.state = 'lecture'; pdfText(f).then(function(t){ d.state = 'ok'; d.g = guess(t);
+          // champ vide + contenu clair : on remplit tout de suite
+          if (!JJ && d.g.rid.length >= 4 && !$('#f-in').value.trim()) fill('in', d.g.rid, 'Input list');
+          if (d.g.sl.length >= 3 && d.g.rid.length < 4 && !$('#f-sl').value.trim()) fill('sl', slNorm(d.g.sl), 'Setlist');
+          drawDocs(); }, function(){ d.state = 'erreur'; drawDocs(); }); } });
+    this.value = ''; drawDocs(); };
   var F = ['name', 'date', 'ct', 'tel', 'mail', 'in', 'w', 'bl', 'pw', 'n', 'sl'];
   // brouillon gardé sur l'appareil du groupe
   try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && q.get('g')) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; } } catch(e){}
-  function data(){ var d = { v: 1, tags: tags }; F.forEach(function(k){ var v = $('#f-' + k).value.trim(); if (v) d[k === 'in' ? 'rider' : k] = k === 'w' ? +v : v; }); return d; }
+  function data(){ var d = { v: 1, tags: tags }; if (DOCS.length) d.att = DOCS.map(function(x){ return x.f.name; }); F.forEach(function(k){ var v = $('#f-' + k).value.trim(); if (v) d[k === 'in' ? 'rider' : k] = k === 'w' ? +v : v; }); return d; }
   function keep(){ try { var d = {}; F.forEach(function(k){ d[k] = $('#f-' + k).value; }); d.tags = tags; localStorage.setItem(KEY, JSON.stringify(d)); } catch(e){} }
   F.forEach(function(k){ $('#f-' + k).addEventListener('input', keep); }); $('#f-sl').addEventListener('input', function(){ clearTimeout(warnTags.t); warnTags.t = setTimeout(warnTags, 400); });
   drawTags();
@@ -165,8 +221,11 @@ textarea{min-height:110px;font:13px var(--fn)}
     encode(d).then(function(c){
       var url = base + 'groupe.html' + (JJ ? '?s=jj' : '') + '#r=' + c;
       $('#o-url').value = url; $('#out').classList.add('on'); $('#out').scrollIntoView({ behavior: 'smooth' });
-      $('#o-mail').href = 'mailto:' + REGIE + '?subject=' + encodeURIComponent('Fiche technique ' + d.name + (d.date ? ' — ' + d.date : '')) + '&body=' + encodeURIComponent('Bonjour,\n\nVoici notre fiche pour le ' + (JJ ? 'Jack Jack (consignes lumière et setlist)' : 'Toï Toï (son, lumière, setlist)') + ' :\n' + url + '\n\nÀ bientôt,\n' + (d.ct || d.name));
-      $('#o-share').hidden = !navigator.share; $('#o-share').onclick = function(){ navigator.share({ title: 'Fiche ' + d.name, url: url }).catch(function(){}); };
+      $('#o-mail').href = 'mailto:' + REGIE + '?subject=' + encodeURIComponent('Fiche technique ' + d.name + (d.date ? ' — ' + d.date : '')) + '&body=' + encodeURIComponent('Bonjour,\n\nVoici notre fiche pour le ' + (JJ ? 'Jack Jack (consignes lumière et setlist)' : 'Toï Toï (son, lumière, setlist)') + ' :\n' + url + (d.att ? '\n\nEn pièces jointes : ' + d.att.join(', ') : '') + '\n\nÀ bientôt,\n' + (d.ct || d.name));
+      var files = DOCS.map(function(x){ return x.f; }), withF = files.length && navigator.canShare && navigator.canShare({ files: files });
+      $('#o-share').hidden = !navigator.share; $('#o-share').textContent = withF ? 'Partager avec les fichiers…' : 'Partager…';
+      $('#o-share').onclick = function(){ var sd = { title: 'Fiche ' + d.name, text: 'Fiche ' + d.name + ' : ' + url }; if (withF) sd.files = files; else sd.url = url; navigator.share(sd).catch(function(){}); };
+      $('#o-att').hidden = !files.length; $('#o-att').textContent = files.length ? '📎 Pense à joindre au mail : ' + files.map(function(f){ return f.name; }).join(', ') + (withF ? ' (ou « Partager avec les fichiers »)' : '') : '';
       $('#o-copy').onclick = function(){ var i = $('#o-url'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function(){ $('#o-msg').textContent = 'Lien copié.'; }, function(){ document.execCommand('copy'); $('#o-msg').textContent = 'Lien copié.'; }); };
     });
   };
