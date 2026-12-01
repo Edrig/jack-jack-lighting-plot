@@ -756,17 +756,26 @@
   soBar.style.display = svgs.sol.hasAttribute('hidden') ? 'none' : '';
 
   /* ════════ 9. FEUILLE DE ROUTE (commune aux pages lumière et son de la salle) ════════ */
-  var RK = 'route:' + SHORT;
+  // une feuille de route par date (clé route:<salle>:<AAAA-MM-JJ>), l'ancienne clé par salle sert de repli
+  var RK0 = 'route:' + SHORT, RK = RK0;
+  function rDate(){ var im = null; try { im = JSON.parse(localStorage.getItem(PL.KEY) || 'null'); } catch(e){} return (($('#plDate') || {}).value) || (im && im.date) || ''; }
+  function rKey(d){ return d ? RK0 + ':' + d : RK0; }
   var RDEF = SHORT === 'Toï Toï'
     ? { h: [['', '', '', 'Déchargement'], ['', '', '', 'Installation'], ['', '', '', 'Balances'], ['17:00', '01:00', '8 h', 'Ouverture public'], ['', '00:30', '', 'Fin des concerts (au plus tard)'], ['', '01:30', '', 'Fermeture']],
         c: [['Régie', '', '09 51 90 85 04 · regie.toitoilezinc@gmail.com'], ['Accueil', '', 'contact@toitoilezinc.fr']] }
     : { h: [['', '', '', 'Déchargement'], ['', '', '', 'Installation'], ['', '', '', 'Balances'], ['', '', '', 'Ouverture public'], ['', '', '', 'Fin']],
         c: [['Régie générale', '', '+33 (0)4 78 26 87 25 · regie@jackjack.fr']] };
-  function rLoad(){ try { var o = JSON.parse(localStorage.getItem(RK) || 'null'); if (o) return o; } catch(e){} return { d: '', h: RDEF.h.map(function(x){ return x.slice(); }), c: RDEF.c.map(function(x){ return x.slice(); }), e: [] }; }
+  function rJ(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } }
+  function rLoad(){ var d = rDate(); RK = rKey(d); var o = rJ(RK);
+    if (!o && d){ var old = rJ(RK0); if (old && (!old.d || old.d === d)) o = JSON.parse(JSON.stringify(old)); }
+    if (o){ if (d && !o.d) o.d = d; return o; }
+    return { d: d, h: RDEF.h.map(function(x){ return x.slice(); }), c: RDEF.c.map(function(x){ return x.slice(); }), e: [] }; }
   var R = rLoad(); R.h = (R.h || []).map(function(r){ return r.length === 2 ? [r[0], '', '', r[1]] : r; });
   function rSave(){ try { localStorage.setItem(RK, JSON.stringify(R)); } catch(e){} }
-  window.ROUTE = { get: function(){ return R; }, put: function(v){ try { if (v) localStorage.setItem(RK, JSON.stringify(v)); } catch(e){} },
+  window.ROUTE = { get: function(){ return R; }, key: function(){ return RK; }, put: function(v){ try { if (v) localStorage.setItem(v.d ? rKey(v.d) : RK, JSON.stringify(v)); if (v && (!v.d || rKey(v.d) === RK)){ R = v; if (typeof rRender === 'function') rRender(); } } catch(e){} },
+    reload: function(){ R = rLoad(); R.h = (R.h || []).map(function(r){ return r.length === 2 ? [r[0], '', '', r[1]] : r; }); if (typeof rRender === 'function') rRender(); },
     contact: function(role, nom, tel){ if (R.c.some(function(c){ return c[0] === role; })) R.c = R.c.map(function(c){ return c[0] === role ? [role, nom || c[1], tel || c[2]] : c; }); else R.c.push([role, nom || '', tel || '']); rSave(); if (typeof rRender === 'function') rRender(); } };
+  (function(){ var pd = $('#plDate'); if (pd) pd.addEventListener('change', function(){ if (rKey(pd.value) !== RK) ROUTE.reload(); }); })();
   var rs = el('section', { 'class': 'box', id: 'route' });
   var ranchor = $('#son') || $('#types') || $('#patch'); if (ranchor) ranchor.parentNode.insertBefore(rs, ranchor);
   el('h2', null, rs, 'Feuille de route');
@@ -838,7 +847,7 @@
   function rRender(){
     rb.innerHTML = '';
     var r1 = el('div', { 'class': 'row' }, rb); el('span', null, r1).textContent = 'Date';
-    var di = el('input', { type: 'date', style: 'width:auto;border:1px solid var(--rule)' }, r1); di.value = R.d || ''; di.oninput = function(){ R.d = di.value; rSave(); };
+    var di = el('input', { type: 'date', style: 'width:auto;border:1px solid var(--rule)' }, r1); di.value = R.d || ''; di.onchange = function(){ R.d = di.value; RK = rKey(di.value); rSave(); var pd = $('#plDate'); if (pd && di.value && pd.value !== di.value){ pd.value = di.value; pd.dispatchEvent(new Event('change')); } };
     var bt = el('button', { type: 'button', title: 'Ajoute les balances et les sets de la soirée' }, r1); bt.textContent = '+ Horaires de la soirée';
     bt.onclick = function(){ var so = window.SOIREE && SOIREE.load(); if (!so) return; so.groups.slice().reverse().forEach(function(g){ if (g.bal) R.h.push([g.bal, '', '', 'Balance · ' + g.name]); });
       so.groups.forEach(function(g){ if (g.set) R.h.push([g.set, '', '', 'Set · ' + g.name]); }); function tk(v){ if (!v) return -1; var m = /^(\d+):(\d+)/.exec(v); if (!m) return -1; var h = +m[1]; if (h < 6) h += 24; return h * 60 + (+m[2]); } R.h.sort(function(a, b){ return tkey(a) - tkey(b); }); rSave(); rRender(); };
@@ -1121,7 +1130,7 @@
         tot();
       }
       var row = el('div', { 'class': 'row', style: 'margin-top:6px' }, lb);
-      if (LT.sl.some(function(r){ return r[0]; }) || LT.tags.length || LT.n){ var sc = el('button', { type: 'button', title: 'Affichage plein écran pour le concert : gros texte, fond noir, morceau en cours' }, row); sc.textContent = '▶ Mode concert'; sc.onclick = scene; }
+      if (LT.sl.some(function(r){ return r[0]; }) || LT.tags.length || LT.n){ var sc = el('button', { type: 'button', title: 'Affichage plein écran pour le concert : gros texte, fond noir, morceau en cours' }, row); sc.textContent = '▶ Mode concert'; sc.onclick = function(){ location.href = BASE + 'setlist.html?k=' + encodeURIComponent(PL.KEY) + '&play=1'; }; }
       if (LT.sl.some(function(r){ return r[0]; })){ var ce = el('button', { type: 'button', title: 'Une cue par morceau dans une séquence grandMA2 / grandMA3' }, row); ce.textContent = '🎛 Export console'; ce.onclick = consoleExport; }
       var ed = el('a', { 'class': 'btn-ed', href: (($('script[src*="extras.js"]') || {}).src || 'extras.js').replace(/extras\.js[^/]*$/, 'setlist.html') + '?k=' + encodeURIComponent(PL.KEY), title: 'Éditeur complet : ordre au doigt, BPM, effets, enchaînements, impression, CSV' }, row); ed.textContent = '✎ Éditeur de setlist';
       var b1 = el('button', { type: 'button' }, row); b1.textContent = '+ Morceau'; b1.onclick = function(){ LT.sl.push(['', '', '', '']); ltSave(); ltRender(); var r = lb.querySelectorAll('tbody tr'); if (r.length) r[r.length - 1].querySelector('input').focus(); };
@@ -1606,6 +1615,45 @@
     + '.cl-ov{position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px}.cl-box{background:var(--paper,#fff);padding:16px;border-radius:8px;display:grid;gap:10px;min-width:280px;font:13px var(--fn,monospace)}.cl-box input[type=password]{font:15px var(--fn,monospace);padding:9px}.cl-box .row{display:flex;gap:8px}.cl-box button{padding:8px 14px;border:1px solid var(--ink);background:var(--paper);border-radius:4px;cursor:pointer}.cl-box button.go{background:var(--ink);color:var(--paper)}';
   cloudOpen(); window.addEventListener('hashchange', function(){ if (/[#&]s=/.test(location.hash)) cloudOpen(); });
   window.CLOUD = { seal: seal, open: open1, slugify: slugify };
+
+  // page son : accès à la setlist (vue son : notes et événements propres au son)
+  if (window.PAGE_MODE === 'son'){ var _sr7 = soRender; soRender = function(){ _sr7(); var a = el('a', { 'class': 'so-sl', href: BASE + 'setlist.html?k=' + encodeURIComponent(PL.KEY.replace('son-plateau', 'implantation-sol')) + '&v=son', title: 'Setlist du groupe, vue son : notes, effets, mutes, playback, événements minutés' }, soBar); a.textContent = '🎚 Setlist'; }; soRender();
+    el('style', null, document.head).textContent = '.so-sl{font:12px var(--fn,monospace);padding:5px 10px;border:1px solid #00695C;color:#00695C;border-radius:3px;text-decoration:none}'; }
+  /* ════════ 18. PRÉPARER POUR CE SOIR (HORS LIGNE) ════════ */
+  var OFF_FILES = ['', 'index.html', 'tour.js', 'extras.js', 'son.js', 'qr.js', 'consignes.js', 'favicon.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+    'toitoi/', 'toitoi/index.html', 'toitoi/son.html', 'toitoi/groupe.html', 'setlist.html', 'toitoi/manifest.webmanifest'];
+  function offPrep(){
+    var old = $('.off-pan'); if (old){ old.remove(); return; }
+    var p = el('div', { 'class': 'off-pan lib-pan' }), bar = $('#soiree'); bar.parentNode.insertBefore(p, bar.nextSibling);
+    el('b', null, el('div', { 'class': 'row' }, p)).textContent = '📴 Préparer pour ce soir (sans réseau)';
+    var ul = el('ul', { 'class': 'off-l' }, p);
+    function line(ok, txt){ var li = el('li', { 'class': ok === null ? 'wait' : ok ? 'ok' : 'ko' }, ul); li.textContent = (ok === null ? '… ' : ok ? '✓ ' : '✕ ') + txt; return li; }
+    function set(li, ok, txt){ li.className = ok ? 'ok' : 'ko'; li.textContent = (ok ? '✓ ' : '✕ ') + txt; }
+    if (!('serviceWorker' in navigator) || !window.caches){ line(false, 'Ce navigateur ne sait pas garder le site hors ligne.'); return; }
+    var l1 = line(null, 'Site installé sur cet appareil'), l2 = line(null, 'Pages et scripts gardés'), l3 = line(null, 'Stockage protégé'), l4 = line(null, 'Données de la soirée');
+    var to = new Promise(function(res){ setTimeout(function(){ res(null); }, 6000); });
+    Promise.race([navigator.serviceWorker.ready, to]).then(function(reg){ set(l1, !!reg, reg ? 'Site installé sur cet appareil (service worker actif)' : 'Service worker pas encore actif : recharge la page une fois en ligne, puis relance.');
+      if (!reg) return;
+      var here = location.pathname.replace(/^.*?\/(toitoi\/)?([^\/]*)$/, '$1$2'), urls = OFF_FILES.concat([here]).map(function(u){ return BASE + u; });
+      // passer chaque fichier par le service worker (il le range en cache), puis vérifier dans le cache
+      return Promise.all(urls.map(function(u){ return fetch(u, { cache: 'reload' }).catch(function(){}); }))
+        .then(function(){ return fetch('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@400;500&display=swap').catch(function(){}); })
+        .then(function(){ return Promise.all(urls.map(function(u){ return caches.match(u, { ignoreSearch: true }).then(function(m){ return !!m; }); })); })
+        .then(function(oks){ var miss = urls.filter(function(u, i){ return !oks[i]; }); set(l2, !miss.length, miss.length ? miss.length + ' fichier(s) manquant(s) : ' + miss.map(function(u){ return u.replace(BASE, ''); }).join(', ') : urls.length + ' fichiers gardés (plans, son, setlist, formulaire, QR)'); }); })
+    .then(function(){ return navigator.storage && navigator.storage.persist ? navigator.storage.persist() : false; })
+    .then(function(pers){ set(l3, !!pers, pers ? 'Stockage protégé : le navigateur ne videra pas les données' : 'Stockage non garanti : installe le site sur l\'écran d\'accueil (Partager → Sur l\'écran d\'accueil) pour le protéger'); })
+    .then(function(){ var so = soLoad(), R2 = window.ROUTE ? ROUTE.get() : null, info = [];
+      if (so) info.push(so.groups.length + ' groupe' + (so.groups.length > 1 ? 's' : '')); else info.push('groupe en cours');
+      if (window.PAGE_MODE !== 'son'){ var n = 0; (so ? so.groups : []).forEach(function(g, i){ var lt = i === so.cur && window.LIGHT ? LIGHT.get() : g.lt; if (lt && lt.sl && lt.sl.length) n++; }); info.push(n + ' setlist' + (n > 1 ? 's' : '')); }
+      if (R2 && R2.d) info.push('feuille de route du ' + R2.d.split('-').reverse().join('/'));
+      set(l4, true, 'Données sur l\'appareil : ' + info.join(' · '));
+      el('p', { 'class': 'off-t' }, p).innerHTML = 'Pour vérifier : passe en <b>mode avion</b>, puis recharge cette page et ouvre le mode concert. Les liens ☁ et la synchro entre appareils ont besoin du réseau ; tout le reste marche sans.'; })
+    .catch(function(e){ line(false, 'Erreur : ' + (e && e.message || e)); });
+  }
+  var _sr6 = soRender; soRender = function(){ _sr6(); var b = el('button', { type: 'button', title: 'Préparer pour ce soir : garder le site et la soirée sur cet appareil, sans réseau' }, null); b.textContent = '📴'; b.onclick = offPrep;
+    var cl = Array.prototype.find.call(soBar.querySelectorAll('button'), function(x){ return x.textContent === '☁'; }); soBar.insertBefore(b, cl ? cl.nextSibling : null); };
+  soRender();
+  el('style', null, document.head).textContent = '.off-l{list-style:none;margin:6px 0;padding:0;font:12px var(--fn,monospace)}.off-l li{padding:3px 0}.off-l li.ok{color:#1A6B1A}.off-l li.ko{color:#A12A1F}.off-l li.wait{color:var(--ink-light)}.off-t{font:12px var(--fn,monospace);color:var(--ink-mid);margin:6px 0 0}';
 
   /* ════════ 1. LIEN PARTAGEABLE ════════ */
   function b64u(bytes){ var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
