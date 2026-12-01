@@ -1419,10 +1419,28 @@
     function mX(p){ return MB[0] + p / 100 * (MB[2] - MB[0]); } function mY(p){ return MB[1] + p / 100 * (MB[3] - MB[1]); }
     function pX(x){ return Math.max(0, Math.min(100, Math.round((x - MB[0]) / (MB[2] - MB[0]) * 100))); } function pY(y){ return Math.max(0, Math.min(100, Math.round((y - MB[1]) / (MB[3] - MB[1]) * 100))); }
     function musSave(){ try { localStorage.setItem(LK, JSON.stringify(LT)); } catch(e){} if (typeof ltRender === 'function') ltRender(); }
+    var FACE_DOWN = MB[3] > MB[1];   // face vers le bas du plan
     function musLayer(){ var old = svgs.sol.querySelector('#mus-layer'); if (old) old.remove();
-      var pl = LT.pl || []; if (!musOn || !pl.length) return;
+      var pl = LT.pl || [], pr = LT.pr || []; if (!musOn || (!pl.length && !pr.length)) return;
       var gl = e('g', { id: 'mus-layer' }); svgs.sol.appendChild(gl); var pc = '#6A1B9A';
+      // praticables 2 × 1 m (à l'échelle), sous les musiciens
+      pr.forEach(function(r, i){ var x = mX(r[0]), y = mY(r[1]), w = (r[2] ? 1 : 2) * PPM, h = (r[2] ? 2 : 1) * PPM, g = e('g', { 'data-r': i, style: 'cursor:' + (PL.on ? 'grab' : 'default') }, gl);
+        g.setAttribute('pointer-events', 'none');
+        e('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, fill: 'rgba(120,90,40,.10)', stroke: '#8B6B2E', 'stroke-width': 1.2, 'stroke-dasharray': '6 3' }, g);
+        e('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, fill: 'none', stroke: 'transparent', 'stroke-width': 10, 'pointer-events': 'stroke' }, g);
+        e('rect', { x: x - 26, y: y - 8, width: 52, height: 15, rx: 3, fill: 'rgba(255,248,230,.9)', stroke: '#8B6B2E', 'stroke-width': .6, 'pointer-events': 'all' }, g);
+        e('line', { x1: x - w / 2, y1: y - h / 2, x2: x + w / 2, y2: y + h / 2, stroke: '#8B6B2E', 'stroke-width': .5 }, g); e('line', { x1: x + w / 2, y1: y - h / 2, x2: x - w / 2, y2: y + h / 2, stroke: '#8B6B2E', 'stroke-width': .5 }, g);
+        txt(g, x, y + 3, 'prato 2×1', { fs: 8, fill: '#8B6B2E' }).setAttribute('pointer-events', 'none');
+        if (PL.on) drag(g, function(px, py){ r[0] = px; r[1] = py; }, function(){ return [x, y]; }, function(){
+          toast('<b>Praticable 2 × 1 m</b>', [{ t: '⟳ Tourner', f: function(){ r[2] = r[2] ? 0 : 1; musSave(); musLayer(); } }, { t: '⧉ Dupliquer', f: function(){ LT.pr.push([Math.min(100, r[0] + (r[2] ? 10 : 18)), r[1], r[2]]); musSave(); musLayer(); } }, { t: '✕ Retirer', f: function(){ LT.pr.splice(i, 1); musSave(); musLayer(); } }], 6000); }); });
       pl.forEach(function(m, i){ var x = mX(m[2]), y = mY(m[3]), g = e('g', { 'data-m': i, style: 'cursor:' + (PL.on ? 'grab' : 'default') }, gl);
+        // instrument à l'échelle, côté face du musicien : batterie (≈ Ø 1,6 m), clavier (≈ 1,4 × 0,4 m)
+        var ins = String(m[1] || ''), K = PPM / 100, fy = FACE_DOWN ? 1 : -1, gi = e('g', { 'pointer-events': 'none' }, g);
+        if (/Batterie/.test(ins)){ var dy = fy * 70 * K, kc = 'rgba(106,27,154,.07)';
+          e('circle', { cx: x, cy: y + dy, r: 62 * K, fill: kc, stroke: pc, 'stroke-width': 1, 'stroke-dasharray': '3 2' }, gi);
+          [[0, 18, 20], [-30, -2, 13], [30, -2, 13], [-40, 26, 15], [40, 26, 15], [-20, -25, 9], [22, -24, 9]].forEach(function(t){ e('circle', { cx: x + t[0] * K, cy: y + dy + fy * t[1] * K, r: t[2] * K, fill: 'none', stroke: pc, 'stroke-width': .8 }, gi); }); }
+        if (/Clavier/.test(ins)){ var ky = y + fy * 60 * K; e('rect', { x: x - 70 * K, y: ky - 18 * K, width: 140 * K, height: 36 * K, rx: 2, fill: 'rgba(106,27,154,.07)', stroke: pc, 'stroke-width': 1 }, gi);
+          for (var kk = 1; kk < 14; kk++) e('line', { x1: x - 70 * K + kk * 10 * K, y1: ky - 18 * K + (fy > 0 ? 0 : 18 * K), x2: x - 70 * K + kk * 10 * K, y2: ky + (fy > 0 ? 0 : 18 * K), stroke: pc, 'stroke-width': .5 }, gi); }
         e('circle', { cx: x, cy: y - 8, r: 7, fill: pc, stroke: '#fff', 'stroke-width': 1 }, g);
         e('path', { d: 'M' + (x - 14) + ',' + (y + 10) + ' Q' + x + ',' + (y - 8) + ' ' + (x + 14) + ',' + (y + 10) + ' Z', fill: pc, stroke: '#fff', 'stroke-width': 1 }, g);
         txt(g, x, y + 21, m[0] || '?', { fs: 9, fill: pc, fw: 600 });
@@ -1436,6 +1454,14 @@
             toast('<b>' + esc(m[0] || 'Musicien') + '</b>' + (m[1] ? ' · ' + esc(m[1]) : ''), [{ t: '✎ Renommer', f: function(){ var v = prompt('Prénom et instrument (ex. « Théo chant guitare »)', (m[0] + ' ' + (m[1] || '').replace(/\s*\+\s*/g, ' ').toLowerCase()).trim()); if (v == null) return; var r = musParse(v); m[0] = r[0]; m[1] = r[1]; musSave(); musLayer(); } },
               { t: '✕ Retirer', f: function(){ LT.pl.splice(i, 1); musSave(); musLayer(); } }], 6000); }
           g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up); }); }); }
+    function drag(g, set, orig, tap){ g.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); ev.preventDefault(); var m0 = svgs.sol.getScreenCTM().inverse(), moved = false, x0 = ev.clientX, y0 = ev.clientY, o = orig(); g.setPointerCapture(ev.pointerId);
+        function mv(e2){ if (!moved && Math.hypot(e2.clientX - x0, e2.clientY - y0) < 4) return; moved = true; var pt = svgs.sol.createSVGPoint(); pt.x = e2.clientX; pt.y = e2.clientY; pt = pt.matrixTransform(m0);
+          set(pX(pt.x), pY(pt.y)); g.setAttribute('transform', 'translate(' + (pt.x - o[0]) + ' ' + (pt.y - o[1]) + ')'); }
+        function up(){ g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); if (moved){ musSave(); musLayer(); } else tap(); }
+        g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up); }); }
+    function prAdd(){ LT.pr = LT.pr || []; var n = LT.pr.length; LT.pr.push([30 + (n % 3) * 20, 22, 0]);
+      if (!musOn){ musOn = true; mCb.checked = true; try { localStorage.setItem('mus-layer', '1'); } catch(e){} }
+      musSave(); musLayer(); placeMus(); toast('Praticable 2 × 1 m ajouté : fais-le glisser, touche-le pour le tourner.', [], 3500); }
     // « Théo chant guitare » → ['Théo', 'Chant + Guitare']
     function musParse(v){ var w = String(v || '').trim().split(/\s+/), ins = [], nm = [];
       w.forEach(function(x){ var k = STAGE.INS.filter(function(a){ var n = a[0].toLowerCase(), y = x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return y === n.normalize('NFD').replace(/[̀-ͯ]/g, '') || y.replace(/s$/, '') === n || (y.length > 3 && n.indexOf(y) === 0) || (/^(voix|chanteur|chanteuse)$/.test(y) && n === 'chant') || (/^(guitariste|gtr)$/.test(y) && n === 'guitare') || (/^(bassiste)$/.test(y) && n === 'basse') || (/^(batteur|batteuse|drums?)$/.test(y) && n === 'batterie') || (/^(claviers?|piano|synth|claviériste)$/.test(y) && n === 'clavier'); })[0];
@@ -1448,13 +1474,14 @@
     var _pdM = plDraw; plDraw = function(){ _pdM(); musLayer(); };
     var _plSetM = plSet; plSet = function(on){ _plSetM(on); musLayer(); };
     var mTg = el('label', { 'class': 'son-tg', style: 'display:flex;gap:4px;align-items:center;font:11px var(--fn,monospace);color:#6A1B9A' }), mCb = el('input', { type: 'checkbox', style: 'padding:0' }, mTg);
-    mTg.appendChild(document.createTextNode('🎤 musiciens')); mCb.checked = musOn; mCb.onchange = function(){ musOn = mCb.checked; try { localStorage.setItem('mus-layer', musOn ? '1' : '0'); } catch(e){} musLayer(); };
+    mTg.appendChild(document.createTextNode('🎤 musiciens, pratos')); mCb.checked = musOn; mCb.onchange = function(){ musOn = mCb.checked; try { localStorage.setItem('mus-layer', musOn ? '1' : '0'); } catch(e){} musLayer(); };
     var mAdd = el('button', { type: 'button', title: 'Ajouter un musicien sur le plan sol (prénom et instrument)' }); mAdd.textContent = '+ Musicien'; mAdd.onclick = musAdd;
-    function placeMus(){ var bar = $('#soiree'); if (!bar) return; if (mTg.parentNode !== bar) bar.appendChild(mTg); if (mAdd.parentNode !== bar) bar.appendChild(mAdd); mTg.style.display = (LT.pl && LT.pl.length) ? '' : 'none'; }
+    function placeMus(){ var bar = $('#soiree'); if (!bar) return; if (mTg.parentNode !== bar) bar.appendChild(mTg); if (mAdd.parentNode !== bar) bar.appendChild(mAdd); mTg.style.display = ((LT.pl && LT.pl.length) || (LT.pr && LT.pr.length)) ? '' : 'none'; }
     var _srM = soRender; soRender = function(){ _srM(); placeMus(); musLayer(); };
-    var pal0 = $('.lp-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien' }); pb.textContent = '🎤 Musicien'; pb.onclick = musAdd; pal0.appendChild(pb); }
+    var pal0 = $('.lp-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien' }); pb.textContent = '🎤 Musicien'; pb.onclick = musAdd; pal0.appendChild(pb);
+      var pb2 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un praticable 2 × 1 m' }); pb2.textContent = '▭ Prato 2×1'; pb2.onclick = prAdd; pal0.appendChild(pb2); }
     placeMus(); musLayer();
-    window.MUS = { add: musAdd, parse: musParse, layer: musLayer };
+    window.MUS = { add: musAdd, prato: prAdd, parse: musParse, layer: musLayer };
   }
 
   /* ════════ 14. BIBLIOTHÈQUE DE GROUPES (groupes déjà venus) ════════ */
