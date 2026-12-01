@@ -1450,15 +1450,13 @@
       if (/Guitare|Basse|Banjo/.test(ins)) E('path', { d: 'M' + (x - 22 * K) + ',' + (y + 22 * K) + ' L' + (x + 26 * K) + ',' + (y + 14 * K), stroke: c, 'stroke-width': 2.2, 'stroke-linecap': 'round', opacity: .7 });
       if (/Contrebasse/.test(ins)) E('ellipse', { cx: x + 26 * K, cy: y + 26 * K, rx: 16 * K, ry: 22 * K, fill: 'none', stroke: c, 'stroke-width': 1 });
       if (/Machines/.test(ins)) E('rect', { x: x - 50 * K, y: y + 32 * K, width: 100 * K, height: 45 * K, rx: 2, fill: 'rgba(106,27,154,.10)', stroke: c, 'stroke-width': 1 });
-      var SONP = window.PAGE_MODE === 'son'; if (SONP) g.setAttribute('data-son', '1');
-      if (/Chant/.test(ins) && !SONP){   // pied de micro (sur la page son, ce sont les vrais micros de l'input list) vu de dessus : trépied + perche + micro devant la bouche
+      if (/Chant/.test(ins)){   // pied de micro vu de dessus : trépied + perche + micro devant la bouche vu de dessus : trépied + perche + micro devant la bouche
         var dr = /Batterie/.test(ins), kb = /Clavier/.test(ins), B = dr ? [-42, -4] : (kb ? [-88, 40] : [0, 46]), M = dr ? [-10, 15] : (kb ? [-12, 18] : [0, 19]);
         var bx = x + B[0] * K, by = y + B[1] * K, mx = x + M[0] * K, my = y + M[1] * K;
         [90, 210, 330].forEach(function(a){ var r = a * Math.PI / 180; E('line', { x1: bx, y1: by, x2: bx + Math.cos(r) * 15 * K, y2: by + Math.sin(r) * 15 * K, stroke: '#333', 'stroke-width': 1.1, 'stroke-linecap': 'round' }); });
         E('line', { x1: bx, y1: by, x2: mx, y2: my, stroke: '#333', 'stroke-width': 1.3, 'stroke-linecap': 'round' });
         E('circle', { cx: bx, cy: by, r: 2.6 * K + .6, fill: '#333' });
         var ang = Math.atan2(my - by, mx - bx) * 180 / Math.PI; E('ellipse', { cx: mx, cy: my, rx: 5 * K + .8, ry: 3 * K + .6, fill: '#555', stroke: '#fff', 'stroke-width': .6, transform: 'rotate(' + ang.toFixed(1) + ' ' + mx + ' ' + my + ')' }); }
-      if (SONP) Array.prototype.forEach.call(g.children, function(c){ c.setAttribute('opacity', '.4'); });   // page son : batterie, clavier… déjà dessinés par le plateau son
       // silhouette vue de dessus, le nez vers où regarde le musicien (0° = vers le public)
       E('ellipse', { cx: x, cy: y, rx: 22 * K, ry: 12 * K, fill: c, stroke: '#fff', 'stroke-width': 1, 'class': 'fb' });
       E('circle', { cx: x, cy: y, r: 9.5 * K, fill: '#8E3FB8', stroke: '#fff', 'stroke-width': 1 });
@@ -1468,7 +1466,8 @@
       e('line', { x1: x - w / 2, y1: y - h / 2, x2: x + w / 2, y2: y + h / 2, stroke: '#8B6B2E', 'stroke-width': .5 }, g); e('line', { x1: x + w / 2, y1: y - h / 2, x2: x - w / 2, y2: y + h / 2, stroke: '#8B6B2E', 'stroke-width': .5 }, g);
     }
     var isPr = function(it){ return it && (it.t === 'prato' || it.t === 's_riser'); };   // s_riser = le prato de la page son
-    var _symD = sym; sym = function(g, f){ if (f && (f.t === 'mus' || f.t === 'prato')){ var it = PL.items.find(function(i){ return i.t === f.t && i.x === f.x && i.y === f.y; }) || f; return f.t === 'mus' ? drawMus(g, it) : drawPrato(g, it); } return _symD.apply(this, arguments); };
+    var _symD = sym; sym = function(g, f){ if (f && f.t === 's_riser') return drawPrato(g, f);   // même icône de prato sur la page son
+      if (f && (f.t === 'mus' || f.t === 'prato')){ var it = PL.items.find(function(i){ return i.t === f.t && i.x === f.x && i.y === f.y; }) || f; return f.t === 'mus' ? drawMus(g, it) : drawPrato(g, it); } return _symD.apply(this, arguments); };
     // pratos aimantés : un prato qu'on déplace se colle bord à bord aux autres (rotations de 0/90/180/270°)
     function pBox(it){ var r = (((it.rot || 0) % 180) + 180) % 180, w = 2 * PPM, h = PPM; if (r === 90){ var t = w; w = h; h = t; } else if (r !== 0) return null; return { l: it.x - w / 2, r: it.x + w / 2, t: it.y - h / 2, b: it.y + h / 2 }; }
     function snapPratos(){ var mov = (PL.msel.length > 1 ? PL.msel : [PL.sel]).map(function(i){ return PL.items[i]; }).filter(function(it){ return it && isPr(it); }); if (!mov.length) return;
@@ -1508,7 +1507,7 @@
             bb = bb ? { l: Math.min(bb.l, u), t: Math.min(bb.t, v), r: Math.max(bb.r, u), b: Math.max(bb.b, v) } : { l: u, t: v, r: u, b: v }; }); } catch(e){} }); });
       if (bb) e('rect', { x: bb.l - 6, y: bb.t - 6, width: bb.r - bb.l + 12, height: bb.b - bb.t + 12, rx: 4, transform: 'rotate(' + (th * 180 / Math.PI).toFixed(2) + ')', fill: 'none', stroke: '#d9822b', 'stroke-width': 1.2, 'stroke-dasharray': '5 3', 'pointer-events': 'none' }, PL.layer);
       return r; };
-    var _plLabD = plLabel; plLabel = function(it){ if (it && it.t === 'mus') return it.lbl || 'Musicien'; if (it && it.t === 'prato') return ''; return _plLabD(it); };
+    var _plLabD = plLabel; plLabel = function(it){ if (it && it.t === 'mus') return it.lbl || 'Musicien'; if (it && isPr(it)) return ''; return _plLabD(it); };
     // inspecteur
     var _piD = plInspector; plInspector = function(){ var it = PL.items[PL.sel]; if (!PL.on || !DECO(it)) return _piD.apply(this, arguments);
       var ib = $('#ib'); if (INS.for === PL.sel && ib.contains(document.activeElement)) return; INS.for = PL.sel; $('#inspector').classList.add('active');
