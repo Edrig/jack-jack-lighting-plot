@@ -1508,7 +1508,7 @@
   // lien du formulaire à envoyer au groupe
   var _sr3 = soRender; soRender = function(){ _sr3(); var b = el('button', { type: 'button', title: 'Lien du formulaire à envoyer au groupe : il remplit son input list, ses consignes lumière et sa setlist' }, null); b.textContent = '✉ Formulaire';
     b.onclick = function(){ var o = soLoad(), g = o ? o.groups[o.cur] : null, nm = g ? g.name : (($('#plGroup') || {}).value || ''), dt = (($('#plDate') || {}).value || '');
-      var u = BASE + 'toitoi/groupe.html?' + [SHORT === 'Jack Jack' ? 's=jj' : '', nm ? 'g=' + encodeURIComponent(nm) : '', dt ? 'd=' + dt : ''].filter(Boolean).join('&');
+      var u = BASE + (SHORT === 'Jack Jack' ? '' : 'toitoi/') + 'groupe.html?' + [nm ? 'g=' + encodeURIComponent(nm) : '', dt ? 'd=' + dt : ''].filter(Boolean).join('&');
       var done = function(ok){ var t = toast((ok ? 'Lien copié : ' : 'Lien : ') + 'à envoyer à « ' + esc(nm || 'groupe') + ' ». Il te renverra un lien à ouvrir ici.', [], 12000); var i = el('input', { readonly: '', value: u }); t.insertBefore(i, t.lastChild); };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(u).then(function(){ done(true); }, function(){ done(false); }); else done(false); };
     var lib = Array.prototype.find.call(soBar.querySelectorAll('button'), function(x){ return x.textContent === '📚'; }); soBar.insertBefore(b, lib ? lib.nextSibling : null); };

@@ -126,12 +126,15 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="../consignes.js?v=2612012049"></script>
+<script src="../consignes.js?v=2612012053"></script>
 <script>
 (function(){
-  var JJ = /[?&]s=jj\b/.test(location.search), SALLE = JJ ? 'Jack Jack' : 'Toï Toï Le Zinc';
+  var IN_TT = /\/toitoi\/[^/]*$/.test(location.pathname);
+  // ancien lien Jack Jack (toitoi/groupe.html?s=jj) → la page Jack Jack, à la racine du site
+  if (IN_TT && /[?&]s=jj\b/.test(location.search)){ location.replace('../groupe.html' + location.search.replace(/[?&]s=jj\b/, '').replace(/^&/, '?') + location.hash); return; }
+  var JJ = !IN_TT, SALLE = JJ ? 'Jack Jack' : 'Toï Toï Le Zinc';
   var REGIE = JJ ? 'vivarais51@gmail.com' : 'regie.toitoilezinc@gmail.com';
-  if (JJ){ document.title = 'Jack Jack — Fiche du groupe'; document.querySelector('h1').innerHTML = 'Jack Jack — <em>Fiche lumière du groupe</em>';
+  if (JJ){ document.title = 'Jack Jack — Fiche lumière du groupe'; document.querySelector('h1').innerHTML = 'Jack Jack — <em>Fiche lumière du groupe</em>';
     document.getElementById('sub').textContent = 'À remplir par le groupe avant la date : la régie lumière récupère tes consignes et ta setlist directement dans son plan.';
     document.getElementById('s-son').hidden = true; document.getElementById('r-son').hidden = true;
     // fiche lumière : seuls les emplacements des musiciens servent pour l'instant (pas de retours, pieds, amplis…)
@@ -144,7 +147,7 @@ textarea{min-height:110px;font:13px var(--fn)}
   function pipe(bytes, st){ return new Response(new Blob([bytes]).stream().pipeThrough(st)).arrayBuffer().then(function(a){ return new Uint8Array(a); }); }
   function encode(o){ var raw = new TextEncoder().encode(JSON.stringify(o)); return window.CompressionStream ? pipe(raw, new CompressionStream('deflate-raw')).then(function(z){ return 'z' + b64u(z); }) : Promise.resolve('j' + b64u(raw)); }
   function decode(c){ var b = unb64u(c.slice(1)); return (c[0] === 'z' ? pipe(b, new DecompressionStream('deflate-raw')) : Promise.resolve(b)).then(function(u){ return JSON.parse(new TextDecoder().decode(u)); }); }
-  var base = location.href.replace(/[#?].*$/, '').replace(/groupe\.html$/, '');
+  var base = location.href.replace(/[#?].*$/, '').replace(/groupe\.html$/, ''), ROOT = new URL(IN_TT ? '../' : './', location.href.replace(/[#?].*$/, '')).href;
 
   // ── réception : lien renvoyé par le groupe ──
   var m = /[#&]r=([A-Za-z0-9_-]+)/.exec(location.hash);
@@ -161,8 +164,8 @@ textarea{min-height:110px;font:13px var(--fn)}
         + (d.att && d.att.length ? '<li><span class="k">Documents</span> ' + esc(d.att.join(', ')) + ' (envoyés à part : mail ou partage)</li>' : '')
         + (d.pl && d.pl.length ? '<li><span class="k">Scène</span> ' + d.pl.length + ' musicien' + (d.pl.length > 1 ? 's' : '') + (d.ob ? ' · ' + d.ob.filter(function(b){ return b[0] === 'wed'; }).length + ' retours' : '') + '<div style="margin-top:6px">' + STAGE.svg(d.pl, { max: 420, ob: d.ob }) + '</div>' + (d.plt ? '<div style="font-size:12px;margin-top:4px">' + esc(d.plt) + '</div>' : '') + '</li>' : '')
         + '<li><span class="k">Lumière</span> ' + ((d.tags || []).length ? esc(d.tags.join(', ')) : 'pas de consignes') + (sl ? ' · ' + sl + ' morceaux' : '') + '</li></ul>';
-      $('#r-son').href = base + 'son.html#grp=' + m[1];
-      $('#r-lum').href = (JJ ? base + '../' : base) + 'index.html#grp=' + m[1];
+      $('#r-son').href = ROOT + 'toitoi/son.html#grp=' + m[1];
+      $('#r-lum').href = ROOT + (JJ ? '' : 'toitoi/') + 'index.html#grp=' + m[1];
     }, function(){ $('#r-sum').textContent = 'Lien incomplet ou abîmé : demande au groupe de le renvoyer.'; });
     return;
   }
@@ -185,7 +188,7 @@ textarea{min-height:110px;font:13px var(--fn)}
       inp.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); end(); } else if (e.key === 'Escape'){ inp.value = ''; end(); } }; inp.onblur = end; }; }
   // ── documents joints : lecture du texte des PDF sur l'appareil (pdf.js), fichiers gardés pour le partage ──
   var DOCS = [], PDFJS = null;
-  function pdfjs(){ if (PDFJS) return PDFJS; var v = base + '../vendor/pdfjs/';
+  function pdfjs(){ if (PDFJS) return PDFJS; var v = ROOT + 'vendor/pdfjs/';
     PDFJS = import(v + 'pdf.min.mjs').then(function(m){ m.GlobalWorkerOptions.workerSrc = v + 'pdf.worker.min.mjs'; return m; }); return PDFJS; }
   function pdfText(file){ return file.arrayBuffer().then(function(buf){ return pdfjs().then(function(m){ return m.getDocument({ data: new Uint8Array(buf) }).promise; }); }).then(function(doc){
     var pages = []; for (var i = 1; i <= Math.min(doc.numPages, 12); i++) pages.push(doc.getPage(i).then(function(pg){ return pg.getTextContent(); }).then(function(tc){
@@ -281,7 +284,7 @@ textarea{min-height:110px;font:13px var(--fn)}
   $('#go').onclick = function(){
     var d = data(); if (!d.name){ $('#f-name').focus(); return; }
     encode(d).then(function(c){
-      var url = base + 'groupe.html' + (JJ ? '?s=jj' : '') + '#r=' + c;
+      var url = ROOT + (JJ ? '' : 'toitoi/') + 'groupe.html#r=' + c;
       $('#o-url').value = url; $('#out').classList.add('on'); $('#out').scrollIntoView({ behavior: 'smooth' });
       $('#o-mail').href = 'mailto:' + REGIE + '?subject=' + encodeURIComponent('Fiche technique ' + d.name + (d.date ? ' — ' + d.date : '')) + '&body=' + encodeURIComponent('Bonjour,\n\nVoici notre fiche pour le ' + (JJ ? 'Jack Jack (consignes lumière et setlist)' : 'Toï Toï (son, lumière, setlist)') + ' :\n' + url + (d.att ? '\n\nEn pièces jointes : ' + d.att.join(', ') : '') + '\n\nÀ bientôt,\n' + (d.ct || d.name));
       var files = DOCS.map(function(x){ return x.f; }), withF = files.length && navigator.canShare && navigator.canShare({ files: files });

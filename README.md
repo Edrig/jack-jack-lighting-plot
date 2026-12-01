@@ -85,3 +85,7 @@ Le dossier `toitoi/` contient la même appli adaptée au Toï Toï Le Zinc (plan
 - **Setlist vue son** (`setlist.html?v=son`, bouton « 🎚 Setlist » sur la page son) : notes et événements minutés propres au son (effet, mute, micro, retour, talkback, playback…), la lumière reste visible en rappel.
 - **Synchro entre appareils** (bouton 🔗 en mode concert) : même code sur deux téléphones, chacun suit le même morceau avec sa vue (son ou lumière). Relais par ntfy.sh, il faut du réseau. Le bouton « Mode concert » de la page lumière ouvre ce mode concert.
 - **Tchat régie** (💬 dans la setlist et en mode concert) : messages entre les appareils du même code de synchro, messages rapides (« Prêt ? », « Go ! », « Coupe la fumée »…), alerte en mode concert. Le salon ntfy.sh porte une empreinte du code et les messages (tchat et synchro) sont chiffrés en AES-GCM avec une clé tirée du code.
+
+## Formulaire groupe
+
+`toitoi/groupe.html` (Toï Toï : son + lumière) et `groupe.html` (Jack Jack : lumière) partagent le même code ; la page choisit la salle selon son emplacement. `groupe.html` est généré par `python3 tools/build-groupe-jj.py` : à relancer après chaque modification du formulaire. Les anciens liens `toitoi/groupe.html?s=jj` redirigent vers `groupe.html`.
