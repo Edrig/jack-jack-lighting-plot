@@ -746,7 +746,7 @@
     var g = o.groups[i];
     try { if (g.impl) localStorage.setItem(PL.KEY, JSON.stringify(g.impl)); else localStorage.setItem(PL.KEY, JSON.stringify({ items: window.PAGE_MODE === 'son' ? [] : plBase(), group: g.name, date: '' })); } catch(e){}
     if (window.SON) SON.put(g.son);
-    if (window.SO_SOFT && window.PAGE_MODE !== 'son'){ try { SO_SOFT(); return; } catch(e){ console.error(e); } }   // changement sans recharger la page
+    if (window.SO_SOFT && (window.PAGE_MODE !== 'son' || (window.SON && SON.reload))){ try { SO_SOFT(); return; } catch(e){ console.error(e); } }   // changement sans recharger la page
     try { sessionStorage.setItem('so-open', '1'); } catch(e){}
     location.reload();
   }
@@ -2194,6 +2194,7 @@
   /* ════════ 21. CHANGEMENT DE GROUPE FLUIDE (sans rechargement) ════════ */
   window.SO_SOFT = function(){
     var y = window.scrollY; PL.sel = -1; PL.msel = []; plLoad();
+    if (window.PAGE_MODE === 'son'){ SON.reload(); soRender(); chgRender(); plDraw(); if (typeof INS !== 'undefined' && PL.on){ INS.for = -1; plInspector(); } window.scrollTo(0, y); document.dispatchEvent(new CustomEvent('so-switch')); return; }
     var lt = null; try { lt = JSON.parse(localStorage.getItem(LK) || 'null'); } catch(e){}
     if (LIGHT.set) LIGHT.set(lt);
     show('sol'); if (!PL.on) plSet(true); soRender(); chgRender(); plDraw();

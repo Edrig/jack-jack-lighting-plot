@@ -287,6 +287,8 @@
   var _msig = ''; var _pd3 = plDraw; plDraw = function(){ _pd3(); drawMics(); var sg = multis().map(function(m){ return m.uid + m.lbl; }).join(); if (sg !== _msig){ _msig = sg; D.inputs.forEach(function(r){ if (r.mu){ var n = multiName(r.mu); if (n) r.mun = n; } }); render(); } };
   var _save0 = save; save = function(){ _save0(); drawMics(); };
   drawMics();
+  // changement de groupe sans recharger la page
+  window.SON.reload = function(){ D = load(); MSI = -1; render(); check(); drawMics(); };
 
 
   /* ── 4. RAPIDE AU DOIGT : palette, entrées en un geste, modèles, placement auto ── */
