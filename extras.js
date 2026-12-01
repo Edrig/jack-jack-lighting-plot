@@ -1170,7 +1170,7 @@
           if (left <= 10 && left > 0 && !SC.warn10){ SC.warn10 = true; flash('Plus que 10 min de set prévues'); } }
         clk.innerHTML = h;
         // pense-bêtes : « 2:10 strobe » dans les notes du morceau
-        cues(r[3]).forEach(function(c){ if (SC.done[c[0]]) return; if (se >= (c[0] - 5) * 1000){ SC.done[c[0]] = 1; flash(c[1]); } });
+        cues(r[3]).concat((r[8] || []).map(function(e){ return [e[0], [e[1], e[2]].filter(Boolean).join(' : ')]; })).forEach(function(c){ if (SC.done[c[0]]) return; if (se >= (c[0] - 4) * 1000){ SC.done[c[0]] = 1; flash(c[1]); } });
       }
       var tm = setInterval(tick, 1000);
       var sx = null; o.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; }, { passive: true });
@@ -1217,7 +1217,7 @@
     var sl = (v.sl || []).filter(function(r){ return r.some(Boolean); });
     if (sl.length){ var s = sl.reduce(function(a, r){ return a + durS(r[1]); }, 0);
       var band = sl.some(function(r){ return colorsOf(r[2]).length; }) ? '<div style="display:flex;height:5mm;margin:0 0 2mm;border:.3mm solid #555">' + sl.map(function(r){ var c = colorsOf(r[2]), w = durS(r[1]) || 240; return '<span style="flex:' + w + ';display:flex;flex-direction:column;border-right:.3mm solid #fff">' + (c.length ? c.map(function(x){ return '<i style="flex:1;background:' + x[1] + '"></i>'; }).join('') : '<i style="flex:1;background:#eee"></i>') + '</span>'; }).join('') + '</div>' : '';
-      h += '<h2>Setlist' + (s ? ' · ' + durF(s) : '') + '</h2>' + band + '<table><thead><tr><th>#</th><th>Titre</th><th>Durée</th><th>Ambiance / couleur</th><th>Notes lumière</th></tr></thead><tbody>' + sl.map(function(r, i){ return '<tr><td>' + (i + 1) + '</td><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + colorsOf(r[2]).map(function(c){ return '<span style="display:inline-block;width:3mm;height:3mm;border-radius:50%;border:.3mm solid #555;margin-right:1mm;vertical-align:-.5mm;background:' + c[1] + '"></span>'; }).join('') + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>'; }
+      h += '<h2>Setlist' + (s ? ' · ' + durF(s) : '') + '</h2>' + band + '<table><thead><tr><th>#</th><th>Titre</th><th>Durée</th><th>Ambiance / couleur</th><th>Notes lumière</th></tr></thead><tbody>' + sl.map(function(r, i){ return '<tr><td>' + (i + 1) + '</td><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + colorsOf(r[2]).map(function(c){ return '<span style="display:inline-block;width:3mm;height:3mm;border-radius:50%;border:.3mm solid #555;margin-right:1mm;vertical-align:-.5mm;background:' + c[1] + '"></span>'; }).join('') + esc(r[2]) + '</td><td>' + esc(r[3]) + ((r[8] || []).length ? '<br><i>' + r[8].map(function(e){ return durF(e[0]) + ' ' + esc(e[1] + (e[2] ? ' ' + e[2] : '')); }).join(' · ') + '</i>' : '') + '</td></tr>'; }).join('') + '</tbody></table>'; }
     return h;
   };
 
@@ -1510,6 +1510,100 @@
     + '.cf-box ul{margin:6px 0 0;padding-left:18px}.cf-box li{margin:3px 0}.cf-box li.bad{color:#A12A1F}.cf-box li.warn{color:#8A5A00}.cf-box li.info{color:var(--ink-mid)}'
     + '.cf-b{font:600 12px var(--fn,monospace);padding:5px 9px;border-radius:12px;text-decoration:none;margin-left:4px}.cf-b.warn{background:#FFF3D6;color:#8A5A00}.cf-b.bad{background:#FBE3E0;color:#A12A1F}';
   chgRender();
+
+  /* ════════ 17. SOIRÉES SUR GITHUB, CHIFFRÉES PAR MOT DE PASSE ════════
+     Fichier soirees/<nom>.json du dépôt : { v, enc, it, salt, iv, data } ; data = AES-GCM(JSON { salle, at, parts: { lum, son } }).
+     Lecture : API publique (sans jeton). Écriture : jeton GitHub « fine-grained » (Contents : lecture/écriture) gardé sur l'appareil. */
+  var GH = (function(){ try { return localStorage.getItem('gh-repo'); } catch(e){ return null; } })() || 'Edrig/jack-jack-lighting-plot', GHB = 'main', GHDIR = 'soirees';
+  var PART = window.PAGE_MODE === 'son' ? 'son' : 'lum', CSK = 'cloud-slug:' + PL.KEY;
+  function lsx(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
+  function ssx(k, v){ try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch(e){} return null; }
+  function b64(bytes){ var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); }
+  function unb64(s){ var b = atob(String(s).replace(/\s/g, '')), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function slugify(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); }
+  function kdf(pw, salt, it){ return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']).then(function(k){ return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: it, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }); }
+  function seal(obj, pw){ var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), it = 250000;
+    return kdf(pw, salt, it).then(function(k){ return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(obj))); }).then(function(ct){ return { v: 1, enc: 'aes-256-gcm+pbkdf2-sha256', it: it, salt: b64(salt), iv: b64(iv), data: b64(new Uint8Array(ct)) }; }); }
+  function open1(f, pw){ return kdf(pw, unb64(f.salt), f.it || 250000).then(function(k){ return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(f.iv) }, k, unb64(f.data)); }).then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); }); }
+  function api(path, opt){ opt = opt || {}; var h = { Accept: 'application/vnd.github+json' }, t = lsx('gh-token'); if (t) h.Authorization = 'Bearer ' + t; if (opt.body) h['Content-Type'] = 'application/json';
+    return fetch('https://api.github.com/repos/' + GH + '/contents/' + path + (opt.method ? '' : (path.indexOf('?') < 0 ? '?' : '&') + 'ref=' + GHB), { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' })
+      .then(function(r){ if (r.status === 404 && !opt.method) return null; return r.json().then(function(j){ if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'jeton refusé (' + r.status + ')' : r.status === 409 || r.status === 422 ? 'conflit, réessaie' : (j && j.message) || ('erreur ' + r.status)); return j; }); }); }
+  function getFile(slug){ return api(GHDIR + '/' + slug + '.json').then(function(j){ if (!j) return null; return { sha: j.sha, f: JSON.parse(new TextDecoder().decode(unb64(j.content))) }; }); }
+  function putFile(slug, obj, sha, msg){ var content = b64(new TextEncoder().encode(JSON.stringify(obj))); return api(GHDIR + '/' + slug + '.json', { method: 'PUT', body: { message: msg, content: content, sha: sha || undefined, branch: GHB } }); }
+  function pwFor(slug){ return ssx('cloud-pw:' + slug) || lsx('cloud-pw:' + slug); }
+  // fenêtre mot de passe
+  function askPw(title, cb, remember){ var o = el('div', { 'class': 'cl-ov' }, document.body), b = el('div', { 'class': 'cl-box' }, o);
+    el('b', null, b).textContent = title; var i = el('input', { type: 'password', placeholder: 'mot de passe de la soirée', autocomplete: 'current-password' }, b);
+    var rl = el('label', { 'class': 'cl-rm' }, b), rc = el('input', { type: 'checkbox' }, rl); rl.appendChild(document.createTextNode(' mémoriser sur cet appareil')); rc.checked = !!remember;
+    var row = el('div', { 'class': 'row' }, b), ok = el('button', { type: 'button', 'class': 'go' }, row), no = el('button', { type: 'button' }, row); ok.textContent = 'Ouvrir'; no.textContent = 'Annuler';
+    function done(v){ o.remove(); cb(v, rc.checked); } ok.onclick = function(){ if (i.value) done(i.value); }; no.onclick = function(){ done(null); }; i.onkeydown = function(e){ if (e.key === 'Enter' && i.value) done(i.value); }; setTimeout(function(){ i.focus(); }, 30); }
+  // ouvrir une soirée : #s=nom (et éventuellement &k=motdepasse)
+  function cloudOpen(){
+    var m = /[#&]s=([a-z0-9-]+)/.exec(location.hash); if (!m) return; var slug = m[1], k = /[#&]k=([^&]+)/.exec(location.hash);
+    history.replaceState(null, '', location.pathname + location.search);
+    toast('☁ Chargement de « ' + slug + ' »…', [], 4000);
+    getFile(slug).then(function(r){ if (!r) throw new Error('soirée introuvable');
+      function tryPw(pw, rem){ if (!pw) return; open1(r.f, pw).then(function(d){ ssx('cloud-pw:' + slug, pw); if (rem) lsx('cloud-pw:' + slug, pw); lsx(CSK, slug);
+          var part = d.parts && d.parts[PART]; if (!part){ toast('Cette soirée n\'a pas encore de partie ' + (PART === 'son' ? 'son' : 'lumière') + '. Ouvre-la depuis l\'autre page, ou prépare-la ici puis « ☁ Enregistrer ».', [], 9000); return; }
+          return encode(part).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); receive(); }); },
+        function(){ askPw('Mot de passe incorrect pour « ' + slug + ' »', tryPw, rem); }); }
+      var known = (k && decodeURIComponent(k[1])) || pwFor(slug); if (known) tryPw(known, !!lsx('cloud-pw:' + slug)); else askPw('Soirée « ' + slug + ' »', tryPw);
+    }).catch(function(e){ toast('☁ ' + esc(e.message || 'Erreur'), [], 7000); });
+  }
+  // panneau : enregistrer / ouvrir
+  function cloudPanel(){
+    var old = $('.cl-pan'); if (old){ old.remove(); return; }
+    var p = el('div', { 'class': 'cl-pan lib-pan' }), bar = $('#soiree'); bar.parentNode.insertBefore(p, bar.nextSibling);
+    var so = soLoad(), dflt = lsx(CSK) || slugify((($('#plDate') || {}).value || new Date().toISOString().slice(0, 10)) + ' ' + (so ? so.groups.map(function(g){ return g.name; }).slice(0, 3).join(' ') : (($('#plGroup') || {}).value || 'soiree')));
+    var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = '☁ Soirées sur GitHub (chiffrées)';
+    var f = el('div', { 'class': 'cl-f' }, p);
+    el('label', null, f).textContent = 'Nom de la soirée (visible dans le lien)'; var sn = el('input', { value: dflt, placeholder: '2026-12-04-oktobeourfest' }, f);
+    el('label', null, f).textContent = 'Mot de passe (chiffre toute la soirée : contacts, notes, setlists)'; var pw = el('input', { type: 'password', autocomplete: 'new-password', value: pwFor(dflt) || '' }, f);
+    var rl = el('label', { 'class': 'cl-rm' }, f), rc = el('input', { type: 'checkbox' }, rl); rl.appendChild(document.createTextNode(' mémoriser le mot de passe sur cet appareil')); rc.checked = !!lsx('cloud-pw:' + dflt);
+    sn.oninput = function(){ var v = slugify(sn.value); if (pwFor(v)) pw.value = pwFor(v); };
+    var tk = lsx('gh-token'), tkw = el('div', { 'class': 'cl-tk' }, f);
+    function tkDraw(){ tkw.innerHTML = ''; if (lsx('gh-token')){ var s = el('span', null, tkw); s.textContent = '🔑 Jeton GitHub enregistré sur cet appareil · '; var x = el('a', { href: '#' }, tkw); x.textContent = 'retirer'; x.onclick = function(e){ e.preventDefault(); lsx('gh-token', null); tkDraw(); }; return; }
+      tkw.innerHTML = '<span>Pour enregistrer, il faut un jeton GitHub (une fois par appareil) : <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">créer un jeton</a> → « Only select repositories » : ' + esc(GH.split('/')[1]) + ' → Permissions : <b>Contents : Read and write</b> → Generate, puis colle-le ici.</span>';
+      var ti = el('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off' }, tkw), tb = el('button', { type: 'button' }, tkw); tb.textContent = 'Garder le jeton'; tb.onclick = function(){ if (ti.value.trim()){ lsx('gh-token', ti.value.trim()); tkDraw(); } }; }
+    tkDraw();
+    var row = el('div', { 'class': 'row' }, f), sv = el('button', { type: 'button', 'class': 'go' }, row); sv.textContent = '☁ Enregistrer cette soirée';
+    var st = el('div', { 'class': 'cl-st' }, p);
+    sv.onclick = function(){ var slug = slugify(sn.value), pass = pw.value; if (!slug){ sn.focus(); return; } if (pass.length < 6){ st.textContent = 'Mot de passe : au moins 6 caractères.'; pw.focus(); return; } if (!lsx('gh-token')){ st.textContent = 'Ajoute d\'abord un jeton GitHub.'; return; }
+      sv.disabled = true; st.textContent = 'Chiffrement et envoi…';
+      var part = packShare(shareData());
+      getFile(slug).then(function(r){ if (!r) return { sha: null, d: { salle: SHORT, parts: {} } };
+          return open1(r.f, pass).then(function(d){ return { sha: r.sha, d: d }; }, function(){ throw new Error('« ' + slug + ' » existe déjà avec un autre mot de passe.'); }); })
+        .then(function(x){ x.d.parts = x.d.parts || {}; x.d.parts[PART] = part; x.d.salle = SHORT; x.d.at = new Date().toISOString(); return seal(x.d, pass).then(function(f2){ return putFile(slug, f2, x.sha, 'Soirée ' + slug + ' (' + (PART === 'son' ? 'son' : 'lumière') + ')'); }); })
+        .then(function(){ ssx('cloud-pw:' + slug, pass); if (rc.checked) lsx('cloud-pw:' + slug, pass); else lsx('cloud-pw:' + slug, null); lsx(CSK, slug);
+          var base = location.origin + location.pathname, u = base + '#s=' + slug;
+          st.innerHTML = '✓ Enregistrée (partie ' + (PART === 'son' ? 'son' : 'lumière') + '). Lien court, le mot de passe sera demandé :';
+          var li = el('input', { readonly: '', value: u, 'class': 'cl-l' }, st); li.onfocus = function(){ li.select(); };
+          var r2 = el('div', { 'class': 'row' }, st), cp = el('button', { type: 'button' }, r2); cp.textContent = 'Copier'; cp.onclick = function(){ (navigator.clipboard ? navigator.clipboard.writeText(li.value) : Promise.reject()).then(function(){ cp.textContent = 'Copié ✓'; }, function(){ li.select(); }); };
+          var qb = el('button', { type: 'button' }, r2); qb.textContent = '▦ QR'; qb.onclick = function(){ loadQR().then(function(){ var o = el('div', { 'class': 'qr-ov' }, document.body), bx = el('div', { 'class': 'qr-box' }, o); el('div', { 'class': 'qr-img' }, bx, qrSvg(li.value)); el('p', null, bx).textContent = slug; var c2 = el('button', { type: 'button' }, bx); c2.textContent = 'Fermer'; c2.onclick = function(){ o.remove(); }; o.onclick = function(e){ if (e.target === o) o.remove(); }; }); };
+          var wk = el('label', { 'class': 'cl-rm' }, r2), wc = el('input', { type: 'checkbox' }, wk); wk.appendChild(document.createTextNode(' inclure le mot de passe dans le lien (pour une personne de confiance)'));
+          wc.onchange = function(){ li.value = u + (wc.checked ? '&k=' + encodeURIComponent(pass) : ''); cp.textContent = 'Copier'; };
+          list(); })
+        .catch(function(e){ st.textContent = '✕ ' + (e.message || 'Échec'); })
+        .then(function(){ sv.disabled = false; }); };
+    el('h3', null, p).textContent = 'Soirées enregistrées';
+    var lw = el('div', { 'class': 'lib-ls' }, p);
+    function list(){ lw.textContent = '…'; api(GHDIR).then(function(j){ lw.innerHTML = ''; var fs = (j || []).filter(function(x){ return /\.json$/.test(x.name); }).map(function(x){ return x.name.replace(/\.json$/, ''); }).sort().reverse();
+        if (!fs.length){ lw.textContent = 'Aucune pour l\'instant.'; return; }
+        fs.forEach(function(sl){ var r = el('div', { 'class': 'lib-r' }, lw); el('span', { 'class': 'n' }, r).innerHTML = '<b>' + esc(sl) + '</b>' + (sl === lsx(CSK) ? ' <i>(en cours)</i>' : '');
+          var o2 = el('button', { type: 'button' }, r); o2.textContent = 'Ouvrir'; o2.onclick = function(){ location.hash = 's=' + sl; cloudOpen(); p.remove(); };
+          var u2 = el('button', { type: 'button' }, r); u2.textContent = 'Reprendre ce nom'; u2.title = 'Enregistrer la soirée affichée sous ce nom'; u2.onclick = function(){ sn.value = sl; sn.oninput(); }; }); })
+      .catch(function(e){ lw.textContent = 'Liste indisponible (' + (e.message || 'réseau') + ').'; }); }
+    list();
+  }
+  var _sr5 = soRender; soRender = function(){ _sr5(); var b = el('button', { type: 'button', title: 'Enregistrer / ouvrir des soirées sur GitHub (chiffrées par mot de passe)' }, null); b.textContent = '☁'; b.onclick = cloudPanel;
+    var lib = Array.prototype.find.call(soBar.querySelectorAll('button'), function(x){ return x.textContent === '📚'; }); soBar.insertBefore(b, lib ? lib.nextSibling : null); };
+  soRender();
+  el('style', null, document.head).textContent = '.cl-f{display:grid;gap:4px;max-width:560px}.cl-f label{font:11px var(--fn,monospace);color:var(--ink-mid);margin-top:4px}.cl-f input{font:13px var(--fn,monospace);padding:7px;border:1px solid var(--rule);border-radius:3px}'
+    + '.cl-rm{display:flex;gap:6px;align-items:center;font:12px var(--fn,monospace);color:var(--ink-mid)}.cl-tk{font:11px var(--fn,monospace);color:var(--ink-mid);display:grid;gap:4px;margin-top:6px;padding:6px;border:1px dashed var(--rule)}'
+    + '.cl-st{font:12px var(--fn,monospace);margin:8px 0;display:grid;gap:6px}.cl-l{font:12px var(--fn,monospace);padding:6px;width:100%}'
+    + '.cl-ov{position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px}.cl-box{background:var(--paper,#fff);padding:16px;border-radius:8px;display:grid;gap:10px;min-width:280px;font:13px var(--fn,monospace)}.cl-box input[type=password]{font:15px var(--fn,monospace);padding:9px}.cl-box .row{display:flex;gap:8px}.cl-box button{padding:8px 14px;border:1px solid var(--ink);background:var(--paper);border-radius:4px;cursor:pointer}.cl-box button.go{background:var(--ink);color:var(--paper)}';
+  cloudOpen(); window.addEventListener('hashchange', function(){ if (/[#&]s=/.test(location.hash)) cloudOpen(); });
+  window.CLOUD = { seal: seal, open: open1, slugify: slugify };
 
   /* ════════ 1. LIEN PARTAGEABLE ════════ */
   function b64u(bytes){ var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
