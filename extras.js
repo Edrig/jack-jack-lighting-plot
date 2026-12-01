@@ -1448,8 +1448,19 @@
         var nearY = A.b > B.t - TH && A.t < B.b + TH, nearX = A.r > B.l - TH && A.l < B.r + TH;
         if (nearY) [B.r - A.l, B.l - A.r, B.l - A.l, B.r - A.r].forEach(function(d){ if (Math.abs(d) < TH && (bx === null || Math.abs(d) < Math.abs(bx))) bx = d; });
         if (nearX) [B.b - A.t, B.t - A.b, B.t - A.t, B.b - A.b].forEach(function(d){ if (Math.abs(d) < TH && (by === null || Math.abs(d) < Math.abs(by))) by = d; }); }); });
-      if (bx !== null || by !== null) mov.forEach(function(a){ if (bx !== null) a.x = Math.round(a.x + bx); if (by !== null) a.y = Math.round(a.y + by); }); }
-    var _pdS = plDraw; plDraw = function(){ if (PL.on) snapPratos(); return _pdS.apply(this, arguments); };
+      var all = (PL.msel.length > 1 ? PL.msel : [PL.sel]).map(function(i){ return PL.items[i]; }).filter(Boolean);   // le matériel posé dessus suit l'aimant
+      if (bx !== null || by !== null) all.forEach(function(a){ if (bx !== null) a.x = Math.round(a.x + bx); if (by !== null) a.y = Math.round(a.y + by); }); }
+    var MAG = true; try { MAG = localStorage.getItem('prato-mag') !== '0'; } catch(e){}
+    var _pdS = plDraw; plDraw = function(){ if (PL.on && MAG && !ALTDRAG) snapPratos(); return _pdS.apply(this, arguments); };
+    // déplacer un prato emporte ce qui est posé dessus (projecteurs, musiciens) ; Alt pendant le glisser = sans aimant
+    var ALTDRAG = false;
+    function onPrato(p, it){ if (it === p || it.t === 'prato') return false; var a = -(p.rot || 0) * Math.PI / 180, dx = it.x - p.x, dy = it.y - p.y, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+      return Math.abs(lx) <= PPM + 2 && Math.abs(ly) <= PPM / 2 + 2; }
+    svgs.sol.addEventListener('pointerdown', function(ev){ ALTDRAG = ev.altKey; if (!PL.on || ev.ctrlKey || ev.metaKey || ev.shiftKey || window.MULTI_ON) return;
+      var g = ev.target.closest && ev.target.closest('.plitem'); if (!g || !PL.layer) return; var i = Array.prototype.indexOf.call(PL.layer.querySelectorAll(':scope > .plitem'), g), p = PL.items[i];
+      if (!p || p.t !== 'prato') return; var team = [i]; PL.items.forEach(function(it, j){ if (onPrato(p, it)) team.push(j); });
+      if (team.length > 1) PL.msel = team; }, true);
+    window.addEventListener('pointerup', function(){ ALTDRAG = false; });
     var _plLabD = plLabel; plLabel = function(it){ if (it && it.t === 'mus') return it.lbl || 'Musicien'; if (it && it.t === 'prato') return ''; return _plLabD(it); };
     // inspecteur
     var _piD = plInspector; plInspector = function(){ var it = PL.items[PL.sel]; if (!PL.on || !DECO(it)) return _piD.apply(this, arguments);
@@ -1484,7 +1495,10 @@
     window.MUS_FROM_PL = function(pl){ var n = fromPl(pl, true); if (n){ if (typeof LT !== 'undefined' && LT){ LT.plMig = 1; } plSave(); plDraw(); } return n; };
     var pal0 = $('.lp-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien (prénom et instrument)' }); pb.textContent = '🎤 Musicien'; pb.onclick = musAdd;
       var pb2 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un praticable 2 × 1 m' }); pb2.textContent = '▭ Prato 2×1'; pb2.onclick = prAdd;
-      var putB = function(){ if (pb.parentNode !== pal0) pal0.appendChild(pb); if (pb2.parentNode !== pal0) pal0.appendChild(pb2); };
+      var pb3 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Aimant des pratos : un prato déplacé se colle aux autres (Alt pendant le glisser pour le désactiver ponctuellement)' });
+      var magT = function(){ pb3.textContent = MAG ? '🧲 Aimant' : '🧲 Aimant coupé'; pb3.classList.toggle('on', MAG); }; magT();
+      pb3.onclick = function(){ MAG = !MAG; try { localStorage.setItem('prato-mag', MAG ? '1' : '0'); } catch(e){} magT(); };
+      var putB = function(){ if (pb.parentNode !== pal0) pal0.appendChild(pb); if (pb2.parentNode !== pal0) pal0.appendChild(pb2); if (pb3.parentNode !== pal0) pal0.appendChild(pb3); };
       new MutationObserver(putB).observe(pal0, { childList: true }); putB(); }
     var _plLoadD = plLoad; plLoad = function(){ var r = _plLoadD.apply(this, arguments); setTimeout(migrate, 0); return r; };
     setTimeout(migrate, 300);
