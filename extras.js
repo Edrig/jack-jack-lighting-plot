@@ -1450,7 +1450,7 @@
         if (nearX) [B.b - A.t, B.t - A.b, B.t - A.t, B.b - A.b].forEach(function(d){ if (Math.abs(d) < TH && (by === null || Math.abs(d) < Math.abs(by))) by = d; }); }); });
       var all = (PL.msel.length > 1 ? PL.msel : [PL.sel]).map(function(i){ return PL.items[i]; }).filter(Boolean);   // le matériel posé dessus suit l'aimant
       if (bx !== null || by !== null) all.forEach(function(a){ if (bx !== null) a.x = Math.round(a.x + bx); if (by !== null) a.y = Math.round(a.y + by); }); }
-    var MAG = true; try { MAG = localStorage.getItem('prato-mag') !== '0'; } catch(e){}
+    var MAG = false; try { MAG = localStorage.getItem('prato-mag2') === '1'; } catch(e){}
     var _pdS = plDraw; plDraw = function(){ if (PL.on && MAG && !ALTDRAG) snapPratos(); return _pdS.apply(this, arguments); };
     // déplacer un prato emporte ce qui est posé dessus (projecteurs, musiciens) ; Alt pendant le glisser = sans aimant
     var ALTDRAG = false;
@@ -1458,9 +1458,22 @@
       return Math.abs(lx) <= PPM + 2 && Math.abs(ly) <= PPM / 2 + 2; }
     svgs.sol.addEventListener('pointerdown', function(ev){ ALTDRAG = ev.altKey; if (!PL.on || ev.ctrlKey || ev.metaKey || ev.shiftKey || window.MULTI_ON) return;
       var g = ev.target.closest && ev.target.closest('.plitem'); if (!g || !PL.layer) return; var i = Array.prototype.indexOf.call(PL.layer.querySelectorAll(':scope > .plitem'), g), p = PL.items[i];
-      if (!p || p.t !== 'prato') return; var team = [i]; PL.items.forEach(function(it, j){ if (onPrato(p, it)) team.push(j); });
+      if (!p) return; var team = [i];
+      if (p.lk) PL.items.forEach(function(it, j){ if (j !== i && it.lk === p.lk) team.push(j); });   // groupe lié : tout bouge ensemble
       if (team.length > 1) PL.msel = team; }, true);
     window.addEventListener('pointerup', function(){ ALTDRAG = false; });
+    // ── groupes liés (« aimantés ») : n'importe quels éléments du plan qui se déplacent ensemble ──
+    function selIdx(){ return PL.msel.length > 1 ? PL.msel.slice() : (PL.sel >= 0 ? [PL.sel] : []); }
+    function link(){ var t = selIdx(); if (t.length < 2){ toast('Sélectionne d\'abord plusieurs éléments (Maj+clic ou ⧉), puis « 🔗 Lier ».', [], 4000); return; }
+      var id = 'L' + Math.random().toString(36).slice(2, 8); t.forEach(function(i){ PL.items[i].lk = id; }); plSave(); plDraw(); toast('🔗 ' + t.length + ' éléments liés : ils se déplacent ensemble.', [], 2500); }
+    function unlink(){ var t = selIdx(), ids = {}; t.forEach(function(i){ if (PL.items[i].lk) ids[PL.items[i].lk] = 1; }); var n = 0;
+      PL.items.forEach(function(it){ if (it.lk && ids[it.lk]){ delete it.lk; n++; } }); if (!n){ toast('Rien à délier.', [], 1500); return; } plSave(); plDraw(); toast('⛓ Groupe délié (' + n + ' éléments).', [], 2000); }
+    document.addEventListener('keydown', function(ev){ if (!PL.on || !(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== 'g') return; var a = document.activeElement; if (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return; ev.preventDefault(); if (ev.shiftKey) unlink(); else link(); });
+    var _pdL = plDraw; plDraw = function(){ var r = _pdL.apply(this, arguments); if (!PL.on || !PL.layer) return r;
+      var sel = PL.items[PL.sel]; if (!sel || !sel.lk) return r; var gs = PL.layer.querySelectorAll(':scope > .plitem'), bb = null;
+      PL.items.forEach(function(it, j){ if (it.lk !== sel.lk || !gs[j]) return; try { var b = gs[j].querySelector('g').getBBox(); bb = bb ? { l: Math.min(bb.l, b.x), t: Math.min(bb.t, b.y), r: Math.max(bb.r, b.x + b.width), b: Math.max(bb.b, b.y + b.height) } : { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height }; } catch(e){} });
+      if (bb) e('rect', { x: bb.l - 6, y: bb.t - 6, width: bb.r - bb.l + 12, height: bb.b - bb.t + 12, rx: 4, fill: 'none', stroke: '#d9822b', 'stroke-width': 1.2, 'stroke-dasharray': '5 3', 'pointer-events': 'none' }, PL.layer);
+      return r; };
     var _plLabD = plLabel; plLabel = function(it){ if (it && it.t === 'mus') return it.lbl || 'Musicien'; if (it && it.t === 'prato') return ''; return _plLabD(it); };
     // inspecteur
     var _piD = plInspector; plInspector = function(){ var it = PL.items[PL.sel]; if (!PL.on || !DECO(it)) return _piD.apply(this, arguments);
@@ -1496,9 +1509,11 @@
     var pal0 = $('.lp-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien (prénom et instrument)' }); pb.textContent = '🎤 Musicien'; pb.onclick = musAdd;
       var pb2 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un praticable 2 × 1 m' }); pb2.textContent = '▭ Prato 2×1'; pb2.onclick = prAdd;
       var pb3 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Aimant des pratos : un prato déplacé se colle aux autres (Alt pendant le glisser pour le désactiver ponctuellement)' });
-      var magT = function(){ pb3.textContent = MAG ? '🧲 Aimant' : '🧲 Aimant coupé'; pb3.classList.toggle('on', MAG); }; magT();
-      pb3.onclick = function(){ MAG = !MAG; try { localStorage.setItem('prato-mag', MAG ? '1' : '0'); } catch(e){} magT(); };
-      var putB = function(){ if (pb.parentNode !== pal0) pal0.appendChild(pb); if (pb2.parentNode !== pal0) pal0.appendChild(pb2); if (pb3.parentNode !== pal0) pal0.appendChild(pb3); };
+      var magT = function(){ pb3.textContent = MAG ? '🧲 Aimant pratos : oui' : '🧲 Aimant pratos : non'; pb3.classList.toggle('on', MAG); }; magT();
+      pb3.onclick = function(){ MAG = !MAG; try { localStorage.setItem('prato-mag2', MAG ? '1' : '0'); } catch(e){} magT(); };
+      var pb4 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Lier les éléments sélectionnés : ils se déplacent ensemble (Ctrl+G)' }); pb4.textContent = '🔗 Lier'; pb4.onclick = link;
+      var pb5 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Délier le groupe sélectionné (Ctrl+Maj+G)' }); pb5.textContent = '⛓ Délier'; pb5.onclick = unlink;
+      var putB = function(){ [pb, pb2, pb3, pb4, pb5].forEach(function(x){ if (x.parentNode !== pal0) pal0.appendChild(x); }); };
       new MutationObserver(putB).observe(pal0, { childList: true }); putB(); }
     var _plLoadD = plLoad; plLoad = function(){ var r = _plLoadD.apply(this, arguments); setTimeout(migrate, 0); return r; };
     setTimeout(migrate, 300);
