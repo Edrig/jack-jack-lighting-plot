@@ -55,7 +55,7 @@ textarea{min-height:110px;font:13px var(--fn)}
       <div><label for="f-mail">Mail</label><input id="f-mail" type="email" autocomplete="email"></div>
     </div>
   </section>
-  <section>
+  <section id="s-son">
     <h2>Son</h2>
     <label for="f-in">Input list</label>
     <textarea id="f-in" placeholder="Une ligne par entrée, numérotée :&#10;1 Grosse caisse - Beta 52&#10;2 Caisse claire - SM57&#10;3 Basse DI&#10;4 Guitare - e906&#10;5 Chant lead - SM58 grand pied"></textarea>
@@ -102,7 +102,11 @@ textarea{min-height:110px;font:13px var(--fn)}
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
 <script>
 (function(){
-  var REGIE = 'regie.toitoilezinc@gmail.com';
+  var JJ = /[?&]s=jj\b/.test(location.search), SALLE = JJ ? 'Jack Jack' : 'Toï Toï Le Zinc';
+  var REGIE = JJ ? '' : 'regie.toitoilezinc@gmail.com';
+  if (JJ){ document.title = 'Jack Jack — Fiche du groupe'; document.querySelector('h1').innerHTML = 'Jack Jack — <em>Fiche lumière du groupe</em>';
+    document.getElementById('sub').textContent = 'À remplir par le groupe avant la date : la régie lumière récupère tes consignes et ta setlist directement dans son plan.';
+    document.getElementById('s-son').hidden = true; document.getElementById('r-son').hidden = true; }
   var TAGS = ['Strobe OK', 'Pas de strobe', 'Fumée OK', 'Pas de fumée', 'Blinders OK', 'Pas de blinders', 'Noir entre les morceaux', 'Pas de noir', 'Face douce', 'Pas de face sur le chant', 'Contres très présents', 'Ambiance chaude', 'Ambiance froide', 'Pas de rouge', 'Suivre le chant', 'Batteur éclairé', 'Ambiance salle pendant le set', 'Gros final'];
   function $(s){ return document.querySelector(s); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -127,7 +131,7 @@ textarea{min-height:110px;font:13px var(--fn)}
         + (d.pw ? '<li><span class="k">Électricité</span> ' + esc(d.pw) + '</li>' : '')
         + '<li><span class="k">Lumière</span> ' + ((d.tags || []).length ? esc(d.tags.join(', ')) : 'pas de consignes') + (sl ? ' · ' + sl + ' morceaux' : '') + '</li></ul>';
       $('#r-son').href = base + 'son.html#grp=' + m[1];
-      $('#r-lum').href = base + 'index.html#grp=' + m[1];
+      $('#r-lum').href = (JJ ? base + '../' : base) + 'index.html#grp=' + m[1];
     }, function(){ $('#r-sum').textContent = 'Lien incomplet ou abîmé : demande au groupe de le renvoyer.'; });
     return;
   }
@@ -136,7 +140,7 @@ textarea{min-height:110px;font:13px var(--fn)}
   var q = new URLSearchParams(location.search);
   if (q.get('g')) $('#f-name').value = q.get('g');
   if (q.get('d')) $('#f-date').value = q.get('d');
-  var KEY = 'fiche-groupe:' + (q.get('g') || '');
+  var KEY = 'fiche-groupe:' + (JJ ? 'jj:' : '') + (q.get('g') || '');
   var tags = [], tg = $('#f-tags');
   function drawTags(){ tg.innerHTML = ''; TAGS.concat(tags.filter(function(t){ return TAGS.indexOf(t) < 0; })).forEach(function(t){ var b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (tags.indexOf(t) >= 0) b.className = 'on';
     b.onclick = function(){ var i = tags.indexOf(t); if (i >= 0) tags.splice(i, 1); else tags.push(t); drawTags(); keep(); }; tg.appendChild(b); });
@@ -156,9 +160,9 @@ textarea{min-height:110px;font:13px var(--fn)}
   $('#go').onclick = function(){
     var d = data(); if (!d.name){ $('#f-name').focus(); return; }
     encode(d).then(function(c){
-      var url = base + 'groupe.html#r=' + c;
+      var url = base + 'groupe.html' + (JJ ? '?s=jj' : '') + '#r=' + c;
       $('#o-url').value = url; $('#out').classList.add('on'); $('#out').scrollIntoView({ behavior: 'smooth' });
-      $('#o-mail').href = 'mailto:' + REGIE + '?subject=' + encodeURIComponent('Fiche technique ' + d.name + (d.date ? ' — ' + d.date : '')) + '&body=' + encodeURIComponent('Bonjour,\n\nVoici notre fiche pour le Toï Toï (son, lumière, setlist) :\n' + url + '\n\nÀ bientôt,\n' + (d.ct || d.name));
+      $('#o-mail').href = 'mailto:' + REGIE + '?subject=' + encodeURIComponent('Fiche technique ' + d.name + (d.date ? ' — ' + d.date : '')) + '&body=' + encodeURIComponent('Bonjour,\n\nVoici notre fiche pour le ' + (JJ ? 'Jack Jack (consignes lumière et setlist)' : 'Toï Toï (son, lumière, setlist)') + ' :\n' + url + '\n\nÀ bientôt,\n' + (d.ct || d.name));
       $('#o-share').hidden = !navigator.share; $('#o-share').onclick = function(){ navigator.share({ title: 'Fiche ' + d.name, url: url }).catch(function(){}); };
       $('#o-copy').onclick = function(){ var i = $('#o-url'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function(){ $('#o-msg').textContent = 'Lien copié.'; }, function(){ document.execCommand('copy'); $('#o-msg').textContent = 'Lien copié.'; }); };
     });

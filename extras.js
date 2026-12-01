@@ -1429,7 +1429,9 @@
       if (window.RIDER){ var p = RIDER.parse(d.rider || ''); p.wedges = Math.max(p.wedges, +d.w || 0); RIDER.apply(p, true); }
       if (d.bl || d.pw){ var sd = SON.get(); sd.note = [d.bl ? 'Backline apporté : ' + d.bl : '', d.pw ? 'Électricité : ' + d.pw : ''].filter(Boolean).join('\n'); SON.put(sd); }
     } else if (window.LIGHT && LIGHT.set){
-      LIGHT.set({ tags: (d.tags || []).slice(), n: d.n || '', sl: window.PARSE_SL ? PARSE_SL(d.sl || '') : [] });
+      // on garde ce que le groupe n'a pas rempli (setlist modèle, réglages des pauses…)
+      var lt0 = (LIGHT.get && LIGHT.get()) || {}, nsl = window.PARSE_SL ? PARSE_SL(d.sl || '') : [];
+      LIGHT.set(Object.assign({}, lt0, { tags: (d.tags || []).length ? d.tags.slice() : (lt0.tags || []), n: d.n || lt0.n || '', sl: nsl.length ? nsl : (lt0.sl || []) }));
     }
     if (window.ROUTE && (d.ct || d.tel || d.mail)) ROUTE.contact(nm, d.ct || 'Contact groupe', [d.tel, d.mail].filter(Boolean).join(' · '));
     if (window.ROUTE && d.pw){ var R2 = ROUTE.get(); if (R2 && R2.e && !R2.e.some(function(x){ return x[2] === nm; })){ R2.e.push(['Scène', d.pw, nm]); ROUTE.put(R2); } }
@@ -1450,11 +1452,13 @@
     history.replaceState(null, '', location.pathname + location.search);
     decode(m[1]).then(function(d){ if (!d || !d.name) return;
       var o = soLoad(), cur = o ? o.groups[o.cur].name : (($('#plGroup') || {}).value || ''), same = cur && cur.toLowerCase() === d.name.toLowerCase();
+      var oi = (!same && o) ? o.groups.findIndex(function(g){ return (g.name || '').toLowerCase() === d.name.toLowerCase(); }) : -1;
       var t = toast('📨 Fiche de <b>' + esc(d.name) + '</b>' + (d.date ? ' (' + esc(d.date) + ')' : '') + ' reçue.', [], 0);
       function btn(lbl, go, f){ var b = el('button', go ? { 'class': 'go' } : null); b.textContent = lbl; b.onclick = function(){ t.remove(); f(); }; t.insertBefore(b, t.lastChild); }
       if (same) btn('Mettre à jour « ' + cur + ' »', true, function(){ ficheLive(d); toast('Fiche importée.', [], 4000); });
+      else if (oi >= 0) btn('Mettre à jour « ' + o.groups[oi].name + ' » (groupe ' + (oi + 1) + ')', true, function(){ try { sessionStorage.setItem('grp-pend', JSON.stringify(d)); } catch(e){} soGo(o, oi); });
       else btn('+ Nouveau groupe dans la soirée', true, function(){ ficheNewGroup(d); });
-      if (!same) btn('Remplacer « ' + (cur || 'le groupe en cours') + ' »', false, function(){ ficheLive(d); toast('Fiche importée.', [], 4000); });
+      if (!same && oi < 0) btn('Remplacer « ' + (cur || 'le groupe en cours') + ' »', false, function(){ ficheLive(d); toast('Fiche importée.', [], 4000); });
       btn('📚 Bibliothèque seulement', false, function(){ var l = libLoad(), k = d.name.toLowerCase(); l[k] = l[k] || { name: d.name, at: new Date().toISOString().slice(0, 10) }; l[k].fiche = d; libSave(l); toast('Rangée dans la bibliothèque 📚.', [], 4000); });
     }, function(){ toast('Lien de fiche abîmé.', [], 5000); });
   }
@@ -1462,7 +1466,7 @@
   // lien du formulaire à envoyer au groupe
   var _sr3 = soRender; soRender = function(){ _sr3(); var b = el('button', { type: 'button', title: 'Lien du formulaire à envoyer au groupe : il remplit son input list, ses consignes lumière et sa setlist' }, null); b.textContent = '✉ Formulaire';
     b.onclick = function(){ var o = soLoad(), g = o ? o.groups[o.cur] : null, nm = g ? g.name : (($('#plGroup') || {}).value || ''), dt = (($('#plDate') || {}).value || '');
-      var u = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'groupe.html' + (nm || dt ? '?' + [nm ? 'g=' + encodeURIComponent(nm) : '', dt ? 'd=' + dt : ''].filter(Boolean).join('&') : '');
+      var u = BASE + 'toitoi/groupe.html?' + [SHORT === 'Jack Jack' ? 's=jj' : '', nm ? 'g=' + encodeURIComponent(nm) : '', dt ? 'd=' + dt : ''].filter(Boolean).join('&');
       var done = function(ok){ var t = toast((ok ? 'Lien copié : ' : 'Lien : ') + 'à envoyer à « ' + esc(nm || 'groupe') + ' ». Il te renverra un lien à ouvrir ici.', [], 12000); var i = el('input', { readonly: '', value: u }); t.insertBefore(i, t.lastChild); };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(u).then(function(){ done(true); }, function(){ done(false); }); else done(false); };
     var lib = Array.prototype.find.call(soBar.querySelectorAll('button'), function(x){ return x.textContent === '📚'; }); soBar.insertBefore(b, lib ? lib.nextSibling : null); };
