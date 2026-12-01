@@ -201,7 +201,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612010151"></script>
+<script src="consignes.js?v=2612010157"></script>
 <script>
 (function(){
   'use strict';
@@ -422,19 +422,26 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
           tr.innerHTML = '<td class="n">' + (i + 1) + '</td><td class="t">' + esc(r[0]) + (r[6] && i < v.sl.length - 1 ? '<div class="tr">puis ' + esc(r[6]) + '</div>' : '') + '</td><td>' + esc(r[1]) + (r[4] ? '<div class="tr">' + esc(r[4]) + ' bpm</div>' : '') + '</td><td>' + colorsOf(r[2]).map(function(c){ return '<span class="dot" style="background:' + c[1] + '"></span>'; }).join('') + esc(r[2]) + '</td><td>' + lastCell(r) + '</td>'; }); } });
     setTimeout(function(){ window.print(); }, 50); };
   /* ── synchro entre appareils (son / lumière) : relais ntfy.sh, salon = code partagé ── */
-  var SY = { dev: Math.random().toString(36).slice(2, 10), es: null, h: null, code: (function(){ try { return localStorage.getItem('sync-code') || ''; } catch(e){ return ''; } })() };
+  var SY = { dev: Math.random().toString(36).slice(2, 10), es: null, h: null, code: (function(){ try { return localStorage.getItem('sync-code') || ''; } catch(e){ return ''; } })(),
+    mode: (function(){ try { return localStorage.getItem('sync-mode') || 'both'; } catch(e){ return 'both'; } })(), auto: (function(){ try { return localStorage.getItem('sync-auto') === '1'; } catch(e){ return false; } })() };
   (function(){ var m = /[#&]sync=([a-z0-9]{4,16})/.exec(location.hash); if (m){ SY.code = m[1]; try { localStorage.setItem('sync-code', SY.code); } catch(e){} } })();
   function syTopic(){ return 'https://ntfy.sh/ttz-setlist-' + SY.code; }
   function syConnect(){ syClose(); if (!SY.code || !window.EventSource) return; try { SY.es = new EventSource(syTopic() + '/sse'); } catch(e){ return; }
     SY.es.onmessage = function(e){ var d; try { d = JSON.parse(e.data); if (d.event !== 'message') return; d = JSON.parse(d.message); } catch(x){ return; } if (d.d === SY.dev) return; SY.last = Date.now(); if (SY.h) SY.h(d); };
     SY.es.onopen = function(){ SY.ok = true; if (SY.st) SY.st(); }; SY.es.onerror = function(){ SY.ok = false; if (SY.st) SY.st(); }; }
   function syClose(){ if (SY.es){ SY.es.close(); SY.es = null; } SY.ok = false; }
-  function sySend(m){ if (!SY.code) return; m.d = SY.dev; fetch(syTopic(), { method: 'POST', body: JSON.stringify(m) }).catch(function(){}); }
+  function sySend(m){ if (!SY.code) return; if (m.k === 'state' && SY.mode === 'follow' && !m.force) return; m.d = SY.dev; fetch(syTopic(), { method: 'POST', body: JSON.stringify(m) }).catch(function(){}); }
   function syPanel(after){ var o = el('div', { 'class': 'pop', style: 'z-index:200' }, document.body), b = el('div', null, o);
     b.innerHTML = '<h3>Synchro entre appareils</h3><p style="font:12px var(--fn);color:var(--ink-mid)">Le son et la lumière suivent le même morceau, chacun avec sa vue. Même code sur chaque téléphone. Il faut du réseau (4G ou wifi).</p>';
     var row = el('div', { 'class': 'bar' }, b), inp = el('input', { placeholder: 'code', value: SY.code, style: 'font:18px var(--fn);width:160px;padding:8px;text-transform:lowercase' }, row);
     var jn = el('button', { type: 'button', 'class': 'go' }, row); jn.textContent = 'Rejoindre'; var nw = el('button', { type: 'button' }, row); nw.textContent = 'Nouveau code';
     var off = el('button', { type: 'button' }, row); off.textContent = 'Arrêter'; var cl = el('button', { type: 'button' }, row); cl.textContent = 'Fermer';
+    var md = el('div', { style: 'display:grid;gap:6px;margin:10px 0;font:13px var(--fb)' }, b);
+    [['both', 'Synchro dans les deux sens', 'chaque appareil peut passer au morceau suivant'], ['follow', 'Suivre seulement', 'cet appareil suit l\'autre sans rien envoyer (ex. le son regarde)'], ['lead', 'Mener seulement', 'cet appareil donne le tempo et ignore l\'autre']].forEach(function(x){
+      var l = el('label', { style: 'display:flex;gap:8px;align-items:flex-start' }, md), r = el('input', { type: 'radio', name: 'symode' }, l); r.checked = SY.mode === x[0]; el('span', null, l).innerHTML = '<b>' + x[1] + '</b><br><small style="color:var(--ink-mid)">' + x[2] + '</small>';
+      r.onchange = function(){ SY.mode = x[0]; try { localStorage.setItem('sync-mode', x[0]); } catch(e){} if (after) after(); }; });
+    var al2 = el('label', { style: 'display:flex;gap:8px;align-items:center' }, md), ac = el('input', { type: 'checkbox' }, al2); ac.checked = SY.auto; el('span', null, al2).textContent = 'Changer de groupe automatiquement quand l\'autre appareil change';
+    ac.onchange = function(){ SY.auto = ac.checked; try { localStorage.setItem('sync-auto', ac.checked ? '1' : '0'); } catch(e){} };
     var lk = el('p', { style: 'font:12px var(--fn);word-break:break-all' }, b);
     function show(){ lk.textContent = SY.code ? 'Lien pour l\'autre appareil : ' + location.origin + location.pathname + '?k=' + encodeURIComponent(K) + (VIEW === 'son' ? '' : '&v=son') + '&play=1#sync=' + SY.code : 'Synchro arrêtée.'; }
     function setc(c){ SY.code = c; try { if (c) localStorage.setItem('sync-code', c); else localStorage.removeItem('sync-code'); } catch(e){} inp.value = c; show(); if (c) syConnect(); else syClose(); if (after) after(); }
@@ -447,7 +454,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   $('#d-play').onclick = function(){ fsOn(); var sl = LT.sl.filter(function(r){ return r[0] || r[1]; }); if (!sl.length && !LT.n && !LT.tags.length){ toast('Setlist vide.'); return; }
     var o = el('div', { id: 'sc' }, document.body), hd = el('div', { 'class': 'hd' }, o); el('b', null, hd).textContent = grpName(); var pos = el('span', { style: 'color:#888' }, hd);
     var GN = VIEW === 'son' ? (LT.ns || '') : LT.n; if (GN){ var nb = el('button', { type: 'button' }, hd); nb.innerHTML = '📝<span class="lb"> Notes</span>'; nb.title = 'Notes générales'; nb.onclick = function(){ np.hidden = !np.hidden; }; }
-    var syb = el('button', { type: 'button', title: 'Synchro avec un autre appareil (son / lumière)' }, hd); function syShow(){ syb.innerHTML = (SY.code ? (SY.ok ? '🔗' : '⛓') + '<span class="lb"> ' + SY.code + '</span>' : '🔗'); syb.style.borderColor = SY.code ? (SY.ok ? '#2FA84F' : '#A12A1F') : ''; } SY.st = syShow; syShow(); syb.onclick = function(){ syPanel(syShow); };
+    var syb = el('button', { type: 'button', title: 'Synchro avec un autre appareil (son / lumière)' }, hd); function syShow(){ syb.innerHTML = (SY.code ? (SY.ok ? '🔗' : '⛓') + (SY.mode === 'follow' ? '👁' : SY.mode === 'lead' ? '★' : '') + '<span class="lb"> ' + SY.code + '</span>' : '🔗'); syb.style.borderColor = SY.code ? (SY.ok ? '#2FA84F' : '#A12A1F') : ''; } SY.st = syShow; syShow(); syb.onclick = function(){ syPanel(syShow); };
     var mk = el('button', { type: 'button', title: 'Ajouter un repère au temps actuel du morceau (pendant les balances, par exemple)' }, hd); mk.innerHTML = '⏱<span class="lb"> Repère</span>';
     mk.onclick = function(){ if (!SC.t0){ flash('Touchez d\'abord « Top départ »'); return; } var r = sl[SCI], sec = Math.round((Date.now() - SC.s0) / 1000); r[EI] = r[EI] || []; r[EI].push([sec, 'Repère', '']); r[EI].sort(function(a, b){ return a[0] - b[0]; }); save(); flash('Repère à ' + durF(sec) + ' enregistré'); };
     var x = el('button', { type: 'button' }, hd); x.textContent = '✕'; x.onclick = close;
@@ -491,10 +498,16 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     function key(ev){ if (ev.key === 'Escape') close(); else if (/^(ArrowDown|ArrowRight| |PageDown)$/.test(ev.key)){ ev.preventDefault(); nx.click(); } else if (/^(ArrowUp|ArrowLeft|PageUp)$/.test(ev.key)){ ev.preventDefault(); go(SCI - 1); } }
     SY.h = function(m){ if (m.k === 'hello'){ if (SC.t0) sySend({ k: 'state', g: grpName(), gi: CUR, i: SCI, t0: SC.t0, s0: SC.s0 }); return; }
       if (m.k === 'stop'){ flash('L\'autre appareil a arrêté le chrono'); return; }
-      if (m.k !== 'state') return;
+      if (m.k !== 'state') return; if (SY.mode === 'lead' && !m.force) return;
       if ((m.g || '').toLowerCase() === grpName().toLowerCase()){ SC.t0 = m.t0; SC.warn = false; go(m.i, m); syb.style.background = '#163'; setTimeout(function(){ syb.style.background = ''; }, 400); return; }
-      if (SO && SO.groups[m.gi] && (SO.groups[m.gi].name || '').toLowerCase() === (m.g || '').toLowerCase()){ al.hidden = false; al.innerHTML = ''; al.appendChild(document.createTextNode('L\'autre appareil est sur « ' + m.g + ' » ')); var sw = el('button', { type: 'button', style: 'margin-left:8px;min-height:36px' }, al); sw.textContent = 'Suivre';
-        sw.onclick = function(){ close(); load(m.gi); render(); $('#d-play').click(); setTimeout(function(){ if (SY.h) SY.h(m); }, 80); }; } };
+      if (SO && SO.groups[m.gi] && (SO.groups[m.gi].name || '').toLowerCase() === (m.g || '').toLowerCase()){
+        function follow(){ close(); load(m.gi); render(); $('#d-play').click(); setTimeout(function(){ if (SY.h) SY.h(m); }, 80); }
+        if (SY.auto || m.force){ follow(); return; }
+        al.hidden = false; al.innerHTML = ''; al.appendChild(document.createTextNode('L\'autre appareil est sur « ' + m.g + ' » '));
+        var sw = el('button', { type: 'button', style: 'margin-left:8px;min-height:36px' }, al); sw.textContent = 'Le suivre'; sw.onclick = follow;
+        var sm = el('button', { type: 'button', style: 'margin-left:6px;min-height:36px' }, al); sm.textContent = 'Le synchroniser sur moi';
+        sm.onclick = function(){ al.hidden = true; sySend({ k: 'state', force: true, g: grpName(), gi: CUR, i: SCI, t0: SC.t0 || Date.now(), s0: SC.s0 || Date.now() }); };
+        var ig = el('button', { type: 'button', style: 'margin-left:6px;min-height:36px' }, al); ig.textContent = 'Ignorer'; ig.onclick = function(){ al.hidden = true; }; } };
     if (SY.code){ syConnect(); setTimeout(function(){ sySend({ k: 'hello' }); }, 600); }
     function close(){ fsOff(); SY.h = null; SY.st = null; clearInterval(tm); clearInterval(bt); document.removeEventListener('keydown', key, true); o.remove(); render(); document.body.style.overflow = ''; try { lock && lock.release(); } catch(e){} }
     document.addEventListener('keydown', key, true); document.body.style.overflow = 'hidden';
