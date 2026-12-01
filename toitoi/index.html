@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<script src="../demo.js?v=2612012202"></script>
+<script src="../demo.js?v=2612012209"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -682,7 +682,7 @@ function plExport(){
   function t(x,y,str,fs,fw,fill,anchor){var n=document.createElementNS(ns,'text');n.setAttribute('x',x);n.setAttribute('y',y);n.setAttribute('font-family','DM Mono, Menlo, Consolas, monospace');n.setAttribute('font-size',fs);n.setAttribute('font-weight',fw||400);n.setAttribute('fill',fill||'#1C1408');n.setAttribute('text-anchor',anchor||'start');n.textContent=str;c.appendChild(n);}
   t(24,30,'TOÏ TOÏ LE ZINC — PROPOSITION D\'IMPLANTATION SOL',16,700);
   t(24,48,grp+(dts?'  ·  '+dts:'')+'  ·  plan de feux mars 2026',11,400,'#5C4A28');
-  var cnt={};PL.items.forEach(function(it){var k=it.t==='ext'?'Groupe : '+(it.lbl||'source'):T[it.t].n;cnt[k]=(cnt[k]||0)+(it.t==='ext'?(+it.qty||1):1);});
+  var cnt={};PL.items.forEach(function(it){if(T[it.t]&&T[it.t].deco)return;var k=it.t==='ext'?'Groupe : '+(it.lbl||'source'):T[it.t].n;cnt[k]=(cnt[k]||0)+(it.t==='ext'?(+it.qty||1):1);});
   var lines=Object.keys(cnt).map(function(k){return cnt[k]+'× '+k;});
   t(24,572,'Parc utilisé :',10,700);
   lines.forEach(function(l,i){t(24+Math.floor(i/4)*285,588+(i%4)*13,l,10,400,'#3A2A10');});
@@ -769,7 +769,7 @@ var PLCOLS=['type','nom','fixture_id','univers','adresse','x_m','y_m','rotation'
 function plCsvOut(){
   var g=document.getElementById('plGroup').value,d=document.getElementById('plDate').value;
   var L=['# Toï Toï Le Zinc — implantation sol;groupe='+csvCell(g)+';date='+d,'# x_m / y_m : unités plan (÷100) depuis l\'axe (négatif = jardin) et depuis le truss lointain',csvLine(PLCOLS)];
-  PL.items.forEach(function(it){nDefaults(it);var ext=it.t==='ext';
+  PL.items.forEach(function(it){if(T[it.t]&&T[it.t].deco)return;nDefaults(it);var ext=it.t==='ext';
     L.push(csvLine([it.t,ext?(it.lbl||''):T[it.t].n,it.fid||'',it.uni==='G'?'GRAD':(ext?'':'U'+it.uni),it.addr||'',dec((it.x-OX)/PPM),dec((it.y-OY)/PPM),it.rot||0,BEAM[it.t]?dec((it.throw||1)*FOCUS_LEN/PPM):'',BEAM[it.t]?(it.beam||BEAM[it.t]):'',
       ext?it.qty:'',ext?it.alim:'',ext?it.w:'',ext?it.ch:'',ext?it.uni2:'',ext?it.addr0:'',ext?it.note:'']));});
   csvDownload('TTZ_implantation_sol_'+(g||'groupe').replace(/[^\w-]+/g,'_')+(d?'_'+d:'')+'.csv',L);
@@ -1030,8 +1030,8 @@ svgs.sol.addEventListener('click',function(){if(PL.on){PL.msel=[];}});
   if(typeof INS.for==='string')INS.for=-1;
   _pi();};})();
 </script>
-<script src="../consignes.js?v=2612012202"></script>
-<script src="../extras.js?v=2612012202"></script>
-<script src="../tour.js?v=2612012202"></script>
+<script src="../consignes.js?v=2612012209"></script>
+<script src="../extras.js?v=2612012209"></script>
+<script src="../tour.js?v=2612012209"></script>
 </body>
 </html>
