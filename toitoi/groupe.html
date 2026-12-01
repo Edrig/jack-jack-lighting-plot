@@ -133,7 +133,9 @@ textarea{min-height:110px;font:13px var(--fn)}
   var REGIE = JJ ? 'vivarais51@gmail.com' : 'regie.toitoilezinc@gmail.com';
   if (JJ){ document.title = 'Jack Jack — Fiche du groupe'; document.querySelector('h1').innerHTML = 'Jack Jack — <em>Fiche lumière du groupe</em>';
     document.getElementById('sub').textContent = 'À remplir par le groupe avant la date : la régie lumière récupère tes consignes et ta setlist directement dans son plan.';
-    document.getElementById('s-son').hidden = true; document.getElementById('r-son').hidden = true; }
+    document.getElementById('s-son').hidden = true; document.getElementById('r-son').hidden = true;
+    // fiche lumière : seuls les emplacements des musiciens servent pour l'instant (pas de retours, pieds, amplis…)
+    document.getElementById('f-obj').style.display = 'none'; document.getElementById('f-osel').style.display = 'none'; }
   var TAGS = ['Strobe OK', 'Pas de strobe', 'Fumée OK', 'Pas de fumée', 'Blinders OK', 'Pas de blinders', 'Noir entre les morceaux', 'Pas de noir', 'Face douce', 'Pas de face sur le chant', 'Contres très présents', 'Ambiance chaude', 'Ambiance froide', 'Pas de rouge', 'Suivre le chant', 'Batteur éclairé', 'Ambiance salle pendant le set', 'Gros final'];
   function $(s){ return document.querySelector(s); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -264,15 +266,15 @@ textarea{min-height:110px;font:13px var(--fn)}
   (function(){ var w = $('#f-tpl'), lb = document.createElement('span'); lb.className = 'hint'; lb.style.cssText = 'margin:0 4px 0 0;align-self:center'; lb.textContent = 'Partir d\'un modèle :'; w.appendChild(lb);
     Object.keys(STAGE.TPL).concat(['vide']).forEach(function(k){ var t = STAGE.TPL[k], x = document.createElement('button'); x.type = 'button'; x.textContent = t ? t.n : 'Vide';
       x.onclick = function(){ var named = PL.some(function(p){ return p[0].trim(); }); if ((named || OB.length > 0) && !confirm('Remplacer le placement actuel' + (named ? ' (les prénoms seront effacés)' : '') + ' ?')) return;
-        PL = t ? t.pl.map(function(m){ return ['', m[0], m[1], m[2]]; }) : []; OB = t ? t.ob.map(function(b){ return b.slice(); }) : []; SEL = null; drawPl(); keep();
+        PL = t ? t.pl.map(function(m){ return ['', m[0], m[1], m[2]]; }) : []; OB = t && !JJ ? t.ob.map(function(b){ return b.slice(); }) : []; SEL = null; drawPl(); keep();
         var f = $('#f-mus').querySelector('input'); if (f) f.focus(); }; w.appendChild(x); }); })();
   $('#f-madd').onclick = function(){ var xy = autoPos(''); PL.push(['', '', xy[0], xy[1]]); drawPl(); keep(); var ins = $('#f-mus').querySelectorAll('input'); ins[ins.length - 1].focus(); };
   var F = ['name', 'date', 'ct', 'tel', 'mail', 'in', 'w', 'bl', 'pw', 'n', 'sl', 'plt'];
   // brouillon gardé sur l'appareil du groupe
-  try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && q.get('g')) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; PL = dr.pl || []; OB = dr.ob || []; } } catch(e){}
+  try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && q.get('g')) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; PL = dr.pl || []; OB = JJ ? [] : (dr.ob || []); } } catch(e){}
   if (!PL.length) PL = [['', 'Chant', 50, 72]];
   function data(){ var d = { v: 1, tags: tags }; if (DOCS.length) d.att = DOCS.map(function(x){ return x.f.name; }); F.forEach(function(k){ var v = $('#f-' + k).value.trim(); if (v) d[k === 'in' ? 'rider' : k] = k === 'w' ? +v : v; });
-    var pl = PL.filter(function(p){ return p[0].trim() || p[1]; }).map(function(p){ return [p[0].trim(), p[1], p[2], p[3]]; }); if (pl.length && !(pl.length === 1 && !pl[0][0])) d.pl = pl; if (OB.length) d.ob = OB.map(function(b){ return b.slice(); }); return d; }
+    var pl = PL.filter(function(p){ return p[0].trim() || p[1]; }).map(function(p){ return [p[0].trim(), p[1], p[2], p[3]]; }); if (pl.length && !(pl.length === 1 && !pl[0][0])) d.pl = pl; if (OB.length && !JJ) d.ob = OB.map(function(b){ return b.slice(); }); return d; }
   function keep(){ try { var d = {}; F.forEach(function(k){ d[k] = $('#f-' + k).value; }); d.tags = tags; d.pl = PL; d.ob = OB; localStorage.setItem(KEY, JSON.stringify(d)); } catch(e){} }
   F.forEach(function(k){ $('#f-' + k).addEventListener('input', keep); }); $('#f-sl').addEventListener('input', function(){ clearTimeout(warnTags.t); warnTags.t = setTimeout(warnTags, 400); });
   drawTags(); drawPl();
