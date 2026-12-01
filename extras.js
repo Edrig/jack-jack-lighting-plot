@@ -1488,6 +1488,32 @@
       el('span', null, ro).textContent = (it.rot || 0) + '° ' + (it.t === 'mus' ? ((it.rot || 0) % 360 === 0 ? '(face au public)' : '') : '');
       [['⟲ −15°', -15], ['⟳ +15°', 15], ['↻ 90°', 90]].forEach(function(b){ var x = el('button', { type: 'button' }, ro); x.textContent = b[0]; x.onclick = function(){ it.rot = (((it.rot || 0) + b[1]) % 360 + 360) % 360; INS.for = -9; plSave(); plDraw(); }; });
       el('p', { style: 'font:11px var(--fn,monospace);color:var(--ink-light);margin:8px 0 0' }, box).textContent = 'Glisser pour déplacer · R / ⟲ ⟳ pour tourner · Dupliquer, Supprimer, Ctrl+C / Ctrl+V comme pour les projecteurs.'; };
+    // groupe lié : liste dans l'inspecteur, retrait d'un élément, rotation de l'ensemble
+    function lkOf(){ var t = selIdx(), id = t.length && PL.items[t[0]] && PL.items[t[0]].lk; if (!id) return null;
+      return t.every(function(j){ return PL.items[j] && PL.items[j].lk === id; }) ? id : null; }
+    function lkTeam(id){ var t = []; PL.items.forEach(function(it, j){ if (it.lk === id) t.push(j); }); return t; }
+    function rotGroup(t, d){ var xs = t.map(function(j){ return PL.items[j].x; }), ys = t.map(function(j){ return PL.items[j].y; });
+      var cx = (Math.min.apply(0, xs) + Math.max.apply(0, xs)) / 2, cy = (Math.min.apply(0, ys) + Math.max.apply(0, ys)) / 2, a = d * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+      t.forEach(function(j){ var it = PL.items[j], dx = it.x - cx, dy = it.y - cy; it.x = Math.round(cx + dx * c - dy * sn); it.y = Math.round(cy + dx * sn + dy * c); it.rot = (((it.rot || 0) + d) % 360 + 360) % 360; });
+      INS.for = -9; plSave(); plDraw(); }
+    if (typeof plRotAll === 'function'){ var _pra = plRotAll; plRotAll = function(d){ var id = lkOf(); if (id) return rotGroup(lkTeam(id), d); return _pra.apply(this, arguments); }; }
+    function lkName(it){ if (it.t === 'mus') return '🎤 ' + (it.lbl || 'Musicien') + (it.ins ? ' · ' + it.ins : ''); if (it.t === 'prato') return '▭ Prato 2×1';
+      if (it.t === 'ext') return '⚡ ' + (it.lbl || 'Source'); return '💡 ' + (it.fid ? '#' + it.fid + ' ' : '') + ((T[it.t] && T[it.t].n) || it.t).replace(/^(Robe|Chauvet|Martin|OXO|Starway|Elation|Look Solutions|Eurolite|Briteq|DTS) /, '') + (it.addr ? ' · ' + it.addr : ''); }
+    function lkDrop(j){ var it = PL.items[j], id = it && it.lk; if (!id) return; delete it.lk; var rest = lkTeam(id); if (rest.length < 2) rest.forEach(function(k){ delete PL.items[k].lk; });
+      rest = lkTeam(id); PL.msel = rest.length > 1 ? rest : []; PL.sel = rest.length ? rest[0] : j; INS.for = -9; plSave(); plDraw(); }
+    var _piL = plInspector; plInspector = function(){ var r = _piL.apply(this, arguments); var ib = $('#ib'); if (!PL.on || !ib) return r;
+      var old = ib.querySelector('.lk-box'); if (old) old.remove(); var cur = PL.items[PL.sel], id = lkOf() || (cur && cur.lk); if (!id) return r; var t = lkTeam(id); if (t.length < 2) return r;
+      var box = el('div', { 'class': 'lk-box', style: 'margin:8px 0 4px;padding:6px 8px;border:1px dashed #d9822b;border-radius:6px;background:rgba(217,130,43,.06)' }, ib);
+      el('div', { style: 'font:600 11px var(--fn,monospace);color:#b5651d;margin-bottom:4px' }, box).textContent = '🔗 Groupe lié · ' + t.length + ' éléments';
+      t.forEach(function(j){ var it = PL.items[j], rw = el('div', { style: 'display:flex;align-items:center;gap:6px;padding:2px 0;font:12px var(--fb)' + (j === PL.sel ? ';font-weight:700' : '') }, box);
+        var nm = el('span', { style: 'flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: 'Désigner cet élément' }, rw); nm.textContent = lkName(it);
+        nm.onclick = function(){ PL.sel = j; INS.for = -9; plDraw(); };
+        var x = el('button', { type: 'button', title: 'Retirer du groupe (il reste sur le plan)', style: 'border:1px solid var(--rule);background:var(--paper);border-radius:10px;padding:0 7px;cursor:pointer;color:#C62828' }, rw); x.textContent = '✕';
+        x.onclick = function(ev){ ev.stopPropagation(); lkDrop(j); }; });
+      var ro = el('div', { style: 'display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;align-items:center' }, box); el('span', { style: 'font:11px var(--fn,monospace);color:var(--ink-mid)' }, ro).textContent = 'Tourner l\'ensemble';
+      [['⟲ −15°', -15], ['⟳ +15°', 15], ['↻ 90°', 90], ['↺ 180°', 180]].forEach(function(b){ var x = el('button', { type: 'button' }, ro); x.textContent = b[0]; x.onclick = function(){ rotGroup(lkTeam(id), b[1]); }; });
+      var dl = el('button', { type: 'button', style: 'margin-top:6px' }, box); dl.textContent = '⛓ Délier tout'; dl.onclick = function(){ lkTeam(id).forEach(function(k){ delete PL.items[k].lk; }); PL.msel = []; INS.for = -9; plSave(); plDraw(); toast('⛓ Groupe délié.', [], 1500); };
+      return r; };
     // (pas d'adresse DMX, pas de stock, pas d'export console)
     // ajout depuis la palette
     function musParse(v){ var w = String(v || '').trim().split(/\s+/), ins = [], nm = [];
