@@ -1562,6 +1562,7 @@
     toast('☁ Chargement de « ' + slug + ' »…', [], 4000);
     getFile(slug).then(function(r){ if (!r) throw new Error('soirée introuvable');
       function tryPw(pw, rem){ if (!pw) return; open1(r.f, pw).then(function(d){ ssx('cloud-pw:' + slug, pw); if (rem) lsx('cloud-pw:' + slug, pw); lsx(CSK, slug);
+          lsx('cloud-st:' + slug + ':' + PART, (d.stamp && d.stamp[PART]) || '');
           var part = d.parts && d.parts[PART]; if (!part){ toast('Cette soirée n\'a pas encore de partie ' + (PART === 'son' ? 'son' : 'lumière') + '. Ouvre-la depuis l\'autre page, ou prépare-la ici puis « ☁ Enregistrer ».', [], 9000); return; }
           return encode(part).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); receive(); }); },
         function(){ askPw('Mot de passe incorrect pour « ' + slug + ' »', tryPw, rem); }); }
@@ -1586,13 +1587,18 @@
     tkDraw();
     var row = el('div', { 'class': 'row' }, f), sv = el('button', { type: 'button', 'class': 'go' }, row); sv.textContent = '☁ Enregistrer cette soirée';
     var st = el('div', { 'class': 'cl-st' }, p);
+    var force = false;
     sv.onclick = function(){ var slug = slugify(sn.value), pass = pw.value; if (!slug){ sn.focus(); return; } if (pass.length < 6){ st.textContent = 'Mot de passe : au moins 6 caractères.'; pw.focus(); return; } if (!lsx('gh-token')){ st.textContent = 'Ajoute d\'abord un jeton GitHub.'; return; }
       sv.disabled = true; st.textContent = 'Chiffrement et envoi…';
-      var part = packShare(shareData());
+      var part = packShare(shareData()), x0 = null;
       getFile(slug).then(function(r){ if (!r) return { sha: null, d: { salle: SHORT, parts: {} } };
           return open1(r.f, pass).then(function(d){ return { sha: r.sha, d: d }; }, function(){ throw new Error('« ' + slug + ' » existe déjà avec un autre mot de passe.'); }); })
-        .then(function(x){ x.d.parts = x.d.parts || {}; x.d.parts[PART] = part; x.d.salle = SHORT; x.d.at = new Date().toISOString(); return seal(x.d, pass).then(function(f2){ return putFile(slug, f2, x.sha, 'Soirée ' + slug + ' (' + (PART === 'son' ? 'son' : 'lumière') + ')'); }); })
-        .then(function(){ ssx('cloud-pw:' + slug, pass); if (rc.checked) lsx('cloud-pw:' + slug, pass); else lsx('cloud-pw:' + slug, null); lsx(CSK, slug);
+        .then(function(x){ var mine = lsx('cloud-st:' + slug + ':' + PART), theirs = x.d.stamp && x.d.stamp[PART];
+          // modifiée ailleurs depuis que je l'ai ouverte (ou enregistrée) ici
+          if (!force && theirs && theirs !== mine){ var e = new Error('changed'); e.at = x.d.at; e.by = x.d.by && x.d.by[PART]; throw e; }
+          force = false; x.d.stamp = x.d.stamp || {}; var ns = Math.random().toString(36).slice(2, 10); x.d.stamp[PART] = ns; x.ns = ns;
+          x.d.parts = x.d.parts || {}; x.d.parts[PART] = part; x.d.salle = SHORT; x.d.at = new Date().toISOString(); x0 = x; return seal(x.d, pass).then(function(f2){ return putFile(slug, f2, x.sha, 'Soirée ' + slug + ' (' + (PART === 'son' ? 'son' : 'lumière') + ')'); }); })
+        .then(function(){ lsx('cloud-st:' + slug + ':' + PART, x0.ns); ssx('cloud-pw:' + slug, pass); if (rc.checked) lsx('cloud-pw:' + slug, pass); else lsx('cloud-pw:' + slug, null); lsx(CSK, slug);
           var base = location.origin + location.pathname, u = base + '#s=' + slug;
           st.innerHTML = '✓ Enregistrée (partie ' + (PART === 'son' ? 'son' : 'lumière') + '). Lien court, le mot de passe sera demandé :';
           var li = el('input', { readonly: '', value: u, 'class': 'cl-l' }, st); li.onfocus = function(){ li.select(); };
@@ -1601,7 +1607,14 @@
           var wk = el('label', { 'class': 'cl-rm' }, r2), wc = el('input', { type: 'checkbox' }, wk); wk.appendChild(document.createTextNode(' inclure le mot de passe dans le lien (pour une personne de confiance)'));
           wc.onchange = function(){ li.value = u + (wc.checked ? '&k=' + encodeURIComponent(pass) : ''); cp.textContent = 'Copier'; };
           list(); })
-        .catch(function(e){ st.textContent = '✕ ' + (e.message || 'Échec'); })
+        .catch(function(e){
+          if (e.message === 'changed'){ st.innerHTML = '';
+            el('div', { style: 'color:#a0520a;font-weight:600' }, st).textContent = '⚠ Cette soirée a été modifiée ailleurs' + (e.at ? ' (le ' + new Date(e.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : '') + ' depuis que tu l\'as ouverte ici. Enregistrer maintenant remplacerait ces modifications.';
+            var r3 = el('div', { 'class': 'row' }, st), rl = el('button', { type: 'button', 'class': 'go' }, r3); rl.textContent = 'Recharger la version en ligne';
+            rl.onclick = function(){ var pp = st.closest('.pop'); if (pp) pp.remove(); location.hash = 's=' + slug; };
+            var ov = el('button', { type: 'button' }, r3); ov.textContent = 'Écraser quand même'; ov.onclick = function(){ force = true; sv.click(); };
+            return; }
+          st.textContent = '✕ ' + (e.message || 'Échec'); })
         .then(function(){ sv.disabled = false; }); };
     el('h3', null, p).textContent = 'Soirées enregistrées';
     var lw = el('div', { 'class': 'lib-ls' }, p);
