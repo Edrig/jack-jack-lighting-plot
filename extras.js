@@ -2252,6 +2252,14 @@
     window.addEventListener('storage', function(ev){ if (ev.key === STK && stIn()){ plSave(); plDraw(); } });
   }
 
+  /* ════════ 23. ◀ ▶ DE L'INSPECTEUR : élément par élément, même après un clic dans l'inspecteur ou une multi-sélection ════════ */
+  if (typeof fxStep === 'function' && typeof PL !== 'undefined'){
+    var _fxS = fxStep; fxStep = function(d){ if (!PL.on) return _fxS.apply(this, arguments);
+      PL.msel = []; if (typeof INS !== 'undefined') INS.for = -1;
+      var a = document.activeElement; if (a && a.blur && $('#inspector') && $('#inspector').contains(a)) a.blur();
+      _fxS.apply(this, arguments); };   // un seul élément à la fois (le cadre du groupe lié reste affiché dans l'inspecteur)
+  }
+
   /* ════════ 21. CHANGEMENT DE GROUPE FLUIDE (sans rechargement) ════════ */
   window.SO_SOFT = function(){
     var y = window.scrollY; PL.sel = -1; PL.msel = []; plLoad();
