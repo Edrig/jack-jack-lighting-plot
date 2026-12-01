@@ -1677,6 +1677,18 @@
   }
   grpRecv(); window.addEventListener('hashchange', grpRecv);
   // lien du formulaire à envoyer au groupe
+  // passer de la lumière au son (Toï Toï) en gardant le même groupe
+  if (SHORT === 'Toï Toï'){
+    var SON_P = window.PAGE_MODE === 'son';
+    (function(){ var w = null; try { w = sessionStorage.getItem('so-want'); sessionStorage.removeItem('so-want'); } catch(e){} if (!w) return;
+      var o = soLoad(); if (!o) return; var k = o.groups.findIndex(function(g){ return (g.name || '').toLowerCase() === w.toLowerCase(); });
+      if (k >= 0 && k !== o.cur) setTimeout(function(){ soGo(soLoad(), k); }, 0);
+      else if (k < 0) setTimeout(function(){ toast('« ' + esc(w) + ' » n\'existe pas encore dans la soirée ' + (SON_P ? 'son' : 'lumière') + ' de cette page : ajoute-le avec « + Groupe ».', [], 6000); }, 300); })();
+    var _srX = soRender; soRender = function(){ _srX(); var b = el('button', { type: 'button', 'class': 'so-x', title: SON_P ? 'Aller au plan lumière (même groupe)' : 'Aller au plateau son (même groupe)', style: 'margin-left:auto;font-weight:600' }, soBar);
+      b.textContent = SON_P ? '💡 Lumière' : '🔊 Son';
+      b.onclick = function(){ var o = soLoad(), nm = o ? (o.groups[o.cur].name || '') : (($('#plGroup') || {}).value || ''); if (o) soSync(o);
+        try { if (nm) sessionStorage.setItem('so-want', nm); if (SON_P) sessionStorage.setItem('so-open', '1'); } catch(e){} location.href = SON_P ? 'index.html' : 'son.html'; }; };
+  }
   var _sr3 = soRender; soRender = function(){ _sr3(); var b = el('button', { type: 'button', title: 'Lien du formulaire à envoyer au groupe : il remplit son input list, ses consignes lumière et sa setlist' }, null); b.textContent = '✉ Formulaire';
     b.onclick = function(){ var o = soLoad(), g = o ? o.groups[o.cur] : null, nm = g ? g.name : (($('#plGroup') || {}).value || ''), dt = (($('#plDate') || {}).value || '');
       var u = BASE + (SHORT === 'Jack Jack' ? '' : 'toitoi/') + 'groupe.html?' + [nm ? 'g=' + encodeURIComponent(nm) : '', dt ? 'd=' + dt : ''].filter(Boolean).join('&');
