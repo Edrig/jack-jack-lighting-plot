@@ -1366,7 +1366,7 @@
   if (window.PAGE_MODE !== 'son'){
     var SPK = PL.KEY.replace('implantation-sol', 'son-plateau'), SREF = PL.KEY + '-sonref';
     function jget(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } }
-    function slim(items){ return (items || []).filter(function(it){ return /^s_/.test(it.t) || it.t === 'ext'; }).map(function(it){ return { t: it.t, x: it.x, y: it.y, rot: it.rot || 0, lbl: it.lbl || '' }; }); }
+    function slim(items){ return (items || []).filter(function(it){ return (/^s_/.test(it.t) && it.t !== 's_riser') || it.t === 'ext'; }).map(function(it){ return { t: it.t, x: it.x, y: it.y, rot: it.rot || 0, lbl: it.lbl || '' }; }); }
     // plateau son de chaque groupe : depuis la page son de la salle (même navigateur) ou depuis un lien reçu
     var PERS = /chant|ch(œ|oe)ur|voix|vocal|\bmc\b|lead|violon|sax|trompette|trombone|flûte|flute|accord[ée]on|cajon|contrebasse|acoustique|harmonica|ukul/i, NOTP = /grosse|caisse|charl|tom|oh |overhead|\bdi\b/i;
     // micro = [x, y, k] : k&1 pied de micro, k&2 musicien derrière
@@ -1431,8 +1431,9 @@
 
   // ═══ 20 · Musiciens et praticables : des éléments du plan sol comme les projecteurs ═══
   // (sélection, inspecteur, glisser, rotation ⟲ ⟳ / R, dupliquer, copier-coller, annuler) — sans adresse ni DMX
-  if (typeof PL !== 'undefined' && window.PAGE_MODE !== 'son' && typeof T !== 'undefined' && svgs && svgs.sol && window.STAGE){
+  if (typeof PL !== 'undefined' && typeof T !== 'undefined' && svgs && svgs.sol && window.STAGE){
     T.mus = { n: 'Musicien', mode: '—', sym: 'mus', deco: true }; T.prato = { n: 'Praticable 2 × 1 m', mode: '—', sym: 'prato', deco: true };
+    if (window.PAGE_MODE === 'son') plLoad();   // la page son écarte au chargement les types inconnus : on relit maintenant que musiciens et pratos existent
     var DECO = function(it){ return it && T[it.t] && T[it.t].deco; };
     var MB = SHORT === 'Jack Jack' ? [105, 107, 1090, 513] : [360, 100, 1160, 700];   // zone de jeu (face en bas du plan)
     function mX(p){ return Math.round(MB[0] + p / 100 * (MB[2] - MB[0])); } function mY(p){ return Math.round(MB[1] + p / 100 * (MB[3] - MB[1])); }
@@ -1449,13 +1450,15 @@
       if (/Guitare|Basse|Banjo/.test(ins)) E('path', { d: 'M' + (x - 22 * K) + ',' + (y + 22 * K) + ' L' + (x + 26 * K) + ',' + (y + 14 * K), stroke: c, 'stroke-width': 2.2, 'stroke-linecap': 'round', opacity: .7 });
       if (/Contrebasse/.test(ins)) E('ellipse', { cx: x + 26 * K, cy: y + 26 * K, rx: 16 * K, ry: 22 * K, fill: 'none', stroke: c, 'stroke-width': 1 });
       if (/Machines/.test(ins)) E('rect', { x: x - 50 * K, y: y + 32 * K, width: 100 * K, height: 45 * K, rx: 2, fill: 'rgba(106,27,154,.10)', stroke: c, 'stroke-width': 1 });
-      if (/Chant/.test(ins)){   // pied de micro vu de dessus : trépied + perche + micro devant la bouche
+      var SONP = window.PAGE_MODE === 'son'; if (SONP) g.setAttribute('data-son', '1');
+      if (/Chant/.test(ins) && !SONP){   // pied de micro (sur la page son, ce sont les vrais micros de l'input list) vu de dessus : trépied + perche + micro devant la bouche
         var dr = /Batterie/.test(ins), kb = /Clavier/.test(ins), B = dr ? [-42, -4] : (kb ? [-88, 40] : [0, 46]), M = dr ? [-10, 15] : (kb ? [-12, 18] : [0, 19]);
         var bx = x + B[0] * K, by = y + B[1] * K, mx = x + M[0] * K, my = y + M[1] * K;
         [90, 210, 330].forEach(function(a){ var r = a * Math.PI / 180; E('line', { x1: bx, y1: by, x2: bx + Math.cos(r) * 15 * K, y2: by + Math.sin(r) * 15 * K, stroke: '#333', 'stroke-width': 1.1, 'stroke-linecap': 'round' }); });
         E('line', { x1: bx, y1: by, x2: mx, y2: my, stroke: '#333', 'stroke-width': 1.3, 'stroke-linecap': 'round' });
         E('circle', { cx: bx, cy: by, r: 2.6 * K + .6, fill: '#333' });
         var ang = Math.atan2(my - by, mx - bx) * 180 / Math.PI; E('ellipse', { cx: mx, cy: my, rx: 5 * K + .8, ry: 3 * K + .6, fill: '#555', stroke: '#fff', 'stroke-width': .6, transform: 'rotate(' + ang.toFixed(1) + ' ' + mx + ' ' + my + ')' }); }
+      if (SONP) Array.prototype.forEach.call(g.children, function(c){ c.setAttribute('opacity', '.4'); });   // page son : batterie, clavier… déjà dessinés par le plateau son
       // silhouette vue de dessus, le nez vers où regarde le musicien (0° = vers le public)
       E('ellipse', { cx: x, cy: y, rx: 22 * K, ry: 12 * K, fill: c, stroke: '#fff', 'stroke-width': 1, 'class': 'fb' });
       E('circle', { cx: x, cy: y, r: 9.5 * K, fill: '#8E3FB8', stroke: '#fff', 'stroke-width': 1 });
@@ -1464,11 +1467,12 @@
       e('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, fill: 'rgba(139,107,46,.10)', stroke: '#8B6B2E', 'stroke-width': 1.2, 'stroke-dasharray': '6 3', 'class': 'fb' }, g);
       e('line', { x1: x - w / 2, y1: y - h / 2, x2: x + w / 2, y2: y + h / 2, stroke: '#8B6B2E', 'stroke-width': .5 }, g); e('line', { x1: x + w / 2, y1: y - h / 2, x2: x - w / 2, y2: y + h / 2, stroke: '#8B6B2E', 'stroke-width': .5 }, g);
     }
+    var isPr = function(it){ return it && (it.t === 'prato' || it.t === 's_riser'); };   // s_riser = le prato de la page son
     var _symD = sym; sym = function(g, f){ if (f && (f.t === 'mus' || f.t === 'prato')){ var it = PL.items.find(function(i){ return i.t === f.t && i.x === f.x && i.y === f.y; }) || f; return f.t === 'mus' ? drawMus(g, it) : drawPrato(g, it); } return _symD.apply(this, arguments); };
     // pratos aimantés : un prato qu'on déplace se colle bord à bord aux autres (rotations de 0/90/180/270°)
     function pBox(it){ var r = (((it.rot || 0) % 180) + 180) % 180, w = 2 * PPM, h = PPM; if (r === 90){ var t = w; w = h; h = t; } else if (r !== 0) return null; return { l: it.x - w / 2, r: it.x + w / 2, t: it.y - h / 2, b: it.y + h / 2 }; }
-    function snapPratos(){ var mov = (PL.msel.length > 1 ? PL.msel : [PL.sel]).map(function(i){ return PL.items[i]; }).filter(function(it){ return it && it.t === 'prato'; }); if (!mov.length) return;
-      var others = PL.items.filter(function(it){ return it.t === 'prato' && mov.indexOf(it) < 0; }), TH = 14, bx = null, by = null;
+    function snapPratos(){ var mov = (PL.msel.length > 1 ? PL.msel : [PL.sel]).map(function(i){ return PL.items[i]; }).filter(function(it){ return it && isPr(it); }); if (!mov.length) return;
+      var others = PL.items.filter(function(it){ return isPr(it) && mov.indexOf(it) < 0; }), TH = 14, bx = null, by = null;
       mov.forEach(function(a){ var A = pBox(a); if (!A) return; others.forEach(function(o){ var B = pBox(o); if (!B) return;
         var nearY = A.b > B.t - TH && A.t < B.b + TH, nearX = A.r > B.l - TH && A.l < B.r + TH;
         if (nearY) [B.r - A.l, B.l - A.r, B.l - A.l, B.r - A.r].forEach(function(d){ if (Math.abs(d) < TH && (bx === null || Math.abs(d) < Math.abs(bx))) bx = d; });
@@ -1479,7 +1483,7 @@
     var _pdS = plDraw; plDraw = function(){ if (PL.on && MAG && !ALTDRAG) snapPratos(); return _pdS.apply(this, arguments); };
     // déplacer un prato emporte ce qui est posé dessus (projecteurs, musiciens) ; Alt pendant le glisser = sans aimant
     var ALTDRAG = false;
-    function onPrato(p, it){ if (it === p || it.t === 'prato') return false; var a = -(p.rot || 0) * Math.PI / 180, dx = it.x - p.x, dy = it.y - p.y, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+    function onPrato(p, it){ if (it === p || isPr(it)) return false; var a = -(p.rot || 0) * Math.PI / 180, dx = it.x - p.x, dy = it.y - p.y, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
       return Math.abs(lx) <= PPM + 2 && Math.abs(ly) <= PPM / 2 + 2; }
     svgs.sol.addEventListener('pointerdown', function(ev){ ALTDRAG = ev.altKey; if (!PL.on || ev.ctrlKey || ev.metaKey || ev.shiftKey || window.MULTI_ON) return;
       var g = ev.target.closest && ev.target.closest('.plitem'); if (!g || !PL.layer) return; var i = Array.prototype.indexOf.call(PL.layer.querySelectorAll(':scope > .plitem'), g), p = PL.items[i];
@@ -1497,7 +1501,7 @@
     var _pdL = plDraw; plDraw = function(){ var r = _pdL.apply(this, arguments); if (!PL.on || !PL.layer) return r;
       var sel = PL.items[PL.sel]; if (!sel || !sel.lk) return r; var gs = PL.layer.querySelectorAll(':scope > .plitem'), L0 = PL.layer.getScreenCTM(); if (!L0) return r; L0 = L0.inverse();
       // cadre aligné sur l'orientation du groupe (celle du premier prato, sinon de l'élément sélectionné)
-      var pr = PL.items.filter(function(it){ return it.lk === sel.lk && it.t === 'prato'; })[0], th = (((pr || sel).rot || 0) % 90 + 90) % 90 * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), bb = null;
+      var pr = PL.items.filter(function(it){ return it.lk === sel.lk && isPr(it); })[0], th = (((pr || sel).rot || 0) % 90 + 90) % 90 * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), bb = null;
       PL.items.forEach(function(it, j){ if (it.lk !== sel.lk || !gs[j]) return;
         Array.prototype.forEach.call(gs[j].children, function(ch){ if (ch.tagName !== 'g') return; try { var b = ch.getBBox(), M = L0.multiply(ch.getScreenCTM()); if (!b.width && !b.height) return;
           [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].forEach(function(q){ var X = M.a * q[0] + M.c * q[1] + M.e, Y = M.b * q[0] + M.d * q[1] + M.f, u = X * c + Y * sn, v = -X * sn + Y * c;
@@ -1527,7 +1531,7 @@
       t.forEach(function(j){ var it = PL.items[j], dx = it.x - cx, dy = it.y - cy; it.x = Math.round(cx + dx * c - dy * sn); it.y = Math.round(cy + dx * sn + dy * c); it.rot = (((it.rot || 0) + d) % 360 + 360) % 360; });
       INS.for = -9; plSave(); plDraw(); }
     if (typeof plRotAll === 'function'){ var _pra = plRotAll; plRotAll = function(d){ var id = lkOf(); if (id) return rotGroup(lkTeam(id), d); return _pra.apply(this, arguments); }; }
-    function lkName(it){ if (it.t === 'mus') return '🎤 ' + (it.lbl || 'Musicien') + (it.ins ? ' · ' + it.ins : ''); if (it.t === 'prato') return '▭ Prato 2×1';
+    function lkName(it){ if (it.t === 'mus') return '🎤 ' + (it.lbl || 'Musicien') + (it.ins ? ' · ' + it.ins : ''); if (isPr(it)) return '▭ Prato 2×1';
       if (it.t === 'ext') return '⚡ ' + (it.lbl || 'Source'); return '💡 ' + (it.fid ? '#' + it.fid + ' ' : '') + ((T[it.t] && T[it.t].n) || it.t).replace(/^(Robe|Chauvet|Martin|OXO|Starway|Elation|Look Solutions|Eurolite|Briteq|DTS) /, '') + (it.addr ? ' · ' + it.addr : ''); }
     function lkDrop(j){ var it = PL.items[j], id = it && it.lk; if (!id) return; delete it.lk; var rest = lkTeam(id); if (rest.length < 2) rest.forEach(function(k){ delete PL.items[k].lk; });
       rest = lkTeam(id); PL.msel = rest.length > 1 ? rest : []; PL.sel = rest.length ? rest[0] : j; INS.for = -9; plSave(); plDraw(); }
@@ -1562,13 +1566,14 @@
       (LT.pr || []).forEach(function(r){ PL.items.unshift({ t: 'prato', uni: 'X', x: mX(r[0]), y: mY(r[1]), rot: r[3] != null ? +r[3] : (r[2] ? 90 : 0) }); n++; }); delete LT.pr;
       LT.plMig = 1; try { localStorage.setItem(LK, JSON.stringify(LT)); } catch(e){} if (n){ plSave(); plDraw(); } }
     window.MUS_FROM_PL = function(pl){ var n = fromPl(pl, true); if (n){ if (typeof LT !== 'undefined' && LT){ LT.plMig = 1; } plSave(); plDraw(); } return n; };
-    var pal0 = $('.lp-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien (prénom et instrument)' }); pb.textContent = '🎤 Musicien'; pb.onclick = musAdd;
+    var pal0 = $('.lp-pal') || $('.son-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien (prénom et instrument)' }); pb.textContent = '🎤 Musicien'; pb.onclick = musAdd;
       var pb2 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un praticable 2 × 1 m' }); pb2.textContent = '▭ Prato 2×1'; pb2.onclick = prAdd;
       var pb3 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Aimant des pratos : un prato déplacé se colle aux autres (Alt pendant le glisser pour le désactiver ponctuellement)' });
       var magT = function(){ pb3.textContent = MAG ? '🧲 Aimant pratos : oui' : '🧲 Aimant pratos : non'; pb3.classList.toggle('on', MAG); }; magT();
       pb3.onclick = function(){ MAG = !MAG; try { localStorage.setItem('prato-mag2', MAG ? '1' : '0'); } catch(e){} magT(); };
       var pb4 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Lier les éléments sélectionnés : ils se déplacent ensemble (Ctrl+G)' }); pb4.textContent = '🔗 Lier'; pb4.onclick = link;
       var pb5 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Délier le groupe sélectionné (Ctrl+Maj+G)' }); pb5.textContent = '⛓ Délier'; pb5.onclick = unlink;
+      if (window.PAGE_MODE === 'son') pb2.style.display = 'none';
       var putB = function(){ [pb, pb2, pb3, pb4, pb5].forEach(function(x){ if (x.parentNode !== pal0) pal0.appendChild(x); }); };
       new MutationObserver(putB).observe(pal0, { childList: true }); putB(); }
     var _plLoadD = plLoad; plLoad = function(){ var r = _plLoadD.apply(this, arguments); setTimeout(migrate, 0); return r; };
@@ -2225,6 +2230,28 @@
     if (rs){ UB = {}; [['u', '↶', 'Annuler (Ctrl+Z)', undo], ['r', '↷', 'Rétablir (Ctrl+Y)', redo], ['c', '⧉', 'Copier la sélection (Ctrl+C)', function(){ copy(false); }], ['v', '📋', 'Coller (Ctrl+V)', paste]].forEach(function(b){
         var x = document.createElement('button'); x.type = 'button'; x.textContent = b[1]; x.title = b[2]; x.onclick = b[3]; rs.parentNode.insertBefore(x, rs); UB[b[0]] = x; }); uhBtns(); }
   }
+  /* ════════ 22. DISPOSITION PLATEAU PARTAGÉE ENTRE PAGES LUMIÈRE ET SON (même salle, même groupe) ════════ */
+  if (typeof T !== 'undefined' && T.mus && typeof PL !== 'undefined'){
+    var STK = 'stage:' + PL.KEY.replace(/-(implantation-sol|son-plateau)$/, ''), stEmpty = {};
+    var SONPG = window.PAGE_MODE === 'son';
+    var stDeco = function(it){ return (T[it.t] && T[it.t].deco) || (SONPG && it.t === 's_riser'); };
+    var stName = function(){ var o = soLoad(); return ((o ? o.groups[o.cur].name : (($('#plGroup') || {}).value)) || '').trim().toLowerCase(); };
+    var stGet = function(){ try { return JSON.parse(localStorage.getItem(STK) || '{}') || {}; } catch(e){ return {}; } };
+    var stMine = function(){ return PL.items.filter(stDeco).map(function(it){ var c = JSON.parse(JSON.stringify(it)); delete c.fid; if (c.t === 's_riser'){ c.t = 'prato'; c.uni = 'X'; delete c.lbl; delete c.addr; } return c; }); };
+    function stOut(){ var k = stName(), all = stGet(), mine = stMine(), cur = all[k] ? all[k].items : null;
+      if (!mine.length && !cur) return; if (!mine.length && !stEmpty[k]) return;   // ne vide la disposition partagée que si on l'a vidée ici
+      if (cur && JSON.stringify(cur) === JSON.stringify(mine)) return; all[k] = { items: mine, at: Date.now() }; try { localStorage.setItem(STK, JSON.stringify(all)); } catch(e){} }
+    function stIn(){ var k = stName(), e2 = stGet()[k]; if (!e2) { stEmpty[k] = PL.items.some(stDeco); return false; }
+      var mine = stMine(); stEmpty[k] = true; if (JSON.stringify(mine) === JSON.stringify(e2.items)) return false;
+      var keep = PL.items.filter(function(it){ return !stDeco(it); }), pr = e2.items.filter(function(it){ return it.t === 'prato'; }).map(function(it){ var c = JSON.parse(JSON.stringify(it)); if (SONPG){ c.t = 's_riser'; c.uni = 'S'; } return c; }), mu = e2.items.filter(function(it){ return it.t !== 'prato'; });
+      PL.items = pr.concat(keep, mu); PL.sel = -1; PL.msel = []; return true; }
+    var _psS = plSave; plSave = function(){ _psS.apply(this, arguments); if (PL.items.some(stDeco)) stEmpty[stName()] = true; stOut(); };
+    var _plS = plLoad; plLoad = function(){ _plS.apply(this, arguments); if (stIn()) setTimeout(function(){ plSave(); }, 0); };
+    if (stIn()){ plSave(); plDraw(); } else stOut();
+    // l'autre page ouverte dans un autre onglet : mise à jour en direct
+    window.addEventListener('storage', function(ev){ if (ev.key === STK && stIn()){ plSave(); plDraw(); } });
+  }
+
   /* ════════ 21. CHANGEMENT DE GROUPE FLUIDE (sans rechargement) ════════ */
   window.SO_SOFT = function(){
     var y = window.scrollY; PL.sel = -1; PL.msel = []; plLoad();
