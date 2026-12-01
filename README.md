@@ -14,6 +14,8 @@ Fork de [DaveHomeAssist/lansdowne-lighting-plot](https://github.com/DaveHomeAssi
 
 ## Implantation sol (groupes accueillis)
 
+**Raccourcis du plan** : Ctrl+Z annuler, Ctrl+Y (ou Ctrl+Maj+Z) rétablir, Ctrl+C / Ctrl+X / Ctrl+V copier, couper, coller la sélection (les copies reçoivent une adresse DMX libre ; on peut coller dans un autre groupe de la même salle), Ctrl+D dupliquer. Boutons ↶ ↷ ⧉ 📋 dans la barre du plan pour le tactile. L'historique est propre à chaque groupe.
+
 Onglet **Sol** → **Mode implantation sol** : déplacer (glisser), tourner (R / Maj+R), dupliquer, supprimer, ajouter des projecteurs du parc ou des « sources du groupe » nommées, saisir le nom du groupe et la date, puis **Exporter PNG** (avec cartouche et récapitulatif du parc utilisé). Pour chaque « source du groupe » (package floor), on saisit quantité, alimentation (direct 16 A / gradué), puissance, canaux DMX, univers (U8 guest A/B, U6, U7) et adresse de départ saisie à la main — la page affiche la plage obtenue et signale les dépassements de 512 et les chevauchements avec le patch maison ou d'autres sources : l'export ajoute le tableau des besoins et les totaux (W, A, canaux par univers). Les modifications restent dans le navigateur ; « Réinitialiser » revient à l'encodage de base.
 
 ## CSV

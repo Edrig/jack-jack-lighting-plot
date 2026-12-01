@@ -1258,6 +1258,7 @@
     function uniFor(t){ var c = {}; F.concat(PL.items).forEach(function(f){ if (f.t === t && typeof f.uni === 'number') c[f.uni] = (c[f.uni] || 0) + 1; }); var k = Object.keys(c).sort(function(a, b){ return c[b] - c[a]; })[0];
       if (k) return +k; var any = F.find(function(f){ return typeof f.uni === 'number' && UC[f.uni]; }); return any ? any.uni : 6; }
     function autoAddr(it){ if (!it || it.t === 'ext' || it.addr) return; if (!isGrad(it) && (typeof it.uni !== 'number' || !UC[it.uni])) it.uni = uniFor(it.t); it.addr = freeAddr(it); var m = /^(\d+)\./.exec(it.addr); if (m && !isGrad(it)) it.uni = +m[1]; }
+    window.PL_AUTOADDR = autoAddr;
     var addB = $('#plAdd'), _add = addB.onclick; addB.onclick = function(e){ var pd = plDraw; plDraw = function(){}; try { _add.call(this, e); } finally { plDraw = pd; } autoAddr(PL.items[PL.items.length - 1]); plSave(); plDraw(); };
     var dupB = $('#plDup'); if (dupB) dupB.addEventListener('click', function(){ autoAddr(PL.items[PL.sel]); plSave(); plDraw(); });
     // inspecteur : adresse libre proposée + alerte de chevauchement
@@ -1949,5 +1950,50 @@
     });
     function net(){ var off = !navigator.onLine; document.body.classList.toggle('offline', off); if (off) toast('Hors ligne : le plan reste consultable, les modifications restent dans ce navigateur.', [], 5000); }
     window.addEventListener('offline', net);
+  }
+
+  // ═══ 19 · Plan : annuler / rétablir (Ctrl+Z / Ctrl+Y), copier / couper / coller (Ctrl+C / X / V) ═══
+  if (typeof PL !== 'undefined' && typeof plSave === 'function' && typeof plDraw === 'function' && $('#plReset')){
+    var UH = { u: [], r: [], cur: JSON.stringify(PL.items), t: 0, g: null, mute: false };
+    function grpId(){ try { var o = soLoad(); return o ? o.cur + ':' + (o.groups[o.cur] || {}).name : PL.KEY; } catch(e){ return PL.KEY; } }
+    UH.g = grpId();
+    function uhInit(){ UH.u = []; UH.r = []; UH.cur = JSON.stringify(PL.items); UH.g = grpId(); uhBtns(); }
+    if (typeof plLoad === 'function'){ var _plU = plLoad; plLoad = function(){ var r = _plU.apply(this, arguments); uhInit(); return r; }; }
+    if (document.readyState === 'complete') setTimeout(uhInit, 0); else window.addEventListener('load', function(){ setTimeout(uhInit, 0); });
+    function uhBtns(){ if (!UB) return; UB.u.disabled = !UH.u.length; UB.r.disabled = !UH.r.length; }
+    var _psU = plSave; plSave = function(){ _psU.apply(this, arguments); if (UH.mute) return;
+      var now = JSON.stringify(PL.items), g = grpId();
+      if (g !== UH.g){ UH.g = g; UH.u = []; UH.r = []; UH.cur = now; uhBtns(); return; }   // autre groupe : nouvel historique
+      if (now === UH.cur) return;
+      var t = Date.now(); if (t - UH.t > 450 || !UH.u.length){ UH.u.push(UH.cur); if (UH.u.length > 80) UH.u.shift(); }  // gestes rapprochés = une seule étape
+      UH.t = t; UH.cur = now; UH.r = []; uhBtns(); };
+    function uhGo(from, to, lbl){ if (!from.length) return; to.push(UH.cur); UH.cur = from.pop(); PL.items = JSON.parse(UH.cur); PL.sel = -1; PL.msel = [];
+      UH.mute = true; try { plSave(); plDraw(); } finally { UH.mute = false; } UH.cur = JSON.stringify(PL.items); UH.t = 0; uhBtns(); toast(lbl, [], 1400); }
+    function undo(){ uhGo(UH.u, UH.r, '↶ Annulé'); } function redo(){ uhGo(UH.r, UH.u, '↷ Rétabli'); }
+    // presse-papiers (gardé dans le navigateur : on peut coller dans un autre groupe de la même salle)
+    var CLK = 'pl-clip:' + PL.KEY, pasteN = 0;
+    function copy(cut){ var t = typeof plTeam === 'function' ? plTeam() : (PL.sel >= 0 ? [PL.sel] : []); if (!t.length){ toast('Sélectionne d’abord un ou plusieurs appareils.', [], 1800); return; }
+      var items = t.map(function(j){ return JSON.parse(JSON.stringify(PL.items[j])); }); try { localStorage.setItem(CLK, JSON.stringify(items)); } catch(e){} pasteN = 0;
+      if (cut){ if (typeof plDelAll === 'function') plDelAll(); else { PL.items.splice(t[0], 1); PL.sel = -1; plSave(); plDraw(); } }
+      toast((cut ? '✂ Coupé' : '⧉ Copié') + ' : ' + items.length + ' appareil' + (items.length > 1 ? 's' : ''), [], 1400); }
+    function paste(){ var items; try { items = JSON.parse(localStorage.getItem(CLK) || 'null'); } catch(e){} if (!items || !items.length){ toast('Rien à coller.', [], 1400); return; }
+      pasteN++; var start = PL.items.length;
+      items.forEach(function(it){ if (it.t !== 'ext' && typeof T !== 'undefined' && !T[it.t]) return; var c = JSON.parse(JSON.stringify(it)); c.x += 30 * pasteN; c.y += 20 * pasteN; c.fid = null; if (c.t !== 'ext') c.addr = '';
+        PL.items.push(c); if (window.PL_AUTOADDR) PL_AUTOADDR(c); });
+      var n = PL.items.length - start; if (!n) return; PL.msel = n > 1 ? Array.apply(null, Array(n)).map(function(_, k){ return start + k; }) : []; PL.sel = PL.items.length - 1;
+      plSave(); plDraw(); toast('📋 Collé : ' + n + ' appareil' + (n > 1 ? 's' : '') + (window.PL_AUTOADDR ? ', adresses libres attribuées' : ''), [], 1800); }
+    document.addEventListener('keydown', function(ev){ if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return; var a = document.activeElement;
+      if (a && (/INPUT|SELECT|TEXTAREA/.test(a.tagName) || a.isContentEditable)) return;   // dans un champ : annuler/copier natifs
+      var k = ev.key.toLowerCase();
+      if (k === 'z' && !ev.shiftKey){ ev.preventDefault(); undo(); }
+      else if (k === 'y' || (k === 'z' && ev.shiftKey)){ ev.preventDefault(); redo(); }
+      else if (k === 'c'){ if (window.getSelection && String(getSelection())) return; ev.preventDefault(); copy(false); }
+      else if (k === 'x'){ ev.preventDefault(); copy(true); }
+      else if (k === 'v'){ ev.preventDefault(); paste(); }
+      else if (k === 'd' && typeof plDupAll === 'function'){ ev.preventDefault(); plDupAll(); } });
+    // boutons (tactile)
+    var UB = null, rs = $('#plReset');
+    if (rs){ UB = {}; [['u', '↶', 'Annuler (Ctrl+Z)', undo], ['r', '↷', 'Rétablir (Ctrl+Y)', redo], ['c', '⧉', 'Copier la sélection (Ctrl+C)', function(){ copy(false); }], ['v', '📋', 'Coller (Ctrl+V)', paste]].forEach(function(b){
+        var x = document.createElement('button'); x.type = 'button'; x.textContent = b[1]; x.title = b[2]; x.onclick = b[3]; rs.parentNode.insertBefore(x, rs); UB[b[0]] = x; }); uhBtns(); }
   }
 })();
