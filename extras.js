@@ -793,6 +793,10 @@
   }
   // le nom du groupe (champ « Nom du groupe ») renomme l'onglet
   var gIn = $('#plGroup'); if (gIn) gIn.addEventListener('input', function(){ var o = soLoad(); if (!o) { soRender(); return; } o.groups[o.cur].name = gIn.value || 'Groupe ' + (o.cur + 1); soSave(o); soRender(); });
+  // plan du groupe courant absent (stockage vidé, autre onglet…) alors que la soirée existe : on le reprend dans la soirée plutôt que d'afficher le plan de base
+  (function(){ var o = soLoad(); if (!o) return; var g = o.groups[o.cur]; if (!g || !g.impl || !g.impl.items) return; var raw = null; try { raw = localStorage.getItem(PL.KEY); } catch(e){}
+    var d = null; try { d = JSON.parse(raw || 'null'); } catch(e){} if (d && d.items && d.items.length) return;
+    try { localStorage.setItem(PL.KEY, JSON.stringify(g.impl)); } catch(e){} plLoad(); if (PL.layer) plDraw(); })();
   // la soirée suit chaque enregistrement
   var _ps = plSave; plSave = function(){ _ps(); var o = soLoad(); if (o) soSync(o); };
   soRender();
@@ -1803,7 +1807,7 @@
       function tryPw(pw, rem){ if (!pw) return; open1(r.f, pw).then(function(d){ ssx('cloud-pw:' + slug, pw); if (rem) lsx('cloud-pw:' + slug, pw); lsx(CSK, slug);
           lsx('cloud-st:' + slug + ':' + PART, (d.stamp && d.stamp[PART]) || '');
           var part = d.parts && d.parts[PART]; if (!part){ toast('Cette soirée n\'a pas encore de partie ' + (PART === 'son' ? 'son' : 'lumière') + '. Ouvre-la depuis l\'autre page, ou prépare-la ici puis « ☁ Enregistrer ».', [], 9000); return; }
-          return encode(part).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); receive(); }); },
+          return encode(part).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); RX_AUTO = true; receive(); }); },
         function(){ askPw('Mot de passe incorrect pour « ' + slug + ' »', tryPw, rem); }); }
       var known = (k && decodeURIComponent(k[1])) || pwFor(slug); if (known) tryPw(known, !!lsx('cloud-pw:' + slug)); else askPw('Soirée « ' + slug + ' »', tryPw);
     }).catch(function(e){ toast('☁ ' + esc(e.message || 'Erreur'), [], 7000); });
@@ -2007,6 +2011,7 @@
     sb.textContent = '🔗 Lien à partager'; sb.onclick = shareLink;
     var exp = $('#plExport'); if (exp) exp.parentNode.insertBefore(sb, exp); else tools.appendChild(sb);
   }
+  var RX_AUTO = false;   // soirée ☁ ouverte avec son mot de passe : on l'ouvre directement, sans bandeau « Ouvrir »
   function receive(){
     // lien court vers une soirée rangée dans le dépôt : #demo=nom (fichier demos/nom.txt)
     var dm = /[#&]demo=([A-Za-z0-9_-]+)/.exec(location.hash);
@@ -2041,6 +2046,7 @@
         } catch(e){}
         location.replace(location.pathname + location.search);
       };
+      if (RX_AUTO){ RX_AUTO = false; bn.style.display = 'none'; ok.onclick(); }
     }).catch(function(){ toast('Ce lien d\'implantation est incomplet ou abîmé.'); });
   }
   receive();
