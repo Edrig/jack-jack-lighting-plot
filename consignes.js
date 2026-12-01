@@ -118,3 +118,28 @@
     return out.sort(function(a, b){ return a.i - b.i; }); }
   window.SL_CONFLICTS = conflicts;
 })();
+
+/* Placement sur scène décrit par le groupe : [[nom, instruments, x, y]] en % (x : jardin → cour vu du public, y : lointain → face). */
+(function(){
+  'use strict';
+  var INS = [['Chant', '🎤'], ['Guitare', '🎸'], ['Basse', '🎸'], ['Batterie', '🥁'], ['Clavier', '🎹'], ['Contrebasse', '🎻'], ['Banjo', '🪕'], ['Machines', '🎛'], ['Cuivres', '🎺'], ['Percussions', '🪘'], ['Violon', '🎻'], ['Autre', '•']];
+  function ico(ins){ var a = String(ins || '').split(/\s*\+\s*/), m = INS.filter(function(x){ return x[0] === a[0]; })[0]; return m ? m[1] : '•'; }
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function svg(pl, o){ o = o || {}; var W = 100, H = 62;
+    var s = '<svg viewBox="-12 -6 ' + (W + 24) + ' ' + (H + 18) + '" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:' + (o.max || 520) + 'px;display:block;font-family:system-ui,sans-serif;touch-action:none">'
+      + '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="2" fill="#efe7d6" stroke="#b9a988" stroke-width=".5"/>'
+      + '<text x="' + W / 2 + '" y="-1.5" font-size="3.2" text-anchor="middle" fill="#8a7b5c">LOINTAIN</text>'
+      + '<text x="' + W / 2 + '" y="' + (H + 6) + '" font-size="3.6" text-anchor="middle" fill="#6b5d40" font-weight="700">FACE · PUBLIC</text>'
+      + '<text x="-4" y="' + H / 2 + '" font-size="3.2" text-anchor="middle" fill="#8a7b5c" transform="rotate(-90 -4 ' + H / 2 + ')">JARDIN</text>'
+      + '<text x="' + (W + 4) + '" y="' + H / 2 + '" font-size="3.2" text-anchor="middle" fill="#8a7b5c" transform="rotate(90 ' + (W + 4) + ' ' + H / 2 + ')">COUR</text>';
+    (pl || []).forEach(function(p, i){ var x = p[2] * W / 100, y = p[3] * H / 100, sing = /Chant/.test(p[1]) && !/^Chant/.test(p[1]);
+      s += '<g data-i="' + i + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" style="cursor:' + (o.edit ? 'grab' : 'default') + '">'
+        + '<circle r="5.2" fill="#1C1A2B" stroke="#C9A227" stroke-width=".7"/><text y="2" font-size="5.4" text-anchor="middle">' + ico(p[1]) + '</text>'
+        + (sing ? '<text x="4.4" y="-3" font-size="3.4" text-anchor="middle">🎤</text>' : '')
+        + '<text y="9.2" font-size="3.4" text-anchor="middle" fill="#1C1A2B" font-weight="700">' + e(p[0] || '?') + '</text>'
+        + '<text y="12.8" font-size="2.7" text-anchor="middle" fill="#5d5540">' + e(String(p[1] || '').replace(/\s*\+\s*/g, ', ').toLowerCase()) + '</text></g>'; });
+    return s + '</svg>'; }
+  function text(pl){ return (pl || []).map(function(p){ var x = p[2] < 34 ? 'jardin' : p[2] > 66 ? 'cour' : 'centre', y = p[3] < 40 ? 'lointain' : p[3] > 70 ? 'face' : 'milieu';
+    return (p[0] || '?') + ' (' + String(p[1] || '').replace(/\s*\+\s*/g, ', ').toLowerCase() + ') : ' + x + ', ' + y; }).join(' · '); }
+  window.STAGE = { INS: INS, svg: svg, text: text, ico: ico };
+})();

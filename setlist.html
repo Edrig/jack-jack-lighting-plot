@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<script src="demo.js?v=2612011715"></script>
+<script src="demo.js?v=2612011920"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -210,7 +210,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612011715"></script>
+<script src="consignes.js?v=2612011920"></script>
 <script>
 (function(){
   'use strict';
@@ -297,7 +297,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
       return [l, d, amb.join(' / '), rest.join(', '), bpm, fx, '', '']; }).filter(Boolean); }
   /* ── rendu ── */
   var tabs = $('#tabs'), gh = $('#ghead'), list = $('#songs');
-  function render(){ setTimeout(renderWarn, 0); renderTabs(); renderHead(); if (VIEW === 'son'){ $('#tsum').textContent = LT.ns ? 'notes' : ''; } else renderTags(); $('#notes').value = VIEW === 'son' ? (LT.ns || '') : LT.n; renderSongs(); }
+  function render(){ setTimeout(renderWarn, 0); renderTabs(); renderHead(); if (VIEW === 'son'){ $('#tsum').textContent = LT.ns ? 'notes' : ''; setTimeout(renderStage, 0); } else renderTags(); $('#notes').value = VIEW === 'son' ? (LT.ns || '') : LT.n; renderSongs(); }
   function renderTabs(){ tabs.innerHTML = ''; if (!SO) { tabs.style.display = 'none'; return; } tabs.style.display = '';
     SO.groups.forEach(function(g, i){ var b = el('button', { type: 'button', 'class': i === CUR ? 'on' : '' }, tabs); var v = norm(i === CUR ? LT : (i === SO.cur ? J(KC) || g.lt : g.lt));
       b.innerHTML = esc((i + 1) + ' · ' + (g.name || 'Groupe ' + (i + 1))) + '<i>' + (v.sl.length ? v.sl.length + ' ♪' : '—') + '</i>'; b.onclick = function(){ if (i === CUR) return; HIST = []; load(i); render(); }; }); }
@@ -315,7 +315,11 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     if (sl.length){ var fr = el('div', { 'class': 'frise', title: 'Toucher un morceau pour y aller' }, gh);
       sl.forEach(function(r, i){ var c = colorsOf(r[2]), d = el('div', { style: 'flex:' + (durS(r[1]) || 200) }, fr); (c.length ? c : [[0, '#ddd']]).forEach(function(x){ el('i', { style: 'background:' + x[1] }, d); }); el('b', null, d).textContent = (i + 1) + ' ' + (r[0] || '');
         d.onclick = function(){ var c2 = list.children[i * 2]; if (c2) c2.scrollIntoView({ behavior: 'smooth', block: 'center' }); }; }); } }
-  function renderTags(){ $('#tsum').textContent = LT.tags.length ? LT.tags.join(' · ') : (LT.n ? 'notes' : 'aucune'); if (renderTags.first !== CUR){ renderTags.first = CUR; $('#cons').open = !LT.tags.length && !LT.n && innerWidth > 640; }
+  function renderStage(){ var w = $('#stagepl'); if (!w){ w = el('div', { id: 'stagepl', style: 'margin:8px 0' }); var nt = $('#notes'); nt.parentNode.insertBefore(w, nt.nextSibling); }
+    var has = !!(LT.pl && LT.pl.length && window.STAGE); w.hidden = !has; if (!has) return;
+    w.innerHTML = '<div style="font:600 11px var(--fn);letter-spacing:.06em;color:var(--ink-mid);margin-bottom:3px">PLACEMENT SUR SCÈNE (DONNÉ PAR LE GROUPE)</div>' + STAGE.svg(LT.pl, { max: 420 }) + (LT.plt ? '<div style="font:12px var(--fb);margin-top:3px"></div>' : '');
+    if (LT.plt) w.lastChild.textContent = LT.plt; }
+  function renderTags(){ setTimeout(renderStage, 0); $('#tsum').textContent = LT.tags.length ? LT.tags.join(' · ') : (LT.n ? 'notes' : 'aucune'); if (renderTags.first !== CUR){ renderTags.first = CUR; $('#cons').open = !LT.tags.length && !LT.n && innerWidth > 640; }
     TAGCAT.render($('#tags'), { salle: SALLE, implKey: K, selected: LT.tags, onChange: function(){ save(); $('#tsum').textContent = LT.tags.length ? LT.tags.join(' · ') : 'aucune'; } }); }
   var _snapTags = null; $('#tags').addEventListener('pointerdown', function(){ snap(); }, true);
   $('#notes').addEventListener('focus', snap); $('#notes').addEventListener('input', function(){ if (VIEW === 'son') LT.ns = this.value; else LT.n = this.value; save(); });
@@ -586,6 +590,6 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   if (Q.get('play') === '1') setTimeout(function(){ $('#d-play').click(); }, 100);
 })();
 </script>
-<script src="tour.js?v=2612011715"></script>
+<script src="tour.js?v=2612011920"></script>
 </body>
 </html>

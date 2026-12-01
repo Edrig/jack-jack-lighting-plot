@@ -1107,6 +1107,8 @@
       else if (!folded) LT_TAGS.forEach(function(t){ var b = el('button', { type: 'button', 'class': LT.tags.indexOf(t) >= 0 ? 'on' : '' }, ch); b.textContent = t; b.onclick = function(){ var k = LT.tags.indexOf(t); if (k >= 0) LT.tags.splice(k, 1); else LT.tags.push(t); ltSave(); ltRender(); }; });
       el('h3', null, lb).textContent = 'Notes';
       var ta = el('textarea', { placeholder: 'ex. couleurs du groupe, morceaux calmes, demandes du chanteur…' }, lb); ta.value = LT.n || ''; ta.oninput = function(){ LT.n = ta.value; ltSave(); };
+      if (LT.pl && LT.pl.length && window.STAGE){ var pw = el('div', { style: 'margin:6px 0 2px' }, lb); el('div', { style: 'font:600 11px var(--fn);letter-spacing:.06em;color:var(--ink-mid);margin-bottom:3px' }, pw).textContent = 'PLACEMENT SUR SCÈNE (DONNÉ PAR LE GROUPE)';
+        var pv = el('div', null, pw); pv.innerHTML = STAGE.svg(LT.pl, { max: 380 }); if (LT.plt) el('div', { style: 'font:12px var(--fb);margin-top:3px' }, pw).textContent = LT.plt; }
       el('h3', null, lb).textContent = 'Setlist';
       var cfx = window.SL_CONFLICTS ? SL_CONFLICTS(LT) : []; if (cfx.length){ var wb = el('div', { style: 'background:#fff3e0;border-left:5px solid #d9822b;padding:6px 10px;margin:4px 0 8px;font:12px var(--fn);color:#6a3a00' }, lb);
         el('b', null, wb).textContent = '⚠ À vérifier avec le groupe'; cfx.forEach(function(x){ el('div', null, wb).textContent = x.txt; }); }
@@ -1433,7 +1435,7 @@
     } else if (window.LIGHT && LIGHT.set){
       // on garde ce que le groupe n'a pas rempli (setlist modèle, réglages des pauses…)
       var lt0 = (LIGHT.get && LIGHT.get()) || {}, nsl = window.PARSE_SL ? PARSE_SL(d.sl || '') : [];
-      var lt1 = Object.assign({}, lt0, { tags: (d.tags || []).length ? d.tags.slice() : (lt0.tags || []), n: d.n || lt0.n || '', sl: nsl.length ? nsl : (lt0.sl || []) }); LIGHT.set(lt1);
+      var lt1 = Object.assign({}, lt0, { tags: (d.tags || []).length ? d.tags.slice() : (lt0.tags || []), n: d.n || lt0.n || '', sl: nsl.length ? nsl : (lt0.sl || []) }); if (d.pl && d.pl.length){ lt1.pl = d.pl; lt1.plt = d.plt || ''; } LIGHT.set(lt1);
       var cfl = window.SL_CONFLICTS ? SL_CONFLICTS(lt1) : []; if (cfl.length) setTimeout(function(){ toast('⚠ ' + esc(nm) + ' : ' + cfl.length + ' contradiction' + (cfl.length > 1 ? 's' : '') + ' entre consignes et setlist (ex. ' + esc(cfl[0].txt) + '). À vérifier avec le groupe.', [], 12000); }, 900);
     }
     if (window.ROUTE && (d.ct || d.tel || d.mail)) ROUTE.contact(nm, d.ct || 'Contact groupe', [d.tel, d.mail].filter(Boolean).join(' · '));

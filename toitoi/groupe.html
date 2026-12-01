@@ -35,6 +35,9 @@ textarea{min-height:110px;font:13px var(--fn)}
 .out input{font:12px var(--fn)}
 .rc li{margin:2px 0}.rc .k{color:var(--ink-mid);font:12px var(--fn)}
 .ok{color:#1A6B1A;font:13px var(--fn)}
+.mus{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--rule);border-radius:6px;padding:6px 8px;margin:6px 0;background:#fff}
+.mus input{flex:1 1 120px;margin:0;min-width:100px}.mus .ins{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 100%}.mus .ins button{font:12px var(--fb);border:1px solid var(--rule);background:var(--paper);border-radius:12px;padding:4px 8px;cursor:pointer}
+.mus .ins button.on{background:#1C1A2B;color:#F3D77A;border-color:#1C1A2B}.mus .rm{border:0;background:none;color:#a33;font-size:18px;cursor:pointer}
 .doc{border:1px solid var(--rule);border-radius:6px;padding:8px 10px;margin:8px 0;background:#fff;font:13px var(--fb)}.doc b{word-break:break-all}.doc .k{font:11px var(--fn);color:var(--ink-mid)}
 .doc .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.doc .acts button{font:12px var(--fb);border:1px solid var(--rule);background:var(--paper);border-radius:14px;padding:6px 10px;cursor:pointer}
 .doc .acts button.x{margin-left:auto;color:#a33}.doc pre{max-height:140px;overflow:auto;background:var(--paper);font:11px var(--fn);padding:6px;margin:6px 0 0;white-space:pre-wrap}
@@ -76,6 +79,15 @@ textarea{min-height:110px;font:13px var(--fn)}
     </div>
     <label for="f-pw">Besoins électriques sur scène</label><input id="f-pw" placeholder="ex. 2 prises côté cour (pedalboard, clavier)">
   </section>
+  <section id="s-pl">
+    <h2>Placement sur scène</h2>
+    <p class="hint" style="margin-top:0">Qui est sur scène, avec quoi, et où (vu du public : jardin à gauche, cour à droite). Fais glisser les ronds sur la scène.</p>
+    <div id="f-mus"></div>
+    <button type="button" class="btn sec" id="f-madd" style="margin:6px 0 10px;font:500 14px var(--fb)">+ Musicien</button>
+    <div id="f-stage" style="background:#fff;border:1px solid var(--rule);border-radius:8px;padding:8px"></div>
+    <label for="f-plt">Précisions sur le placement</label>
+    <textarea id="f-plt" style="min-height:60px" placeholder="ex. le chanteur descend dans le public sur le dernier titre, le guitariste vient au centre pour les solos…"></textarea>
+  </section>
   <section>
     <h2>Lumière</h2>
     <label>Consignes (touche pour choisir, ou ajoute les tiennes)</label>
@@ -111,7 +123,7 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="../consignes.js"></script>
+<script src="../consignes.js?v=2612011920"></script>
 <script>
 (function(){
   var JJ = /[?&]s=jj\b/.test(location.search), SALLE = JJ ? 'Jack Jack' : 'Toï Toï Le Zinc';
@@ -139,9 +151,10 @@ textarea{min-height:110px;font:13px var(--fn)}
       $('#r-sum').innerHTML = '<p style="font:700 20px var(--fd);margin:0 0 6px">' + esc(d.name || 'Groupe') + '</p><ul class="rc">'
         + (d.date ? '<li><span class="k">Date</span> ' + esc(d.date) + '</li>' : '')
         + (d.ct || d.tel || d.mail ? '<li><span class="k">Contact</span> ' + esc([d.ct, d.tel, d.mail].filter(Boolean).join(' · ')) + '</li>' : '')
-        + '<li><span class="k">Son</span> ' + n + ' entrées' + (d.w ? ' · ' + d.w + ' retours' : '') + (d.bl ? ' · backline : ' + esc(d.bl) : '') + '</li>'
+        + (n || d.w || d.bl ? '<li><span class="k">Son</span> ' + n + ' entrées' + (d.w ? ' · ' + d.w + ' retours' : '') + (d.bl ? ' · backline : ' + esc(d.bl) : '') + '</li>' : '')
         + (d.pw ? '<li><span class="k">Électricité</span> ' + esc(d.pw) + '</li>' : '')
         + (d.att && d.att.length ? '<li><span class="k">Documents</span> ' + esc(d.att.join(', ')) + ' (envoyés à part : mail ou partage)</li>' : '')
+        + (d.pl && d.pl.length ? '<li><span class="k">Scène</span> ' + d.pl.length + ' musicien' + (d.pl.length > 1 ? 's' : '') + '<div style="margin-top:6px">' + STAGE.svg(d.pl, { max: 420 }) + '</div>' + (d.plt ? '<div style="font-size:12px;margin-top:4px">' + esc(d.plt) + '</div>' : '') + '</li>' : '')
         + '<li><span class="k">Lumière</span> ' + ((d.tags || []).length ? esc(d.tags.join(', ')) : 'pas de consignes') + (sl ? ' · ' + sl + ' morceaux' : '') + '</li></ul>';
       $('#r-son').href = base + 'son.html#grp=' + m[1];
       $('#r-lum').href = (JJ ? base + '../' : base) + 'index.html#grp=' + m[1];
@@ -209,13 +222,39 @@ textarea{min-height:110px;font:13px var(--fn)}
           if (d.g.sl.length >= 3 && d.g.rid.length < 4 && !$('#f-sl').value.trim()) fill('sl', slNorm(d.g.sl), 'Setlist');
           drawDocs(); }, function(){ d.state = 'erreur'; drawDocs(); }); } });
     this.value = ''; drawDocs(); };
-  var F = ['name', 'date', 'ct', 'tel', 'mail', 'in', 'w', 'bl', 'pw', 'n', 'sl'];
+  // ── placement sur scène : musiciens + positions glissées sur un plan de scène ──
+  var PL = [];
+  function autoPos(ins){ if (/^Batterie/.test(ins)) return [50, 22]; var used = PL.map(function(p){ return p[2]; }), xs = [50, 25, 75, 12, 88, 38, 62];
+    for (var i = 0; i < xs.length; i++) if (used.every(function(u){ return Math.abs(u - xs[i]) > 8; })) return [xs[i], 72]; return [50, 55]; }
+  function drawPl(){ var w = $('#f-mus'); w.innerHTML = '';
+    PL.forEach(function(p, i){ var r = document.createElement('div'); r.className = 'mus'; w.appendChild(r);
+      var nm = document.createElement('input'); nm.placeholder = 'Prénom'; nm.value = p[0]; nm.oninput = function(){ p[0] = nm.value; drawStage(); keep(); }; r.appendChild(nm);
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'rm'; rm.textContent = '✕'; rm.title = 'Retirer'; rm.onclick = function(){ PL.splice(i, 1); drawPl(); keep(); }; r.appendChild(rm);
+      var ib = document.createElement('div'); ib.className = 'ins'; r.appendChild(ib);
+      STAGE.INS.forEach(function(x){ var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1] + ' ' + x[0]; var cur = p[1] ? p[1].split(' + ') : [];
+        if (cur.indexOf(x[0]) >= 0) b.className = 'on';
+        b.onclick = function(){ var c = p[1] ? p[1].split(' + ') : [], k = c.indexOf(x[0]); if (k >= 0) c.splice(k, 1); else c.push(x[0]);
+          var was = !p[1]; p[1] = c.join(' + '); if (was && c.length === 1 && x[0] === 'Batterie'){ p[2] = 50; p[3] = 22; } drawPl(); keep(); }; ib.appendChild(b); }); });
+    drawStage(); }
+  function drawStage(){ var st = $('#f-stage'); st.innerHTML = PL.length ? STAGE.svg(PL, { edit: 1 }) : '<p class="hint" style="margin:4px">Ajoute les musiciens pour les placer.</p>';
+    var sv = st.querySelector('svg'); if (!sv) return;
+    Array.prototype.forEach.call(sv.querySelectorAll('g[data-i]'), function(g){ g.addEventListener('pointerdown', function(ev){ ev.preventDefault(); var i = +g.dataset.i, m = sv.getScreenCTM().inverse();
+      g.setPointerCapture(ev.pointerId);
+      function mv(e){ var pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; pt = pt.matrixTransform(m);
+        PL[i][2] = Math.max(3, Math.min(97, Math.round(pt.x))); PL[i][3] = Math.max(4, Math.min(96, Math.round(pt.y / 62 * 100)));
+        g.setAttribute('transform', 'translate(' + PL[i][2] + ' ' + (PL[i][3] * .62).toFixed(1) + ')'); }
+      function up(){ g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); keep(); }
+      g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up); }); }); }
+  $('#f-madd').onclick = function(){ var xy = autoPos(''); PL.push(['', '', xy[0], xy[1]]); drawPl(); keep(); var ins = $('#f-mus').querySelectorAll('input'); ins[ins.length - 1].focus(); };
+  var F = ['name', 'date', 'ct', 'tel', 'mail', 'in', 'w', 'bl', 'pw', 'n', 'sl', 'plt'];
   // brouillon gardé sur l'appareil du groupe
-  try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && q.get('g')) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; } } catch(e){}
-  function data(){ var d = { v: 1, tags: tags }; if (DOCS.length) d.att = DOCS.map(function(x){ return x.f.name; }); F.forEach(function(k){ var v = $('#f-' + k).value.trim(); if (v) d[k === 'in' ? 'rider' : k] = k === 'w' ? +v : v; }); return d; }
-  function keep(){ try { var d = {}; F.forEach(function(k){ d[k] = $('#f-' + k).value; }); d.tags = tags; localStorage.setItem(KEY, JSON.stringify(d)); } catch(e){} }
+  try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && q.get('g')) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; PL = dr.pl || []; } } catch(e){}
+  if (!PL.length) PL = [['', 'Chant', 50, 72]];
+  function data(){ var d = { v: 1, tags: tags }; if (DOCS.length) d.att = DOCS.map(function(x){ return x.f.name; }); F.forEach(function(k){ var v = $('#f-' + k).value.trim(); if (v) d[k === 'in' ? 'rider' : k] = k === 'w' ? +v : v; });
+    var pl = PL.filter(function(p){ return p[0].trim() || p[1]; }).map(function(p){ return [p[0].trim(), p[1], p[2], p[3]]; }); if (pl.length && !(pl.length === 1 && !pl[0][0])) d.pl = pl; return d; }
+  function keep(){ try { var d = {}; F.forEach(function(k){ d[k] = $('#f-' + k).value; }); d.tags = tags; d.pl = PL; localStorage.setItem(KEY, JSON.stringify(d)); } catch(e){} }
   F.forEach(function(k){ $('#f-' + k).addEventListener('input', keep); }); $('#f-sl').addEventListener('input', function(){ clearTimeout(warnTags.t); warnTags.t = setTimeout(warnTags, 400); });
-  drawTags();
+  drawTags(); drawPl();
   $('#go').onclick = function(){
     var d = data(); if (!d.name){ $('#f-name').focus(); return; }
     encode(d).then(function(c){
