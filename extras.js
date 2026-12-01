@@ -2035,6 +2035,7 @@
           if (d.rt && window.ROUTE) ROUTE.put(d.rt);
           if (d.sp && window.SONREF) SONREF.put(d.sp);
           if (window.LIGHT && window.PAGE_MODE !== 'son') LIGHT.put(d.lt || (d.so && d.so.groups[d.so.cur] && d.so.groups[d.so.cur].lt) || null);
+          if (window.STAGE_FROM) STAGE_FROM(d.so, d.i, d.g);
           if (d.so){ localStorage.setItem(PL.KEY + '-soiree-avant-lien', localStorage.getItem(PL.KEY + '-soiree') || ''); localStorage.setItem(PL.KEY + '-soiree', JSON.stringify(d.so)); } else localStorage.removeItem(PL.KEY + '-soiree');
           sessionStorage.setItem('x-opened', JSON.stringify({ g: d.g || '', had: !!(prev || prevFO) }));
         } catch(e){}
@@ -2252,6 +2253,11 @@
     if (stIn()){ plSave(); plDraw(); } else stOut();
     // l'autre page ouverte dans un autre onglet : mise à jour en direct
     window.addEventListener('storage', function(ev){ if (ev.key === STK && stIn()){ plSave(); plDraw(); } });
+    // soirée ouverte depuis un lien ou une sauvegarde : sa disposition plateau fait foi (on remplace celle du navigateur)
+    window.STAGE_FROM = function(so, items, name){ var all = stGet(), conv = function(L){ return (L || []).filter(stDeco).map(function(it){ var c = JSON.parse(JSON.stringify(it)); delete c.fid; if (c.t === 's_riser'){ c.t = 'prato'; c.uni = 'X'; delete c.lbl; delete c.addr; } return c; }); };
+      var put = function(nm, L){ var k = (nm || '').trim().toLowerCase(); all[k] = { items: conv(L), at: Date.now() }; stEmpty[k] = true; };
+      if (so && so.groups) so.groups.forEach(function(g){ put(g.name, g.impl && g.impl.items); }); else put(name, items);
+      try { localStorage.setItem(STK, JSON.stringify(all)); } catch(e){} };
   }
 
   /* ════════ 23. ◀ ▶ DE L'INSPECTEUR : élément par élément, même après un clic dans l'inspecteur ou une multi-sélection ════════ */
