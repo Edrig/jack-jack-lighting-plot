@@ -123,6 +123,27 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 #sc .ft{display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #2a2a2a}
 #sc .ft button{flex:1;font-size:24px;font-weight:700;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px}#sc .ft button small{font-size:12px;font-weight:400;color:#999}
 #sc .ft button.go{flex:2;background:#f0b44c;color:#111;border-color:#f0b44c}#sc .ft button.go small{color:#333}#sc .ft button:disabled{opacity:.3}
+/* mode concert : téléphone */
+#sc{padding-top:env(safe-area-inset-top)}
+#sc .hd{gap:6px;padding:8px 10px}#sc .hd b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+#sc .hd>span{white-space:nowrap;font-size:13px}#sc .hd button{padding:6px 9px;min-height:38px;font-size:13px;flex:none}
+#sc .clk{flex-wrap:nowrap;gap:10px;overflow:hidden;white-space:nowrap;padding:6px 10px;font-size:13px}#sc .clk .big{font-size:20px}
+#sc .tg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;padding:5px 10px}#sc .tg.open{white-space:normal}
+#sc .nev{padding:4px 10px 0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sc .prg{margin:6px 10px 0}
+#sc .cur{padding:10px 14px;margin:8px 0;border-left-width:6px}#sc .cur .t{font-size:clamp(26px,8vw,56px);margin:4px 0 6px}#sc .cur .a{font-size:clamp(18px,5.4vw,30px)}
+#sc .cur .no{font-size:clamp(15px,4.4vw,24px);margin-top:8px}#sc .fxl span{font-size:14px}
+#sc .nxt{padding:8px 14px}#sc .nxt .t{font-size:17px}#sc .nxt .band{height:6px;margin-bottom:4px}
+#sc .ft{gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}#sc .ft button{min-height:clamp(64px,11vh,96px);font-size:22px}
+@media (max-width:420px){#sc .lb{display:none}#sc .hd button{padding:6px 8px}}
+@media (max-width:360px){#sc .clk>span:nth-child(2){display:none}#sc .ft button{font-size:19px}}
+@media (max-height:700px),(max-width:360px){#sc .nxt .no,#sc .nxt .a~.a,#sc .nxt .q{display:none}#sc .nxt{padding:6px 14px}#sc .nxt .l{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:14px}#sc .nxt .t{font-size:16px}#sc .nxt .tr{font-size:12px}#sc .cur .l{font-size:14px;gap:8px}#sc .cur .l .n{font-size:18px}#sc .band{height:10px;margin-bottom:6px}}
+/* paysage sur téléphone : morceau en cours à gauche, suivant et boutons à droite */
+@media (orientation:landscape) and (max-height:520px){
+  #sc{display:grid;grid-template-columns:1.4fr 1fr;grid-template-rows:auto auto auto auto 1fr auto;column-gap:0}
+  #sc>*{grid-column:1/-1}#sc .cur{grid-column:1;grid-row:5/7;margin:4px 0}#sc .nxt{grid-column:2;grid-row:5;border-top:none;border-left:1px solid #2a2a2a;overflow:hidden}
+  #sc .ft{grid-column:2;grid-row:6;border-left:1px solid #2a2a2a}#sc .ft button{min-height:56px}#sc .np{max-height:30vh;overflow:auto}
+  #sc .tg{display:none}#sc .cur .t{font-size:clamp(24px,5vw,44px)}
+}
 /* impression */
 #print{display:none}
 @media print{
@@ -173,7 +194,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612010139"></script>
+<script src="consignes.js?v=2612010147"></script>
 <script>
 (function(){
   'use strict';
@@ -416,12 +437,12 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   var SCI = 0, SC = {};
   $('#d-play').onclick = function(){ var sl = LT.sl.filter(function(r){ return r[0] || r[1]; }); if (!sl.length && !LT.n && !LT.tags.length){ toast('Setlist vide.'); return; }
     var o = el('div', { id: 'sc' }, document.body), hd = el('div', { 'class': 'hd' }, o); el('b', null, hd).textContent = grpName(); var pos = el('span', { style: 'color:#888' }, hd);
-    var GN = VIEW === 'son' ? (LT.ns || '') : LT.n; if (GN){ var nb = el('button', { type: 'button' }, hd); nb.textContent = 'Notes'; nb.onclick = function(){ np.hidden = !np.hidden; }; }
-    var syb = el('button', { type: 'button', title: 'Synchro avec un autre appareil (son / lumière)' }, hd); function syShow(){ syb.textContent = SY.code ? (SY.ok ? '🔗 ' + SY.code : '⛓ ' + SY.code) : '🔗'; syb.style.borderColor = SY.code ? (SY.ok ? '#2FA84F' : '#A12A1F') : ''; } SY.st = syShow; syShow(); syb.onclick = function(){ syPanel(syShow); };
-    var mk = el('button', { type: 'button', title: 'Ajouter un repère au temps actuel du morceau (pendant les balances, par exemple)' }, hd); mk.textContent = '⏱ Repère';
+    var GN = VIEW === 'son' ? (LT.ns || '') : LT.n; if (GN){ var nb = el('button', { type: 'button' }, hd); nb.innerHTML = '📝<span class="lb"> Notes</span>'; nb.title = 'Notes générales'; nb.onclick = function(){ np.hidden = !np.hidden; }; }
+    var syb = el('button', { type: 'button', title: 'Synchro avec un autre appareil (son / lumière)' }, hd); function syShow(){ syb.innerHTML = (SY.code ? (SY.ok ? '🔗' : '⛓') + '<span class="lb"> ' + SY.code + '</span>' : '🔗'); syb.style.borderColor = SY.code ? (SY.ok ? '#2FA84F' : '#A12A1F') : ''; } SY.st = syShow; syShow(); syb.onclick = function(){ syPanel(syShow); };
+    var mk = el('button', { type: 'button', title: 'Ajouter un repère au temps actuel du morceau (pendant les balances, par exemple)' }, hd); mk.innerHTML = '⏱<span class="lb"> Repère</span>';
     mk.onclick = function(){ if (!SC.t0){ flash('Touchez d\'abord « Top départ »'); return; } var r = sl[SCI], sec = Math.round((Date.now() - SC.s0) / 1000); r[EI] = r[EI] || []; r[EI].push([sec, 'Repère', '']); r[EI].sort(function(a, b){ return a[0] - b[0]; }); save(); flash('Repère à ' + durF(sec) + ' enregistré'); };
     var x = el('button', { type: 'button' }, hd); x.textContent = '✕'; x.onclick = close;
-    var clk = el('div', { 'class': 'clk' }, o), prg = el('div', { 'class': 'prg' }, o), nev = el('div', { 'class': 'nev' }, o); if (VIEW !== 'son' && LT.tags.length) el('div', { 'class': 'tg' }, o).textContent = LT.tags.join(' · ');
+    var clk = el('div', { 'class': 'clk' }, o), prg = el('div', { 'class': 'prg' }, o), nev = el('div', { 'class': 'nev' }, o); if (VIEW !== 'son' && LT.tags.length){ var tgd = el('div', { 'class': 'tg', title: 'Toucher pour tout voir' }, o); tgd.textContent = LT.tags.join(' · '); tgd.onclick = function(){ tgd.classList.toggle('open'); }; }
     var np = el('div', { 'class': 'np' }, o); np.textContent = GN; np.hidden = !!sl.length;
     var al = el('div', { 'class': 'al' }, o); al.hidden = true;
     var cur = el('div', { 'class': 'cur' }, o), nxt = el('div', { 'class': 'nxt' }, o), ft = el('div', { 'class': 'ft' }, o), pv = el('button', { type: 'button' }, ft), nx = el('button', { type: 'button', 'class': 'go' }, ft);
