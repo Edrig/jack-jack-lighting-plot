@@ -1605,6 +1605,11 @@
     var exp = $('#plExport'); if (exp) exp.parentNode.insertBefore(sb, exp); else tools.appendChild(sb);
   }
   function receive(){
+    // lien court vers une soirée rangée dans le dépôt : #demo=nom (fichier demos/nom.txt)
+    var dm = /[#&]demo=([A-Za-z0-9_-]+)/.exec(location.hash);
+    if (dm){ var base = (($('script[src*="extras.js"]') || {}).src || 'extras.js').replace(/extras\.js[^/]*$/, '');
+      fetch(base + 'demos/' + dm[1] + '.txt', { cache: 'no-cache' }).then(function(r){ if (!r.ok) throw 0; return r.text(); }).then(function(t){ var c = (/impl=([A-Za-z0-9_-]+)/.exec(t) || [])[1]; if (!c) throw 0; history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); receive(); }, function(){ toast('Démo introuvable.', [], 5000); });
+      return; }
     var m = /[#&]impl=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
     decode(m[1]).then(function(d){
       d = unpackShare(d);
