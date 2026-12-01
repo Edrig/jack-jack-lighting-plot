@@ -1063,7 +1063,8 @@
       '#lt-scene button{font:14px var(--fn,monospace);background:#1c1c1c;color:#eee;border:1px solid #3a3a3a;border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}',
       '#lt-scene .tg{padding:6px 12px;font-size:12px;color:#f0b44c;border-bottom:1px solid #222}',
       '#lt-scene .np{padding:12px;font-size:15px;white-space:pre-wrap;color:#ccc;background:#151515;border-bottom:1px solid #222}',
-      '#lt-scene .cur{flex:1;display:flex;flex-direction:column;justify-content:center;padding:16px 18px;border-left:6px solid #f0b44c;margin:10px 0;overflow:auto}',
+      '#lt-scene .cur>:first-child{margin-top:auto}#lt-scene .cur>:last-child{margin-bottom:auto}#lt-scene .nxt .no{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
+      '#lt-scene .cur{flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:16px 18px;border-left:6px solid #f0b44c;margin:10px 0;overflow:auto}',
       '#lt-scene .l{display:flex;gap:14px;align-items:baseline;color:#888;font-size:16px}#lt-scene .cur .l .n{font-size:22px;color:#f0b44c}',
       '#lt-scene .cur .t{font-size:clamp(30px,9vw,64px);font-weight:700;line-height:1.1;margin:6px 0 10px}',
       '#lt-scene .cur .a{font-size:clamp(20px,6vw,36px);color:#f0b44c}#lt-scene .cur .no{font-size:clamp(17px,4.8vw,28px);color:#eee;margin-top:10px;white-space:pre-wrap}',
@@ -1185,7 +1186,7 @@
       var r = (R2.h || []).filter(function(x){ return /^set/i.test(x[3] || '') && (x[3] || '').toLowerCase().indexOf(nm) >= 0; })[0]; if (!r) return null;
       var f = function(s){ var m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); if (!m) return null; var v = (+m[1]) * 60 + (+m[2]); return +m[1] < 8 ? v + 1440 : v; }; return { a: f(r[0]), b: f(r[1]) }; }
     function hm(v){ v = ((Math.round(v) % 1440) + 1440) % 1440; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); }
-    function cues(note){ var o = [], re = /(\d{1,2}):(\d{2})(?!\d)\s*([^,;\n]*)/g, m, t = String(note || ''); while ((m = re.exec(t))) o.push([(+m[1]) * 60 + (+m[2]), (m[3] || '').trim() || t]); return o; }
+    function cues(note){ var o = [], re = /(\d{1,2}):(\d{2})(?!\d)\s*([^,;·\n]*)/g, m, t = String(note || ''); while ((m = re.exec(t))) o.push([(+m[1]) * 60 + (+m[2]), (m[3] || '').trim() || t]); return o; }
     // export console : une cue par morceau, nommée d'après la setlist
     function consoleExport(){
       var sl = LT.sl.filter(function(r){ return r[0]; }), gn = grpName() || 'Groupe';
@@ -1307,7 +1308,8 @@
     function sonItems(){ var m = sonMap(), so = soLoad(), name = so ? (so.groups[so.cur].name || '') : ($('#plGroup') && $('#plGroup').value || ''), idx = so ? so.cur : 0;
       if (window.SON_FOR){ name = SON_FOR.n; idx = SON_FOR.i; }
       // priorité : même nom (page son de ce navigateur, puis lien reçu), puis même place dans la soirée
-      var r = refMap(), k = name.toLowerCase(); return (k && (m[k] || r[k])) || r['#' + idx] || m['#' + idx] || null; }
+      var r = refMap(), k = name.toLowerCase(), named = Object.keys(m).concat(Object.keys(r)).some(function(x){ return x[0] !== '#'; });
+      if (k && (m[k] || r[k])) return m[k] || r[k]; if (k && named) return null; return r['#' + idx] || m['#' + idx] || null; }
     function sonLayer(){
       var old = svgs.sol.querySelector('#son-ghost'); if (old) old.remove();
       if (!sonOn) return; var so0 = sonItems(); if (!so0 || (!so0.it.length && !so0.mc.length)) return; var items = so0.it;
