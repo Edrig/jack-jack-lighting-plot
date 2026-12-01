@@ -766,6 +766,12 @@
     var dup = el('button', { type: 'button', title: 'Nouveau groupe à partir de celui-ci (même implantation et même patch)' }, soBar); dup.textContent = '⧉ Dupliquer';
     dup.onclick = function(){ var o2 = o || soInit(); soSync(o2); var c = JSON.parse(JSON.stringify(o2.groups[o2.cur])); c.name = c.name + ' (copie)'; if (c.impl) c.impl.group = c.name; o2.groups.splice(o2.cur + 1, 0, c); soSave(o2); soGo(o2, o2.cur + 1); };
     if (o && o.groups.length > 1){
+      var all = el('button', { type: 'button', title: 'Copier l\'implantation de ce groupe (positions, patch, alimentation) sur tous les autres groupes de la soirée' }, soBar); all.textContent = '⇉ Implantation à tous';
+      all.onclick = function(){ var o2 = o; soSync(o2); var src = o2.groups[o2.cur], n = o2.groups.length - 1;
+        if (!confirm('Copier l\'implantation de « ' + (src.name || 'ce groupe') + ' » sur les ' + n + ' autres groupes ? Leur implantation actuelle sera remplacée (consignes et setlists ne changent pas).')) return;
+        var it = JSON.stringify((src.impl && src.impl.items) || []);
+        o2.groups.forEach(function(g2, k){ if (k === o2.cur) return; g2.impl = Object.assign({}, g2.impl || {}, { items: JSON.parse(it), group: g2.name || '' }); });
+        soSave(o2); soRender(); toast('Implantation copiée sur ' + n + ' groupe' + (n > 1 ? 's' : '') + '. ↶ sur chaque groupe ne l\'annule pas : refais la copie depuis un autre groupe au besoin.', [], 6000); };
       var g = o.groups[cur];
       el('span', { 'class': 'so-l' }, soBar).textContent = 'Balance';
       var ib = el('input', { type: 'time', value: g.bal || '' }, soBar); ib.onchange = function(){ g.bal = ib.value; soSave(o); };
