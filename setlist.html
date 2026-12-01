@@ -124,7 +124,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 #sc .ft button{flex:1;font-size:24px;font-weight:700;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px}#sc .ft button small{font-size:12px;font-weight:400;color:#999}
 #sc .ft button.go{flex:2;background:#f0b44c;color:#111;border-color:#f0b44c}#sc .ft button.go small{color:#333}#sc .ft button:disabled{opacity:.3}
 /* mode concert : téléphone */
-#sc{padding-top:env(safe-area-inset-top)}
+#sc{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+@media (orientation:landscape) and (pointer:coarse){#sc{padding-left:max(env(safe-area-inset-left),34px);padding-right:max(env(safe-area-inset-right),34px)}}
 #sc .hd{gap:6px;padding:8px 10px}#sc .hd b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 #sc .hd>span{white-space:nowrap;font-size:13px}#sc .hd button{padding:6px 9px;min-height:38px;font-size:13px;flex:none}
 #sc .clk{flex-wrap:nowrap;gap:10px;overflow:hidden;white-space:nowrap;padding:6px 10px;font-size:13px}#sc .clk .big{font-size:20px}
@@ -200,7 +201,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612010149"></script>
+<script src="consignes.js?v=2612010151"></script>
 <script>
 (function(){
   'use strict';
