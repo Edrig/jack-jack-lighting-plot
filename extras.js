@@ -1484,8 +1484,11 @@
     var mAdd = el('button', { type: 'button', title: 'Ajouter un musicien sur le plan sol (prénom et instrument)' }); mAdd.textContent = '+ Musicien'; mAdd.onclick = musAdd;
     function placeMus(){ var bar = $('#soiree'); if (!bar) return; if (mTg.parentNode !== bar) bar.appendChild(mTg); if (mAdd.parentNode !== bar) bar.appendChild(mAdd); mTg.style.display = ((LT.pl && LT.pl.length) || (LT.pr && LT.pr.length)) ? '' : 'none'; }
     var _srM = soRender; soRender = function(){ _srM(); placeMus(); musLayer(); };
-    var pal0 = $('.lp-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien' }); pb.textContent = '🎤 Musicien'; pb.onclick = musAdd; pal0.appendChild(pb);
-      var pb2 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un praticable 2 × 1 m' }); pb2.textContent = '▭ Prato 2×1'; pb2.onclick = prAdd; pal0.appendChild(pb2); }
+    // la palette est redessinée à chaque changement : on y remet nos deux boutons à chaque fois
+    var pal0 = $('.lp-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien (prénom et instrument)' }); pb.textContent = '🎤 Musicien'; pb.onclick = musAdd;
+      var pb2 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un praticable 2 × 1 m' }); pb2.textContent = '▭ Prato 2×1'; pb2.onclick = prAdd;
+      var putB = function(){ if (pb.parentNode !== pal0) pal0.appendChild(pb); if (pb2.parentNode !== pal0) pal0.appendChild(pb2); };
+      new MutationObserver(putB).observe(pal0, { childList: true }); putB(); }
     placeMus(); musLayer();
     window.MUS = { add: musAdd, prato: prAdd, parse: musParse, layer: musLayer };
   }
