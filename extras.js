@@ -760,7 +760,7 @@
     list.forEach(function(g, i){
       var b = el('button', { type: 'button', 'class': 'so-t' + (i === cur ? ' on' : '') }, soBar);
       b.textContent = (i + 1) + ' · ' + (g.name || 'Groupe ' + (i + 1)) + (g.set ? ' · ' + g.set : '');
-      b.onclick = function(){ if (i === cur) return; soGo(o || soInit(), i); };
+      b.onclick = function(){ if (i === cur) return; soGo(soLoad() || o || soInit(), i); };   // relu : les autres groupes ont pu changer (éléments permanents)
     });
     var add = el('button', { type: 'button', title: 'Ajouter un groupe à la soirée (implantation et patch vides)' }, soBar); add.textContent = '+ Groupe';
     add.onclick = function(){ var o2 = o || soInit(); soSync(o2); var pm = (o2.groups[o2.cur].impl && o2.groups[o2.cur].impl.items || []).filter(function(it){ return it.perm; }); o2.groups.push({ name: 'Groupe ' + (o2.groups.length + 1), bal: '', set: '', impl: pm.length ? { items: JSON.parse(JSON.stringify(pm)), group: 'Groupe ' + (o2.groups.length + 1), date: '' } : null, son: null }); soSave(o2); soGo(o2, o2.groups.length - 1); };
@@ -921,7 +921,7 @@
     var so = soLoad(); if (!so) return;
     so.groups.forEach(function(g, i){ if (i === so.cur) return; g.impl = g.impl || { items: [], group: g.name, date: '' }; g.impl.items = g.impl.items || [];
       var ex = g.impl.items.find(function(x){ return x.uid === it.uid; });
-      if (on && !ex){ var c = JSON.parse(JSON.stringify(it)); delete c.fid; g.impl.items.push(c); }
+      if (on && !ex){ var c = JSON.parse(JSON.stringify(it)); delete c.fid; delete c.lk; if (c.t === 'mus') delete c.lbl; g.impl.items.push(c); }
       else if (ex) ex.perm = on; });
     soSave(so);
   }
@@ -930,7 +930,12 @@
     _pdP();
     if (!PL.on || !PL.layer) return;
     var gs = PL.layer.querySelectorAll(':scope > .plitem');
-    PL.items.forEach(function(it, i){ if (!it.perm || !gs[i]) return; var b; try { b = gs[i].querySelector('g').getBBox(); } catch(e){ return; }
+    function tbox(host){ var I = host.getScreenCTM(), bb = null; if (!I) return null; I = I.inverse();   // boîte réelle à l'écran (rotation comprise), en coordonnées du plan
+      Array.prototype.forEach.call(host.children, function(ch){ if (ch.tagName !== 'g' || /perm-pin/.test(ch.getAttribute('class') || '')) return; try { var b = ch.getBBox(), M = I.multiply(ch.getScreenCTM()); if (!b.width && !b.height) return;
+        [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].forEach(function(q){ var X = M.a * q[0] + M.c * q[1] + M.e, Y = M.b * q[0] + M.d * q[1] + M.f;
+          if (!bb || X - Y > bb.X - bb.Y) bb = { X: X, Y: Y }; }); } catch(e){} });   // coin réel le plus en haut à droite
+      return bb && { x: bb.X - 2, y: bb.Y + 2, width: 0, height: 0 }; }
+    PL.items.forEach(function(it, i){ if (!it.perm || !gs[i]) return; var b = tbox(gs[i]); if (!b) return;
       var pin = e('g', { 'class': 'perm-pin', 'pointer-events': 'none' }, gs[i]); e('circle', { cx: b.x + b.width + 2, cy: b.y - 2, r: 5.5, fill: '#1C1408' }, pin); txt(pin, b.x + b.width + 2, b.y + 1, '◆', { fs: 7, fill: '#FFD58A' }).setAttribute('style', 'stroke:none'); });
     var host = $('#ib .ib'), it2 = PL.items[PL.sel];
     if (!host || !it2 || PL.msel.length > 1 || host.querySelector('.perm-row')) return;
@@ -946,7 +951,18 @@
       var gone = permBefore.filter(function(u){ return now.indexOf(u) < 0 && !PL.items.some(function(x){ return x.uid === u; }); });
       if (gone.length){ so.groups.forEach(function(g, i){ if (i !== so.cur && g.impl && g.impl.items) g.impl.items = g.impl.items.filter(function(x){ return gone.indexOf(x.uid) < 0; }); }); soSave(so); } }
     permBefore = PL.items.filter(function(x){ return x.perm; }).map(function(x){ return x.uid; });
+    if (so && permSync(so)) soSave(so);
     _pSave(); };
+  // « reste toute la soirée » : présent sur le plan de chaque groupe ; projecteurs, pratos, sources gardent la même place partout,
+  // un musicien peut changer de place et de nom d'un groupe à l'autre
+  function permSync(so){ var ch = false, P = PL.items.filter(function(x){ return x.perm && x.uid; }); if (!P.length) return false;
+    so.groups.forEach(function(g, i){ if (i === so.cur) return; g.impl = g.impl || { items: [], group: g.name, date: '' }; var L = g.impl.items = g.impl.items || [];
+      P.forEach(function(p){ var ex = L.find(function(x){ return x.uid === p.uid; });
+        if (!ex){ var c = JSON.parse(JSON.stringify(p)); delete c.fid; delete c.lk; if (p.t === 'mus'){ delete c.lbl; } L.push(c); ch = true; return; }
+        if (!ex.perm){ ex.perm = true; ch = true; }
+        if (p.t === 'mus') return;
+        ['t', 'x', 'y', 'rot', 'addr', 'uni', 'lbl', 'ins'].forEach(function(k){ if (JSON.stringify(ex[k]) !== JSON.stringify(p[k])){ if (p[k] === undefined) delete ex[k]; else ex[k] = JSON.parse(JSON.stringify(p[k])); ch = true; } }); }); });
+    return ch; }
   el('style', null, document.head).textContent = '.perm-row{display:flex;align-items:center;gap:4px;margin:8px 0 2px;font:11px var(--fn,monospace);cursor:pointer}.perm-row input{width:auto}';
 
   /* ════════ 10. CHANGEMENTS DE PLATEAU (entre deux groupes de la soirée) ════════ */
