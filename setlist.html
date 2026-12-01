@@ -80,6 +80,10 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 .evadd{align-self:flex-start;border:1px dashed var(--gold);background:none;color:var(--gold);border-radius:12px;padding:3px 10px;font:11px var(--fn);cursor:pointer}
 .vsw{display:flex;gap:4px}.vsw a{font:12px var(--fn);padding:5px 10px;border:1px solid var(--ink);border-radius:14px;text-decoration:none;color:var(--ink)}.vsw a.on{background:var(--ink);color:var(--paper)}
 .lum-ro{grid-column:2;font:11px var(--fn);color:var(--ink-light)}
+.chb{position:relative}.chb .chn{position:absolute;top:-4px;right:-4px;background:#E0262B;color:#fff;font:700 11px var(--fn);font-style:normal;border-radius:9px;padding:1px 5px}
+.chp>div{display:flex;flex-direction:column;max-height:86vh}.chl{flex:1;overflow:auto;min-height:180px;max-height:52vh;background:#fff;border:1px solid var(--rule);border-radius:6px;padding:6px;margin-top:8px}
+.chm{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;padding:5px 6px;border-radius:6px;margin:3px 0;background:var(--paper-dark);font:14px var(--fb)}.chm b{font:600 12px var(--fn);color:var(--ink-mid)}.chm i{font:11px var(--fn);color:var(--ink-light);font-style:normal}
+.chm.me{background:#e6f2e6}.chp .chips button{font-size:13px}
 .empty{text-align:center;color:var(--ink-mid);padding:20px}
 .dock{position:fixed;left:0;right:0;bottom:0;background:var(--ink);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:center;flex-wrap:wrap;z-index:20}
 .dock button{border:none;border-radius:6px;padding:11px 14px;font:600 13px var(--fb);cursor:pointer;background:#2c2416;color:var(--paper)}
@@ -94,6 +98,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   .song .r1 input.t{grid-column:1/4}.song .r1 .bpmw{grid-column:1/3}.song .r1 .trw{grid-column:3/5}.song .r1 select{width:100%}
   .song .acts{position:static;grid-column:2;justify-content:flex-end}
   .dock button{flex:1;padding:12px 6px}
+  header{padding:8px 10px;gap:8px}header h1{font-size:17px;flex-basis:100%}
   .bar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.bar button{white-space:nowrap}.bar .sp{display:none}
   .gh b{font-size:18px}
 }
@@ -198,10 +203,11 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 </div>
 <div class="dock">
   <button type="button" id="d-add">+ Morceau</button>
+  <button type="button" class="chb lbl" id="d-chat">💬 Tchat</button>
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612010157"></script>
+<script src="consignes.js?v=2612010232"></script>
 <script>
 (function(){
   'use strict';
@@ -425,12 +431,52 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   var SY = { dev: Math.random().toString(36).slice(2, 10), es: null, h: null, code: (function(){ try { return localStorage.getItem('sync-code') || ''; } catch(e){ return ''; } })(),
     mode: (function(){ try { return localStorage.getItem('sync-mode') || 'both'; } catch(e){ return 'both'; } })(), auto: (function(){ try { return localStorage.getItem('sync-auto') === '1'; } catch(e){ return false; } })() };
   (function(){ var m = /[#&]sync=([a-z0-9]{4,16})/.exec(location.hash); if (m){ SY.code = m[1]; try { localStorage.setItem('sync-code', SY.code); } catch(e){} } })();
-  function syTopic(){ return 'https://ntfy.sh/ttz-setlist-' + SY.code; }
-  function syConnect(){ syClose(); if (!SY.code || !window.EventSource) return; try { SY.es = new EventSource(syTopic() + '/sse'); } catch(e){ return; }
-    SY.es.onmessage = function(e){ var d; try { d = JSON.parse(e.data); if (d.event !== 'message') return; d = JSON.parse(d.message); } catch(x){ return; } if (d.d === SY.dev) return; SY.last = Date.now(); if (SY.h) SY.h(d); };
-    SY.es.onopen = function(){ SY.ok = true; if (SY.st) SY.st(); }; SY.es.onerror = function(){ SY.ok = false; if (SY.st) SY.st(); }; }
+  // salon chiffré : le nom du sujet ntfy est une empreinte du code, les messages sont chiffrés (AES-GCM) avec une clé tirée du code
+  function syKey(){ if (SY._k && SY._kc === SY.code) return SY._k; SY._kc = SY.code; var te = new TextEncoder();
+    SY._k = Promise.all([crypto.subtle.digest('SHA-256', te.encode('ttz-sync:' + SY.code)),
+      crypto.subtle.importKey('raw', te.encode(SY.code), 'PBKDF2', false, ['deriveKey']).then(function(b){ return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: te.encode('ttz-setlist-sync'), iterations: 50000, hash: 'SHA-256' }, b, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); })])
+      .then(function(r){ var h = Array.prototype.map.call(new Uint8Array(r[0]), function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); return { topic: 'ttzs' + h.slice(0, 28), key: r[1] }; });
+    return SY._k; }
+  function b64e(u){ var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function b64d(s){ var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function syConnect(){ syClose(); if (!SY.code || !window.EventSource || !window.crypto || !crypto.subtle) return; var code = SY.code;
+    syKey().then(function(k){ if (code !== SY.code) return; try { SY.es = new EventSource('https://ntfy.sh/' + k.topic + '/sse?since=2h'); } catch(e){ return; }
+      SY.es.onmessage = function(e){ var n; try { n = JSON.parse(e.data); } catch(x){ return; } if (n.event !== 'message' || !n.message) return;
+        var raw; try { raw = b64d(n.message); } catch(x){ return; }
+        crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k.key, raw.slice(12)).then(function(pt){ var d = JSON.parse(new TextDecoder().decode(pt)); if (d.d === SY.dev) return;
+          var age = Date.now() - (d.ts || 0);
+          if (d.k === 'chat'){ chatRecv(d, age > 15000); return; }
+          if (age > 15000) return;   // ancien état rejoué par le relais : ignoré
+          SY.last = Date.now(); if (SY.h) SY.h(d); }, function(){}); };
+      SY.es.onopen = function(){ SY.ok = true; if (SY.st) SY.st(); chatBadge(); }; SY.es.onerror = function(){ SY.ok = false; if (SY.st) SY.st(); chatBadge(); }; }); }
   function syClose(){ if (SY.es){ SY.es.close(); SY.es = null; } SY.ok = false; }
-  function sySend(m){ if (!SY.code) return; if (m.k === 'state' && SY.mode === 'follow' && !m.force) return; m.d = SY.dev; fetch(syTopic(), { method: 'POST', body: JSON.stringify(m) }).catch(function(){}); }
+  function sySend(m){ if (!SY.code) return; if (m.k === 'state' && SY.mode === 'follow' && !m.force) return; m.d = SY.dev; m.ts = Date.now();
+    syKey().then(function(k){ var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k.key, new TextEncoder().encode(JSON.stringify(m))).then(function(ct){ var u = new Uint8Array(12 + ct.byteLength); u.set(iv); u.set(new Uint8Array(ct), 12);
+      return fetch('https://ntfy.sh/' + k.topic, { method: 'POST', body: b64e(u) }); }); }).catch(function(){}); }
+  /* ── tchat de la régie (même salon que la synchro) ── */
+  var CH = { name: (function(){ try { return localStorage.getItem('sync-name') || ''; } catch(e){ return ''; } })() || (VIEW === 'son' ? 'Son' : 'Lumière'), unread: 0, open: null };
+  var QUICK = ['Prêt ?', 'Go !', 'OK 👍', 'On attend 2 min', 'Changement de morceau', 'Plus fort dans les retours', 'Problème micro', 'Coupe la fumée', 'Noir', 'Rappel !'];
+  function chKey(){ return 'sync-chat:' + SY.code; }
+  function chLoad(){ try { return JSON.parse(localStorage.getItem(chKey()) || '[]'); } catch(e){ return []; } }
+  function chSave(l){ try { localStorage.setItem(chKey(), JSON.stringify(l.slice(-150))); } catch(e){} }
+  function chatRecv(d, old){ var l = chLoad(); if (l.some(function(m){ return m.id === d.id; })) return; l.push({ id: d.id, n: d.n || '?', t: d.t, ts: d.ts }); l.sort(function(a, b){ return a.ts - b.ts; }); chSave(l);
+    if (CH.open) CH.open(); else if (!old){ CH.unread++; chatBadge(); if (SY.cf) SY.cf('💬 ' + (d.n || '?') + ' : ' + d.t); else toast('💬 ' + (d.n || '?') + ' : ' + d.t); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch(e){} } }
+  function chatSend(t){ t = String(t || '').trim(); if (!t || !SY.code) return; var m = { k: 'chat', id: Math.random().toString(36).slice(2, 11), n: CH.name, t: t.slice(0, 300) }; sySend(m);
+    var l = chLoad(); l.push({ id: m.id, n: CH.name, t: m.t, ts: Date.now(), me: 1 }); chSave(l); if (CH.open) CH.open(); }
+  function chatBadge(){ document.querySelectorAll('.chb').forEach(function(b){ b.innerHTML = '💬' + (CH.unread ? '<i class="chn">' + CH.unread + '</i>' : '') + (b.classList.contains('lbl') ? ' Tchat' : ''); b.classList.toggle('off', !SY.code); }); }
+  function chatPanel(){ CH.unread = 0; chatBadge();
+    var o = el('div', { 'class': 'pop chp', style: 'z-index:210' }, document.body), b = el('div', null, o);
+    var hd = el('div', { 'class': 'bar' }, b); el('b', { style: 'flex:1;font:700 16px var(--fb)' }, hd).textContent = '💬 Tchat régie' + (SY.code ? ' · ' + SY.code : '');
+    var nm = el('input', { value: CH.name, title: 'Ton nom dans le tchat', style: 'width:110px;padding:6px' }, hd); nm.oninput = function(){ CH.name = nm.value.trim() || CH.name; try { localStorage.setItem('sync-name', CH.name); } catch(e){} };
+    var x = el('button', { type: 'button' }, hd); x.textContent = '✕';
+    if (!SY.code){ var p = el('p', { style: 'font:13px var(--fb)' }, b); p.textContent = 'Pas de salon : crée ou rejoins un code de synchro, le tchat utilise le même. '; var go = el('button', { type: 'button', 'class': 'btn go' }, p); go.textContent = '🔗 Code de synchro'; go.onclick = function(){ o.remove(); syPanel(function(){ chatBadge(); }); }; }
+    var ls = el('div', { 'class': 'chl' }, b), qk = el('div', { 'class': 'chips', style: 'margin:6px 0' }, b);
+    QUICK.forEach(function(q){ var c = el('button', { type: 'button' }, qk); c.textContent = q; c.onclick = function(){ chatSend(q); }; });
+    var row = el('div', { 'class': 'bar' }, b), inp = el('input', { placeholder: 'message…', style: 'flex:1;padding:9px;font:15px var(--fb)' }, row), sd = el('button', { type: 'button', 'class': 'go' }, row); sd.textContent = 'Envoyer';
+    function send(){ chatSend(inp.value); inp.value = ''; inp.focus(); } sd.onclick = send; inp.onkeydown = function(e){ if (e.key === 'Enter') send(); };
+    function draw(){ ls.innerHTML = ''; var l = chLoad(); if (!l.length) ls.innerHTML = '<p style="color:var(--ink-light);font:12px var(--fn)">Aucun message.</p>';
+      l.forEach(function(m){ var d = el('div', { 'class': 'chm' + (m.me ? ' me' : '') }, ls); el('b', null, d).textContent = m.me ? 'moi' : m.n; el('span', null, d).textContent = m.t; el('i', null, d).textContent = new Date(m.ts).toTimeString().slice(0, 5); }); ls.scrollTop = ls.scrollHeight; }
+    CH.open = draw; draw(); function close(){ CH.open = null; o.remove(); } x.onclick = close; o.onclick = function(e){ if (e.target === o) close(); }; if (SY.code) setTimeout(function(){ inp.focus(); }, 50); }
   function syPanel(after){ var o = el('div', { 'class': 'pop', style: 'z-index:200' }, document.body), b = el('div', null, o);
     b.innerHTML = '<h3>Synchro entre appareils</h3><p style="font:12px var(--fn);color:var(--ink-mid)">Le son et la lumière suivent le même morceau, chacun avec sa vue. Même code sur chaque téléphone. Il faut du réseau (4G ou wifi).</p>';
     var row = el('div', { 'class': 'bar' }, b), inp = el('input', { placeholder: 'code', value: SY.code, style: 'font:18px var(--fn);width:160px;padding:8px;text-transform:lowercase' }, row);
@@ -444,7 +490,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     ac.onchange = function(){ SY.auto = ac.checked; try { localStorage.setItem('sync-auto', ac.checked ? '1' : '0'); } catch(e){} };
     var lk = el('p', { style: 'font:12px var(--fn);word-break:break-all' }, b);
     function show(){ lk.textContent = SY.code ? 'Lien pour l\'autre appareil : ' + location.origin + location.pathname + '?k=' + encodeURIComponent(K) + (VIEW === 'son' ? '' : '&v=son') + '&play=1#sync=' + SY.code : 'Synchro arrêtée.'; }
-    function setc(c){ SY.code = c; try { if (c) localStorage.setItem('sync-code', c); else localStorage.removeItem('sync-code'); } catch(e){} inp.value = c; show(); if (c) syConnect(); else syClose(); if (after) after(); }
+    function setc(c){ SY.code = c; try { if (c) localStorage.setItem('sync-code', c); else localStorage.removeItem('sync-code'); } catch(e){} inp.value = c; show(); if (c) syConnect(); else syClose(); chatBadge(); if (after) after(); }
     jn.onclick = function(){ var c = inp.value.trim().toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length < 4){ inp.focus(); return; } setc(c); sySend({ k: 'hello' }); };
     nw.onclick = function(){ setc(Math.random().toString(36).slice(2, 8)); }; off.onclick = function(){ setc(''); }; cl.onclick = function(){ o.remove(); }; o.onclick = function(e){ if (e.target === o) o.remove(); }; show(); }
   /* ── mode concert ── */
@@ -455,6 +501,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     var o = el('div', { id: 'sc' }, document.body), hd = el('div', { 'class': 'hd' }, o); el('b', null, hd).textContent = grpName(); var pos = el('span', { style: 'color:#888' }, hd);
     var GN = VIEW === 'son' ? (LT.ns || '') : LT.n; if (GN){ var nb = el('button', { type: 'button' }, hd); nb.innerHTML = '📝<span class="lb"> Notes</span>'; nb.title = 'Notes générales'; nb.onclick = function(){ np.hidden = !np.hidden; }; }
     var syb = el('button', { type: 'button', title: 'Synchro avec un autre appareil (son / lumière)' }, hd); function syShow(){ syb.innerHTML = (SY.code ? (SY.ok ? '🔗' : '⛓') + (SY.mode === 'follow' ? '👁' : SY.mode === 'lead' ? '★' : '') + '<span class="lb"> ' + SY.code + '</span>' : '🔗'); syb.style.borderColor = SY.code ? (SY.ok ? '#2FA84F' : '#A12A1F') : ''; } SY.st = syShow; syShow(); syb.onclick = function(){ syPanel(syShow); };
+    var chb = el('button', { type: 'button', 'class': 'chb', title: 'Tchat régie' }, hd); chb.onclick = chatPanel; chatBadge();
     var mk = el('button', { type: 'button', title: 'Ajouter un repère au temps actuel du morceau (pendant les balances, par exemple)' }, hd); mk.innerHTML = '⏱<span class="lb"> Repère</span>';
     mk.onclick = function(){ if (!SC.t0){ flash('Touchez d\'abord « Top départ »'); return; } var r = sl[SCI], sec = Math.round((Date.now() - SC.s0) / 1000); r[EI] = r[EI] || []; r[EI].push([sec, 'Repère', '']); r[EI].sort(function(a, b){ return a[0] - b[0]; }); save(); flash('Repère à ' + durF(sec) + ' enregistré'); };
     var x = el('button', { type: 'button' }, hd); x.textContent = '✕'; x.onclick = close;
@@ -508,12 +555,14 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
         var sm = el('button', { type: 'button', style: 'margin-left:6px;min-height:36px' }, al); sm.textContent = 'Le synchroniser sur moi';
         sm.onclick = function(){ al.hidden = true; sySend({ k: 'state', force: true, g: grpName(), gi: CUR, i: SCI, t0: SC.t0 || Date.now(), s0: SC.s0 || Date.now() }); };
         var ig = el('button', { type: 'button', style: 'margin-left:6px;min-height:36px' }, al); ig.textContent = 'Ignorer'; ig.onclick = function(){ al.hidden = true; }; } };
-    if (SY.code){ syConnect(); setTimeout(function(){ sySend({ k: 'hello' }); }, 600); }
-    function close(){ fsOff(); SY.h = null; SY.st = null; clearInterval(tm); clearInterval(bt); document.removeEventListener('keydown', key, true); o.remove(); render(); document.body.style.overflow = ''; try { lock && lock.release(); } catch(e){} }
+    SY.cf = function(t){ flash(t); };
+    if (SY.code){ if (!SY.es) syConnect(); setTimeout(function(){ sySend({ k: 'hello' }); }, 600); }
+    function close(){ fsOff(); SY.h = null; SY.st = null; SY.cf = null; clearInterval(tm); clearInterval(bt); document.removeEventListener('keydown', key, true); o.remove(); render(); document.body.style.overflow = ''; try { lock && lock.release(); } catch(e){} }
     document.addEventListener('keydown', key, true); document.body.style.overflow = 'hidden';
     var lock = null; try { navigator.wakeLock && navigator.wakeLock.request('screen').then(function(l){ lock = l; }, function(){}); } catch(e){}
     SC = { t0: 0, s0: 0, done: {} }; if (SCI >= sl.length) SCI = 0; if (sl.length) go(SCI); else tick(); };
   load(); render();
+  $('#d-chat').onclick = chatPanel; chatBadge(); if (SY.code) syConnect();
   if (Q.get('play') === '1') setTimeout(function(){ $('#d-play').click(); }, 100);
 })();
 </script>
