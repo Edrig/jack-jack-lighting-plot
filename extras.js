@@ -805,6 +805,9 @@
   soRender();
   (function(){ var f = null; try { f = sessionStorage.getItem('so-open'); sessionStorage.removeItem('so-open'); } catch(e){} if (f && window.PAGE_MODE !== 'son'){ show('sol'); if (!PL.on) plSet(true); } })();
   var _sh2 = show; show = function(v){ _sh2(v); soBar.style.display = v === 'sol' ? '' : 'none'; };
+  // onglet Sol : avec une soirée (ou un plan modifié), on montre directement l'implantation du groupe, pas le plan de la salle
+  var shBusy = false, _shSol = show; show = function(v){ _shSol(v); if (shBusy || v !== 'sol' || window.PAGE_MODE === 'son' || !window.plSet || PL.on) return;
+    var mod = false; try { var strip = function(L){ return JSON.stringify((L || []).map(function(it){ return [it.t, it.x, it.y, it.rot || 0, it.addr || '']; })); }; mod = !!soLoad() || (PL.items.length > 0 && strip(PL.items) !== strip(plBase())); } catch(e){} if (mod){ shBusy = true; try { plSet(true); } finally { shBusy = false; } } };
   soBar.style.display = svgs.sol.hasAttribute('hidden') ? 'none' : '';
 
   /* ════════ 9. FEUILLE DE ROUTE (commune aux pages lumière et son de la salle) ════════ */
