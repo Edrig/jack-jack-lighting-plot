@@ -1471,7 +1471,7 @@
     document.addEventListener('keydown', function(ev){ if (!PL.on || !(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== 'g') return; var a = document.activeElement; if (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) return; ev.preventDefault(); if (ev.shiftKey) unlink(); else link(); });
     var _pdL = plDraw; plDraw = function(){ var r = _pdL.apply(this, arguments); if (!PL.on || !PL.layer) return r;
       var sel = PL.items[PL.sel]; if (!sel || !sel.lk) return r; var gs = PL.layer.querySelectorAll(':scope > .plitem'), bb = null;
-      PL.items.forEach(function(it, j){ if (it.lk !== sel.lk || !gs[j]) return; try { var b = gs[j].querySelector('g').getBBox(); bb = bb ? { l: Math.min(bb.l, b.x), t: Math.min(bb.t, b.y), r: Math.max(bb.r, b.x + b.width), b: Math.max(bb.b, b.y + b.height) } : { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height }; } catch(e){} });
+      PL.items.forEach(function(it, j){ if (it.lk !== sel.lk || !gs[j]) return; try { var b = gs[j].getBBox(); bb = bb ? { l: Math.min(bb.l, b.x), t: Math.min(bb.t, b.y), r: Math.max(bb.r, b.x + b.width), b: Math.max(bb.b, b.y + b.height) } : { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height }; } catch(e){} });
       if (bb) e('rect', { x: bb.l - 6, y: bb.t - 6, width: bb.r - bb.l + 12, height: bb.b - bb.t + 12, rx: 4, fill: 'none', stroke: '#d9822b', 'stroke-width': 1.2, 'stroke-dasharray': '5 3', 'pointer-events': 'none' }, PL.layer);
       return r; };
     var _plLabD = plLabel; plLabel = function(it){ if (it && it.t === 'mus') return it.lbl || 'Musicien'; if (it && it.t === 'prato') return ''; return _plLabD(it); };
