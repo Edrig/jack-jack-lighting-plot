@@ -592,27 +592,63 @@
   }
   function kid(n, tag){ for (var c = n.firstElementChild; c; c = c.nextElementSibling) if (c.localName === tag) return c; return null; }
   function setMatrix(doc, fx, val){ var m = kid(fx, 'Matrix'); if (!m){ m = doc.createElement('Matrix'); fx.insertBefore(m, fx.firstElementChild); } m.textContent = val; }
+  // ── sol de l'implantation en cours (groupe affiché) : positions, rotations, patch ; IDs de fixture par type ──
+  var SOLID = { painte: [111, 112], ledbeam: [209, 210, 211, 212], quad: [309, 310, 311, 312, 313, 314], funstripe: [1001, 1002, 1003, 1004, 1005, 1006], atomic: [601], smoke: [501], nonabeam: [1101, 1102, 1103, 1104], csm: [401, 402], blinder: [701, 702] };
+  function solItems(){ if (typeof PL === 'undefined' || !PL.items || !PL.items.length) return null;
+    var used = {}, out = [], pools = {}; Object.keys(SOLID).forEach(function(k){ pools[k] = SOLID[k].slice(); });
+    var its = PL.items.filter(function(it){ return it.t !== 'ext' && T[it.t] && !T[it.t].son; });
+    // d'abord ceux déjà reliés au show (même type + adresse que l'encodage de base), puis les autres dans l'ordre
+    its.forEach(function(it){ if (it.uni === 'G') return; if (it.fid && pools[it.t] && pools[it.t].indexOf(it.fid) >= 0 && !used[it.fid]){ used[it.fid] = 1; out.push(Object.assign({}, it, { v: 'sol', fid: it.fid })); it._m = 1; } });
+    its.forEach(function(it){ if (it._m){ delete it._m; return; }
+      if (it.uni === 'G'){ if (/^\d+$/.test(String(it.addr))) out.push(Object.assign({}, it, { v: 'sol', fid: 900 + (+it.addr) })); return; }
+      var p = pools[it.t] || (pools[it.t] = []), fid = p.filter(function(x){ return !used[x]; })[0];
+      if (!fid){ var mx = Math.max.apply(null, (SOLID[it.t] || [990]).concat(Object.keys(used).map(Number).filter(function(x){ return SOLID[it.t] && Math.floor(x / 100) === Math.floor(SOLID[it.t][0] / 100); }))); fid = mx + 1; while (used[fid]) fid++; }
+      used[fid] = 1; out.push(Object.assign({}, it, { v: 'sol', fid: fid })); });
+    return out; }
+  // types absents du show : GDTF à déposer dans mvr/ ; le mode est lu dans le fichier (description.xml)
+  var EXTRA = { nonabeam: { spec: 'Briteq@BT-NONABEAM.gdtf', ch: 45 }, smoke: { spec: 'Look Solutions@Unique 2.1.gdtf', ch: 2 } };
+  function gdtfMode(buf, ch){ var u = new Uint8Array(buf), dv = new DataView(buf), i = u.length - 22; while (i > 0 && dv.getUint32(i, true) !== 0x06054b50) i--; if (i <= 0) return Promise.reject();
+    var n = dv.getUint16(i + 10, true), p = dv.getUint32(i + 16, true);
+    for (var k = 0; k < n; k++){ var meth = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el2 = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true), nm = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl));
+      if (nm === 'description.xml'){ var lnl = dv.getUint16(off + 26, true), lel = dv.getUint16(off + 28, true), data = u.subarray(off + 30 + lnl + lel, off + 30 + lnl + lel + cs);
+        var txt = meth === 0 ? Promise.resolve(new TextDecoder().decode(data)) : new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+        return txt.then(function(x){ var d = new DOMParser().parseFromString(x, 'application/xml'), ms = Array.prototype.slice.call(d.getElementsByTagName('DMXMode'));
+          var best = ms.filter(function(m){ return m.getElementsByTagName('DMXChannel').length === ch; })[0] || ms.filter(function(m){ return (m.getAttribute('Name') || '').indexOf(String(ch)) >= 0; })[0] || ms[0];
+          if (!best) throw new Error('aucun mode'); return best.getAttribute('Name'); }); }
+      p += 46 + nl + el2 + cl; }
+    return Promise.reject(); }
+  function loadExtra(){ return Promise.all(Object.keys(EXTRA).map(function(k){ var x = EXTRA[k]; x.ok = false;
+    return fetch(MVR.dir + encodeURIComponent(x.spec)).then(function(r){ if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function(b){ return gdtfMode(b, x.ch); }).then(function(m){ x.mode = m; x.ok = true; }, function(){}); })); }
   function buildMvr(){
-    return fetch(MVR.dir + 'scene.xml').then(function(r){ if (!r.ok) throw new Error('scene.xml introuvable'); return r.text(); }).then(function(xml){
+    return loadExtra().then(function(){ return fetch(MVR.dir + 'scene.xml'); }).then(function(r){ if (!r.ok) throw new Error('scene.xml introuvable'); return r.text(); }).then(function(xml){
       var doc = new DOMParser().parseFromString(xml, 'application/xml'), fx = Array.prototype.slice.call(doc.getElementsByTagName('Fixture'));
-      var byFid = {}; F.forEach(function(f){ if (f.fid) (byFid[f.fid] = byFid[f.fid] || []).push(f); });
+      var byFid = {}, solPL = solItems(); F.forEach(function(f){ if (solPL && f.v === 'sol') return; if (f.fid) (byFid[f.fid] = byFid[f.fid] || []).push(f); });
+      if (solPL) solPL.forEach(function(f){ (byFid[f.fid] = byFid[f.fid] || []).push(f); });
+      var solBase = {}; F.forEach(function(f){ if (f.v === 'sol' && f.fid) solBase[f.fid] = 1; });
+      var solAddr = {}; if (solPL) solPL.forEach(function(f){ if (f.uni !== 'G') solAddr[f.fid] = f.addr; });
       var specOf = {}, seen = {}, placed = 0, removed = 0, created = 0, skipped = [], groupings = 0, renum = 0, newNodes = {};
       // projecteurs retirés du grill
       var hidden = {}, fo = loadFO(); Object.keys(fo).forEach(function(k){ if (fo[k] && fo[k].hide){ var a = k.split('|'); if (a[0] === 'grill' && typeof FID !== 'undefined' && FID[a[1]]) hidden[FID[a[1]]] = 1; } });
+      var anyNode = fx.find(function(n){ var a = kid(n, 'Addresses'); return a && a.firstElementChild && !kid(n, 'ChildList'); });
       fx.forEach(function(n){
         var id = kid(n, 'FixtureID'), fid = id ? +id.textContent.trim() : 0;
         if (typeof GRP !== 'undefined'){ var gp = GRP.find(function(g){ return g[0] === n.getAttribute('name'); }); var gs = kid(n, 'GDTFSpec'); if (gp && gs && /Grouping/.test(gs.textContent)){ if (!id){ id = doc.createElement('FixtureID'); n.insertBefore(id, kid(n, 'UnitNumber') || null); } if (id.textContent.trim() !== String(gp[1])){ id.textContent = gp[1]; groupings++; } return; } }
         if (!fid) return;
         if (typeof FIDMAP === 'function' && FIDMAP(fid) !== fid){ fid = FIDMAP(fid); id.textContent = fid; var idn = kid(n, 'FixtureIDNumeric'); if (idn) idn.textContent = fid; renum++; }
         if (hidden[fid] && !byFid[fid]){ n.parentNode.removeChild(n); removed++; return; }
+        if (solPL && solBase[fid] && !byFid[fid]){ n.parentNode.removeChild(n); removed++; return; }   // au sol de base, mais pas dans cette implantation
         var list = byFid[fid]; if (!list) return;
         seen[fid] = 1; var sp = kid(n, 'GDTFSpec'); if (sp) specOf[list[0].t] = { spec: sp.textContent, node: n };
+        if (solAddr[fid]){ var ad0 = kid(n, 'Addresses'), pa0 = solAddr[fid].split('.'); if (ad0 && pa0.length === 2){ ad0.textContent = ''; var a0 = doc.createElement('Address'); a0.setAttribute('break', '0'); a0.textContent = String((+pa0[0] - 1) * 512 + (+pa0[1])); ad0.appendChild(a0); } }
         setMatrix(doc, n, matrixOf(list)); placed++;
       });
       // projecteurs DMX ajoutés : copie d'une fixture du même type
       Object.keys(byFid).forEach(function(fid){ if (seen[fid]) return; var list = byFid[fid], f = list[0]; if (f.uni === 'G') return;
-        var mdl = specOf[f.t]; if (!mdl){ skipped.push('#' + fid + ' ' + T[f.t].n); return; }
-        var n = mdl.node.cloneNode(true); n.setAttribute('uuid', uuid()); n.setAttribute('name', T[f.t].n.replace(/^(Robe|Chauvet|Martin|OXO|Eurolite) /, '') + ' ' + fid);
+        var mdl = specOf[f.t];
+        if (!mdl && EXTRA[f.t] && EXTRA[f.t].ok && anyNode){ mdl = { node: anyNode, spec: EXTRA[f.t].spec, mode: EXTRA[f.t].mode }; }
+        if (!mdl){ skipped.push('#' + fid + ' ' + T[f.t].n + (EXTRA[f.t] ? ' (déposer « ' + EXTRA[f.t].spec + ' » dans mvr/)' : '')); return; }
+        var n = mdl.node.cloneNode(true);
+        if (mdl.mode){ var gs1 = kid(n, 'GDTFSpec'), gm1 = kid(n, 'GDTFMode'); if (gs1) gs1.textContent = mdl.spec; if (gm1) gm1.textContent = mdl.mode; } n.setAttribute('uuid', uuid()); n.setAttribute('name', T[f.t].n.replace(/^(Robe|Chauvet|Martin|OXO|Eurolite) /, '') + ' ' + fid);
         kid(n, 'FixtureID').textContent = fid; var fn = kid(n, 'FixtureIDNumeric'); if (fn) fn.textContent = fid;
         var ad = kid(n, 'Addresses'), pa = f.addr.split('.'); if (ad){ ad.textContent = ''; var a = doc.createElement('Address'); a.setAttribute('break', '0'); a.textContent = String((+pa[0] - 1) * 512 + (+pa[1])); ad.appendChild(a); }
         var cl = kid(n, 'ChildList'); if (cl) n.removeChild(cl);

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<script src="demo.js?v=2612012019"></script>
+<script src="demo.js?v=2612012049"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -401,7 +401,7 @@ F.forEach(function(f){if(f.uni==='G'&&TNAME[f.addr])f.name=TNAME[f.addr];});
 // au-dessus des projecteurs qui ne dépassent pas x14). Une famille à un seul grouping le garde en x00.
 var GFAM=[['Painte',100,['Painte Grill','Painte Sol']],['LEDBeam',200,['LedBeam Contre','LedBeam Mid','LedBeam Sol']],['COLORado',300,['Led LAT Jar','Led LAT Cour','Led LAT Sol']]];
 var GRP=[['Painte Grill',150,[101,102,103,104,105],'Painte'],['Painte Sol',160,[111,112],'Painte'],['LedBeam Contre',250,[205,206,207,208],'LEDBeam'],['LedBeam Mid',260,[201,202,203,204],'LEDBeam'],['LedBeam Sol',270,[209,210,211,212],'LEDBeam'],
- ['Led LAT Jar',350,[301,302,303,304],'COLORado'],['Led LAT Cour',360,[305,306,307,308],'COLORado'],['Led LAT Sol',370,[309,310,311,312,313,314],'COLORado'],['Strike M',400,[401,402]],['Blinder',700,[701,702]],['Trad',900,'G'],['Sunstrip',1000,[1001,1002,1003,1004,1005,1006]]];
+ ['Led LAT Jar',350,[301,302,303,304],'COLORado'],['Led LAT Cour',360,[305,306,307,308],'COLORado'],['Led LAT Sol',370,[309,310,311,312,313,314],'COLORado'],['Strike M',400,[401,402]],['Blinder',700,[701,702]],['Trad',900,'G'],['Sunstrip',1000,[1001,1002,1003,1004,1005,1006]],['Nonabeam',1100,[1101,1102,1103,1104]]];
 F.forEach(function(f){GRP.forEach(function(g){if(g[2]==='G'?f.uni==='G':g[2].indexOf(f.fid)>=0)f.grp=g;});});
 
 // ── SVG ──
@@ -1110,8 +1110,8 @@ svgs.sol.addEventListener('click',function(){if(PL.on){PL.msel=[];}});
   if(typeof INS.for==='string')INS.for=-1;
   _pi();};})();
 </script>
-<script src="consignes.js?v=2612012019"></script>
-<script src="extras.js?v=2612012019"></script>
-<script src="tour.js?v=2612012019"></script>
+<script src="consignes.js?v=2612012049"></script>
+<script src="extras.js?v=2612012049"></script>
+<script src="tour.js?v=2612012049"></script>
 </body>
 </html>
