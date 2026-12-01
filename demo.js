@@ -22,6 +22,7 @@
     b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:8999;display:flex;gap:6px;align-items:center;background:#1C1A2B;color:#F3D77A;border:1px solid #C9A227;border-radius:18px;padding:5px 6px 5px 12px;font:600 12px/1 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)';
     b.innerHTML = '🎓 Démo<span style="font-weight:400;color:#cfc8f0">· tes données ne sont pas touchées</span>';
     var q = document.createElement('button'); q.type = 'button'; q.textContent = 'Quitter'; q.style.cssText = 'font:12px system-ui;border:1px solid #5D597F;background:#2A2740;color:#EDE9FF;border-radius:12px;padding:4px 9px;cursor:pointer';
+    var st = document.createElement('style'); st.textContent = 'body:has(#sc) #demoPill{display:none}'; document.head.appendChild(st);
     q.onclick = window.DEMO_QUIT; b.appendChild(q); document.body.appendChild(b);
     if (matchMedia('(max-width:560px)').matches) b.querySelector('span').remove();
   });

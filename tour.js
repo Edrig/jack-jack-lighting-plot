@@ -5,6 +5,7 @@
   function visible(el){ return el && !el.hidden && el.getClientRects().length > 0; }
   function selected(){ var b = $('#ib'); return b && !b.querySelector('.iempty'); }
 
+  function bt(txt, scope){ var r = scope ? document.querySelector(scope) : document; if (!r) return null; return Array.prototype.filter.call(r.querySelectorAll('button,a'), function(b){ return b.textContent.indexOf(txt) >= 0 && b.getClientRects().length; })[0] || null; }
   var STEPS = [
     { t: 'Bienvenue 👋',
       h: 'Ce site regroupe le plan de feux, le patch et le parc de la salle. Cette visite rapide (1 min) présente l’essentiel. Vous pouvez la quitter à tout moment avec <kbd>Échap</kbd>.' },
@@ -68,7 +69,61 @@
       h: 'Un lien qui contient toute la soirée (groupes, plateaux, input lists, feuille de route) à envoyer aux groupes ou au collègue.' },
     { el: '#tourBtn', t: 'C’est tout !', h: 'La visite se relance avec ce bouton.' }
   ];
-  if (window.PAGE_MODE === 'son') STEPS = SON_STEPS;
+  // nouveautés côté son
+  SON_STEPS.splice(3, 0, { el: function(){ return bt('Importer une fiche'); }, t: 'Importer une fiche technique',
+      h: 'Collez l’input list du rider du groupe (français ou anglais) : les lignes deviennent des entrées avec micro, pied, 48 V et entrée de stage box, et les retours sont comptés.' });
+  SON_STEPS.splice(SON_STEPS.length - 1, 0, { el: '.so-sl', t: 'Setlist côté son', h: 'Ouvre l’éditeur de setlist en vue son : notes et événements son par morceau (mute, effet, talkback…), mode concert synchronisé avec la lumière.' });
+
+  // éditeur de setlist (setlist.html)
+  var SL = /setlist\.html$/.test(location.pathname);
+  function closeSc(){ var x = bt('✕', '#sc .hd'); if (x) x.click(); }
+  function openSc(){ if (!$('#sc')){ var p = $('#d-play'); if (p) p.click(); } }
+  var SL_STEPS = [
+    { t: 'Éditeur de setlist 🎼', pre: closeSc, h: 'Une page pour préparer les setlists de toute la soirée, en lumière ou en son. Tout est enregistré au fil de l’eau. <kbd>Échap</kbd> pour quitter la visite.' },
+    { el: '#tabs', t: 'Un onglet par groupe', h: 'Les groupes de la soirée, avec leur nombre de morceaux. La setlist suit le groupe sur le plan lumière.' },
+    { el: '#ghead', t: 'Minutage et créneau', h: 'Durée totale, transitions comprises (pause, noir, parlé, réglables ici), comparée au créneau de la feuille de route : la jauge passe au rouge si le set dépasse. La frise montre les couleurs morceau par morceau.' },
+    { el: '#slwarn', t: 'Contradictions', h: 'Une consigne « Pas de strobe » et un strobe dans la setlist, ou deux consignes opposées : c’est signalé ici et sur le morceau concerné.' },
+    { el: '#cons', t: 'Consignes du groupe', pre: function(){ var c = $('#cons'); if (c) c.open = true; }, h: 'Les consignes en un toucher, celles propres au groupe (en pointillé) et les notes. <b>✎ Gérer la liste</b> pour renommer ou ajouter les consignes de la salle.' },
+    { el: '.song', t: 'Un morceau', pre: function(){ var c = $('#cons'); if (c) c.open = false; }, h: 'Titre, durée, BPM, transition vers le suivant, couleurs en un toucher, effets, notes. Poignée ⋮⋮ pour réordonner, ⧉ pour dupliquer, <kbd>Ctrl</kbd>+<kbd>Z</kbd> pour annuler.' },
+    { el: function(){ var a = $('.song .evadd'); return a && a.parentNode; }, t: 'Événements minutés', h: 'Strobe à 2:10, blinders, noir, solo, repère… avec la frise du morceau. En mode concert, ils clignotent 3 s avant.' },
+    { el: '#b-paste', t: 'Coller une setlist', h: 'Collez la setlist du groupe : « 3. Hiver 5:00 - bleu, fumée, 92 bpm, strobe à 3:40, enchaîné ». Couleurs, effets, BPM, événements et transitions sont reconnus. Le formulaire groupe utilise la même écriture.' },
+    { el: '#b-cons', t: 'Export console', h: 'Une cue par morceau (et des sous-cues pour les événements) en XML pour grandMA2 / grandMA3, plus CSV et impression d’une page par groupe.' },
+    { el: '.vsw', t: 'Lumière / Son', h: 'La même setlist, vue son : notes et événements son par morceau.' },
+    { el: '#d-chat', t: 'Tchat régie', pre: closeSc, h: 'Messages entre la régie lumière et la régie son (ou le plateau) : messages rapides « Prêt ? », « Coupe la fumée »… Chiffré, sur le même code que la synchro.' },
+    { el: '#sc .cur', t: 'Mode concert', pre: openSc, h: 'Morceau en cours en grand, ambiance, effets, notes, et le suivant en dessous. Chrono du morceau et du set, fin projetée par rapport au créneau, prochain événement avec compte à rebours.' },
+    { el: '#sc .ft', t: 'Gros boutons', pre: openSc, h: '« Top départ » lance le chrono, puis Suivant / Précédent (ou balayer l’écran, ou les flèches du clavier). Pensé pour le téléphone posé sur la console.' },
+    { el: '#sc .hd', t: 'Synchro, tchat, repère', pre: openSc, h: '🔗 relie plusieurs appareils : quand la lumière passe au morceau suivant, le son suit (ou l’inverse). 💬 ouvre le tchat. ⏱ Repère note l’instant dans le morceau pour la prochaine fois.' },
+    { el: '#tourBtn', pre: closeSc, t: 'Fin de l’éditeur', h: 'La visite se relance avec ce bouton.' }
+  ];
+  if (SL) STEPS = SL_STEPS;
+  else if (window.PAGE_MODE === 'son') STEPS = SON_STEPS;
+
+  // ── démo complète (lien « ?visite ») : enchaîne plan lumière → éditeur → plateau son
+  function nextLink(href, tour, label){ return '<p style="margin:10px 0 0"><a href="' + href + '" onclick="try{sessionStorage.setItem(\'demo-tour\',\'' + tour + '\')}catch(e){}" style="display:inline-block;background:#C9A227;color:#1C1A2B;font-weight:700;padding:8px 12px;border-radius:6px;text-decoration:none">' + label + '</a></p>'; }
+  var base = (document.querySelector('script[src*="tour.js"]') || {}).src || ''; base = base.replace(/tour\.js.*$/, '');
+  var LUM_DEMO = [
+    { t: 'Démo Toï Toï 👋', h: 'Une soirée fictive de 4 groupes (Lila Moon, Les Sangliers, Yann Ponthus, DJ Okapi), préparée de A à Z. Tu peux tout toucher : la démo vit à part, tes vraies données ne sont pas modifiées. <kbd>Échap</kbd> pour quitter la visite, « Quitter » en bas à gauche pour sortir de la démo.' },
+    { el: '#soiree', pre: function(){ if (window.show) show('sol'); }, t: 'La soirée', h: 'Un onglet par groupe avec ses horaires de balance et de set. Chaque groupe garde son implantation, ses consignes et sa setlist. <b>+ Groupe</b>, <b>⧉ Dupliquer</b>, ◀ ▶ pour l’ordre de passage.' },
+    { el: '#plot-sol', pre: function(){ if (window.show) show('sol'); if (window.PL && !PL.on && window.plSet) plSet(true); }, t: 'Implantation sol', h: 'Le plan sol du groupe : glisser, tourner (<kbd>R</kbd>), dupliquer. Les sources gardent leurs besoins (alim, DMX, adresse).' },
+    { el: '.son-tg', t: 'Plateau son en fantôme', h: 'Affiche en transparence le plateau son du même groupe : musiciens, instruments, pieds de micro, retours. Pratique pour éviter de poser un pied de projecteur sur un retour.' },
+    { el: '.lp-pal', t: 'Poser au doigt', h: 'Touchez un projecteur (le chiffre = ce qu’il reste en stock), puis le plan : il arrive avec la <b>première adresse DMX libre</b> du bon univers. L’inspecteur signale les chevauchements d’adresse.' },
+    { el: '#consignes', t: 'Consignes & setlist', h: 'Consignes en un toucher (strobe, fumée, noirs…), notes, et la setlist avec couleurs et événements. Le cadre orange signale une consigne qui contredit la setlist.' },
+    { el: function(){ return bt('Éditeur de setlist'); }, t: 'Éditeur, mode concert, console', h: '<b>✎ Éditeur de setlist</b> ouvre l’éditeur complet (on y va après), <b>▶ Mode concert</b> l’écran de scène, <b>🎛 Export console</b> les cues pour grandMA.' },
+    { el: '#route', t: 'Feuille de route', h: 'Horaires, contacts, besoins électriques. Une feuille par date, commune aux pages lumière et son de la salle.' },
+    { el: '#changements', t: 'Changements entre groupes', h: 'Ce qui bouge sur le plateau d’un groupe à l’autre, et les conflits d’horaires de la soirée.' },
+    { el: function(){ return bt('Formulaire', '#soiree'); }, t: 'Formulaire pour le groupe', h: 'Un lien à envoyer au groupe : il remplit son input list, ses consignes et sa setlist (avec événements minutés). Il renvoie un lien qui range tout dans son groupe.' },
+    { el: function(){ return bt('📚', '#soiree'); }, t: 'Bibliothèque', h: 'Les groupes déjà accueillis : leur implantation, leur plateau, leurs consignes. Export / import JSON pour sauvegarder ou passer à un collègue.' },
+    { el: function(){ return bt('☁', '#soiree'); }, t: 'Soirées en ligne, chiffrées', h: 'Range la soirée dans le dépôt GitHub, chiffrée par mot de passe : un lien court « #s= » pour l’ouvrir sur un autre appareil.' },
+    { el: function(){ return bt('📴', '#soiree'); }, t: 'Hors ligne', h: 'Vérifie que tout est en cache avant de partir dans une salle sans réseau.' },
+    { el: '#plShare', t: 'Lien et QR code', h: 'Un lien qui contient toute la soirée, à envoyer au collègue ou au groupe ; la fiche PDF l’imprime aussi en QR code.' },
+    { el: '#ficheBtn', t: 'Fiche technique PDF', h: 'Plan grill, implantation, feuille de route, consignes et setlist de chaque groupe, prêts à imprimer.' },
+    { t: 'Suite : l’éditeur de setlist', h: 'On passe à l’éditeur de setlist de cette soirée.' + nextLink(base + 'setlist.html?k=ttz-implantation-sol&g=2', 'sl', 'Continuer ▶ Éditeur de setlist') }
+  ];
+  var SL_DEMO = SL_STEPS.slice(0, -1).concat([{ pre: closeSc, t: 'Suite : le plateau son', h: 'Dernière étape : la page son de la soirée.' + nextLink(base + 'toitoi/son.html', 'son', 'Continuer ▶ Plateau son') }]);
+  var SON_DEMO = SON_STEPS.slice(0, -1).concat([{ t: 'Fin de la démo 🎉', h: 'Tu as fait le tour. Tu peux continuer à explorer la démo, ou en sortir : tes données reprennent leur place.<p style="margin:10px 0 0"><button type="button" class="go" onclick="window.DEMO_QUIT&&DEMO_QUIT()">Quitter la démo</button></p>' }]);
+  var DEMO = null; try { DEMO = window.DEMO && sessionStorage.getItem('demo-tour'); } catch(e){}
+  var want = DEMO && (SL ? DEMO === 'sl' : window.PAGE_MODE === 'son' ? DEMO === 'son' : DEMO === 'lum');
+  if (want){ STEPS = SL ? SL_DEMO : window.PAGE_MODE === 'son' ? SON_DEMO : LUM_DEMO; try { sessionStorage.removeItem('demo-tour'); } catch(e){} }
   var css = document.createElement('style');
   css.textContent =
     '#tourBtn{position:fixed;right:14px;bottom:14px;z-index:9000;font:600 12px/1 var(--fn,monospace);padding:8px 11px;border-radius:18px;border:1px solid #C9A227;background:#1C1A2B;color:#F3D77A;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
@@ -76,7 +131,7 @@
     '.tour-spot{position:fixed;z-index:9001;pointer-events:none;border-radius:6px;box-shadow:0 0 0 3px #F3D77A,0 0 0 9999px rgba(10,8,20,.55);will-change:left,top,width,height}' +
     '.tour-spot.none{box-shadow:0 0 0 9999px rgba(10,8,20,.55)}' +
     '.tour-tip{position:fixed;z-index:9002;left:50%;width:380px;max-width:calc(100vw - 24px);transform:translateX(-50%);transition:top .45s cubic-bezier(.4,0,.2,1),bottom .45s cubic-bezier(.4,0,.2,1),opacity .2s;'+'background:#1C1A2B;color:#EDE9FF;border:1px solid #C9A227;border-radius:8px;padding:14px 16px 12px;font:13px/1.45 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.45)}' +
-    '.tour-tip h3{margin:0 0 6px;font:700 15px/1.2 system-ui,sans-serif;color:#F3D77A}' +
+    '.tour-tip h3{text-transform:none;letter-spacing:0;margin:0 0 6px;font:700 15px/1.2 system-ui,sans-serif;color:#F3D77A}' +
     '.tour-tip kbd{font:11px var(--fn,monospace);background:#0E0C17;border:1px solid #5D597F;border-radius:3px;padding:0 4px}' +
     '.tour-tip .tb{display:flex;align-items:center;gap:6px;margin-top:12px}' +
     '.tour-tip .tb span{flex:1;font-size:11px;color:#A9A3D0}' +
@@ -114,7 +169,7 @@
   function onKey(ev){
     if (ev.key === 'Escape'){ ev.stopPropagation(); end(); }
   }
-  function target(s){ return s.el ? document.querySelector(s.el) : null; }
+  function target(s){ return !s.el ? null : typeof s.el === 'function' ? s.el() : document.querySelector(s.el); }
 
   function go(i){
     clearInterval(poll); poll = null;
@@ -147,6 +202,7 @@
   function isFixed(el){ for (var n = el; n && n !== document.body; n = n.parentElement){ if (getComputedStyle(n).position === 'fixed') return true; } return false; }
   function dock(el){
     var want = 'bottom';
+    if (el && isFixed(el) && el.getBoundingClientRect().top > innerHeight * .5) want = 'top';
     if (el && !isFixed(el)){
       var r = el.getBoundingClientRect(), H = el.offsetHeight || r.height;
       // cible très basse dans la page (fin de page) : popup en haut
@@ -205,5 +261,6 @@
   function place(){ if (!tip || cur < 0) return; if (anim) return; dock(target(steps[cur])); placeSpot(false); }
 
   var seen = false; try { seen = localStorage.getItem(KEY) === '1'; } catch(e){}
-  if (!seen && !/[?&]notour\b/.test(location.search) && !/impl=/.test(location.hash)) setTimeout(start, 700);
+  if (want) setTimeout(start, 1200);
+  else if (!seen && !SL && !window.DEMO && !/[?&]notour\b/.test(location.search) && !/impl=/.test(location.hash)) setTimeout(start, 700);
 })();
