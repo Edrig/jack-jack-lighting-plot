@@ -137,12 +137,18 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 @media (max-width:420px){#sc .lb{display:none}#sc .hd button{padding:6px 8px}}
 @media (max-width:360px){#sc .clk>span:nth-child(2){display:none}#sc .ft button{font-size:19px}}
 @media (max-height:700px),(max-width:360px){#sc .nxt .no,#sc .nxt .a~.a,#sc .nxt .q{display:none}#sc .nxt{padding:6px 14px}#sc .nxt .l{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:14px}#sc .nxt .t{font-size:16px}#sc .nxt .tr{font-size:12px}#sc .cur .l{font-size:14px;gap:8px}#sc .cur .l .n{font-size:18px}#sc .band{height:10px;margin-bottom:6px}}
-/* paysage sur téléphone : morceau en cours à gauche, suivant et boutons à droite */
+/* paysage sur téléphone (hauteur utile souvent < 350 px avec la barre du navigateur) */
 @media (orientation:landscape) and (max-height:520px){
-  #sc{display:grid;grid-template-columns:1.4fr 1fr;grid-template-rows:auto auto auto auto 1fr auto;column-gap:0}
-  #sc>*{grid-column:1/-1}#sc .cur{grid-column:1;grid-row:5/7;margin:4px 0}#sc .nxt{grid-column:2;grid-row:5;border-top:none;border-left:1px solid #2a2a2a;overflow:hidden}
-  #sc .ft{grid-column:2;grid-row:6;border-left:1px solid #2a2a2a}#sc .ft button{min-height:56px}#sc .np{max-height:30vh;overflow:auto}
-  #sc .tg{display:none}#sc .cur .t{font-size:clamp(24px,5vw,44px)}
+  #sc{display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:auto auto auto auto auto 1fr auto;
+    grid-template-areas:"hd hd" "clk clk" "prg prg" "nev nev" "al al" "cur nxt" "cur ft"}
+  #sc .hd{grid-area:hd;padding:3px 8px;border-bottom:none}#sc .hd button{min-height:30px;padding:3px 8px;font-size:12px}#sc .lb{display:none}#sc .hd b{font-size:14px}
+  #sc .clk{grid-area:clk;padding:0 10px 2px;font-size:12px;border-bottom:none}#sc .clk .big{font-size:17px}
+  #sc .prg{grid-area:prg;margin:2px 10px 0;height:6px}#sc .nev{grid-area:nev;font-size:13px;padding:2px 10px 0;min-height:0}
+  #sc .al{grid-area:al;margin:4px 10px 0;padding:6px 10px;font-size:16px}
+  #sc .tg{display:none}#sc .np{grid-area:cur;z-index:2;overflow:auto;font-size:14px}
+  #sc .cur{grid-area:cur;margin:4px 0 0;padding:6px 12px;overflow:auto}#sc .cur .t{font-size:clamp(22px,4.6vw,40px);margin:2px 0 4px}#sc .cur .a{font-size:clamp(16px,3vw,24px)}#sc .cur .no{font-size:clamp(14px,2.4vw,20px);margin-top:4px}#sc .band{height:8px;margin-bottom:4px}#sc .cur .l{font-size:13px}
+  #sc .nxt{grid-area:nxt;border-top:none;border-left:1px solid #2a2a2a;overflow:hidden;padding:6px 12px}#sc .nxt .no{display:none}#sc .nxt .t{font-size:16px}
+  #sc .ft{grid-area:ft;border-left:1px solid #2a2a2a;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}#sc .ft button{min-height:clamp(48px,16vh,72px);font-size:18px}#sc .ft button small{display:none}
 }
 /* impression */
 #print{display:none}
@@ -194,7 +200,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612010147"></script>
+<script src="consignes.js?v=2612010149"></script>
 <script>
 (function(){
   'use strict';
@@ -435,7 +441,9 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     nw.onclick = function(){ setc(Math.random().toString(36).slice(2, 8)); }; off.onclick = function(){ setc(''); }; cl.onclick = function(){ o.remove(); }; o.onclick = function(e){ if (e.target === o) o.remove(); }; show(); }
   /* ── mode concert ── */
   var SCI = 0, SC = {};
-  $('#d-play').onclick = function(){ var sl = LT.sl.filter(function(r){ return r[0] || r[1]; }); if (!sl.length && !LT.n && !LT.tags.length){ toast('Setlist vide.'); return; }
+  function fsOn(){ try { if (matchMedia('(pointer:coarse)').matches && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(function(){}); } catch(e){} }
+  function fsOff(){ try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function(){}); } catch(e){} }
+  $('#d-play').onclick = function(){ fsOn(); var sl = LT.sl.filter(function(r){ return r[0] || r[1]; }); if (!sl.length && !LT.n && !LT.tags.length){ toast('Setlist vide.'); return; }
     var o = el('div', { id: 'sc' }, document.body), hd = el('div', { 'class': 'hd' }, o); el('b', null, hd).textContent = grpName(); var pos = el('span', { style: 'color:#888' }, hd);
     var GN = VIEW === 'son' ? (LT.ns || '') : LT.n; if (GN){ var nb = el('button', { type: 'button' }, hd); nb.innerHTML = '📝<span class="lb"> Notes</span>'; nb.title = 'Notes générales'; nb.onclick = function(){ np.hidden = !np.hidden; }; }
     var syb = el('button', { type: 'button', title: 'Synchro avec un autre appareil (son / lumière)' }, hd); function syShow(){ syb.innerHTML = (SY.code ? (SY.ok ? '🔗' : '⛓') + '<span class="lb"> ' + SY.code + '</span>' : '🔗'); syb.style.borderColor = SY.code ? (SY.ok ? '#2FA84F' : '#A12A1F') : ''; } SY.st = syShow; syShow(); syb.onclick = function(){ syPanel(syShow); };
@@ -487,7 +495,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
       if (SO && SO.groups[m.gi] && (SO.groups[m.gi].name || '').toLowerCase() === (m.g || '').toLowerCase()){ al.hidden = false; al.innerHTML = ''; al.appendChild(document.createTextNode('L\'autre appareil est sur « ' + m.g + ' » ')); var sw = el('button', { type: 'button', style: 'margin-left:8px;min-height:36px' }, al); sw.textContent = 'Suivre';
         sw.onclick = function(){ close(); load(m.gi); render(); $('#d-play').click(); setTimeout(function(){ if (SY.h) SY.h(m); }, 80); }; } };
     if (SY.code){ syConnect(); setTimeout(function(){ sySend({ k: 'hello' }); }, 600); }
-    function close(){ SY.h = null; SY.st = null; clearInterval(tm); clearInterval(bt); document.removeEventListener('keydown', key, true); o.remove(); render(); document.body.style.overflow = ''; try { lock && lock.release(); } catch(e){} }
+    function close(){ fsOff(); SY.h = null; SY.st = null; clearInterval(tm); clearInterval(bt); document.removeEventListener('keydown', key, true); o.remove(); render(); document.body.style.overflow = ''; try { lock && lock.release(); } catch(e){} }
     document.addEventListener('keydown', key, true); document.body.style.overflow = 'hidden';
     var lock = null; try { navigator.wakeLock && navigator.wakeLock.request('screen').then(function(l){ lock = l; }, function(){}); } catch(e){}
     SC = { t0: 0, s0: 0, done: {} }; if (SCI >= sl.length) SCI = 0; if (sl.length) go(SCI); else tick(); };
