@@ -1413,7 +1413,8 @@
       });
       // pieds de micro (positions de la page son) et musiciens
       var ppl = [];
-      function person(x, y, nm){ var near = ppl.find(function(p){ return Math.hypot(p[0] - x, p[1] - y) < 55; }); if (near){ if (nm && near[3] && near[2].indexOf(nm) < 0 && near[2].length < 40){ near[2] += ' · ' + nm; near[3].textContent = near[2]; } return; } var rec = [x, y, nm || '', null]; ppl.push(rec);
+      var realMus = PL.items.some(function(it){ return it.t === 'mus'; });   // musiciens déjà posés sur le plan (partagés avec la page son) : pas de silhouettes fantômes en double
+      function person(x, y, nm){ if (realMus) return; var near = ppl.find(function(p){ return Math.hypot(p[0] - x, p[1] - y) < 55; }); if (near){ if (nm && near[3] && near[2].indexOf(nm) < 0 && near[2].length < 40){ near[2] += ' · ' + nm; near[3].textContent = near[2]; } return; } var rec = [x, y, nm || '', null]; ppl.push(rec);
         if (nm){ rec[3] = txt(gl, x, y + 21, nm, { fs: 9, fill: '#1F6F68', fw: 600 }); }
         var pc = '#1F6F68', pg = e('g', null, gl); e('circle', { cx: x, cy: y - 8, r: 7, fill: pc, stroke: '#fff', 'stroke-width': 1 }, pg); e('path', { d: 'M' + (x - 14) + ',' + (y + 10) + ' Q' + x + ',' + (y - 8) + ' ' + (x + 14) + ',' + (y + 10) + ' Z', fill: pc, stroke: '#fff', 'stroke-width': 1 }, pg); }
       items.forEach(function(it){ if (it.t === 's_drum' && (!any || fl & 4)) person(it.x, it.y - 50, 'batteur'); else if (it.t === 's_keys' && (!any || fl & 8)) person(it.x, it.y - 34, 'claviériste'); else if (it.t === 's_dj' && (!any || fl & 16)) person(it.x, it.y - 58, 'DJ'); else if (it.t === 's_bass' && (!any || fl & 32)) person(it.x, it.y + 62, 'bassiste'); else if (it.t === 's_gtr' && (!any || fl & 64)) person(it.x, it.y + 62, 'guitariste'); });
