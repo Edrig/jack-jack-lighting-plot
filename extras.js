@@ -1043,7 +1043,7 @@
     COLS.forEach(function(c){ var i = s.indexOf(c[0]); if (i >= 0 && !out.some(function(o){ return o[2] <= i && i < o[2] + o[0].length; })) out.push([c[0], c[1], i]); }); return out.sort(function(a, b){ return a[2] - b[2]; }).slice(0, 4); }
   window.COLORS_OF = colorsOf;
   function durF(s){ return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-  function parseSL(txt){ return String(txt || '').split(/\r?\n/).map(function(l){ l = l.trim(); if (!l) return null; l = l.replace(/^\s*\d+\s*[\.\)\-–:]\s*/, '');
+  function parseSL(txt){ if (window.SL_PARSE) return SL_PARSE(txt, colorsOf); return String(txt || '').split(/\r?\n/).map(function(l){ l = l.trim(); if (!l) return null; l = l.replace(/^\s*\d+\s*[\.\)\-–:]\s*/, '');
     var d = '', note = '', mm = /^(.*?\d{1,2}\s*[:'’]\s*\d{2}\s*\)?)\s+[-–]\s+(.+)$/.exec(l); if (mm){ l = mm[1]; note = mm[2].trim(); }
     var m = /[\s\-–(]*(\d{1,2}\s*[:'’]\s*\d{2})\s*\)?\s*$/.exec(l); if (m){ d = m[1].replace(/\s/g, '').replace(/[’']/, ':'); l = l.slice(0, m.index).trim(); }
     else if (!mm){ var m2 = /^(.+?)\s+[-–]\s+(.+)$/.exec(l); if (m2){ l = m2[1]; note = m2[2]; } }

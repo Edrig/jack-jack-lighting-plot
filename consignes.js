@@ -58,3 +58,31 @@
   }
   window.TAGCAT = { list: list, save: save, render: render, toggle: toggle, DEF: DEF };
 })();
+
+/* Analyse d'une setlist collée (formulaire groupe, « Coller » de l'éditeur).
+   « 3. Hiver 5:00 - bleu, fumée, 92 bpm, strobe à 3:40, 4:10 noir, enchaîné »
+   → [titre, durée, ambiance, notes, bpm, effets[], transition, '', événements[[s, type, texte]]] */
+(function(){
+  'use strict';
+  var FXA = [[/^strobes?$/i, 'Strobe'], [/^(fum[ée]e|smoke)$/i, 'Fumée'], [/^blinders?$/i, 'Blinders'], [/^contre[- ]?jours?$/i, 'Contre-jour'], [/^face seule$/i, 'Face seule'],
+    [/^plein feu$/i, 'Plein feu'], [/^lent$/i, 'Lent'], [/^salle allum[ée]e$/i, 'Salle allumée'], [/^noir sec( à la fin)?$/i, 'Noir sec à la fin']];
+  var TRA = [[/^(puis )?encha[iî]n[ée]?e?$/i, 'enchaîné'], [/^(puis )?noir$/i, 'noir'], [/^(puis )?(parl[ée]|annonce)$/i, 'parlé']];
+  var T = '(\\d{1,2})\\s*[:\'’]\\s*(\\d{2})';
+  var E1 = new RegExp('^(?:à|a|@|vers)?\\s*' + T + '\\s*(?:[:\\-–]\\s*)?(.*)$', 'i'), E2 = new RegExp('^(.+?)\\s+(?:à|a|@|vers|at)\\s*' + T + '$', 'i');
+  function evType(t, colorsOf){ return /strob/i.test(t) ? 'Strobe' : /blind/i.test(t) ? 'Blinders' : /fum|smoke/i.test(t) ? 'Fumée' : /noir|black/i.test(t) ? 'Noir'
+    : /solo/i.test(t) ? 'Solo' : /\bcue\b/i.test(t) ? 'Cue' : (colorsOf && colorsOf(t).length) ? 'Couleur' : 'Repère'; }
+  function parse(txt, colorsOf){ return String(txt || '').split(/\r?\n/).map(function(l){ l = l.trim(); if (!l) return null; l = l.replace(/^\s*\d+\s*[\.\)\-–:]\s*/, '');
+    var d = '', note = '', mm = /^(.*?\d{1,2}\s*[:'’]\s*\d{2}\s*\)?)\s+[-–]\s+(.+)$/.exec(l);
+    if (mm){ l = mm[1]; note = mm[2].trim(); } else { var m2 = /^(.+?)\s+[-–]\s+(.+)$/.exec(l); if (m2){ l = m2[1]; note = m2[2]; } }
+    var m = /[\s\-–(]*(\d{1,2}\s*[:'’]\s*\d{2})\s*\)?\s*$/.exec(l); if (m){ d = m[1].replace(/\s/g, '').replace(/[’']/, ':'); l = l.slice(0, m.index).trim(); }
+    var amb = [], rest = [], fx = [], ev = [], bpm = '', tr = '';
+    note.split(/\s*[,;]\s*/).forEach(function(x){ if (!x) return; var b = /^(\d{2,3})\s*bpm$/i.exec(x); if (b){ bpm = b[1]; return; }
+      var e = E1.exec(x), sec, tx; if (e){ sec = (+e[1]) * 60 + (+e[2]); tx = e[3].trim(); } else if ((e = E2.exec(x))){ sec = (+e[2]) * 60 + (+e[3]); tx = e[1].trim(); }
+      if (e){ var ty = evType(tx, colorsOf); ev.push([sec, ty, tx.toLowerCase() === ty.toLowerCase() ? '' : tx]); return; }
+      for (var i = 0; i < FXA.length; i++) if (FXA[i][0].test(x)){ if (fx.indexOf(FXA[i][1]) < 0) fx.push(FXA[i][1]); return; }
+      for (var j = 0; j < TRA.length; j++) if (TRA[j][0].test(x)){ tr = TRA[j][1]; return; }
+      (x.length < 26 && colorsOf && colorsOf(x).length && !/strobe|fum|blinder|noir sec/i.test(x) ? amb : rest).push(x); });
+    ev.sort(function(a, c){ return a[0] - c[0]; });
+    return [l, d, amb.join(' / '), rest.join(', '), bpm, fx, tr, '', ev]; }).filter(Boolean); }
+  window.SL_PARSE = parse;
+})();

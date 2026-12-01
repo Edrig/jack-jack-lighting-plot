@@ -207,7 +207,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612011649"></script>
+<script src="consignes.js?v=2612011652"></script>
 <script>
 (function(){
   'use strict';
@@ -280,7 +280,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     if (btn){ var b = el('button', null, t); b.textContent = btn; b.onclick = function(){ t.remove(); f(); }; } setTimeout(function(){ t.remove(); }, btn ? 7000 : 3500); }
   function slot(){ var R = routeJ(), nm = grpName().toLowerCase(); if (!R || !R.h) return null; var r = R.h.filter(function(x){ return /^set/i.test(x[3] || '') && (x[3] || '').toLowerCase().indexOf(nm) >= 0; })[0];
     if (!r) return null; return { a: tmin(r[0]), b: tmin(r[1]) }; }
-  function parse(txt){ return String(txt || '').split(/\r?\n/).map(function(l){ l = l.trim(); if (!l) return null; l = l.replace(/^\s*\d+\s*[\.\)\-–:]\s*/, '');
+  function parse(txt){ if (window.SL_PARSE) return SL_PARSE(txt, colorsOf); return String(txt || '').split(/\r?\n/).map(function(l){ l = l.trim(); if (!l) return null; l = l.replace(/^\s*\d+\s*[\.\)\-–:]\s*/, '');
       var d = '', note = '', mm = /^(.*?\d{1,2}\s*[:'’]\s*\d{2}\s*\)?)\s+[-–]\s+(.+)$/.exec(l); if (mm){ l = mm[1]; note = mm[2].trim(); }
       var m = /[\s\-–(]*(\d{1,2}\s*[:'’]\s*\d{2})\s*\)?\s*$/.exec(l); if (m){ d = m[1].replace(/\s/g, '').replace(/[’']/, ':'); l = l.slice(0, m.index).trim(); }
       else if (!mm){ var m2 = /^(.+?)\s+[-–]\s+(.+)$/.exec(l); if (m2){ l = m2[1]; note = m2[2]; } }
