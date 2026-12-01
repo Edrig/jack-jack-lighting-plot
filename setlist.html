@@ -207,7 +207,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612010232"></script>
+<script src="consignes.js?v=2612011542"></script>
 <script>
 (function(){
   'use strict';
@@ -459,8 +459,17 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   function chKey(){ return 'sync-chat:' + SY.code; }
   function chLoad(){ try { return JSON.parse(localStorage.getItem(chKey()) || '[]'); } catch(e){ return []; } }
   function chSave(l){ try { localStorage.setItem(chKey(), JSON.stringify(l.slice(-150))); } catch(e){} }
+  /* alerte : vibreur (téléphone), bip (PC), titre qui clignote + notification si l'onglet est caché */
+  var PG = { snd: (function(){ try { return localStorage.getItem('sync-snd') !== '0'; } catch(e){ return true; } })(), ac: null, tt: null, t0: document.title };
+  function acUnlock(){ try { if (!PG.ac){ var A = window.AudioContext || window.webkitAudioContext; if (A) PG.ac = new A(); } if (PG.ac && PG.ac.state === 'suspended') PG.ac.resume(); } catch(e){} }
+  ['pointerdown', 'keydown'].forEach(function(t){ document.addEventListener(t, acUnlock, true); });
+  function beep(){ if (!PG.snd || !PG.ac) return; try { var c = PG.ac, n = c.currentTime; [0, .18].forEach(function(dt){ var o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(0, n + dt); g.gain.linearRampToValueAtTime(.25, n + dt + .01); g.gain.linearRampToValueAtTime(0, n + dt + .13); o.connect(g); g.connect(c.destination); o.start(n + dt); o.stop(n + dt + .15); }); } catch(e){} }
+  function ping(msg, notif){ beep(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){}
+    if (document.hidden){ if (!PG.tt){ var on = 0; PG.tt = setInterval(function(){ document.title = (on = !on) ? msg.slice(0, 44) : PG.t0; }, 900); }
+      if (notif && window.Notification && Notification.permission === 'granted'){ try { var nt = new Notification('Tchat régie', { body: msg, tag: 'regie', renotify: true }); nt.onclick = function(){ window.focus(); nt.close(); }; } catch(e){} } } }
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && PG.tt){ clearInterval(PG.tt); PG.tt = null; document.title = PG.t0; } });
   function chatRecv(d, old){ var l = chLoad(); if (l.some(function(m){ return m.id === d.id; })) return; l.push({ id: d.id, n: d.n || '?', t: d.t, ts: d.ts }); l.sort(function(a, b){ return a.ts - b.ts; }); chSave(l);
-    if (CH.open) CH.open(); else if (!old){ CH.unread++; chatBadge(); if (SY.cf) SY.cf('💬 ' + (d.n || '?') + ' : ' + d.t); else toast('💬 ' + (d.n || '?') + ' : ' + d.t); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch(e){} } }
+    if (CH.open){ CH.open(); if (!old) ping('💬 ' + (d.n || '?') + ' : ' + d.t, 1); } else if (!old){ CH.unread++; chatBadge(); var tx = '💬 ' + (d.n || '?') + ' : ' + d.t; if (SY.cf) SY.cf(tx, 1); else { toast(tx); ping(tx, 1); } } }
   function chatSend(t){ t = String(t || '').trim(); if (!t || !SY.code) return; var m = { k: 'chat', id: Math.random().toString(36).slice(2, 11), n: CH.name, t: t.slice(0, 300) }; sySend(m);
     var l = chLoad(); l.push({ id: m.id, n: CH.name, t: m.t, ts: Date.now(), me: 1 }); chSave(l); if (CH.open) CH.open(); }
   function chatBadge(){ document.querySelectorAll('.chb').forEach(function(b){ b.innerHTML = '💬' + (CH.unread ? '<i class="chn">' + CH.unread + '</i>' : '') + (b.classList.contains('lbl') ? ' Tchat' : ''); b.classList.toggle('off', !SY.code); }); }
@@ -468,7 +477,11 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     var o = el('div', { 'class': 'pop chp', style: 'z-index:210' }, document.body), b = el('div', null, o);
     var hd = el('div', { 'class': 'bar' }, b); el('b', { style: 'flex:1;font:700 16px var(--fb)' }, hd).textContent = '💬 Tchat régie' + (SY.code ? ' · ' + SY.code : '');
     var nm = el('input', { value: CH.name, title: 'Ton nom dans le tchat', style: 'width:110px;padding:6px' }, hd); nm.oninput = function(){ CH.name = nm.value.trim() || CH.name; try { localStorage.setItem('sync-name', CH.name); } catch(e){} };
+    var sn = el('button', { type: 'button', title: 'Bip à la réception (utile sur PC)' }, hd); function snT(){ sn.textContent = PG.snd ? '🔔' : '🔕'; } snT();
+    sn.onclick = function(){ PG.snd = !PG.snd; try { localStorage.setItem('sync-snd', PG.snd ? '1' : '0'); } catch(e){} snT(); acUnlock(); beep(); };
     var x = el('button', { type: 'button' }, hd); x.textContent = '✕';
+    if (window.Notification && Notification.permission === 'default' && !matchMedia('(pointer:coarse)').matches){ var nb = el('button', { type: 'button', 'class': 'btn', style: 'margin:4px 0;font:13px var(--fn)' }, b); nb.textContent = '🖥 Activer les notifications du PC (onglet en arrière-plan)';
+      nb.onclick = function(){ Notification.requestPermission().then(function(r){ nb.remove(); toast(r === 'granted' ? 'Notifications activées' : 'Notifications refusées'); }); }; }
     if (!SY.code){ var p = el('p', { style: 'font:13px var(--fb)' }, b); p.textContent = 'Pas de salon : crée ou rejoins un code de synchro, le tchat utilise le même. '; var go = el('button', { type: 'button', 'class': 'btn go' }, p); go.textContent = '🔗 Code de synchro'; go.onclick = function(){ o.remove(); syPanel(function(){ chatBadge(); }); }; }
     var ls = el('div', { 'class': 'chl' }, b), qk = el('div', { 'class': 'chips', style: 'margin:6px 0' }, b);
     QUICK.forEach(function(q){ var c = el('button', { type: 'button' }, qk); c.textContent = q; c.onclick = function(){ chatSend(q); }; });
@@ -527,7 +540,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
       pv.disabled = !SC.t0 || SCI === 0; nx.disabled = SC.t0 && SCI >= sl.length - 1; nx.innerHTML = SC.t0 ? 'Suivant ▶<small>&nbsp;</small>' : 'Top départ ▶<small>lance le chrono</small>'; tick(); }
     function mmss(ms){ var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
     function nowMin(){ var d = new Date(), v = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; return d.getHours() < 8 ? v + 1440 : v; }
-    function flash(m){ al.textContent = m; al.hidden = false; try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){} }
+    function flash(m, nt){ al.textContent = m; al.hidden = false; al.style.animation = 'none'; void al.offsetWidth; al.style.animation = ''; ping(m, nt); }
     function cues(note){ var out = [], re = /(\d{1,2}):(\d{2})(?!\d)\s*([^,;·\n]*)/g, m, t = String(note || ''); while ((m = re.exec(t))) out.push([(+m[1]) * 60 + (+m[2]), (m[3] || '').trim() || t]); return out; }
     function tick(){ if (!o.isConnected) return; var t = Date.now();
       if (!SC.t0){ clk.innerHTML = '<span>' + new Date().toTimeString().slice(0, 5) + '</span>' + (st && st.a != null ? '<span>set prévu ' + hm(st.a) + (st.b != null ? '–' + hm(st.b) : '') + '</span>' : ''); return; }
@@ -555,7 +568,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
         var sm = el('button', { type: 'button', style: 'margin-left:6px;min-height:36px' }, al); sm.textContent = 'Le synchroniser sur moi';
         sm.onclick = function(){ al.hidden = true; sySend({ k: 'state', force: true, g: grpName(), gi: CUR, i: SCI, t0: SC.t0 || Date.now(), s0: SC.s0 || Date.now() }); };
         var ig = el('button', { type: 'button', style: 'margin-left:6px;min-height:36px' }, al); ig.textContent = 'Ignorer'; ig.onclick = function(){ al.hidden = true; }; } };
-    SY.cf = function(t){ flash(t); };
+    SY.cf = function(t, nt){ flash(t, nt); };
     if (SY.code){ if (!SY.es) syConnect(); setTimeout(function(){ sySend({ k: 'hello' }); }, 600); }
     function close(){ fsOff(); SY.h = null; SY.st = null; SY.cf = null; clearInterval(tm); clearInterval(bt); document.removeEventListener('keydown', key, true); o.remove(); render(); document.body.style.overflow = ''; try { lock && lock.release(); } catch(e){} }
     document.addEventListener('keydown', key, true); document.body.style.overflow = 'hidden';
