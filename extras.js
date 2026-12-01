@@ -1431,6 +1431,13 @@
       if (/Guitare|Basse|Banjo/.test(ins)) E('path', { d: 'M' + (x - 22 * K) + ',' + (y + 22 * K) + ' L' + (x + 26 * K) + ',' + (y + 14 * K), stroke: c, 'stroke-width': 2.2, 'stroke-linecap': 'round', opacity: .7 });
       if (/Contrebasse/.test(ins)) E('ellipse', { cx: x + 26 * K, cy: y + 26 * K, rx: 16 * K, ry: 22 * K, fill: 'none', stroke: c, 'stroke-width': 1 });
       if (/Machines/.test(ins)) E('rect', { x: x - 50 * K, y: y + 32 * K, width: 100 * K, height: 45 * K, rx: 2, fill: 'rgba(106,27,154,.10)', stroke: c, 'stroke-width': 1 });
+      if (/Chant/.test(ins)){   // pied de micro vu de dessus : trépied + perche + micro devant la bouche
+        var dr = /Batterie/.test(ins), kb = /Clavier/.test(ins), B = dr ? [-42, -4] : (kb ? [-88, 40] : [0, 46]), M = dr ? [-10, 15] : (kb ? [-12, 18] : [0, 19]);
+        var bx = x + B[0] * K, by = y + B[1] * K, mx = x + M[0] * K, my = y + M[1] * K;
+        [90, 210, 330].forEach(function(a){ var r = a * Math.PI / 180; E('line', { x1: bx, y1: by, x2: bx + Math.cos(r) * 15 * K, y2: by + Math.sin(r) * 15 * K, stroke: '#333', 'stroke-width': 1.1, 'stroke-linecap': 'round' }); });
+        E('line', { x1: bx, y1: by, x2: mx, y2: my, stroke: '#333', 'stroke-width': 1.3, 'stroke-linecap': 'round' });
+        E('circle', { cx: bx, cy: by, r: 2.6 * K + .6, fill: '#333' });
+        var ang = Math.atan2(my - by, mx - bx) * 180 / Math.PI; E('ellipse', { cx: mx, cy: my, rx: 5 * K + .8, ry: 3 * K + .6, fill: '#555', stroke: '#fff', 'stroke-width': .6, transform: 'rotate(' + ang.toFixed(1) + ' ' + mx + ' ' + my + ')' }); }
       // silhouette vue de dessus, le nez vers où regarde le musicien (0° = vers le public)
       E('ellipse', { cx: x, cy: y, rx: 22 * K, ry: 12 * K, fill: c, stroke: '#fff', 'stroke-width': 1, 'class': 'fb' });
       E('circle', { cx: x, cy: y, r: 9.5 * K, fill: '#8E3FB8', stroke: '#fff', 'stroke-width': 1 });
