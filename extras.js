@@ -1432,24 +1432,26 @@
     function sonLayer(){
       var old = svgs.sol.querySelector('#son-ghost'); if (old) old.remove();
       if (!sonOn) return; var so0 = sonItems(); if (!so0 || (!so0.it.length && !so0.mc.length)) return; var items = so0.it;
-      var c = '#3E5F5A', gl = e('g', { id: 'son-ghost', 'pointer-events': 'none' });
+      var c = '#00695C', cb = 'rgba(0,105,92,0.13)', gl = e('g', { id: 'son-ghost', 'pointer-events': 'none' });   // mêmes symboles et couleurs que la page son
       svgs.sol.insertBefore(gl, PL.on && PL.layer ? PL.layer : null);
-      function B(t, a, dash){ a.fill = a.fill || 'rgba(62,95,90,.08)'; a.stroke = c; a['stroke-width'] = a['stroke-width'] || 1.2; if (dash) a['stroke-dasharray'] = '4 3'; return e(t, a, g); }
+      function B(t, a){ e(t, Object.assign({}, a, { fill: cb, stroke: c, 'stroke-width': 1.4 }), g); }
+      function L(a){ a.stroke = c; a['stroke-width'] = a['stroke-width'] || .8; a.fill = a.fill || 'none'; return e(a.d ? 'path' : a.r ? 'circle' : 'line', a, g); }
       var g, fl = so0.mc.reduce(function(a, m){ return a | (Array.isArray(m) ? m[2] : 0); }, 0), any = so0.mc.length > 0;
       // un instrument joué = net ; présent mais pas joué (reste sur le plateau) = très pâle
       function plays(t, lbl){ if (/non utilis|pas jou/i.test(lbl || '')) return false; if (!any) return true;
         return t === 's_drum' ? !!(fl & 4) : t === 's_keys' ? !!(fl & 8) : t === 's_dj' ? !!(fl & 16) : t === 's_bass' ? !!(fl & 32) : t === 's_gtr' ? !!(fl & 64) : true; }
       items.forEach(function(it){ var x = it.x, y = it.y, lab = it.lbl, dy = 0, on = plays(it.t, it.lbl);
-        g = e('g', { transform: 'rotate(' + (it.rot || 0) + ' ' + x + ' ' + y + ')', opacity: on ? '.8' : '.25' }, gl);
+        g = e('g', { transform: 'rotate(' + (it.rot || 0) + ' ' + x + ' ' + y + ')', opacity: on ? '.85' : '.3' }, gl);
         switch (it.t){
-          case 's_max12': case 's_max15': case 's_sx300': B('path', { d: 'M' + (x - 18) + ',' + (y - 8) + ' h36 l-6,16 h-24 Z' }); lab = lab && !/non utilis/i.test(lab) ? lab : 'retour'; dy = 20; break;
-          case 's_drum': B('circle', { cx: x, cy: y, r: 34, 'stroke-width': 1.6 }); [[-14, -10, 9], [10, -12, 8], [16, 10, 11], [-4, 14, 13]].forEach(function(t){ e('circle', { cx: x + t[0], cy: y + t[1], r: t[2], fill: 'none', stroke: c, 'stroke-width': .9 }, g); }); lab = 'batterie'; dy = 46; break;
-          case 's_bass': case 's_gtr': B('rect', { x: x - 18, y: y - 11, width: 36, height: 22 }); lab = lab || (it.t === 's_bass' ? 'ampli basse' : 'ampli guitare'); dy = 22; break;
-          case 's_keys': B('rect', { x: x - 55, y: y - 12, width: 110, height: 24 }); lab = lab || 'clavier'; dy = 24; break;
-          case 's_dj': B('rect', { x: x - 55, y: y - 28, width: 110, height: 56 }); lab = lab || 'table DJ'; dy = 40; break;
-          case 's_riser': B('rect', { x: x - 100, y: y - 50, width: 200, height: 100, 'stroke-width': .7, fill: 'none' }, true); lab = ''; break;
-          case 's_mic': case 's_micp': B('circle', { cx: x, cy: y, r: 5 }); lab = ''; break;
-          case 'ext': B('rect', { x: x - 22, y: y - 9, width: 44, height: 18, rx: 3 }, true); dy = 20; break;
+          case 's_max12': case 's_max15': case 's_sx300': B('path', { d: 'M' + (x - 18) + ',' + (y - 8) + ' h36 l-6,16 h-24 Z' }); L({ x1: x - 11, y1: y + 4, x2: x + 11, y2: y + 4 }); lab = lab && !/non utilis/i.test(lab) ? lab : 'retour'; dy = 20; break;
+          case 's_drum': B('circle', { cx: x, cy: y, r: 34 }); [[-14, -10, 9], [10, -12, 8], [16, 10, 11], [-4, 14, 13]].forEach(function(t){ L({ cx: x + t[0], cy: y + t[1], r: t[2], 'stroke-width': .9 }); }); lab = 'batterie'; dy = 46; break;
+          case 's_bass': case 's_gtr': B('rect', { x: x - 18, y: y - 11, width: 36, height: 22, rx: 2 }); for (var i = -12; i <= 12; i += 6) L({ x1: x + i, y1: y - 7, x2: x + i, y2: y + 7, 'stroke-width': .7 }); lab = lab || (it.t === 's_bass' ? 'ampli basse' : 'ampli guitare'); dy = 22; break;
+          case 's_keys': B('rect', { x: x - 55, y: y - 12, width: 110, height: 24, rx: 2 }); for (var j = -45; j <= 45; j += 10) L({ x1: x + j, y1: y - 12, x2: x + j, y2: y + 2, 'stroke-width': .7 }); lab = lab || 'clavier'; dy = 24; break;
+          case 's_dj': B('rect', { x: x - 55, y: y - 28, width: 110, height: 56, rx: 3 }); [-30, 30].forEach(function(d){ L({ cx: x + d, cy: y, r: 14, 'stroke-width': .9 }); }); lab = lab || 'table DJ'; dy = 40; break;
+          case 's_riser': if (PL.items.some(function(p2){ return p2.t === 'prato' && Math.abs(p2.x - x) < 60 && Math.abs(p2.y - y) < 40; })) return;   // déjà posé en prato sur le plan
+            B('rect', { x: x - 100, y: y - 50, width: 200, height: 100 }); L({ d: 'M' + (x - 100) + ',' + (y - 50) + ' L' + (x + 100) + ',' + (y + 50) + ' M' + (x + 100) + ',' + (y - 50) + ' L' + (x - 100) + ',' + (y + 50), 'stroke-width': .6 }); lab = ''; break;
+          case 's_mic': case 's_micp': B('circle', { cx: x, cy: y, r: 6 }); L({ d: 'M' + x + ',' + y + ' l9,-9', 'stroke-width': 1.6, 'stroke-linecap': 'round' }); lab = ''; break;
+          case 'ext': B('rect', { x: x - 22, y: y - 9, width: 44, height: 18, rx: 3 }); dy = 20; break;
           default: lab = ''; return;   // multis, prises, DI : inutiles pour la lumière
         }
         if (lab) txt(gl, x, y + dy, lab + (on ? '' : ' (pas jouée)').replace('(pas jouée)', /s_drum/.test(it.t) ? '(pas jouée)' : '(pas utilisé)'), { fs: 8.5, fill: c }).setAttribute('opacity', on ? '.85' : '.35');
@@ -1462,7 +1464,7 @@
         var pc = '#1F6F68', pg = e('g', null, gl); e('circle', { cx: x, cy: y - 8, r: 7, fill: pc, stroke: '#fff', 'stroke-width': 1 }, pg); e('path', { d: 'M' + (x - 14) + ',' + (y + 10) + ' Q' + x + ',' + (y - 8) + ' ' + (x + 14) + ',' + (y + 10) + ' Z', fill: pc, stroke: '#fff', 'stroke-width': 1 }, pg); }
       items.forEach(function(it){ if (it.t === 's_drum' && (!any || fl & 4)) person(it.x, it.y - 50, 'batteur'); else if (it.t === 's_keys' && (!any || fl & 8)) person(it.x, it.y - 34, 'claviériste'); else if (it.t === 's_dj' && (!any || fl & 16)) person(it.x, it.y - 58, 'DJ'); else if (it.t === 's_bass' && (!any || fl & 32)) person(it.x, it.y + 62, 'bassiste'); else if (it.t === 's_gtr' && (!any || fl & 64)) person(it.x, it.y + 62, 'guitariste'); });
       so0.mc.forEach(function(m){ if (!Array.isArray(m)) m = [m.x, m.y, (/^(sans|pince)$/i.test(m.p || '') ? 0 : 1) | (PERS.test(m.s || '') && !NOTP.test(m.s || '') ? 2 : 0), who(m.s || '')];
-        if (m[2] & 1){ e('circle', { cx: m[0], cy: m[1], r: 4, fill: 'none', stroke: c, 'stroke-width': 1.2, opacity: .8 }, gl); e('circle', { cx: m[0], cy: m[1], r: 1.2, fill: c }, gl); }
+        if ((m[2] & 1) && !PL.items.some(function(q){ return q.t === 'mus' && Math.hypot(q.x - m[0], q.y - m[1]) < 60; })){ e('circle', { cx: m[0], cy: m[1], r: 6, fill: cb, stroke: c, 'stroke-width': 1.4, opacity: .85 }, gl); e('path', { d: 'M' + m[0] + ',' + m[1] + ' l9,-9', stroke: c, 'stroke-width': 1.6, 'stroke-linecap': 'round', opacity: .85 }, gl); }
         if (m[2] & 2) person(m[0], m[1] - 30, m[3]); });
     }
     var _pd5 = plDraw; plDraw = function(){ _pd5(); sonLayer(); };
