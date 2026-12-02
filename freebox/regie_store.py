@@ -180,15 +180,26 @@ class H(BaseHTTPRequestHandler):
 
     def authed(self):
         ip = self.ip()
+        self.locked = False
         with _lock:
             if len(_window(_bad, ip, BAD_AUTH[1])) >= BAD_AUTH[0]:
+                self.locked = True
                 return False
         h = self.headers.get('Authorization', '')
         ok = h.startswith('Bearer ') and hmac.compare_digest(h[7:].encode(), KEY.encode())
+        if ok:
+            with _lock:
+                _bad.pop(ip, None)   # bonne clé : on efface les erreurs précédentes de cette adresse
         if not ok:
+            self.log_message('clé refusée (%d caractères reçus)', len(h[7:]) if h.startswith('Bearer ') else 0)
             with _lock:
                 _bad.setdefault(ip, []).append(now())
         return ok
+
+    def refuse(self):
+        if getattr(self, 'locked', False):
+            return self.js(429, {'error': 'trop de clés fausses depuis cette adresse : réessaie dans 15 minutes'})
+        return self.js(401, {'error': 'clé régie refusée'})
 
     def log_message(self, fmt, *a):
         sys.stderr.write('%s %s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), self.ip(), fmt % a))
@@ -221,7 +232,7 @@ class H(BaseHTTPRequestHandler):
         if p == '/ping':
             return self.js(200, {'ok': True})
         if not self.authed():
-            return self.js(401, {'error': 'clé régie refusée'})
+            return self.refuse()
         if p == '/inbox':
             out = []
             d = os.path.join(DATA, 'inbox')
@@ -335,7 +346,7 @@ class H(BaseHTTPRequestHandler):
         if not (m and SLUG_RE.match(m.group(1))):
             return self.js(404, {'error': 'route inconnue'})
         if not self.authed():
-            return self.js(401, {'error': 'clé régie refusée'})
+            return self.refuse()
         raw = self.body(MAX_SOIREE)
         if raw is None:
             return self.js(413, {'error': 'soirée trop grosse'})
@@ -361,7 +372,7 @@ class H(BaseHTTPRequestHandler):
     def do_DELETE(self):
         p = self.route()
         if not self.authed():
-            return self.js(401, {'error': 'clé régie refusée'})
+            return self.refuse()
         m = re.match(r'^/inbox/([^/]+)$', p)
         if m and ID_RE.match(m.group(1)) and os.path.isdir(os.path.join(DATA, 'inbox', m.group(1))):
             shutil.rmtree(os.path.join(DATA, 'inbox', m.group(1)))

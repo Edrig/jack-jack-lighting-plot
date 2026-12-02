@@ -1860,7 +1860,7 @@
       var ui = el('input', { placeholder: 'https://…freeboxos.fr', value: fbxU() }, fw), ki = el('input', { type: 'password', placeholder: 'clé régie', autocomplete: 'off' }, fw), kb = el('button', { type: 'button' }, fw); kb.textContent = 'Connecter';
       kb.onclick = function(){ var u = ui.value.trim().replace(/\/+$/, ''); if (!/^https:\/\//.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u)){ ui.focus(); return; } if (!ki.value.trim()){ ki.focus(); return; }
         lsx('fbx-url', u); lsx('fbx-key', ki.value.trim()); kb.textContent = '…';
-        fbx('/soirees').then(function(){ fbDraw(); list(); }, function(e2){ lsx('fbx-key', null); kb.textContent = 'Connecter'; el('div', { style: 'color:#C62828' }, fw).textContent = '✕ ' + (e2.message === 'Failed to fetch' ? 'serveur injoignable' : e2.message); }); }; }
+        var kl = ki.value.trim().length; fbx('/soirees').then(function(){ fbDraw(); list(); }, function(e2){ lsx('fbx-key', null); kb.textContent = 'Connecter'; el('div', { style: 'color:#C62828' }, fw).textContent = '✕ ' + (e2.message === 'Failed to fetch' ? 'serveur injoignable' : e2.message + (/refusée/.test(e2.message) ? ' (' + kl + ' caractères saisis : vérifie majuscules, 0/O, l/1 ; le plus sûr est de la copier-coller)' : '')); }); }; }
     fbDraw();
     var tk = lsx('gh-token'), tkw = el('div', { 'class': 'cl-tk' }, f);
     function tkDraw(){ tkw.innerHTML = ''; if (lsx('gh-token')){ var s = el('span', null, tkw); s.textContent = '🔑 Jeton GitHub enregistré sur cet appareil · '; var x = el('a', { href: '#' }, tkw); x.textContent = 'retirer'; x.onclick = function(e){ e.preventDefault(); lsx('gh-token', null); tkDraw(); }; return; }
