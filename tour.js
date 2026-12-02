@@ -24,8 +24,8 @@
       h: 'Le bouton <b>✎ Mode implantation sol</b> permet de préparer l’implantation d’une compagnie : ajouter, glisser, tourner, dupliquer des sources, noter leurs besoins (alim, DMX, adresse avec contrôle des conflits), puis <b>exporter en image</b> ou en <b>CSV</b>, ou copier un <b>🔗 lien à partager</b> qui contient tout le plan. Tout reste enregistré dans votre navigateur.' },
     { el: '#soiree', t: 'Soirée à plusieurs groupes',
       h: 'Un onglet par groupe : chacun a son implantation et ses besoins. <b>+ Groupe</b> en ajoute un, <b>⧉ Dupliquer</b> part du groupe courant, ◀ ▶ règlent l’ordre de passage, avec les heures de balance et de set.' },
-    { el: '.nav', t: 'Les autres vues',
-      h: 'Raccourcis vers le reste de la page : carte DMX par univers, liste compacte, types de projecteurs (canaux, instances, lien GDTF Share) et patch complet.' },
+    { el: function(){ return $('#shRail') || $('.nav'); }, t: 'Les autres vues',
+      h: 'La colonne de gauche passe d’une vue à l’autre : plan, consignes, feuille de route, patch, matériel (carte DMX, liste, types et GDTF). <kbd>Ctrl</kbd>+<kbd>K</kbd> cherche une vue, une action, un groupe ou un projecteur.' },
     { el: '#carte', t: 'Carte DMX',
       h: 'Occupation de chaque univers, adresse par adresse : pratique pour trouver un trou pour un guest.' },
     { el: '.lp-pal', pre: function(){ if (window.PL && !PL.on && window.plSet) plSet(true); }, t: 'Poser au doigt',
@@ -175,7 +175,7 @@
   function onKey(ev){
     if (ev.key === 'Escape'){ ev.stopPropagation(); end(); }
   }
-  function target(s){ return !s.el ? null : typeof s.el === 'function' ? s.el() : document.querySelector(s.el); }
+  function target(s){ var n = !s.el ? null : typeof s.el === 'function' ? s.el() : document.querySelector(s.el); if (n && window.UI_REVEAL) UI_REVEAL(n); return n; }
 
   function go(i){
     clearInterval(poll); poll = null;

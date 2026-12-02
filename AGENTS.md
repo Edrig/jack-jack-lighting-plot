@@ -17,7 +17,7 @@ Site statique (GitHub Pages, dépôt **public**) : plans feu et outils de régie
 ## Mise en ligne d'une modification
 
 1. Changer le numéro de version des scripts (cache des navigateurs) :
-   `V=$(date +%y%m%d%H%M); sed -i -E "s#\.js\?v=[0-9]+#.js?v=$V#g" index.html toitoi/index.html toitoi/son.html setlist.html toitoi/groupe.html`
+   `V=$(date +%y%m%d%H%M); sed -i -E "s#\.(js|css)\?v=[0-9]+#.\1?v=$V#g" index.html toitoi/index.html toitoi/son.html setlist.html toitoi/groupe.html`
 2. Régénérer le formulaire Jack Jack : `python3 tools/build-groupe-jj.py`. **Ne jamais modifier `groupe.html` à la main**, seulement `toitoi/groupe.html`.
 3. Incrémenter la version du cache dans `sw.js` (`plans-vNN`). Ajouter dans `CORE` tout nouveau fichier nécessaire hors ligne.
 4. Tester avant de pousser (voir plus bas).
@@ -28,6 +28,7 @@ Site statique (GitHub Pages, dépôt **public**) : plans feu et outils de régie
 - `extras.js` : tout le commun, dans une IIFE en `'use strict'`, organisé en sections numérotées (`/* ════════ N. TITRE ════════ */`). On étend les pages en **enveloppant** les fonctions globales (`var _x = plDraw; plDraw = function(){ … _x.apply(this, arguments) … }`).
   - En mode strict, une déclaration de fonction dans un bloc `if` n'est visible que dans ce bloc.
   - Attention aux noms de variables d'enveloppe déjà utilisés (les `var` sont partagées dans toute l'IIFE) : une collision crée une récursion infinie.
+- `ui.js` + `ui.css` : interface à panneaux (rail des vues, frise de soirée, onglets Inspecteur / Oops / Calques, pop-ups, recherche Ctrl+K). Ne fait que déplacer et habiller les éléments existants ; les données passent par `window.XUI` (fin d'`extras.js`). `?classic` dans l'adresse = ancienne interface.
 - `son.js` (page son), `consignes.js` (consignes, setlist, placement scénique `STAGE`), `setlist.html`, `regie.js` (accès régie), `config.js` (adresse Freebox), `tour.js` / `demo.js` (visite guidée).
 - Coordonnées du plan Jack Jack : points du plan A3, centre x = 595, perche P1 y = 113, 81 pt = 1 m (Toï Toï : 762 / 98 / 100). Haut du plan = lointain, jardin à gauche.
 - Éléments de décor du plan (musiciens `mus`, pratos `prato`) : `deco: true`, sans DMX, exclus des comptes, du CSV, du MVR et des adresses.

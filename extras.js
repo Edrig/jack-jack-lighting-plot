@@ -2389,11 +2389,14 @@
       if (kinds.Modifié && kinds.Modifié.length > 8){ kinds['Mise à jour'] = kinds.Modifié; delete kinds.Modifié; }
       if (add.length) lst('Ajouté', add); if (del.length) lst('Supprimé', del); Object.keys(kinds).forEach(function(k){ lst(k, kinds[k]); });
       return parts.join(' · ') || 'Modification'; }
-    function oopsPanel(){ var old = $('.oops-pan'); if (old){ old.remove(); window.OOPS_REFRESH = null; return; }
+    function oopsPanel(){ if (window.UI_TAB){ UI_TAB('oops'); return; }   // interface à panneaux : onglet « Oops » à droite
+      var old = $('.oops-pan'); if (old){ old.remove(); window.OOPS_REFRESH = null; return; }
       var p = el('div', { 'class': 'oops-pan', style: 'position:fixed;right:12px;bottom:12px;z-index:9000;width:min(380px,92vw);max-height:60vh;overflow:auto;background:var(--paper,#F5EFE2);color:var(--ink,#1C1408);border:1.5px solid #1C1A2B;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:13px/1.35 system-ui,sans-serif' }, document.body);
-      function draw(){ p.innerHTML = '';
-        var h = el('div', { style: 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(0,0,0,.15);position:sticky;top:0;background:inherit' }, p);
-        el('b', null, h).textContent = '🕘 Oops · ' + ((function(){ try { var o = soLoad(); return o ? o.groups[o.cur].name : ''; } catch(e){ return ''; } })() || 'plan'); var x = el('button', { type: 'button', style: 'margin-left:auto' }, h); x.textContent = '✕'; x.onclick = oopsPanel;
+      window.OOPS_REFRESH = function(){ oopsDraw(p, oopsPanel); }; OOPS_REFRESH(); }
+    window.OOPS_INTO = function(c){ window.OOPS_REFRESH = function(){ oopsDraw(c, null); }; OOPS_REFRESH(); };
+    function oopsDraw(p, close){ p.innerHTML = '';
+        var h = el('div', { 'class': 'oops-h', style: 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(0,0,0,.15);position:sticky;top:0;background:inherit' }, p);
+        el('b', null, h).textContent = '🕘 Oops · ' + ((function(){ try { var o = soLoad(); return o ? o.groups[o.cur].name : ''; } catch(e){ return ''; } })() || 'plan'); if (close){ var x = el('button', { type: 'button', style: 'margin-left:auto' }, h); x.textContent = '✕'; x.onclick = close; }
         var steps = [];   // du plus récent au plus ancien : rétablissables (grisés), position actuelle, annulables
         var cur = UH.cur;
         for (var i = UH.r.length - 1; i >= 0; i--){ var prev = i === UH.r.length - 1 ? cur : UH.r[i + 1]; steps.push({ redo: UH.r.length - i, t: UH.lr[i], d: oDiff(prev, UH.r[i]) }); }
@@ -2408,7 +2411,6 @@
           r.title = st.undo ? 'Revenir avant cette action (annule ' + st.undo + ' étape' + (st.undo > 1 ? 's' : '') + ')' : 'Refaire jusqu\'à cette action';
           r.onclick = function(){ var n = st.undo || st.redo; for (var k = 0; k < n; k++){ if (st.undo) uhGo(UH.u, UH.r, '', true); else uhGo(UH.r, UH.u, '', true); }
             toast(st.undo ? '↶ Retour avant : ' + esc(st.d) : '↷ Rétabli : ' + esc(st.d), [], 2200); }; }); }
-      window.OOPS_REFRESH = draw; draw(); }
     var UB = null, rs = $('#plReset');
     if (rs){ UB = {}; [['u', '↶', 'Annuler (Ctrl+Z)', undo], ['r', '↷', 'Rétablir (Ctrl+Y)', redo], ['c', '⧉', 'Copier la sélection (Ctrl+C)', function(){ copy(false); }], ['v', '📋', 'Coller (Ctrl+V)', paste], ['o', '🕘 Oops', 'Historique des modifications du plan (comme Oops sur grandMA)', oopsPanel]].forEach(function(b){
         var x = document.createElement('button'); x.type = 'button'; x.textContent = b[1]; x.title = b[2]; x.onclick = b[3]; rs.parentNode.insertBefore(x, rs); UB[b[0]] = x; }); uhBtns(); }
@@ -2480,4 +2482,42 @@
     if (typeof INS !== 'undefined'){ INS.for = -1; plInspector(); }
     window.scrollTo(0, y); document.dispatchEvent(new CustomEvent('so-switch'));
   };
+
+  /* ════════ 25. INTERFACE À PANNEAUX (ui.js) : API, relance, changement de plateau, lien plateau en lecture seule ════════ */
+  function formUrl(nm, dt){ return BASE + (SHORT === 'Jack Jack' ? '' : 'toitoi/') + 'groupe.html?' + [nm ? 'g=' + encodeURIComponent(nm) : '', dt ? 'd=' + dt : ''].filter(Boolean).join('&'); }
+  function gStat(g){   // état de la fiche d'un groupe : ok (fiche reçue ou remplie), inb (dans 📥, pas importée), wait (à relancer)
+    var nm = (g.name || '').toLowerCase(), l = libLoad()[nm], lt = g.lt || {}, sn = g.son || {};
+    if ((l && l.fiche) || (lt.tags && lt.tags.length) || (lt.sl && lt.sl.length) || lt.n || (sn.inputs && sn.inputs.length)) return 'ok';
+    if (INB.list.some(function(x){ return (x.name || '').toLowerCase() === nm; })) return 'inb';
+    return 'wait'; }
+  function roPack(){ var o = soLoad(); if (o) soSync(o); var G = o ? o.groups : [snap({ name: ($('#plGroup') || {}).value || 'Groupe' })];
+    var keep = {}; G.forEach(function(g){ ((g.impl && g.impl.items) || []).forEach(function(it){ if (it.lk) keep[it.uid] = 1; }); });
+    return { v: 1, d: ($('#plDate') || {}).value || '', c: o ? o.cur : 0, g: G.map(function(g){ return { n: g.name || '', s: g.set || '', b: g.bal || '', i: cleanItems((g.impl && g.impl.items) || []).map(function(it){ var c = {}; for (var k in it){ if (k === '_orig' || it[k] === '' || it[k] == null) continue; c[k] = it[k]; } return c; }) }; }) }; }
+  var _srUI = soRender; soRender = function(){ _srUI(); if (window.UI_FRISE) UI_FRISE(); };
+  window.XUI = {
+    short: SHORT, base: BASE, son: window.PAGE_MODE === 'son', esc: esc, toast: toast,
+    so: function(){ return soLoad(); }, go: function(i){ var o = soLoad(); if (o && i !== o.cur) soGo(o, i); },
+    render: function(){ soRender(); }, stat: gStat, inbox: function(){ return INB.list; },
+    chg: function(i){ var o = soLoad(); if (!o || !o.groups[i + 1]) return ''; soSync(o); o = soLoad(); return chgHTML(o.groups[i], o.groups[i + 1], false, o.groups.slice(i + 2)); },
+    form: function(i){ var o = soLoad(), g = o ? o.groups[i] : null, nm = g ? g.name : (($('#plGroup') || {}).value || ''); return { name: nm, url: formUrl(nm, ($('#plDate') || {}).value || ''), date: ($('#plDate') || {}).value || '' }; },
+    roLink: function(){ return encode(roPack()).then(function(c){ return location.origin + location.pathname + '#ro=' + c; }); }
+  };
+  // lien « plateau » en lecture seule pour l'équipe plateau : rien n'est enregistré sur l'appareil qui l'ouvre
+  (function(){
+    var m = /[#&]ro=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m || window.PAGE_MODE === 'son') return;
+    window.RO_MODE = true; document.documentElement.classList.add('ro');
+    var _set = Storage.prototype.setItem; Storage.prototype.setItem = function(k){ if (this === localStorage && !/^(tour-done:|regie-)|theme/.test(k)) return; return _set.apply(this, arguments); };
+    Storage.prototype.removeItem = (function(_rm){ return function(k){ if (this === localStorage && !/^(tour-done:)/.test(k)) return; return _rm.apply(this, arguments); }; })(Storage.prototype.removeItem);
+    decode(m[1]).then(function(d){ d = cleanDeep(d, 0); if (!d || !Array.isArray(d.g) || !d.g.length) throw 0;
+      var G = d.g.slice(0, 30).map(function(g){ return { n: String(g.n || '').slice(0, 80), s: String(g.s || '').slice(0, 8), b: String(g.b || '').slice(0, 8), i: cleanItems(g.i) }; });
+      var bar = el('div', { id: 'roBar', 'class': 'so-bar ro-bar' }), pa = $('.plot-area'); if (pa) pa.insertBefore(bar, pa.firstChild);
+      var cur = Math.min(G.length - 1, Math.max(0, +d.c || 0));
+      function showG(i){ cur = i; var it = G[i].i; window.plLoad = function(){ PL.items = JSON.parse(JSON.stringify(it)); };
+        var hv = document.documentElement.classList.contains('visitor'); document.documentElement.classList.remove('visitor');
+        try { show('sol'); PL.on = false; plSet(true); } finally { if (hv) document.documentElement.classList.add('visitor'); }
+        bar.innerHTML = ''; el('span', { 'class': 'so-l' }, bar).textContent = 'Plateau' + (d.d ? ' · ' + d.d : '') + ' (lecture seule)';
+        G.forEach(function(g, k){ var b = el('button', { type: 'button', 'class': 'so-t' + (k === cur ? ' on' : '') }, bar); b.textContent = (k + 1) + ' · ' + (g.n || 'Groupe ' + (k + 1)) + (g.s ? ' · ' + g.s : ''); b.onclick = function(){ showG(k); }; }); }
+      showG(cur);
+    }).catch(function(){ toast('Lien plateau abîmé.', [], 6000); });
+  })();
 })();
