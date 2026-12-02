@@ -153,3 +153,19 @@ body.dark .sh-modal{border-color:#B794FF}
 .sh-grp button span{color:var(--ink-mid)}
 .sh-grp button em{margin-left:auto;font-style:normal;color:#8A5A00}.sh-grp button em.ok{color:#1A6B1A}
 body.dark .sh-grp button em{color:#FFB86B}body.dark .sh-grp button em.ok{color:#8CF5B0}
+/* ── Calques : interrupteurs au lieu des cases à cocher ── */
+.sh-calq{gap:6px;padding:12px 14px}
+.sh-calq h4{margin:10px 0 2px}
+.sh-calq h4:first-child{margin-top:0}
+.sh-calq label,.sh-calq .focus-tgl{display:flex!important;align-items:center;gap:10px;min-height:36px;margin:0!important;padding:4px 2px;border-bottom:1px dotted var(--rule);font:12px var(--fn,monospace);color:var(--ink);cursor:pointer;line-height:1.3}
+.sh-calq label>span,.sh-calq .focus-tgl{flex:1}
+.sh-calq input[type=checkbox]{order:9;margin-left:auto!important;-webkit-appearance:none;appearance:none;flex:0 0 34px;width:34px;height:20px;padding:0!important;border:1.5px solid var(--ink-light);border-radius:999px;background:var(--paper-dark);position:relative;cursor:pointer;transition:background .15s,border-color .15s}
+.sh-calq input[type=checkbox]::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--ink-light);transition:transform .15s,background .15s}
+.sh-calq input[type=checkbox]:checked{background:var(--ink);border-color:var(--ink)}
+.sh-calq input[type=checkbox]:checked::after{transform:translateX(14px);background:var(--paper)}
+body.dark .sh-calq input[type=checkbox]:checked{background:#B794FF;border-color:#B794FF}
+body.dark .sh-calq input[type=checkbox]:checked::after{background:#14121F}
+.sh-calq input[type=checkbox]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sh-calq .sh-lay i{order:0}
+.sh-calq .sh-row{margin-top:8px}
+.sh-calq .sh-row .sh-b{flex:1;justify-content:center;min-height:34px;font-size:11px}
