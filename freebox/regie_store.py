@@ -19,14 +19,17 @@ Réglages par variables d'environnement :
   DATA_DIR       dossier de stockage (défaut : ./data) — ex. le disque de la Freebox monté dans la VM
   PORT           port d'écoute local (défaut : 8787) ; HTTPS assuré par Caddy devant
   ALLOW_ORIGINS  sites autorisés (défaut : https://edrig.github.io)
+  TRUST_PROXY    adresses du reverse proxy (défaut : 127.0.0.1/32,::1/128 ; Docker : 172.16.0.0/12)
 """
-import base64, hmac, json, os, re, secrets, shutil, sys, threading, time
+import base64, hmac, ipaddress, json, os, re, secrets, shutil, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
 KEY = os.environ.get('REGIE_KEY', '')
 DATA = os.path.abspath(os.environ.get('DATA_DIR', 'data'))
 PORT = int(os.environ.get('PORT', '8787'))
+# adresses du reverse proxy dont on croit l'en-tête X-Forwarded-For (Docker : réseau du proxy, ex. 172.16.0.0/12)
+TRUST = [ipaddress.ip_network(x.strip(), strict=False) for x in os.environ.get('TRUST_PROXY', '127.0.0.1/32,::1/128').split(',') if x.strip()]
 ORIGINS = [o.strip().rstrip('/') for o in os.environ.get('ALLOW_ORIGINS', 'https://edrig.github.io').split(',') if o.strip()]
 
 MAX_INBOX = 25 * 1024 * 1024      # une réponse de formulaire, documents compris (base64)
@@ -99,8 +102,12 @@ class H(BaseHTTPRequestHandler):
     def ip(self):
         # derrière Caddy : X-Forwarded-For posé par le proxy local
         # derrière Caddy : la dernière valeur de X-Forwarded-For est celle ajoutée par Caddy (les précédentes viennent du client)
-        f = self.headers.get('X-Forwarded-For', '')
-        return f.split(',')[-1].strip() if f and self.client_address[0] in ('127.0.0.1', '::1') else self.client_address[0]
+        f, c = self.headers.get('X-Forwarded-For', ''), self.client_address[0]
+        try:
+            ok = any(ipaddress.ip_address(c.replace('::ffff:', '')) in n for n in TRUST)
+        except ValueError:
+            ok = False
+        return f.split(',')[-1].strip() if f and ok else c
 
     def cors(self):
         o = (self.headers.get('Origin') or '').rstrip('/')

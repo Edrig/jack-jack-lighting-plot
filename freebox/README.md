@@ -7,6 +7,24 @@ Un petit serveur (`regie_store.py`, Python sans dépendance) tourne dans une mac
 
 Lire demande la **clé régie**, que seuls tes appareils connaissent. Les groupes peuvent seulement déposer : ils ne voient rien de ce qui est stocké.
 
+## Option rapide : tu as déjà Docker
+
+Si tu as déjà Docker sur la Freebox (VM) ou sur une autre machine toujours allumée, avec un reverse proxy en HTTPS :
+
+```sh
+cd freebox
+python3 -c "import secrets;print('REGIE_KEY=' + secrets.token_urlsafe(32))" > .env   # ta clé régie, à garder précieusement
+docker compose up -d --build
+curl http://127.0.0.1:8787/ping        # → {"ok": true}
+```
+
+Ensuite, dans ton reverse proxy (Nginx Proxy Manager, Caddy, Traefik…), crée l'hôte `regie-gaetan.freeboxos.fr` vers `http://<machine>:8787`, avec un certificat Let's Encrypt et des envois jusqu'à 26 Mo (Nginx : `client_max_body_size 26m;`).
+
+- **Proxy dans un conteneur** : mets le service sur le même réseau Docker que lui, et retire la ligne `ports`.
+- **`TRUST_PROXY`** doit contenir l'adresse de ton proxy. Le serveur s'en sert pour connaître la vraie adresse des visiteurs et appliquer les limites anti-abus par personne, pas à tout le monde à la fois. Par défaut, il accepte les réseaux Docker et le réseau local.
+- **Les données** sont dans le volume `regie-data` : pense à le sauvegarder.
+- Passe ensuite directement au point 6 « Brancher le site ». Les étapes 2 (nom de domaine) et 3 (ports 80 et 443 vers la machine) restent valables.
+
 ## 1. La machine virtuelle
 
 1. Dans Freebox OS, ouvre **Paramètres de la Freebox → VMs → Ajouter une VM**. Choisis **Debian** (ou DietPi), 1 processeur, 1 Go de mémoire et 8 Go de disque, puis ajoute ta clé SSH.
