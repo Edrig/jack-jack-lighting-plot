@@ -1435,7 +1435,7 @@
       var c = '#00695C', cb = 'rgba(0,105,92,0.13)', gl = e('g', { id: 'son-ghost', 'pointer-events': 'none' });   // mêmes symboles et couleurs que la page son
       svgs.sol.insertBefore(gl, PL.on && PL.layer ? PL.layer : null);
       function B(t, a){ e(t, Object.assign({}, a, { fill: cb, stroke: c, 'stroke-width': 1.4 }), g); }
-      function L(a){ a.stroke = c; a['stroke-width'] = a['stroke-width'] || .8; a.fill = a.fill || 'none'; return e(a.d ? 'path' : a.r ? 'circle' : 'line', a, g); }
+      function L(a){ a.stroke = a.stroke || c; a['stroke-width'] = a['stroke-width'] || .8; a.fill = a.fill || 'none'; return e(a.d ? 'path' : a.r ? 'circle' : 'line', a, g); }
       var g, fl = so0.mc.reduce(function(a, m){ return a | (Array.isArray(m) ? m[2] : 0); }, 0), any = so0.mc.length > 0;
       // un instrument joué = net ; présent mais pas joué (reste sur le plateau) = très pâle
       function plays(t, lbl){ if (/non utilis|pas jou/i.test(lbl || '')) return false; if (!any) return true;
@@ -1444,12 +1444,12 @@
         g = e('g', { transform: 'rotate(' + (it.rot || 0) + ' ' + x + ' ' + y + ')', opacity: on ? '.85' : '.3' }, gl);
         switch (it.t){
           case 's_max12': case 's_max15': case 's_sx300': B('path', { d: 'M' + (x - 18) + ',' + (y - 8) + ' h36 l-6,16 h-24 Z' }); L({ x1: x - 11, y1: y + 4, x2: x + 11, y2: y + 4 }); lab = lab && !/non utilis/i.test(lab) ? lab : 'retour'; dy = 20; break;
-          case 's_drum': B('circle', { cx: x, cy: y, r: 34 }); [[-14, -10, 9], [10, -12, 8], [16, 10, 11], [-4, 14, 13]].forEach(function(t){ L({ cx: x + t[0], cy: y + t[1], r: t[2], 'stroke-width': .9 }); }); lab = 'batterie'; dy = 46; break;
+          case 's_drum': if (window.ST_ICONS) ST_ICONS.kit(g, x, y, c, cb); else B('circle', { cx: x, cy: y, r: 34 }); lab = 'batterie'; dy = 46; break;
           case 's_bass': case 's_gtr': B('rect', { x: x - 18, y: y - 11, width: 36, height: 22, rx: 2 }); for (var i = -12; i <= 12; i += 6) L({ x1: x + i, y1: y - 7, x2: x + i, y2: y + 7, 'stroke-width': .7 }); lab = lab || (it.t === 's_bass' ? 'ampli basse' : 'ampli guitare'); dy = 22; break;
-          case 's_keys': B('rect', { x: x - 55, y: y - 12, width: 110, height: 24, rx: 2 }); for (var j = -45; j <= 45; j += 10) L({ x1: x + j, y1: y - 12, x2: x + j, y2: y + 2, 'stroke-width': .7 }); lab = lab || 'clavier'; dy = 24; break;
-          case 's_dj': B('rect', { x: x - 55, y: y - 28, width: 110, height: 56, rx: 3 }); [-30, 30].forEach(function(d){ L({ cx: x + d, cy: y, r: 14, 'stroke-width': .9 }); }); lab = lab || 'table DJ'; dy = 40; break;
+          case 's_keys': if (window.ST_ICONS) ST_ICONS.keys(g, x, y, c, cb); else B('rect', { x: x - 55, y: y - 12, width: 110, height: 24, rx: 2 }); lab = lab || 'clavier'; dy = 30; break;
+          case 's_dj': if (window.ST_ICONS) ST_ICONS.mach(g, x, y, c, cb); else B('rect', { x: x - 55, y: y - 28, width: 110, height: 56, rx: 3 }); lab = lab || 'table DJ'; dy = 36; break;
           case 's_riser': if (PL.items.some(function(p2){ return p2.t === 'prato' && Math.abs(p2.x - x) < 60 && Math.abs(p2.y - y) < 40; })) return;   // déjà posé en prato sur le plan
-            B('rect', { x: x - 100, y: y - 50, width: 200, height: 100 }); L({ d: 'M' + (x - 100) + ',' + (y - 50) + ' L' + (x + 100) + ',' + (y + 50) + ' M' + (x + 100) + ',' + (y - 50) + ' L' + (x - 100) + ',' + (y + 50), 'stroke-width': .6 }); lab = ''; break;
+            e('rect', { x: x - 100, y: y - 50, width: 200, height: 100, fill: 'rgba(139,107,46,.10)', stroke: '#8B6B2E', 'stroke-width': 1.2, 'stroke-dasharray': '6 3' }, g); L({ d: 'M' + (x - 100) + ',' + (y - 50) + ' L' + (x + 100) + ',' + (y + 50) + ' M' + (x + 100) + ',' + (y - 50) + ' L' + (x - 100) + ',' + (y + 50), stroke: '#8B6B2E', 'stroke-width': .5 }); lab = ''; break;
           case 's_mic': case 's_micp': B('circle', { cx: x, cy: y, r: 6 }); L({ d: 'M' + x + ',' + y + ' l9,-9', 'stroke-width': 1.6, 'stroke-linecap': 'round' }); lab = ''; break;
           case 'ext': B('rect', { x: x - 22, y: y - 9, width: 44, height: 18, rx: 3 }); dy = 20; break;
           default: lab = ''; return;   // multis, prises, DI : inutiles pour la lumière
@@ -1485,6 +1485,9 @@
     function mX(p){ return Math.round(MB[0] + p / 100 * (MB[2] - MB[0])); } function mY(p){ return Math.round(MB[1] + p / 100 * (MB[3] - MB[1])); }
     var PCOL = '#6A1B9A';
     function drawMus(g, it){ var x = it.x, y = it.y, K = PPM / 100, ins = String(it.ins || ''), c = PCOL;
+      // page son : l'instrument posé à part (batterie, clavier, DJ) remplace le dessin porté par le musicien
+      if (window.PAGE_MODE === 'son'){ var near = function(t){ return PL.items.some(function(q){ return q.t === t && Math.hypot(q.x - x, q.y - y) < 1.6 * PPM; }); };
+        if (near('s_drum')) ins = ins.replace(/Batterie/g, ''); if (near('s_keys')) ins = ins.replace(/Clavier/g, ''); if (near('s_dj')) ins = ins.replace(/Machines/g, ''); }
       function E(t, a){ return e(t, a, g); }
       if (/Batterie/.test(ins)){ var D = function(cx, cy){ return [x + cx * K, y + cy * K]; };
         [[-50, 62, 22], [56, 64, 25]].forEach(function(q){ var p = D(q[0], q[1]); E('circle', { cx: p[0], cy: p[1], r: q[2] * K, fill: 'none', stroke: c, 'stroke-width': .6, 'stroke-dasharray': '2 1.5' }); });
@@ -1513,8 +1516,22 @@
       e('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, fill: 'rgba(139,107,46,.10)', stroke: '#8B6B2E', 'stroke-width': 1.2, 'stroke-dasharray': '6 3', 'class': 'fb' }, g);
       e('line', { x1: x - w / 2, y1: y - h / 2, x2: x + w / 2, y2: y + h / 2, stroke: '#8B6B2E', 'stroke-width': .5 }, g); e('line', { x1: x + w / 2, y1: y - h / 2, x2: x - w / 2, y2: y + h / 2, stroke: '#8B6B2E', 'stroke-width': .5 }, g);
     }
+    // instruments posés seuls (page son : batterie, clavier, DJ) : mêmes dessins que l'équipement des musiciens du plan lumière
+    var ICO = {
+      kit: function(g, x, y, c, f){ var K = PPM / 100, D = function(cx, cy){ return [x + cx * K, y + (cy - 40) * K]; }, E = function(t, a){ return e(t, a, g); };
+        [[-50, 62, 22], [56, 64, 25]].forEach(function(q){ var p = D(q[0], q[1]); E('circle', { cx: p[0], cy: p[1], r: q[2] * K, fill: 'none', stroke: c, 'stroke-width': .6, 'stroke-dasharray': '2 1.5' }); });
+        var kq = D(0, 62); E('rect', { x: kq[0] - 26 * K, y: kq[1] - 24 * K, width: 52 * K, height: 48 * K, rx: 6 * K, fill: f, stroke: c, 'stroke-width': 1, 'class': 'fb' });
+        [[-15, 48, 12], [15, 48, 12], [-30, 30, 17], [-60, 18, 17], [44, 28, 20]].forEach(function(q){ var p = D(q[0], q[1]); E('circle', { cx: p[0], cy: p[1], r: q[2] * K, fill: '#F2EDE0', stroke: c, 'stroke-width': .9 }); });
+        var st = D(0, 0); E('circle', { cx: st[0], cy: st[1], r: 16 * K, fill: 'none', stroke: c, 'stroke-width': .6 }); },
+      keys: function(g, x, y, c, f){ var K = PPM / 100; e('rect', { x: x - 70 * K, y: y - 18 * K, width: 140 * K, height: 36 * K, rx: 2, fill: f, stroke: c, 'stroke-width': 1, 'class': 'fb' }, g);
+        for (var kk = 1; kk < 14; kk++) e('line', { x1: x - 70 * K + kk * 10 * K, y1: y - 18 * K, x2: x - 70 * K + kk * 10 * K, y2: y, stroke: c, 'stroke-width': .5 }, g); },
+      mach: function(g, x, y, c, f){ var K = PPM / 100; e('rect', { x: x - 50 * K, y: y - 22 * K, width: 100 * K, height: 45 * K, rx: 2, fill: f, stroke: c, 'stroke-width': 1, 'class': 'fb' }, g);
+        [-25, 25].forEach(function(d){ e('circle', { cx: x + d * K, cy: y, r: 13 * K, fill: 'none', stroke: c, 'stroke-width': .7 }, g); }); }
+    };
+    window.ST_ICONS = ICO;
     var isPr = function(it){ return it && (it.t === 'prato' || it.t === 's_riser'); };   // s_riser = le prato de la page son
     var _symD = sym; sym = function(g, f){ if (f && f.t === 's_riser') return drawPrato(g, f);   // même icône de prato sur la page son
+      if (f && window.PAGE_MODE === 'son' && /^s_(drum|keys|dj)$/.test(f.t)){ var sc = '#00695C', sf = 'rgba(0,105,92,.10)'; return f.t === 's_drum' ? ICO.kit(g, f.x, f.y, sc, sf) : f.t === 's_keys' ? ICO.keys(g, f.x, f.y, sc, sf) : ICO.mach(g, f.x, f.y, sc, sf); }
       if (f && (f.t === 'mus' || f.t === 'prato')){ var it = PL.items.find(function(i){ return i.t === f.t && i.x === f.x && i.y === f.y; }) || f; return f.t === 'mus' ? drawMus(g, it) : drawPrato(g, it); } return _symD.apply(this, arguments); };
     // pratos aimantés : un prato qu'on déplace se colle bord à bord aux autres (rotations de 0/90/180/270°)
     function pBox(it){ var r = (((it.rot || 0) % 180) + 180) % 180, w = 2 * PPM, h = PPM; if (r === 90){ var t = w; w = h; h = t; } else if (r !== 0) return null; return { l: it.x - w / 2, r: it.x + w / 2, t: it.y - h / 2, b: it.y + h / 2 }; }
