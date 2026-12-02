@@ -81,9 +81,19 @@ curl http://127.0.0.1:8787/ping        # → {"ok": true}
 `/etc/caddy/Caddyfile` (remplace par ton domaine) :
 
 ```
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 60s
+			idle 2m
+		}
+	}
+}
+
 regie-gaetan.freeboxos.fr {
 	request_body {
-		max_size 45MB
+		max_size 26MB
 	}
 	header -Server
 	reverse_proxy 127.0.0.1:8787
@@ -106,7 +116,7 @@ Caddy obtient et renouvelle le certificat Let's Encrypt tout seul.
 ## Sécurité
 
 - **La clé régie** ne doit jamais être dans le dépôt, un mail ou une capture. Pour la changer, modifie `/etc/regie-store.env`, lance `sudo systemctl restart regie-store` et reconnecte tes appareils.
-- **Contre les abus** : 10 clés fausses bloquent l'adresse IP pendant 15 minutes. Une adresse IP peut faire 8 envois de formulaire par tranche de 10 minutes. Le serveur n'accepte que des PDF, PNG ou JPEG de 15 Mo maximum, et 5 documents par fiche.
-- **Les soirées** sont refusées si elles ne sont pas chiffrées. Chaque enregistrement garde la version précédente dans `/var/lib/regie/soirees/.versions/`.
+- **Contre les abus** : 10 clés fausses bloquent l'adresse IP pendant 15 minutes. Une adresse IP peut faire 8 envois de formulaire par tranche de 10 minutes, et le serveur en traite 4 à la fois au maximum. Une connexion muette est coupée au bout de 20 secondes. Le serveur n'accepte que des PDF, PNG ou JPEG de 12 Mo maximum, 5 documents par fiche et 25 Mo par envoi. Au-delà de 300 fiches ou de 2 Go, il refuse les nouveaux envois : les groupes passent alors par le mail.
+- **Les soirées** sont refusées si elles ne sont pas chiffrées. Chaque enregistrement garde la version précédente dans `/var/lib/regie/soirees/.versions/`, avec les 20 dernières versions par soirée. Une soirée supprimée part aussi dans ce dossier : rien n'est effacé définitivement.
 - **Sauvegarde** : copie de temps en temps `/var/lib/regie` sur le disque de la Freebox ou ailleurs.
 - **Si la Freebox ou ta connexion tombent**, les groupes peuvent toujours envoyer leur lien par mail, et le plan déjà ouvert sur ton téléphone continue de marcher. La copie de secours GitHub (option dans ☁) permet de rouvrir les soirées depuis n'importe où.

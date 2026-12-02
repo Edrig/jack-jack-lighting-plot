@@ -29,8 +29,12 @@ DATA = os.path.abspath(os.environ.get('DATA_DIR', 'data'))
 PORT = int(os.environ.get('PORT', '8787'))
 ORIGINS = [o.strip().rstrip('/') for o in os.environ.get('ALLOW_ORIGINS', 'https://edrig.github.io').split(',') if o.strip()]
 
-MAX_INBOX = 40 * 1024 * 1024      # une réponse de formulaire, PDF compris (base64)
-MAX_PDF = 15 * 1024 * 1024        # un PDF
+MAX_INBOX = 25 * 1024 * 1024      # une réponse de formulaire, documents compris (base64)
+MAX_PDF = 12 * 1024 * 1024        # un document
+MAX_INBOX_TOTAL = 2 * 1024 ** 3   # quota disque des fiches reçues (2 Go)
+MAX_INBOX_COUNT = 300             # nombre maximum de fiches gardées
+MAX_VERSIONS = 20                 # anciennes versions gardées par soirée
+BUSY = threading.BoundedSemaphore(4)   # envois de formulaire traités en même temps
 MAX_FILES = 5
 MAX_SOIREE = 8 * 1024 * 1024
 RATE = (8, 600)                   # 8 envois par adresse IP toutes les 10 min
@@ -77,15 +81,26 @@ def clip(s, n):
     return str(s or '')[:n]
 
 
+def keep_version(fp, slug, op):
+    bk = os.path.join(DATA, 'soirees', '.versions'); os.makedirs(bk, exist_ok=True)
+    op(fp, os.path.join(bk, slug + '-' + time.strftime('%Y%m%d-%H%M%S') + '-' + secrets.token_hex(2) + '.json'))
+    rx = re.compile('^' + re.escape(slug) + r'-\d{8}-\d{6}-[0-9a-f]{4}\.json$')
+    old = sorted(n for n in os.listdir(bk) if rx.match(n))
+    for n in old[:-MAX_VERSIONS]:
+        os.remove(os.path.join(bk, n))
+
+
 class H(BaseHTTPRequestHandler):
     server_version = 'regie-store'
     sys_version = ''
+    timeout = 20          # connexion lente ou muette : coupée au bout de 20 s
 
     # ---------- utilitaires ----------
     def ip(self):
         # derrière Caddy : X-Forwarded-For posé par le proxy local
+        # derrière Caddy : la dernière valeur de X-Forwarded-For est celle ajoutée par Caddy (les précédentes viennent du client)
         f = self.headers.get('X-Forwarded-For', '')
-        return f.split(',')[0].strip() if f and self.client_address[0] in ('127.0.0.1', '::1') else self.client_address[0]
+        return f.split(',')[-1].strip() if f and self.client_address[0] in ('127.0.0.1', '::1') else self.client_address[0]
 
     def cors(self):
         o = (self.headers.get('Origin') or '').rstrip('/')
@@ -114,7 +129,10 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def body(self, limit):
-        n = int(self.headers.get('Content-Length') or 0)
+        try:
+            n = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            return None
         if n <= 0 or n > limit:
             return None
         return self.rfile.read(n)
@@ -166,6 +184,7 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.cors(); self.common()
             self.send_header('Content-Type', k[1] if k else 'application/octet-stream')
             self.send_header('Content-Disposition', 'attachment; filename="%s"' % fn.replace('"', ''))
+            self.send_header('Content-Security-Policy', "sandbox; default-src 'none'")
             self.send_header('Content-Length', str(len(b)))
             self.end_headers(); self.wfile.write(b)
             return
@@ -194,9 +213,23 @@ class H(BaseHTTPRequestHandler):
             if len(_window(_hits, ip, RATE[1])) >= RATE[0]:
                 return self.js(429, {'error': 'trop d\'envois, réessaie dans quelques minutes'})
             _hits[ip].append(now())
+        if not BUSY.acquire(blocking=False):
+            return self.js(503, {'error': 'régie occupée, réessaie dans un instant'})
+        try:
+            return self.post_inbox()
+        finally:
+            BUSY.release()
+
+    def post_inbox(self):
+        d0 = os.path.join(DATA, 'inbox')
+        if os.path.isdir(d0):
+            ids = os.listdir(d0)
+            used = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(d0) for f in fs)
+            if len(ids) >= MAX_INBOX_COUNT or used >= MAX_INBOX_TOTAL:
+                return self.js(507, {'error': 'boîte de la régie pleine : envoie le lien par mail'})
         raw = self.body(MAX_INBOX)
         if raw is None:
-            return self.js(413, {'error': 'envoi trop gros (40 Mo max)'})
+            return self.js(413, {'error': 'envoi trop gros (25 Mo max)'})
         try:
             d = json.loads(raw)
             assert isinstance(d, dict)
@@ -216,8 +249,8 @@ class H(BaseHTTPRequestHandler):
             except Exception:
                 return self.js(400, {'error': 'document illisible'})
             k = kind(b)
-            if len(b) > MAX_PDF or not k:
-                return self.js(400, {'error': 'seuls les PDF et images (PNG, JPEG) de 15 Mo max sont acceptés'})
+            if len(b) > MAX_PDF or not k or re.search(rb'<\s*(script|html|iframe|svg)', b[:4096], re.I):
+                return self.js(400, {'error': 'seuls les PDF et images (PNG, JPEG) de 12 Mo max sont acceptés'})
             pdfs.append((safe_name(f.get('name'), k[0]), b))
         i = time.strftime('%Y%m%d-%H%M%S') + '-' + secrets.token_hex(4)
         d0 = os.path.join(DATA, 'inbox', i)
@@ -257,8 +290,7 @@ class H(BaseHTTPRequestHandler):
             if im and os.path.isfile(fp) and im.strip('"') != str(os.stat(fp).st_mtime_ns):
                 return self.js(409, {'error': 'conflit : la soirée a changé entre-temps'})
             if os.path.isfile(fp):   # garde la version précédente
-                bk = os.path.join(DATA, 'soirees', '.versions'); os.makedirs(bk, exist_ok=True)
-                shutil.copy2(fp, os.path.join(bk, m.group(1) + '-' + time.strftime('%Y%m%d-%H%M%S') + '.json'))
+                keep_version(fp, m.group(1), shutil.copy2)
             tmp = fp + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as fh:
                 json.dump(obj, fh)
@@ -275,7 +307,8 @@ class H(BaseHTTPRequestHandler):
             return self.js(200, {'ok': True})
         m = re.match(r'^/soirees/([a-z0-9-]+)$', p)
         if m and SLUG_RE.match(m.group(1)) and os.path.isfile(os.path.join(DATA, 'soirees', m.group(1) + '.json')):
-            os.remove(os.path.join(DATA, 'soirees', m.group(1) + '.json'))
+            with _lock:   # jamais d'effacement définitif : la soirée part dans .versions/
+                keep_version(os.path.join(DATA, 'soirees', m.group(1) + '.json'), m.group(1), shutil.move)
             return self.js(200, {'ok': True})
         return self.js(404, {'error': 'introuvable'})
 

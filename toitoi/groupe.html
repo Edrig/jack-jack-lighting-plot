@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://*.freeboxos.fr data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -129,8 +129,8 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="../config.js?v=2612021549"></script>
-<script src="../consignes.js?v=2612021549"></script>
+<script src="../config.js?v=2612021613"></script>
+<script src="../consignes.js?v=2612021613"></script>
 <script>
 (function(){
   var IN_TT = /\/toitoi\/[^/]*$/.test(location.pathname);
@@ -163,7 +163,7 @@ textarea{min-height:110px;font:13px var(--fn)}
       $('#r-sum').innerHTML = '<p style="font:700 20px var(--fd);margin:0 0 6px">' + esc(d.name || 'Groupe') + '</p><ul class="rc">'
         + (d.date ? '<li><span class="k">Date</span> ' + esc(d.date) + '</li>' : '')
         + (d.ct || d.tel || d.mail ? '<li><span class="k">Contact</span> ' + esc([d.ct, d.tel, d.mail].filter(Boolean).join(' · ')) + '</li>' : '')
-        + (n || d.w || d.bl ? '<li><span class="k">Son</span> ' + n + ' entrées' + (d.w ? ' · ' + d.w + ' retours' : '') + (d.bl ? ' · backline : ' + esc(d.bl) : '') + '</li>' : '')
+        + (n || d.w || d.bl ? '<li><span class="k">Son</span> ' + n + ' entrées' + (+d.w ? ' · ' + (+d.w) + ' retours' : '') + (d.bl ? ' · backline : ' + esc(d.bl) : '') + '</li>' : '')
         + (d.pw ? '<li><span class="k">Électricité</span> ' + esc(d.pw) + '</li>' : '')
         + (d.att && d.att.length ? '<li><span class="k">Documents</span> ' + esc(d.att.join(', ')) + ' (joints à l\'envoi)</li>' : '')
         + (d.pl && d.pl.length ? '<li><span class="k">Scène</span> ' + d.pl.length + ' musicien' + (d.pl.length > 1 ? 's' : '') + (d.ob ? ' · ' + d.ob.filter(function(b){ return b[0] === 'wed'; }).length + ' retours' : '') + '<div style="margin-top:6px">' + STAGE.svg(d.pl, { max: 420, ob: d.ob }) + '</div>' + (d.plt ? '<div style="font-size:12px;margin-top:4px">' + esc(d.plt) + '</div>' : '') + '</li>' : '')

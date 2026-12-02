@@ -148,7 +148,7 @@
       var sbx = sel('sb', [''].concat(C.boxes.map(function(b){ return b[0]; }))); sbx.onchange = function(){ setBox(r, sbx.value); save(); render(); };
       var tin = el('td', null, tr), xin = el('select', null, tin); inOpts(xin, r); xin.onchange = function(){ r['in'] = xin.value === '' ? '' : +xin.value; save(); render(); };
       var tdm = el('td', null, tr), sm = el('select', null, tdm), ml = multis();
-      sm.innerHTML = '<option value="">—</option>' + ml.map(function(m){ return '<option value="' + m.uid + '">' + esc(m.lbl || 'Multi') + '</option>'; }).join(''); sm.value = r.mu || ''; if (!ml.length) sm.disabled = true;
+      sm.innerHTML = '<option value="">—</option>' + ml.map(function(m){ return '<option value="' + esc(m.uid) + '">' + esc(m.lbl || 'Multi') + '</option>'; }).join(''); sm.value = r.mu || ''; if (!ml.length) sm.disabled = true;
       sm.onchange = function(){ setMulti(r, sm.value); save(); render(); };
       var tpa = el('td', null, tr), pa = el('select', null, tpa); pairOpts(pa, r); pa.onchange = function(){ r.pa = pa.value === '' ? '' : +pa.value; save(); render(); }; if (!r.mu) pa.disabled = true;
       inp('note', '');
@@ -259,7 +259,7 @@
     lab('48 V'); var cb = el('input', { type: 'checkbox', style: 'width:auto;justify-self:start' }, g); cb.checked = !!r.ph; cb.onchange = function(){ r.ph = cb.checked; save(); render(); };
     lab('Stage box'); var isb = el('select', null, g); opt(isb, [''].concat(C.boxes.map(function(b){ return b[0]; })), r.sb); isb.onchange = function(){ setBox(r, isb.value); save(); render(); micInspector(i); };
     lab('Entrée'); var iin = el('select', null, g); inOpts(iin, r); iin.onchange = function(){ r['in'] = iin.value === '' ? '' : +iin.value; save(); render(); micInspector(i); };
-    lab('Multi'); var xm = el('select', null, g); var ml = multis(); xm.innerHTML = '<option value="">— (direct au rack)</option>' + ml.map(function(m){ return '<option value="' + m.uid + '">' + esc(m.lbl || 'Multi') + '</option>'; }).join(''); xm.value = r.mu || '';
+    lab('Multi'); var xm = el('select', null, g); var ml = multis(); xm.innerHTML = '<option value="">— (direct au rack)</option>' + ml.map(function(m){ return '<option value="' + esc(m.uid) + '">' + esc(m.lbl || 'Multi') + '</option>'; }).join(''); xm.value = r.mu || '';
     xm.onchange = function(){ setMulti(r, xm.value); save(); render(); micInspector(i); };
     if (r.mu){ lab('Paire'); var ipa = el('select', null, g); pairOpts(ipa, r); ipa.onchange = function(){ r.pa = ipa.value === '' ? '' : +ipa.value; save(); render(); micInspector(i); }; }
     inp('Remarque', 'note');

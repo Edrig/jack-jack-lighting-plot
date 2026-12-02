@@ -1058,7 +1058,7 @@
     if (window.SON){
       var d = inDiff(ga.son && ga.son.inputs, gb.son && gb.son.inputs, gb, later, it), m = mixDiff(ga.son && ga.son.mixes, gb.son && gb.son.mixes);
       if (d.length) h += '<table class="chg-tb"><thead><tr><th>Action</th><th>Entrée</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + d.map(function(r){ return '<tr class="' + (r[0] === 'laisser branché' || r[0] === 'pré-installer' ? 'keep' : r[0] === 'en attente au sol' || r[0] === 'pré-câbler' ? 'wait' : '') + '"><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>';
-      if (m.length) h += '<table class="chg-tb"><thead><tr><th>Retour</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + m.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table>';
+      if (m.length) h += '<table class="chg-tb"><thead><tr><th>Retour</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + m.map(function(r){ return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table>';
     }
     return h;
   }
@@ -1683,7 +1683,7 @@
   function grpRecv(){
     var m = /[#&]grp=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
-    decode(m[1]).then(function(d){ if (!d || !d.name) return;
+    decode(m[1]).then(function(d){ d = cleanDeep(d, 0); if (!d || typeof d !== 'object' || typeof d.name !== 'string' || !d.name) return; if (d.pl && !Array.isArray(d.pl)) delete d.pl; if (d.ob && !Array.isArray(d.ob)) delete d.ob; if (d.w != null) d.w = +d.w || 0;
       var o = soLoad(), cur = o ? o.groups[o.cur].name : (($('#plGroup') || {}).value || ''), same = cur && cur.toLowerCase() === d.name.toLowerCase();
       var oi = (!same && o) ? o.groups.findIndex(function(g){ return (g.name || '').toLowerCase() === d.name.toLowerCase(); }) : -1;
       var t = toast('📨 Fiche de <b>' + esc(d.name) + '</b>' + (d.date ? ' (' + esc(d.date) + ')' : '') + ' reçue.', [], 0);
@@ -1800,7 +1800,9 @@
       .then(function(r){ if (r.status === 404 && !opt.method) return null; return r.json().then(function(j){ if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'jeton refusé (' + r.status + ')' : r.status === 409 || r.status === 422 ? 'conflit, réessaie' : (j && j.message) || ('erreur ' + r.status)); return j; }); }); }
   function getFile(slug){ return api(GHDIR + '/' + slug + '.json').then(function(j){ if (!j) return null; return { sha: j.sha, f: JSON.parse(new TextDecoder().decode(unb64(j.content))) }; }); }
   function putFile(slug, obj, sha, msg){ var content = b64(new TextEncoder().encode(JSON.stringify(obj))); return api(GHDIR + '/' + slug + '.json', { method: 'PUT', body: { message: msg, content: content, sha: sha || undefined, branch: GHB } }); }
-  function pwFor(slug){ return ssx('cloud-pw:' + slug) || lsx('cloud-pw:' + slug); }
+  // mots de passe de soirées : gardés le temps de l'onglet seulement (plus jamais en clair dans le stockage permanent)
+  try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('cloud-pw:') === 0) localStorage.removeItem(k); }); } catch(e){}
+  function pwFor(slug){ return ssx('cloud-pw:' + slug); }
   // ── stockage régie sur la Freebox (freebox/regie_store.py) : prioritaire quand l'adresse et la clé sont réglées sur cet appareil ──
   function fbxU(){ return String(lsx('fbx-url') || window.FBX_URL || '').replace(/\/+$/, ''); }
   function fbxOn(){ return !!(fbxU() && lsx('fbx-key')); }
@@ -1819,7 +1821,7 @@
   // fenêtre mot de passe
   function askPw(title, cb, remember){ var o = el('div', { 'class': 'cl-ov' }, document.body), b = el('div', { 'class': 'cl-box' }, o);
     el('b', null, b).textContent = title; var i = el('input', { type: 'password', placeholder: 'mot de passe de la soirée', autocomplete: 'current-password' }, b);
-    var rl = el('label', { 'class': 'cl-rm' }, b), rc = el('input', { type: 'checkbox' }, rl); rl.appendChild(document.createTextNode(' mémoriser sur cet appareil')); rc.checked = !!remember;
+    var rl = el('label', { 'class': 'cl-rm' }, b), rc = el('input', { type: 'checkbox' }, rl); rl.style.display = 'none';
     var row = el('div', { 'class': 'row' }, b), ok = el('button', { type: 'button', 'class': 'go' }, row), no = el('button', { type: 'button' }, row); ok.textContent = 'Ouvrir'; no.textContent = 'Annuler';
     function done(v){ o.remove(); cb(v, rc.checked); } ok.onclick = function(){ if (i.value) done(i.value); }; no.onclick = function(){ done(null); }; i.onkeydown = function(e){ if (e.key === 'Enter' && i.value) done(i.value); }; setTimeout(function(){ i.focus(); }, 30); }
   // ouvrir une soirée : #s=nom (et éventuellement &k=motdepasse)
@@ -1828,12 +1830,12 @@
     history.replaceState(null, '', location.pathname + location.search);
     toast('☁ Chargement de « ' + slug + ' »…', [], 4000);
     getFile(slug).then(function(r){ if (!r) throw new Error('soirée introuvable');
-      function tryPw(pw, rem){ if (!pw) return; open1(r.f, pw).then(function(d){ if (window.REGIE_GRANT) REGIE_GRANT(); ssx('cloud-pw:' + slug, pw); if (rem) lsx('cloud-pw:' + slug, pw); lsx(CSK, slug);
+      function tryPw(pw, rem){ if (!pw) return; open1(r.f, pw).then(function(d){ if (window.REGIE_GRANT) REGIE_GRANT(); ssx('cloud-pw:' + slug, pw);  lsx(CSK, slug);
           lsx('cloud-st:' + slug + ':' + PART, (d.stamp && d.stamp[PART]) || '');
           var part = d.parts && d.parts[PART]; if (!part){ toast('Cette soirée n\'a pas encore de partie ' + (PART === 'son' ? 'son' : 'lumière') + '. Ouvre-la depuis l\'autre page, ou prépare-la ici puis « ☁ Enregistrer ».', [], 9000); return; }
           return encode(part).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); RX_AUTO = true; receive(); }); },
         function(){ askPw('Mot de passe incorrect pour « ' + slug + ' »', tryPw, rem); }); }
-      var known = (k && decodeURIComponent(k[1])) || pwFor(slug); if (known) tryPw(known, !!lsx('cloud-pw:' + slug)); else askPw('Soirée « ' + slug + ' »', tryPw);
+      var known = (k && decodeURIComponent(k[1])) || pwFor(slug); if (known) tryPw(known, false); else askPw('Soirée « ' + slug + ' »', tryPw);
     }).catch(function(e){ toast('☁ ' + esc(e.message || 'Erreur'), [], 7000); });
   }
   // panneau : enregistrer / ouvrir
@@ -1845,7 +1847,7 @@
     var f = el('div', { 'class': 'cl-f' }, p);
     el('label', null, f).textContent = 'Nom de la soirée (visible dans le lien)'; var sn = el('input', { value: dflt, placeholder: '2026-12-04-oktobeourfest' }, f);
     el('label', null, f).textContent = 'Mot de passe (chiffre toute la soirée : contacts, notes, setlists)'; var pw = el('input', { type: 'password', autocomplete: 'new-password', value: pwFor(dflt) || '' }, f);
-    var rl = el('label', { 'class': 'cl-rm' }, f), rc = el('input', { type: 'checkbox' }, rl); rl.appendChild(document.createTextNode(' mémoriser le mot de passe sur cet appareil')); rc.checked = !!lsx('cloud-pw:' + dflt);
+    var rl = el('label', { 'class': 'cl-rm' }, f), rc = el('input', { type: 'checkbox' }, rl); rl.appendChild(document.createTextNode(' mémoriser le mot de passe sur cet appareil')); rl.style.display = 'none';
     sn.oninput = function(){ var v = slugify(sn.value); if (pwFor(v)) pw.value = pwFor(v); };
     var fw = el('div', { 'class': 'cl-tk' }, f);
     function fbDraw(){ fw.innerHTML = '';
@@ -1868,7 +1870,7 @@
     var row = el('div', { 'class': 'row' }, f), sv = el('button', { type: 'button', 'class': 'go' }, row); sv.textContent = '☁ Enregistrer cette soirée';
     var st = el('div', { 'class': 'cl-st' }, p);
     var force = false;
-    sv.onclick = function(){ var slug = slugify(sn.value), pass = pw.value; if (!slug){ sn.focus(); return; } if (pass.length < 6){ st.textContent = 'Mot de passe : au moins 6 caractères.'; pw.focus(); return; } if (!lsx('gh-token') && !fbxOn()){ st.textContent = 'Règle d\'abord la Freebox ou ajoute un jeton GitHub.'; return; }
+    sv.onclick = function(){ var slug = slugify(sn.value), pass = pw.value; if (!slug){ sn.focus(); return; } if (pass.length < 12){ st.textContent = 'Mot de passe : au moins 12 caractères (ou une phrase de passe).'; pw.focus(); return; } if (!lsx('gh-token') && !fbxOn()){ st.textContent = 'Règle d\'abord la Freebox ou ajoute un jeton GitHub.'; return; }
       sv.disabled = true; st.textContent = 'Chiffrement et envoi…';
       var part = packShare(shareData()), x0 = null;
       getFile(slug).then(function(r){ if (!r) return { sha: null, d: { salle: SHORT, parts: {} } };
@@ -1878,7 +1880,7 @@
           if (!force && theirs && theirs !== mine){ var e = new Error('changed'); e.at = x.d.at; e.by = x.d.by && x.d.by[PART]; throw e; }
           force = false; x.d.stamp = x.d.stamp || {}; var ns = Math.random().toString(36).slice(2, 10); x.d.stamp[PART] = ns; x.ns = ns;
           x.d.parts = x.d.parts || {}; x.d.parts[PART] = part; x.d.salle = SHORT; x.d.at = new Date().toISOString(); x0 = x; return seal(x.d, pass).then(function(f2){ return putFile(slug, f2, x.sha, 'Soirée ' + slug + ' (' + (PART === 'son' ? 'son' : 'lumière') + ')'); }); })
-        .then(function(){ lsx('cloud-st:' + slug + ':' + PART, x0.ns); ssx('cloud-pw:' + slug, pass); if (rc.checked) lsx('cloud-pw:' + slug, pass); else lsx('cloud-pw:' + slug, null); lsx(CSK, slug);
+        .then(function(){ lsx('cloud-st:' + slug + ':' + PART, x0.ns); ssx('cloud-pw:' + slug, pass);  lsx(CSK, slug);
           var base = location.origin + location.pathname, u = base + '#s=' + slug;
           st.innerHTML = '✓ Enregistrée (partie ' + (PART === 'son' ? 'son' : 'lumière') + '). Lien court, le mot de passe sera demandé :';
           var li = el('input', { readonly: '', value: u, 'class': 'cl-l' }, st); li.onfocus = function(){ li.select(); };
@@ -2011,7 +2013,27 @@
       d.sp = arr; }
     d.v = 2; return d;
   }
+  // un lien ou une fiche reçus viennent de n'importe qui : on ne garde que des données de forme attendue
+  function cleanDeep(v, depth){ if (depth > 10) return undefined; if (typeof v === 'string') return v.slice(0, 20000); if (typeof v === 'number') return isFinite(v) ? v : 0; if (typeof v === 'boolean' || v === null) return v;
+    if (Array.isArray(v)) return v.slice(0, 3000).map(function(x){ return cleanDeep(x, depth + 1); });
+    if (typeof v === 'object'){ var o = {}; Object.keys(v).slice(0, 500).forEach(function(k){ if (k === '__proto__' || k === 'constructor' || k === 'prototype') return; var x = cleanDeep(v[k], depth + 1); if (x !== undefined) o[k] = x; }); return o; }
+    return undefined; }
+  var CL_ID = /^[A-Za-z0-9_-]{1,32}$/, CL_NUM = { x: 1, y: 1, rot: 1 };
+  function cleanFlat(o, num){ var c = {}; Object.keys(o).forEach(function(k){ var v = o[k]; if (v !== null && typeof v === 'object') return;
+      if (CL_NUM[k] || (num && num[k])) c[k] = +v || 0; else if (k === 'uid' || k === 'lk' || k === 'mu'){ if (typeof v === 'string' && CL_ID.test(v)) c[k] = v; } else c[k] = typeof v === 'string' ? v.slice(0, 500) : v; }); return c; }
+  function cleanItems(L){ return (Array.isArray(L) ? L : []).filter(function(it){ return it && typeof it === 'object' && typeof it.t === 'string' && /^[A-Za-z0-9_]{1,24}$/.test(it.t); }).map(function(it){ return cleanFlat(it); }); }
+  function cleanSon(s){ if (!s || typeof s !== 'object') return s == null ? s : null;
+    var ok = function(x){ return x && typeof x === 'object'; };
+    s.inputs = (Array.isArray(s.inputs) ? s.inputs : []).filter(ok).map(function(x){ return cleanFlat(x); });
+    s.mixes = (Array.isArray(s.mixes) ? s.mixes : []).filter(ok).map(function(x){ return cleanFlat(x); }); return s; }
+  function cleanShare(d){ if (!d || typeof d !== 'object') return null; d = cleanDeep(d, 0);
+    if ('i' in d) d.i = cleanItems(d.i); if ('son' in d) d.son = cleanSon(d.son);
+    if (d.so && typeof d.so === 'object'){ d.so.cur = Math.max(0, parseInt(d.so.cur, 10) || 0); d.so.groups = (Array.isArray(d.so.groups) ? d.so.groups : []).filter(function(g){ return g && typeof g === 'object'; });
+      if (!d.so.groups.length) delete d.so; else { if (d.so.cur >= d.so.groups.length) d.so.cur = 0;
+        d.so.groups.forEach(function(g){ ['name', 'bal', 'set'].forEach(function(k){ if (g[k] != null) g[k] = String(g[k]).slice(0, 200); }); if (g.impl && typeof g.impl === 'object') g.impl.items = cleanItems(g.impl.items); else g.impl = { items: [] }; if ('son' in g) g.son = cleanSon(g.son); }); } }
+    return d; }
   function unpackShare(d){
+    d = cleanShare(d); if (!d) return d;
     if (d && d.so && d.so.groups && !d.i){ var g = d.so.groups[d.so.cur] || d.so.groups[0];
       d.so.groups.forEach(function(x){ if (x.impl && !x.impl.group) x.impl.group = x.name; if (x.impl && !x.impl.date) x.impl.date = ''; ['bal', 'set'].forEach(function(k){ if (x[k] == null) x[k] = ''; }); if (!('son' in x)) x.son = null; if (!('lt' in x)) x.lt = null; });
       d.i = g.impl && g.impl.items || []; d.g = g.name || ''; d.d = g.impl && g.impl.date || ''; if (g.lt) d.lt = g.lt; if (g.son) d.son = g.son; }
