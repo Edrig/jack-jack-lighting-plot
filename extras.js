@@ -1494,15 +1494,18 @@
         var kq = D(0, 62); E('rect', { x: kq[0] - 26 * K, y: kq[1] - 24 * K, width: 52 * K, height: 48 * K, rx: 6 * K, fill: 'rgba(106,27,154,.10)', stroke: c, 'stroke-width': 1 });
         [[-15, 48, 12], [15, 48, 12], [-30, 30, 17], [-60, 18, 17], [44, 28, 20]].forEach(function(q){ var p = D(q[0], q[1]); E('circle', { cx: p[0], cy: p[1], r: q[2] * K, fill: '#F2EDE0', stroke: c, 'stroke-width': .9 }); });
         E('circle', { cx: x, cy: y, r: 16 * K, fill: 'none', stroke: c, 'stroke-width': .6 }); }
-      if (/Clavier/.test(ins)){ var ky = y + 60 * K; E('rect', { x: x - 70 * K, y: ky - 18 * K, width: 140 * K, height: 36 * K, rx: 2, fill: 'rgba(106,27,154,.10)', stroke: c, 'stroke-width': 1 });
-        for (var kk = 1; kk < 14; kk++) E('line', { x1: x - 70 * K + kk * 10 * K, y1: ky - 18 * K, x2: x - 70 * K + kk * 10 * K, y2: ky, stroke: c, 'stroke-width': .5 }); }
+      if (/Clavier/.test(ins)){ var ky = y + 60 * K, kx = x, kg = g;
+        // batteur-claviériste (one-man band) : clavier côté cour du kit, tourné vers lui
+        if (/Batterie/.test(ins)){ kx = x + 122 * K; ky = y + 52 * K; kg = e('g', { transform: 'rotate(-38 ' + kx + ' ' + ky + ')' }, g); }
+        e('rect', { x: kx - 70 * K, y: ky - 18 * K, width: 140 * K, height: 36 * K, rx: 2, fill: 'rgba(106,27,154,.10)', stroke: c, 'stroke-width': 1 }, kg);
+        for (var kk = 1; kk < 14; kk++) e('line', { x1: kx - 70 * K + kk * 10 * K, y1: ky - 18 * K, x2: kx - 70 * K + kk * 10 * K, y2: ky, stroke: c, 'stroke-width': .5 }, kg); }
       if (/Guitare|Basse|Banjo/.test(ins)) E('path', { d: 'M' + (x - 22 * K) + ',' + (y + 22 * K) + ' L' + (x + 26 * K) + ',' + (y + 14 * K), stroke: c, 'stroke-width': 2.2, 'stroke-linecap': 'round', opacity: .7 });
       if (/Contrebasse/.test(ins)) E('ellipse', { cx: x + 26 * K, cy: y + 26 * K, rx: 16 * K, ry: 22 * K, fill: 'none', stroke: c, 'stroke-width': 1 });
       if (/Machines/.test(ins)) E('rect', { x: x - 50 * K, y: y + 32 * K, width: 100 * K, height: 45 * K, rx: 2, fill: 'rgba(106,27,154,.10)', stroke: c, 'stroke-width': 1 });
       // page son : si un micro chant de l'input list est déjà posé près du musicien, on ne dessine pas un second pied
       var vocNear = window.PAGE_MODE === 'son' && window.SON && (SON.get().inputs || []).some(function(i){ return /chant|voix|vocal|lead|ch(oe|œ)ur|backing|chœur/i.test(i.src || '') && i.x != null && Math.hypot(i.x - x, i.y - y) < 1.3 * (typeof PPM !== 'undefined' ? PPM : 100); });
       if (/Chant/.test(ins) && !vocNear){   // pied de micro vu de dessus : trépied + perche + micro devant la bouche vu de dessus : trépied + perche + micro devant la bouche
-        var dr = /Batterie/.test(ins), kb = /Clavier/.test(ins), B = dr ? [-42, -4] : (kb ? [-88, 40] : [0, 46]), M = dr ? [-10, 15] : (kb ? [-12, 18] : [0, 19]);
+        var dr = /Batterie/.test(ins), kb = /Clavier/.test(ins), B = dr && kb ? [62, -8] : dr ? [-42, -4] : (kb ? [-88, 40] : [0, 46]), M = dr && kb ? [9, 15] : dr ? [-10, 15] : (kb ? [-12, 18] : [0, 19]);   // batteur-claviériste : pied côté clavier
         var bx = x + B[0] * K, by = y + B[1] * K, mx = x + M[0] * K, my = y + M[1] * K;
         [90, 210, 330].forEach(function(a){ var r = a * Math.PI / 180; E('line', { x1: bx, y1: by, x2: bx + Math.cos(r) * 15 * K, y2: by + Math.sin(r) * 15 * K, stroke: '#333', 'stroke-width': 1.1, 'stroke-linecap': 'round' }); });
         E('line', { x1: bx, y1: by, x2: mx, y2: my, stroke: '#333', 'stroke-width': 1.3, 'stroke-linecap': 'round' });
