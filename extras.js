@@ -1971,7 +1971,7 @@
           var grp = { }; grp[SHORT] = []; grp[other] = []; grp['?'] = [];
           fs.forEach(function(n){ (grp[M2[n]] || grp['?']).push(n); });
           var tabs = el('div', { 'class': 'row cl-fil', role: 'group', 'aria-label': 'Filtrer par salle' }, lw);
-          [[SHORT, SHORT], [other, other], ['?', 'Non classées']].forEach(function(t){ if (t[0] !== SHORT && (!grp[t[0]].length || (TT_ONLY() && t[0] !== SHORT))) return; var b = el('button', { type: 'button', 'aria-pressed': FIL === t[0] ? 'true' : 'false', 'class': FIL === t[0] ? 'go' : '' }, tabs); b.textContent = t[1] + ' (' + grp[t[0]].length + ')'; b.onclick = function(){ FIL = t[0]; draw(fs); }; });
+          [[SHORT, SHORT], ['?', 'Non classées']].forEach(function(t){ if (t[0] !== SHORT && (!grp[t[0]].length || TT_ONLY())) return; var b = el('button', { type: 'button', 'aria-pressed': FIL === t[0] ? 'true' : 'false', 'class': FIL === t[0] ? 'go' : '' }, tabs); b.textContent = t[1] + ' (' + grp[t[0]].length + ')'; b.onclick = function(){ FIL = t[0]; draw(fs); }; });
           var L = grp[FIL] || []; if (!L.length){ el('div', { style: 'padding:6px 0;color:var(--ink-light)' }, lw).textContent = FIL === '?' ? 'Aucune soirée non classée.' : 'Aucune soirée enregistrée pour ' + FIL + '.'; return; }
           L.forEach(function(sl){ var r = el('div', { 'class': 'lib-r' }, lw); el('span', { 'class': 'n' }, r).innerHTML = '<b>' + esc(sl) + '</b> <small>' + esc(src[sl] || '') + '</small>' + (sl === lsx(CSK) ? ' <i>(en cours)</i>' : '');
             var o2 = el('button', { type: 'button' }, r); o2.textContent = 'Ouvrir'; o2.onclick = function(){ location.hash = 's=' + sl; cloudOpen(); p.remove(); };
