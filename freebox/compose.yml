@@ -4,7 +4,7 @@ services:
     build: .
     container_name: regie-store
     restart: unless-stopped
-    env_file: .env                 # REGIE_KEY=… (jamais dans le dépôt)
+    env_file: .env                 # REGIE_KEY=… et, facultatif, NTFY_TOPIC=… (jamais dans le dépôt)
     environment:
       ALLOW_ORIGINS: https://edrig.github.io
       TRUST_PROXY: 172.16.0.0/12,192.168.0.0/16   # le reverse proxy, pour connaître la vraie adresse des visiteurs

@@ -1,5 +1,6 @@
 # Portainer → Stacks → Add stack → Web editor : colle ce fichier tel quel.
 # Dans « Environment variables », ajoute REGIE_KEY = ta clé régie (32 caractères au hasard) — jamais ici.
+# Facultatif : NTFY_TOPIC = un nom de sujet long et secret, pour recevoir une notification à chaque fiche (appli ntfy).
 # Pas d'image à construire : l'image officielle Python télécharge le serveur à une version figée
 # (commit + empreinte SHA-256 vérifiée) ; s'il ne correspond pas exactement, le conteneur ne démarre pas.
 services:
@@ -21,6 +22,7 @@ services:
     user: "10001:10001"
     environment:
       REGIE_KEY: ${REGIE_KEY}
+      NTFY_TOPIC: ${NTFY_TOPIC:-}          # facultatif : sujet ntfy secret pour être prévenu à chaque fiche reçue
       DATA_DIR: /data
       PORT: "8787"
       LISTEN_ALL: "1"
@@ -32,8 +34,8 @@ services:
       - sh
       - -c
       - >-
-        wget -qO /tmp/regie_store.py https://raw.githubusercontent.com/Edrig/jack-jack-lighting-plot/2c3c25a1f3292976e1151dd1898d8146e5a75c27/freebox/regie_store.py
-        && echo "13b5d5b88107bc81831e6c77e7ab64332ff4b8a3064bcf78c54216c9d1f9001b  /tmp/regie_store.py" | sha256sum -c -
+        wget -qO /tmp/regie_store.py https://raw.githubusercontent.com/Edrig/jack-jack-lighting-plot/e04cb6415b6de6eb2d945e98b9bd78d481886075/freebox/regie_store.py
+        && echo "4dd582391f6b0495dc8d1d02f11c5f70e8c130c9fa13e35238464a55038eb0a2  /tmp/regie_store.py" | sha256sum -c -
         && exec python3 /tmp/regie_store.py
     volumes:
       - regie-data:/data

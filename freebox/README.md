@@ -60,6 +60,15 @@ bobbycorp.freeboxos.fr {
   ```
   Retire alors la ligne `ports`, et mets dans `TRUST_PROXY` le sous-réseau de ce réseau (`docker network inspect <nom>`).
 
+## Être prévenu quand une fiche arrive
+
+1. Installe l'appli **ntfy** sur ton téléphone (Android ou iPhone).
+2. Choisis un nom de sujet long et impossible à deviner, par exemple `regie-` suivi de 20 caractères au hasard. Sur ntfy.sh, qui connaît le nom du sujet peut lire les notifications.
+3. Dans l'appli : **+** → abonne-toi à ce sujet (serveur `ntfy.sh`).
+4. Dans Portainer, stack `regie-store` → **Environment variables** : ajoute `NTFY_TOPIC` = ce nom, puis **Update the stack**.
+
+À chaque fiche reçue, tu reçois « 📨 Fiche reçue : Læthera · Jack Jack · 2026-12-12 · 1 document ». Toucher la notification ouvre le plan, et la fiche est dans 📥. La notification ne contient ni le contenu de la fiche ni les documents.
+
 ## Option rapide : tu as déjà Docker
 
 Si tu as déjà Docker sur la Freebox (VM) ou sur une autre machine toujours allumée, avec un reverse proxy en HTTPS :
