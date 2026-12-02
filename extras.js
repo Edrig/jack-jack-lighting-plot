@@ -1711,11 +1711,15 @@
     if (e2 && e2.fiche && !e2[PART]){ if (asNew) return ficheNewGroup(e2.fiche); try { sessionStorage.setItem('grp-pend', JSON.stringify(e2.fiche)); } catch(e){} }
     _la(pp, asNew); };
   function grpRecv(){
-    var m = /[#&]grp=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
+    var m = /[#&]grp=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return; var AUTO = /[#&]auto\b/.test(location.hash);
     history.replaceState(null, '', location.pathname + location.search);
     decode(m[1]).then(function(d){ d = cleanDeep(d, 0); if (!d || typeof d !== 'object' || typeof d.name !== 'string' || !d.name) return; if (d.pl && !Array.isArray(d.pl)) delete d.pl; if (d.ob && !Array.isArray(d.ob)) delete d.ob; if (d.w != null) d.w = +d.w || 0;
       var o = soLoad(), cur = o ? o.groups[o.cur].name : (($('#plGroup') || {}).value || ''), same = cur && cur.toLowerCase() === d.name.toLowerCase();
       var oi = (!same && o) ? o.groups.findIndex(function(g){ return (g.name || '').toLowerCase() === d.name.toLowerCase(); }) : -1;
+      if (AUTO){ if (same){ ficheLive(d); toast('📥 Fiche de « ' + esc(d.name) + ' » importée (groupe mis à jour).', [], 5000); }
+        else if (oi >= 0){ try { sessionStorage.setItem('grp-pend', JSON.stringify(d)); } catch(e){} soGo(o, oi); }
+        else ficheNewGroup(d);
+        return; }
       var t = toast('📨 Fiche de <b>' + esc(d.name) + '</b>' + (d.date ? ' (' + esc(d.date) + ')' : '') + ' reçue.', [], 0);
       function btn(lbl, go, f){ var b = el('button', go ? { 'class': 'go' } : null); b.textContent = lbl; b.onclick = function(){ t.remove(); f(); }; t.insertBefore(b, t.lastChild); }
       if (same) btn('Mettre à jour « ' + cur + ' »', true, function(){ ficheLive(d); toast('Fiche importée.', [], 4000); });
@@ -1959,6 +1963,11 @@
         t.innerHTML = '<b>' + esc(it.name || '?') + '</b> · ' + (it.venue === 'jj' ? 'Jack Jack' : 'Toï Toï') + (it.date ? ' · ' + esc(it.date) : '') + '<br><small>reçue le ' + new Date(it.at * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (it.contact ? ' · ' + esc(it.contact) : '') + '</small>';
         var op = el('button', { type: 'button', 'class': 'go' }, row); op.textContent = 'Ouvrir la fiche'; op.title = 'Résumé, puis import côté lumière ou son';
         op.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } window.open(BASE + (it.venue === 'jj' ? '' : 'toitoi/') + 'groupe.html#r=' + it.c, '_blank', 'noopener'); inboxPoll(); row.style.background = ''; };
+        if (it.c){ var im = el('button', { type: 'button', 'class': 'go' }, row), here = /\/toitoi\//.test(location.pathname) ? 'tt' : 'jj', ven = it.venue === 'jj' ? 'jj' : 'tt';
+          im.textContent = '⬇ Importer dans la soirée'; im.title = 'Mettre à jour le groupe s\'il est déjà dans la soirée, sinon l\'ajouter (en un clic)';
+          im.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } p.remove(); inboxPoll();
+            if (ven !== here){ location.href = BASE + (ven === 'jj' ? '' : 'toitoi/') + (window.PAGE_MODE === 'son' && ven === 'tt' ? 'son.html' : 'index.html') + '#grp=' + it.c + '&auto'; return; }
+            location.hash = 'grp=' + it.c + '&auto'; }; }
         (it.files || []).forEach(function(f){ var fb = el('button', { type: 'button', title: Math.round(f.size / 1024) + ' Ko' }, row); fb.textContent = (/\.pdf$/i.test(f.name) ? '📄 ' : '🖼 ') + f.name; fb.onclick = function(){ openFile(it.id, f.name); }; });
         var dl = el('button', { type: 'button', title: 'Supprimer de la Freebox' }, row); dl.textContent = '🗑';
         dl.onclick = function(){ if (!confirm('Supprimer la fiche de « ' + (it.name || '?') + ' » et ses documents de la Freebox ?')) return; fbx('/inbox/' + it.id, { method: 'DELETE' }).then(function(){ row.remove(); inboxPoll(); }, function(e){ toast('📥 ' + esc(e.message), [], 5000); }); }; }); },
@@ -2316,21 +2325,21 @@
 
   // ═══ 19 · Plan : annuler / rétablir (Ctrl+Z / Ctrl+Y), copier / couper / coller (Ctrl+C / X / V) ═══
   if (typeof PL !== 'undefined' && typeof plSave === 'function' && typeof plDraw === 'function' && $('#plReset')){
-    var UH = { u: [], r: [], cur: JSON.stringify(PL.items), t: 0, g: null, mute: false };
+    var UH = { u: [], r: [], lu: [], lr: [], cur: JSON.stringify(PL.items), t: 0, g: null, mute: false };   // lu / lr : heure de chaque action (pour l'historique « Oops »)
     function grpId(){ try { var o = soLoad(); return o ? o.cur + ':' + (o.groups[o.cur] || {}).name : PL.KEY; } catch(e){ return PL.KEY; } }
     UH.g = grpId();
-    function uhInit(){ UH.u = []; UH.r = []; UH.cur = JSON.stringify(PL.items); UH.g = grpId(); uhBtns(); }
+    function uhInit(){ UH.u = []; UH.r = []; UH.lu = []; UH.lr = []; UH.cur = JSON.stringify(PL.items); UH.g = grpId(); uhBtns(); }
     if (typeof plLoad === 'function'){ var _plU = plLoad; plLoad = function(){ var r = _plU.apply(this, arguments); uhInit(); return r; }; }
     if (document.readyState === 'complete') setTimeout(uhInit, 0); else window.addEventListener('load', function(){ setTimeout(uhInit, 0); });
     function uhBtns(){ if (!UB) return; UB.u.disabled = !UH.u.length; UB.r.disabled = !UH.r.length; }
     var _psU = plSave; plSave = function(){ _psU.apply(this, arguments); if (UH.mute) return;
       var now = JSON.stringify(PL.items), g = grpId();
-      if (g !== UH.g){ UH.g = g; UH.u = []; UH.r = []; UH.cur = now; uhBtns(); return; }   // autre groupe : nouvel historique
+      if (g !== UH.g){ UH.g = g; UH.u = []; UH.r = []; UH.lu = []; UH.lr = []; UH.cur = now; uhBtns(); return; }   // autre groupe : nouvel historique
       if (now === UH.cur) return;
-      var t = Date.now(); if (t - UH.t > 450 || !UH.u.length){ UH.u.push(UH.cur); if (UH.u.length > 80) UH.u.shift(); UH.t = t; }  // rafale < 0,45 s = une seule étape
-      UH.cur = now; UH.r = []; uhBtns(); };
-    function uhGo(from, to, lbl){ if (!from.length) return; to.push(UH.cur); UH.cur = from.pop(); PL.items = JSON.parse(UH.cur); PL.sel = -1; PL.msel = [];
-      UH.mute = true; try { plSave(); plDraw(); } finally { UH.mute = false; } UH.cur = JSON.stringify(PL.items); UH.t = 0; uhBtns(); toast(lbl, [], 1400); }
+      var t = Date.now(); if (t - UH.t > 450 || !UH.u.length){ UH.u.push(UH.cur); UH.lu.push(t); if (UH.u.length > 80){ UH.u.shift(); UH.lu.shift(); } UH.t = t; }  // rafale < 0,45 s = une seule étape
+      UH.cur = now; UH.r = []; UH.lr = []; uhBtns(); if (window.OOPS_REFRESH) OOPS_REFRESH(); };
+    function uhGo(from, to, lbl, quiet){ if (!from.length) return; to.push(UH.cur); UH.cur = from.pop(); var lf = from === UH.u ? UH.lu : UH.lr, lt = to === UH.u ? UH.lu : UH.lr; lt.push(lf.pop()); PL.items = JSON.parse(UH.cur); PL.sel = -1; PL.msel = [];
+      UH.mute = true; try { plSave(); plDraw(); } finally { UH.mute = false; } UH.cur = JSON.stringify(PL.items); UH.t = 0; uhBtns(); if (!quiet) toast(lbl, [], 1400); if (window.OOPS_REFRESH) OOPS_REFRESH(); }
     function undo(){ uhGo(UH.u, UH.r, '↶ Annulé'); } function redo(){ uhGo(UH.r, UH.u, '↷ Rétabli'); }
     // presse-papiers (gardé dans le navigateur : on peut coller dans un autre groupe de la même salle)
     var CLK = 'pl-clip:' + PL.KEY, pasteN = 0;
@@ -2354,8 +2363,54 @@
       else if (k === 'v'){ ev.preventDefault(); paste(); }
       else if (k === 'd' && typeof plDupAll === 'function'){ ev.preventDefault(); plDupAll(); } });
     // boutons (tactile)
+    // ── historique « Oops » : liste des actions, clic = revenir à ce point ──
+    function oName(it){ if (!it) return '?'; var tt = typeof T !== 'undefined' && T[it.t];
+      if (it.t === 'mus') return (it.lbl || 'Musicien'); if (it.t === 'prato') return 'Prato'; if (it.t === 'ext') return it.lbl || 'Source';
+      return ((tt && tt.n) || it.t).replace(/^(Robe|Chauvet|Martin|OXO|Starway|Elation|Look Solutions|Eurolite|Briteq|DTS|Showtec|Prolights|Cameo) /, '') + (it.fid ? ' #' + it.fid : (it.addr ? ' ' + it.addr : '')); }
+    function oDiff(a, b){ var A, B; try { A = JSON.parse(a); B = JSON.parse(b); } catch(e){ return 'Modification'; }
+      var key = function(it){ return it.uid || null; }, ka = {}, kb = {};
+      A.forEach(function(it, i){ if (key(it)) ka[key(it)] = it; }); B.forEach(function(it){ if (key(it)) kb[key(it)] = it; });
+      var add = [], del = [], kinds = {};
+      function cmp(x, y){ if (x.x !== y.x || x.y !== y.y) (kinds.Déplacé = kinds.Déplacé || []).push(y);
+        else if ((x.rot || 0) !== (y.rot || 0)) (kinds.Tourné = kinds.Tourné || []).push(y);
+        else if ((x.addr || '') !== (y.addr || '') || (x.uni || '') !== (y.uni || '')) (kinds['Patch modifié'] = kinds['Patch modifié'] || []).push(y);
+        else if ((x.lbl || '') !== (y.lbl || '') || (x.ins || '') !== (y.ins || '')) (kinds.Renommé = kinds.Renommé || []).push(y);
+        else if ((x.lk || '') !== (y.lk || '')) (kinds[y.lk ? 'Lié' : 'Délié'] = kinds[y.lk ? 'Lié' : 'Délié'] || []).push(y);
+        else if (!!x.perm !== !!y.perm) (kinds[y.perm ? '📌 Toute la soirée' : '📌 Retiré de la soirée'] = kinds[y.perm ? '📌 Toute la soirée' : '📌 Retiré de la soirée'] || []).push(y);
+        else if (JSON.stringify(x) !== JSON.stringify(y)) (kinds.Modifié = kinds.Modifié || []).push(y); }
+      if (A.length === B.length && A.every(function(it, i){ return it.t === B[i].t; })) A.forEach(function(it, i){ cmp(it, B[i]); });
+      else { var ua = A.map(function(it){ return JSON.stringify(it); }), ub = [];   // différence en multi-ensemble, puis appariement par uid des restes
+        B.forEach(function(it){ var sx = JSON.stringify(it), j = ua.indexOf(sx); if (j >= 0) ua.splice(j, 1); else ub.push(it); });
+        ua = ua.map(function(sx){ return JSON.parse(sx); });
+        ub.forEach(function(it){ var j = -1; if (key(it)) for (var q = 0; q < ua.length; q++) if (key(ua[q]) === key(it)){ j = q; break; }
+          if (j >= 0){ cmp(ua[j], it); ua.splice(j, 1); } else add.push(it); });
+        del = ua; }
+      var parts = [], lst = function(verb, L){ parts.push(verb + ' ' + (L.length === 1 ? oName(L[0]) : L.length + ' éléments')); };
+      if (kinds.Modifié && kinds.Modifié.length > 8){ kinds['Mise à jour'] = kinds.Modifié; delete kinds.Modifié; }
+      if (add.length) lst('Ajouté', add); if (del.length) lst('Supprimé', del); Object.keys(kinds).forEach(function(k){ lst(k, kinds[k]); });
+      return parts.join(' · ') || 'Modification'; }
+    function oopsPanel(){ var old = $('.oops-pan'); if (old){ old.remove(); window.OOPS_REFRESH = null; return; }
+      var p = el('div', { 'class': 'oops-pan', style: 'position:fixed;right:12px;bottom:12px;z-index:9000;width:min(380px,92vw);max-height:60vh;overflow:auto;background:var(--paper,#F5EFE2);color:var(--ink,#1C1408);border:1.5px solid #1C1A2B;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:13px/1.35 system-ui,sans-serif' }, document.body);
+      function draw(){ p.innerHTML = '';
+        var h = el('div', { style: 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(0,0,0,.15);position:sticky;top:0;background:inherit' }, p);
+        el('b', null, h).textContent = '🕘 Oops · ' + ((function(){ try { var o = soLoad(); return o ? o.groups[o.cur].name : ''; } catch(e){ return ''; } })() || 'plan'); var x = el('button', { type: 'button', style: 'margin-left:auto' }, h); x.textContent = '✕'; x.onclick = oopsPanel;
+        var steps = [];   // du plus récent au plus ancien : rétablissables (grisés), position actuelle, annulables
+        var cur = UH.cur;
+        for (var i = UH.r.length - 1; i >= 0; i--){ var prev = i === UH.r.length - 1 ? cur : UH.r[i + 1]; steps.push({ redo: UH.r.length - i, t: UH.lr[i], d: oDiff(prev, UH.r[i]) }); }
+        steps.reverse();
+        var pos = steps.length; steps.push({ here: true });
+        for (var j = UH.u.length - 1; j >= 0; j--){ var nx = j === UH.u.length - 1 ? cur : UH.u[j + 1]; steps.push({ undo: UH.u.length - j, t: UH.lu[j], d: oDiff(UH.u[j], nx) }); }
+        if (steps.length === 1){ el('div', { style: 'padding:10px;opacity:.7' }, p).textContent = 'Aucune modification du plan depuis l\'ouverture de ce groupe.'; return; }
+        steps.forEach(function(st){ var r = el('div', { style: 'display:flex;gap:8px;align-items:baseline;padding:5px 10px;border-bottom:1px solid rgba(0,0,0,.06);' + (st.here ? 'background:rgba(217,130,43,.18);font-weight:600' : 'cursor:pointer') + (st.redo ? ';opacity:.5' : '') }, p);
+          if (st.here){ r.textContent = '▶ Plan actuel'; return; }
+          el('span', { style: 'font:11px var(--fn,monospace);opacity:.7;flex:0 0 auto' }, r).textContent = st.t ? new Date(st.t).toLocaleTimeString('fr-FR') : '';
+          el('span', { style: 'flex:1' }, r).textContent = st.d;
+          r.title = st.undo ? 'Revenir avant cette action (annule ' + st.undo + ' étape' + (st.undo > 1 ? 's' : '') + ')' : 'Refaire jusqu\'à cette action';
+          r.onclick = function(){ var n = st.undo || st.redo; for (var k = 0; k < n; k++){ if (st.undo) uhGo(UH.u, UH.r, '', true); else uhGo(UH.r, UH.u, '', true); }
+            toast(st.undo ? '↶ Retour avant : ' + esc(st.d) : '↷ Rétabli : ' + esc(st.d), [], 2200); }; }); }
+      window.OOPS_REFRESH = draw; draw(); }
     var UB = null, rs = $('#plReset');
-    if (rs){ UB = {}; [['u', '↶', 'Annuler (Ctrl+Z)', undo], ['r', '↷', 'Rétablir (Ctrl+Y)', redo], ['c', '⧉', 'Copier la sélection (Ctrl+C)', function(){ copy(false); }], ['v', '📋', 'Coller (Ctrl+V)', paste]].forEach(function(b){
+    if (rs){ UB = {}; [['u', '↶', 'Annuler (Ctrl+Z)', undo], ['r', '↷', 'Rétablir (Ctrl+Y)', redo], ['c', '⧉', 'Copier la sélection (Ctrl+C)', function(){ copy(false); }], ['v', '📋', 'Coller (Ctrl+V)', paste], ['o', '🕘 Oops', 'Historique des modifications du plan (comme Oops sur grandMA)', oopsPanel]].forEach(function(b){
         var x = document.createElement('button'); x.type = 'button'; x.textContent = b[1]; x.title = b[2]; x.onclick = b[3]; rs.parentNode.insertBefore(x, rs); UB[b[0]] = x; }); uhBtns(); }
   }
   /* ════════ 22. DISPOSITION PLATEAU PARTAGÉE ENTRE PAGES LUMIÈRE ET SON (même salle, même groupe) ════════ */
