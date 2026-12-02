@@ -7,14 +7,20 @@
   var ROOT = (document.currentScript && document.currentScript.src || '').replace(/[^\/]*$/, '');
   var H = document.documentElement;
   function unb(s){ var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  // salle de la page : un compte « Toï Toï seulement » n'ouvre que les pages du Toï Toï
+  var TT = /\/toitoi\//.test(location.pathname) || (/setlist\.html$/.test(location.pathname) && /[?&]k=ttz/.test(location.search));
+  function one(f, pw){ return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']).then(function(k){
+        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb(f.salt), iterations: f.it || 250000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); })
+      .then(function(k){ return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb(f.iv) }, k, unb(f.data)); }); }
+  // renvoie 'all' (accès complet), 'tt' (Toï Toï seulement) ou false
   function check(pw){
     return fetch(ROOT + 'regie.json', { cache: 'no-cache' }).then(function(r){ return r.json(); }).then(function(f){
-      return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']).then(function(k){
-        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb(f.salt), iterations: f.it || 250000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); })
-        .then(function(k){ return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb(f.iv) }, k, unb(f.data)); }); }).then(function(){ return true; }, function(){ return false; });
+      return one(f, pw).then(function(){ return 'all'; }, function(){
+        return (f.users || []).reduce(function(pr, u){ return pr.then(function(got){ return got || one(u, pw).then(function(){ return u.scope === 'tt' ? 'tt' : false; }, function(){ return false; }); }); }, Promise.resolve(false)); }); })
+      .catch(function(){ return false; });
   }
-  function grant(){ try { localStorage.setItem('regie-ok', '1'); } catch(e){} H.classList.remove('visitor'); window.VISITOR = false; }
-  window.REGIE_GRANT = grant;
+  function grant(scope){ try { localStorage.setItem('regie-ok', scope === 'tt' ? 'tt' : '1'); } catch(e){} H.classList.remove('visitor'); window.VISITOR = false; }
+  window.REGIE_GRANT = function(){ var cur = null; try { cur = localStorage.getItem('regie-ok'); } catch(e){} grant(TT && cur !== '1' ? 'tt' : 'all'); };   // mot de passe d'une soirée : accès régie à la salle de cette page
   window.VISITOR = H.classList.contains('visitor');
   function ask(msg, onCancel){
     if (document.getElementById('rg-ov')) return;
@@ -25,7 +31,9 @@
     document.body.appendChild(o);
     var i = o.querySelector('input'), err = o.querySelector('.rg-err'), go = o.querySelector('.rg-go');
     function tryIt(){ if (!i.value) return; go.disabled = true; go.textContent = '…';
-      check(i.value).then(function(ok){ if (ok){ grant(); location.reload(); return; } go.disabled = false; go.textContent = 'Entrer'; err.textContent = 'Mot de passe incorrect.'; i.select(); }); }
+      check(i.value).then(function(ok){ if (ok === 'all' || (ok === 'tt' && TT)){ grant(ok); location.reload(); return; } go.disabled = false; go.textContent = 'Entrer';
+        if (ok === 'tt'){ err.innerHTML = 'Ce mot de passe ouvre seulement le Toï Toï. <a href="' + ROOT + 'toitoi/">Aller au Toï Toï</a>'; try { localStorage.setItem('regie-ok', 'tt'); } catch(e){} return; }
+        err.textContent = 'Mot de passe incorrect.'; i.select(); }); }
     go.onclick = tryIt; i.onkeydown = function(e){ if (e.key === 'Enter') tryIt(); if (e.key === 'Escape') o.querySelector('.rg-no').click(); };
     o.querySelector('.rg-no').onclick = function(){ o.remove(); if (onCancel) onCancel(); };
     setTimeout(function(){ i.focus(); }, 30);
@@ -43,7 +51,7 @@
     var demo = false; try { demo = sessionStorage.getItem('demo-mode') === '1'; } catch(e){}
     if (!demo){
       var tb = document.getElementById('themeBtn'), b = document.createElement('button'); b.type = 'button'; b.className = 'theme-btn rg-btn';
-      if (window.VISITOR){ b.textContent = '🔑 Régie'; b.title = 'Accès régie : soirées, implantation, consignes, son'; b.onclick = function(){ ask(); }; }
+      if (window.VISITOR){ b.textContent = '🔑 Régie'; if (!TT && localStorage.getItem('regie-ok') === 'tt') b.title = 'Ton accès régie ne couvre que le Toï Toï'; b.title = 'Accès régie : soirées, implantation, consignes, son'; b.onclick = function(){ ask(); }; }
       else { b.textContent = '🔒'; b.title = 'Quitter le mode régie sur cet appareil (retour au plan de base et au patch)';
         b.onclick = function(){ if (!confirm('Quitter le mode régie sur cet appareil ?\nTes données restent enregistrées ; le mot de passe régie sera redemandé.')) return; try { localStorage.removeItem('regie-ok'); } catch(e){} location.reload(); }; }
       if (tb && tb.parentNode) tb.parentNode.insertBefore(b, tb.nextSibling); else { var hd = document.querySelector('header'); if (hd) hd.appendChild(b); }

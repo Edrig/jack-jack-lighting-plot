@@ -1954,7 +1954,7 @@
           var grp = { }; grp[SHORT] = []; grp[other] = []; grp['?'] = [];
           fs.forEach(function(n){ (grp[M2[n]] || grp['?']).push(n); });
           var tabs = el('div', { 'class': 'row cl-fil', role: 'group', 'aria-label': 'Filtrer par salle' }, lw);
-          [[SHORT, SHORT], [other, other], ['?', 'Non classées']].forEach(function(t){ if (t[0] !== SHORT && !grp[t[0]].length) return; var b = el('button', { type: 'button', 'aria-pressed': FIL === t[0] ? 'true' : 'false', 'class': FIL === t[0] ? 'go' : '' }, tabs); b.textContent = t[1] + ' (' + grp[t[0]].length + ')'; b.onclick = function(){ FIL = t[0]; draw(fs); }; });
+          [[SHORT, SHORT], [other, other], ['?', 'Non classées']].forEach(function(t){ if (t[0] !== SHORT && (!grp[t[0]].length || (TT_ONLY() && t[0] !== SHORT))) return; var b = el('button', { type: 'button', 'aria-pressed': FIL === t[0] ? 'true' : 'false', 'class': FIL === t[0] ? 'go' : '' }, tabs); b.textContent = t[1] + ' (' + grp[t[0]].length + ')'; b.onclick = function(){ FIL = t[0]; draw(fs); }; });
           var L = grp[FIL] || []; if (!L.length){ el('div', { style: 'padding:6px 0;color:var(--ink-light)' }, lw).textContent = FIL === '?' ? 'Aucune soirée non classée.' : 'Aucune soirée enregistrée pour ' + FIL + '.'; return; }
           L.forEach(function(sl){ var r = el('div', { 'class': 'lib-r' }, lw); el('span', { 'class': 'n' }, r).innerHTML = '<b>' + esc(sl) + '</b> <small>' + esc(src[sl] || '') + '</small>' + (sl === lsx(CSK) ? ' <i>(en cours)</i>' : '');
             var o2 = el('button', { type: 'button' }, r); o2.textContent = 'Ouvrir'; o2.onclick = function(){ location.hash = 's=' + sl; cloudOpen(); p.remove(); };
@@ -1966,7 +1966,9 @@
   // ── 📥 réponses des formulaires reçues sur la Freebox (fiche + PDF), visibles seulement avec la clé régie ──
   var INB = { n: 0, list: [] };
   function seenIds(){ try { return JSON.parse(lsx('fbx-seen') || '[]'); } catch(e){ return []; } }
-  function inboxPoll(){ if (!fbxOn()) return; fbx('/inbox').then(function(r){ INB.list = (r && r.j) || []; var sn = seenIds(); INB.n = INB.list.filter(function(x){ return sn.indexOf(x.id) < 0; }).length; var b = $('#fbxIn'); if (b) b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); }, function(){}); }
+  var TT_ONLY = function(){ try { return localStorage.getItem('regie-ok') === 'tt'; } catch(e){ return false; } };   // compte régie « Toï Toï seulement »
+  function inbVis(L){ return TT_ONLY() ? (L || []).filter(function(x){ return x.venue !== 'jj'; }) : (L || []); }
+  function inboxPoll(){ if (!fbxOn()) return; fbx('/inbox').then(function(r){ INB.list = inbVis((r && r.j) || []); var sn = seenIds(); INB.n = INB.list.filter(function(x){ return sn.indexOf(x.id) < 0; }).length; var b = $('#fbxIn'); if (b) b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); }, function(){}); }
   function openFile(id, name){ fbx('/inbox/' + id + '/' + encodeURIComponent(name), { raw: true }).then(function(r){ if (!r) throw new Error('introuvable'); return r.blob(); })
       .then(function(b){ var u = URL.createObjectURL(b), a = el('a', { href: u, download: name }, document.body); if (/pdf|image/.test(b.type)){ a.removeAttribute('download'); a.target = '_blank'; a.rel = 'noopener'; } a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); })
       .catch(function(e){ toast('📥 ' + esc(e.message || 'Erreur'), [], 5000); }); }
@@ -1974,7 +1976,7 @@
     var p = el('div', { 'class': 'cl-pan lib-pan fx-pan' }), bar = $('#soiree'); bar.parentNode.insertBefore(p, bar.nextSibling);
     var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = '📥 Fiches reçues des groupes (Freebox)'; var x = el('button', { type: 'button', style: 'margin-left:auto' }, h); x.textContent = '✕'; x.onclick = function(){ p.remove(); };
     var lw = el('div', null, p); lw.textContent = '…';
-    fbx('/inbox').then(function(r){ var L = (r && r.j) || []; INB.list = L; lw.innerHTML = ''; if (!L.length){ lw.textContent = 'Aucune fiche reçue pour l\'instant.'; return; }
+    fbx('/inbox').then(function(r){ var L = inbVis((r && r.j) || []); INB.list = L; lw.innerHTML = ''; if (!L.length){ lw.textContent = 'Aucune fiche reçue pour l\'instant.'; return; }
       var sn = seenIds();
       L.forEach(function(it){ var row = el('div', { 'class': 'lib-r', style: 'flex-wrap:wrap' + (sn.indexOf(it.id) < 0 ? ';background:rgba(217,130,43,.12)' : '') }, lw);
         var t = el('span', { 'class': 'n', style: 'flex:1 1 260px' }, row);
