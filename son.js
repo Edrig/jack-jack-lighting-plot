@@ -313,7 +313,7 @@
       var voc = /^(chant|ch(œ|oe)ur|voix|vocal|lead)/i.test(r.src || '');
       if (voc){ var who = ANCH.filter(function(x){ return x[1] !== 's_drum' && x[0].test((r.src || '').replace(/^\S+\s*/, '')); })[0], wi = who && PL.items.filter(function(i){ return i.t === who[1]; })[0];
         if (!wi && /batt/i.test(r.src || '')) wi = PL.items.filter(function(i){ return i.t === 's_drum'; })[0];
-        if (wi){ r.x = Math.round(wi.x); r.y = Math.round(wi.t === 's_drum' ? wi.y + 55 : Math.max(wi.y + 70, front - 20)); return; } }
+        if (wi){ r.x = Math.round(wi.x); r.y = Math.round(wi.t === 's_drum' ? wi.y + 55 : wi.t === 's_keys' ? wi.y - 28 : Math.max(wi.y + 70, front - 20)); return; } }
       var a = voc ? null : ANCH.filter(function(x){ return x[0].test(r.src || ''); })[0], it = a && PL.items.filter(function(i){ return i.t === a[1]; })[0];
       if (it){ var n = D.inputs.filter(function(q){ return q !== r && q.x != null && Math.hypot(q.x - it.x, q.y - it.y) < a[2] + 30; }).length, an = -Math.PI / 2 + n * 0.9;
         r.x = Math.round(it.x + Math.cos(an) * a[2]); r.y = Math.round(it.y + Math.sin(an) * a[2]); }
@@ -366,12 +366,17 @@
     String(txt || '').split(/\r?\n/).forEach(function(l){ var raw = l.trim(); if (!raw) return;
       // « - Prénom : Chant lead + Guitare 2 (ampli…) » : un musicien et ses instruments
       var mm = /^[-–•*]\s*([^:]{2,40}?)\s*:\s*(.+)$/.exec(raw);
-      if (mm){ var it2 = musIns(mm[2]); if (it2){ mus.push([mm[1].replace(/\s*[«"“][^»"”]*[»"”]\s*/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24), it2, /simulat|modél|kemper|helix|quad ?cortex|axe ?fx/i.test(mm[2])]); return; } }
+      // « Sandrine au clavier et au chant », « Maxime à la batterie » (pas le sondier : « Seb au son »)
+      var ma = /^[+\-–•*]?\s*([A-ZÀ-Ý][\wà-ÿ'’-]{1,20}(?: [A-ZÀ-Ý][\wà-ÿ'’-]{1,20})?)\s+(?:au|à la|à l['’]|aux|on|:)\s*(.+)$/.exec(raw);
+      if (!mm && ma && !musIns(ma[1]) && !/\b(son|sondier|régie|lumière|technique)\b/i.test(ma[2]) && ma[2].length < 60){ var it3 = musIns(ma[2]); if (it3){ mus.push([ma[1], it3, false]); return; } }
+      if (mm && !musIns(mm[1])){ var it2 = musIns(mm[2]); if (it2){ mus.push([mm[1].replace(/\s*[«"“][^»"”]*[»"”]\s*/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24), it2, /simulat|modél|kemper|helix|quad ?cortex|axe ?fx/i.test(mm[2])]); return; } }
       var pw = raw.match(/\b16 ?a\b/gi); if (pw && raw.replace(/\b16 ?a\b/gi, '').trim().length < 3){ pwr += pw.length; return; }
-      var w = /(\d+)\s*(retours?|wedges?|monitors?|mix(es)?\s*retour|ears?|iem)/i.exec(raw) || /(retours?|wedges?|monitors?)\s*[:x×]?\s*(\d+)/i.exec(raw);
+      var w = /(\d+)\s*[x×]?\s*(retours?|wedges?|monitors?|mix(es)?\s*retour|ears?|iem)/i.exec(raw) || /(retours?|wedges?|monitors?)\s*[:x×]?\s*(\d+)/i.exec(raw);
       if (w && !/^\s*(\d+)\s*[\.\)\-–:|\t]/.test(raw)){ wedges = Math.max(wedges, +(w[1] && /^\d+$/.test(w[1]) ? w[1] : w[2])); return; }
       var m = /^\s*(?:ch\.?|in(?:put)?|n°|#)?\s*(\d{1,2})\s*[\.\)\-–:|\t ]\s*(.+)$/i.exec(raw); if (!m) return;   // une entrée = une ligne numérotée
-      var rest = m[2], cols = rest.split(/\t|\s+[-–|;]\s+|;|\|| {2,}/).map(function(c){ return c.trim(); }).filter(Boolean), src = cols[0] || rest;
+      var rest = m[2]; if (/^[x×]\s/i.test(rest)) return;   // « 3 x Pieds de micro » : une quantité, pas une entrée
+      var cols0 = rest; if (!EN.some(function(x){ return x[0].test(cols0); }) && !MICRE.test(cols0) && /\b(façade|table|pieds?|câbles?|musicien\w*|multipaire|retours?|console|loge|catering|repas|entrées)\b/i.test(cols0)) return;
+      var cols = rest.split(/\t|\s+[-–|;]\s+|;|\|| {2,}/).map(function(c){ return c.trim(); }).filter(Boolean), src = cols[0] || rest;
       var tr = EN.filter(function(x){ return x[0].test(src); })[0], name = tr ? tr[1] : src.replace(/\s+/g, ' ').slice(0, 30);
       if (tr && tr[1] === '') return;
       var side = /\b(l|left|g|gauche|jar)\b/i.test(src) ? ' L' : /\b(r|right|d|droite|cour)\b/i.test(src) ? ' R' : '';
@@ -381,6 +386,10 @@
       var mics = rest.match(new RegExp(MICRE.source, 'gi')) || [], mic = mics[0] || '', st = (rest.match(STANDRE) || [])[0] || '';
       var nt = cols.slice(1).filter(function(c){ return !MICRE.test(c) && !STANDRE.test(c) && !/48 ?v/i.test(c); }); if (mics[1]) nt.unshift('ou ' + mics[1]);
       ins.push({ src: name, micTxt: mic, stand: st, ph: /48 ?v|phantom|fant/i.test(rest), note: nt.join(' · ').slice(0, 60) }); });
+    // voix sans nom (« Voix », « Chant 2 ») : on les attribue aux musiciens qui chantent, dans l'ordre de la fiche
+    var sing = mus.filter(function(m){ return /Chant/.test(m[1]); }), gen = ins.filter(function(r){ return /^Chant( \d)?$/.test(r.src); });
+    if (sing.length && gen.length === sing.length) gen.forEach(function(r, k){ var m = sing[k], o = m[1].replace(/\s*\+?\s*Chant\s*\+?\s*/, '').split(' + ')[0];
+      r.src = (o ? 'Chœur ' + o.toLowerCase() : (k ? 'Chœur' : 'Chant lead')) + ' (' + m[0] + ')'; });
     return { inputs: ins, wedges: wedges, mus: mus, pwr: pwr };
   }
   // instruments d'un musicien, avec les noms des icônes du plan (Chant, Guitare, Basse, Batterie, Clavier…)
@@ -402,7 +411,7 @@
     if (any(/Grosse caisse|Caisse claire|Charleston|Tom|OH/) && !has('s_drum')) addEl('s_drum', cx, up);
     if (any(/^Basse/) && !has('s_bass')) addEl('s_bass', cx - 220, up + 40);
     if (any(/^Guitare( \d)?$/) && !has('s_gtr')) addEl('s_gtr', cx + 220, up + 40);
-    if (any(/^Clavier/) && !has('s_keys')) addEl('s_keys', cx - 260, mid + 40);
+    if (any(/^Clavier/) && !has('s_keys')){ var hb = has('s_bass'), hg = has('s_gtr'); addEl('s_keys', hb && !hg ? cx + 260 : hb && hg ? cx - 350 : cx - 260, mid + 40); }
     if (any(/^DJ/) && !has('s_dj')) addEl('s_dj', cx, mid + 60);
     var nw = PL.items.filter(function(it){ return /^s_max1[25]$/.test(it.t) && !/non utilis/i.test(it.lbl || ''); }).length;
     for (var i = nw; i < p.wedges; i++){ var k = i - nw, n = p.wedges - nw; var wd = addEl('s_max12', cx + (k - (n - 1) / 2) * 150, front + 25); wd.rot = 180; if (!wd.mix) wd.mix = Math.min(k + 1 + nw, (C.mixes || [1, 2, 3, 4, 5, 6]).length); }
