@@ -1,0 +1,38 @@
+# Portainer → Stacks → Add stack → Web editor : colle ce fichier tel quel.
+# Dans « Environment variables », ajoute REGIE_KEY = ta clé régie (32 caractères au hasard) — jamais ici.
+# Pas d'image à construire : l'image officielle Python télécharge le serveur à une version figée
+# (commit + empreinte SHA-256 vérifiée) ; s'il ne correspond pas exactement, le conteneur ne démarre pas.
+services:
+  regie-store:
+    image: python:3.12-alpine
+    container_name: regie-store
+    restart: unless-stopped
+    user: "10001:10001"
+    environment:
+      REGIE_KEY: ${REGIE_KEY}
+      DATA_DIR: /data
+      PORT: "8787"
+      LISTEN_ALL: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+      ALLOW_ORIGINS: https://edrig.github.io
+      TRUST_PROXY: 172.16.0.0/12,192.168.0.0/16
+    command:
+      - sh
+      - -c
+      - >-
+        wget -qO /tmp/regie_store.py https://raw.githubusercontent.com/Edrig/jack-jack-lighting-plot/a16ee19832822c9f2582dd209501546f03300d3b/freebox/regie_store.py
+        && echo "455590f058e42fbb4dabf189381068a5f85fef0f89cda312169ab94ae79a8e24  /tmp/regie_store.py" | sha256sum -c -
+        && exec python3 /tmp/regie_store.py
+    volumes:
+      - regie-data:/data
+    ports:
+      - "8787:8787"               # à retirer si ton reverse proxy est dans Docker sur le même réseau
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+volumes:
+  regie-data:

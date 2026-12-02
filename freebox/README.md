@@ -18,12 +18,24 @@ docker compose up -d --build
 curl http://127.0.0.1:8787/ping        # → {"ok": true}
 ```
 
-Ensuite, dans ton reverse proxy (Nginx Proxy Manager, Caddy, Traefik…), crée l'hôte `regie-gaetan.freeboxos.fr` vers `http://<machine>:8787`, avec un certificat Let's Encrypt et des envois jusqu'à 26 Mo (Nginx : `client_max_body_size 26m;`).
+Ensuite, dans ton reverse proxy (Nginx Proxy Manager, Caddy, Traefik…), crée l'hôte `bobbycorp.freeboxos.fr` vers `http://<machine>:8787`, avec un certificat Let's Encrypt et des envois jusqu'à 26 Mo (Nginx : `client_max_body_size 26m;`).
 
 - **Proxy dans un conteneur** : mets le service sur le même réseau Docker que lui, et retire la ligne `ports`.
 - **`TRUST_PROXY`** doit contenir l'adresse de ton proxy. Le serveur s'en sert pour connaître la vraie adresse des visiteurs et appliquer les limites anti-abus par personne, pas à tout le monde à la fois. Par défaut, il accepte les réseaux Docker et le réseau local.
 - **Les données** sont dans le volume `regie-data` : pense à le sauvegarder.
 - Passe ensuite directement au point 6 « Brancher le site ». Les étapes 2 (nom de domaine) et 3 (ports 80 et 443 vers la machine) restent valables.
+
+## Option Portainer
+
+Rien à construire : la stack utilise l'image officielle Python et télécharge le serveur à une version figée, dont l'empreinte est vérifiée au démarrage.
+
+1. **Portainer → Stacks → Add stack**, nom `regie-store`, **Web editor** : colle le contenu de [`portainer-stack.yml`](portainer-stack.yml).
+2. Plus bas, dans **Environment variables**, ajoute `REGIE_KEY` = ta clé régie (32 caractères au hasard, par exemple générée par un gestionnaire de mots de passe). Elle reste dans Portainer, jamais dans le dépôt.
+3. **Deploy the stack**, puis ouvre `http://<machine>:8787/ping` : la page doit afficher `{"ok": true}`.
+4. Dans ton reverse proxy, fais pointer `https://bobbycorp.freeboxos.fr` vers ce port, avec un certificat Let's Encrypt et des envois jusqu'à 26 Mo.
+5. Le volume `regie-data` doit appartenir à l'utilisateur 10001. Si les logs montrent « Permission denied » sur `/data`, lance une fois `docker run --rm -v regie-store_regie-data:/d alpine chown 10001:10001 /d`.
+
+Le port 8787 ne doit pas être ouvert sur Internet : seul le reverse proxy y accède. Quand le serveur change, je mets à jour le commit et l'empreinte dans `portainer-stack.yml` : il suffit de recoller le fichier et de faire **Update the stack**.
 
 ## 1. La machine virtuelle
 
@@ -38,7 +50,7 @@ Ensuite, dans ton reverse proxy (Nginx Proxy Manager, Caddy, Traefik…), crée 
 
 ## 2. Le nom de domaine offert par Free
 
-1. Dans Freebox OS, va dans **Paramètres de la Freebox → Nom de domaine** et crée ton sous-domaine, par exemple `regie-gaetan.freeboxos.fr`. Attends la validation de Free, qui peut prendre quelques minutes.
+1. Dans Freebox OS, va dans **Paramètres de la Freebox → Nom de domaine** et crée ton sous-domaine, par exemple `bobbycorp.freeboxos.fr`. Attends la validation de Free, qui peut prendre quelques minutes.
 2. Tu n'as pas besoin d'activer le certificat proposé par Free : c'est Caddy, dans la VM, qui obtient son propre certificat. Comme `freeboxos.fr` fait partie de la liste publique des suffixes, chaque abonné a son propre quota Let's Encrypt.
 3. Free ne donne qu'un seul sous-domaine par box. S'il sert déjà à l'accès distant de Freebox OS, garde-le : l'accès distant utilise son propre port (par exemple 4xxxx), et le 443 peut aller à la VM.
 4. Tu dois avoir une **IPv4 « full-stack »**. Si Free t'a donné une IPv4 partagée, demande la full-stack (gratuite) dans ton espace abonné, rubrique « Ma Freebox ».
@@ -109,7 +121,7 @@ curl http://127.0.0.1:8787/ping        # → {"ok": true}
 	}
 }
 
-regie-gaetan.freeboxos.fr {
+bobbycorp.freeboxos.fr {
 	request_body {
 		max_size 26MB
 	}
@@ -120,14 +132,14 @@ regie-gaetan.freeboxos.fr {
 
 ```sh
 sudo systemctl reload caddy
-curl https://regie-gaetan.freeboxos.fr/ping   # depuis ton téléphone en 4G → {"ok": true}
+curl https://bobbycorp.freeboxos.fr/ping   # depuis ton téléphone en 4G → {"ok": true}
 ```
 
 Caddy obtient et renouvelle le certificat Let's Encrypt tout seul.
 
 ## 6. Brancher le site
 
-1. **Les formulaires des groupes** ont besoin de l'adresse : mets-la dans `config.js` à la racine du dépôt, par exemple `window.FBX_URL = 'https://regie-gaetan.freeboxos.fr';`. Tu peux aussi me la donner, je m'en occupe. Cette adresse est publique, mais elle ne permet que de déposer.
+1. **Les formulaires des groupes** ont besoin de l'adresse : mets-la dans `config.js` à la racine du dépôt, par exemple `window.FBX_URL = 'https://bobbycorp.freeboxos.fr';`. Tu peux aussi me la donner, je m'en occupe. Cette adresse est publique, mais elle ne permet que de déposer.
 2. **Sur chacun de tes appareils**, ouvre la barre Soirée, clique sur **☁**, puis dans « 🏠 Freebox » colle l'adresse et la **clé régie** et clique sur **Connecter**. La clé reste sur l'appareil, jamais dans le dépôt.
 3. Le bouton **📥** apparaît dans la barre Soirée, avec le nombre de fiches non lues.
 

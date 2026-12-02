@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -129,8 +129,8 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="../config.js?v=2612021613"></script>
-<script src="../consignes.js?v=2612021613"></script>
+<script src="../config.js?v=2612022209"></script>
+<script src="../consignes.js?v=2612022209"></script>
 <script>
 (function(){
   var IN_TT = /\/toitoi\/[^/]*$/.test(location.pathname);
@@ -296,7 +296,8 @@ textarea{min-height:110px;font:13px var(--fn)}
       $('#o-share').onclick = function(){ var sd = { title: 'Fiche ' + d.name, text: 'Fiche ' + d.name + ' : ' + url }; if (withF) sd.files = files; else sd.url = url; navigator.share(sd).catch(function(){}); };
       $('#o-att').hidden = !files.length; $('#o-att').textContent = files.length ? '📎 Pense à joindre au mail : ' + files.map(function(f){ return f.name; }).join(', ') + (withF ? ' (ou « Partager avec les fichiers »)' : '') : '';
       // envoi direct au stockage de la régie (Freebox), fiche + documents
-      var FX = (window.FBX_URL || '').replace(/\/+$/, ''); $('#o-fbxw').hidden = !FX; $('#o-fbxm').textContent = ''; $('#o-fbx').disabled = false; $('#o-fbx').textContent = '📨 Envoyer à la régie' + (files.length ? ' (+ ' + files.length + ' document' + (files.length > 1 ? 's' : '') + ')' : '');
+      var FX = (window.FBX_URL || '').replace(/\/+$/, ''); $('#o-fbxw').hidden = true;
+      if (FX){ var ac = new AbortController(); setTimeout(function(){ ac.abort(); }, 4000); fetch(FX + '/ping', { signal: ac.signal, cache: 'no-store' }).then(function(r){ if (r.ok) $('#o-fbxw').hidden = false; }).catch(function(){}); }   // bouton seulement si la régie répond $('#o-fbxm').textContent = ''; $('#o-fbx').disabled = false; $('#o-fbx').textContent = '📨 Envoyer à la régie' + (files.length ? ' (+ ' + files.length + ' document' + (files.length > 1 ? 's' : '') + ')' : '');
       $('#o-fbx').onclick = function(){ var bt = $('#o-fbx'), ms = $('#o-fbxm'); bt.disabled = true; ms.style.color = ''; ms.textContent = 'Envoi…';
         Promise.all(files.map(function(f){ return new Promise(function(ok, ko){ if (f.size > 15 * 1024 * 1024) return ko(new Error('« ' + f.name + ' » dépasse 15 Mo'));
           var r = new FileReader(); r.onload = function(){ ok({ name: f.name, b64: String(r.result).split(',')[1] || '' }); }; r.onerror = function(){ ko(new Error('lecture de « ' + f.name + ' » impossible')); }; r.readAsDataURL(f); }); }))
