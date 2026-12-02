@@ -135,7 +135,7 @@
     // matériel posé par le groupe : retours (n° de mix), pieds de micro, amplis, DI, prises
     (o.ob || []).forEach(function(b, i){ var x = b[1] * W / 100, y = b[2] * H / 100, sel = o.sel === 'o' + i, st = sel ? '#d9822b' : '#1C1A2B', g = '<g data-o="' + i + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" style="cursor:' + (o.edit ? 'grab' : 'default') + '">';
       if (sel) g += '<circle r="6" fill="none" stroke="#d9822b" stroke-width=".6" stroke-dasharray="1 1"/>';
-      if (b[0] === 'wed') g += '<path d="M-4.2 1.8 L4.2 1.8 L3 -1.8 L-3 -1.8 Z" fill="#5d5540" stroke="' + st + '" stroke-width=".5"/><text y="1.1" font-size="2.8" text-anchor="middle" fill="#fff" font-weight="700">' + (b[3] || '') + '</text>';
+      if (b[0] === 'wed') g += '<path d="M-4.2 1.8 L4.2 1.8 L3 -1.8 L-3 -1.8 Z" fill="#5d5540" stroke="' + st + '" stroke-width=".5"/><text y="1.1" font-size="2.8" text-anchor="middle" fill="#fff" font-weight="700">' + e(b[3] || '') + '</text>';
       else if (b[0] === 'pied') g += '<circle r="1.3" fill="none" stroke="' + st + '" stroke-width=".6"/><path d="M0 0 L2.6 -2.2" stroke="' + st + '" stroke-width=".6"/><circle cx="2.8" cy="-2.4" r=".6" fill="' + st + '"/>';
       else if (b[0] === 'amp_g' || b[0] === 'amp_b') g += '<rect x="-3.6" y="-2.3" width="7.2" height="4.6" rx=".6" fill="#3a3530" stroke="' + st + '" stroke-width=".5"/><text y="1.1" font-size="2.8" text-anchor="middle" fill="#F3D77A" font-weight="700">' + (b[0] === 'amp_g' ? 'G' : 'B') + '</text>';
       else if (b[0] === 'di') g += '<rect x="-1.8" y="-1.2" width="3.6" height="2.4" rx=".3" fill="#eee" stroke="' + st + '" stroke-width=".4"/><text y=".8" font-size="1.8" text-anchor="middle" fill="#1C1A2B" font-weight="700">DI</text>';
