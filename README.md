@@ -6,11 +6,11 @@ Plans feu interactifs (grill + sol, patch DMX) et outils de régie pour les soir
 |---|---|
 | Jack Jack — plan lumière | <https://edrig.github.io/jack-jack-lighting-plot/> |
 | Toï Toï — plan lumière | <https://edrig.github.io/jack-jack-lighting-plot/toitoi/> |
-| Toï Toï — plateau son | <https://edrig.github.io/jack-jack-lighting-plot/toitoi/son.html> |
-| Éditeur de setlist | <https://edrig.github.io/jack-jack-lighting-plot/setlist.html> |
 | Formulaire groupe Jack Jack (lumière) | <https://edrig.github.io/jack-jack-lighting-plot/groupe.html> |
 | Formulaire groupe Toï Toï (son + lumière) | <https://edrig.github.io/jack-jack-lighting-plot/toitoi/groupe.html> |
 | Visite guidée (démo Toï Toï, données fictives) | <https://edrig.github.io/jack-jack-lighting-plot/toitoi/?visite> |
+
+La page son et l'éditeur de setlist s'ouvrent depuis les plans, en mode régie.
 
 ## Accès
 
