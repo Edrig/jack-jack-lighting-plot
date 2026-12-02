@@ -853,7 +853,7 @@
         c: [['Régie générale', '', '+33 (0)4 78 26 87 25 · regie@jackjack.fr']] };
   function rJ(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } }
   function rLoad(){ var d = rDate(); RK = rKey(d); var o = rJ(RK);
-    if (!o && d){ var old = rJ(RK0); if (old && (!old.d || old.d === d)) o = JSON.parse(JSON.stringify(old)); }
+    if (!o && d){ var old = rJ(RK0); if (old && old.d === d) o = JSON.parse(JSON.stringify(old)); }
     if (o){ if (d && !o.d) o.d = d; return o; }
     return { d: d, h: RDEF.h.map(function(x){ return x.slice(); }), c: RDEF.c.map(function(x){ return x.slice(); }), e: [] }; }
   var R = rLoad(); R.h = (R.h || []).map(function(r){ return r.length === 2 ? [r[0], '', '', r[1]] : r; });
@@ -861,7 +861,9 @@
   window.ROUTE = { get: function(){ return R; }, key: function(){ return RK; }, put: function(v){ try { if (v) localStorage.setItem(v.d ? rKey(v.d) : RK, JSON.stringify(v)); if (v && (!v.d || rKey(v.d) === RK)){ R = v; if (typeof rRender === 'function') rRender(); } } catch(e){} },
     reload: function(){ R = rLoad(); R.h = (R.h || []).map(function(r){ return r.length === 2 ? [r[0], '', '', r[1]] : r; }); if (typeof rRender === 'function') rRender(); },
     contact: function(role, nom, tel){ if (R.c.some(function(c){ return c[0] === role; })) R.c = R.c.map(function(c){ return c[0] === role ? [role, nom || c[1], tel || c[2]] : c; }); else R.c.push([role, nom || '', tel || '']); rSave(); if (typeof rRender === 'function') rRender(); } };
-  (function(){ var pd = $('#plDate'); if (pd) pd.addEventListener('change', function(){ if (rKey(pd.value) !== RK) ROUTE.reload(); }); })();
+  (function(){ var pd = $('#plDate'); if (pd) pd.addEventListener('change', function(){ if (rKey(pd.value) !== RK) ROUTE.reload(); });
+    /* la date du plan change aussi par programme (chargement d'une soirée) : la feuille de route suit, sinon elle garde les horaires d'une autre date */
+    if (pd && typeof plDraw === 'function'){ var _pdR = plDraw; plDraw = function(){ _pdR.apply(this, arguments); if (pd.value && rKey(pd.value) !== RK) ROUTE.reload(); }; } })();
   var rs = el('section', { 'class': 'box', id: 'route' });
   var ranchor = $('#son') || $('#types') || $('#patch'); if (ranchor) ranchor.parentNode.insertBefore(rs, ranchor);
   el('h2', null, rs, 'Feuille de route');
@@ -933,7 +935,7 @@
   function rRender(){
     rb.innerHTML = '';
     var r1 = el('div', { 'class': 'row' }, rb); el('span', null, r1).textContent = 'Date';
-    var di = el('input', { type: 'date', style: 'width:auto;border:1px solid var(--rule)' }, r1); di.value = R.d || ''; di.onchange = function(){ R.d = di.value; RK = rKey(di.value); rSave(); var pd = $('#plDate'); if (pd && di.value && pd.value !== di.value){ pd.value = di.value; pd.dispatchEvent(new Event('change')); } };
+    var di = el('input', { type: 'date', style: 'width:auto;border:1px solid var(--rule)' }, r1); di.value = R.d || ''; di.onchange = function(){ var nk = rKey(di.value), ex = di.value && nk !== RK && rJ(nk); if (ex){ RK = nk; R = ex; R.h = (R.h || []).map(function(r){ return r.length === 2 ? [r[0], '', '', r[1]] : r; }); rRender(); } else { R.d = di.value; RK = nk; rSave(); } var pd = $('#plDate'); if (pd && di.value && pd.value !== di.value){ pd.value = di.value; pd.dispatchEvent(new Event('change')); } };
     var bt = el('button', { type: 'button', title: 'Ajoute les balances et les sets de la soirée' }, r1); bt.textContent = '+ Horaires de la soirée';
     bt.onclick = function(){ var so = window.SOIREE && SOIREE.load(); if (!so) return; so.groups.slice().reverse().forEach(function(g){ if (g.bal) R.h.push([g.bal, '', '', 'Balance · ' + g.name]); });
       so.groups.forEach(function(g){ if (g.set) R.h.push([g.set, '', '', 'Set · ' + g.name]); }); function tk(v){ if (!v) return -1; var m = /^(\d+):(\d+)/.exec(v); if (!m) return -1; var h = +m[1]; if (h < 6) h += 24; return h * 60 + (+m[2]); } R.h.sort(function(a, b){ return tkey(a) - tkey(b); }); rSave(); rRender(); };
@@ -2565,9 +2567,12 @@
   if (typeof svgs !== 'undefined' && svgs.sol && typeof F !== 'undefined' && typeof sym === 'function'){
     var GG = (function(){ try { return localStorage.getItem('grill-ghost') === '1'; } catch(e){ return false; } })();
     function grillGhost(){ var old = svgs.sol.querySelector('#grill-ghost'); if (old) old.remove(); if (!GG) return;
-      var gg = e('g', { id: 'grill-ghost', 'pointer-events': 'none', opacity: '.22' }); svgs.sol.insertBefore(gg, svgs.sol.firstChild.nextSibling);
-      F.forEach(function(f){ if (f.v !== 'grill') return; var g1 = e('g', { transform: 'rotate(' + (f.rot || 0) + ' ' + f.x + ' ' + f.y + ')' }, gg); try { sym(g1, f); } catch(er){ g1.remove(); return; }
-        if (f.fid) txt(gg, f.x, f.y - 14, '#' + f.fid, { fs: 8, fill: '#8A6D1F' }); }); }
+      var gg = e('g', { id: 'grill-ghost', 'pointer-events': 'none', opacity: '.35' }); svgs.sol.insertBefore(gg, svgs.sol.firstChild.nextSibling);
+      /* la structure du grill (truss, perches, emprise), pas les projecteurs : tout ce qui précède la couche des projos dans le plan grill */
+      var src = svgs.grill; if (!src) return;
+      for (var n = src.firstElementChild; n; n = n.nextElementSibling){ var cl = n.getAttribute('class') || '';
+        if (/focus-layer|fixture-group/.test(cl)) break; if (!/^(line|rect|path|circle|ellipse|polyline|polygon)$/i.test(n.tagName)) continue;
+        var c = n.cloneNode(true); c.removeAttribute('id'); gg.appendChild(c); } }
     // matériel fixe de la salle : 2 subs d&b 27S-SUB (15" cardio) en avant-scène jardin et cour (Toï Toï)
     function salleFixe(){ var old = svgs.sol.querySelector('#salle-fixe'); if (old) old.remove(); if (SHORT !== 'Toï Toï') return;
       var sg = e('g', { id: 'salle-fixe', 'pointer-events': 'none' }); svgs.sol.appendChild(sg);
