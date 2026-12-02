@@ -2576,7 +2576,7 @@
     // matériel fixe de la salle : 2 subs d&b 27S-SUB (15" cardio) en avant-scène jardin et cour (Toï Toï)
     function salleFixe(){ var old = svgs.sol.querySelector('#salle-fixe'); if (old) old.remove(); if (SHORT !== 'Toï Toï') return;
       var sg = e('g', { id: 'salle-fixe', 'pointer-events': 'none' }); svgs.sol.appendChild(sg);
-      [[430, 'jardin'], [1094, 'cour']].forEach(function(q){ var x = q[0], w = 60, d = 64, y = 712 - d;
+      [[400, 'jardin'], [1124, 'cour']].forEach(function(q){ var x = q[0], w = 60, d = 64, y = 490;   // dans les débords, contre le bord de la découpe, juste devant le bord de scène
         e('rect', { x: x - w / 2, y: y, width: w, height: d, rx: 3, fill: '#2B2B2B', stroke: '#111', 'stroke-width': 1 }, sg);
         e('circle', { cx: x, cy: y + d / 2 + 4, r: 19, fill: 'none', stroke: '#777', 'stroke-width': 1 }, sg);
         txt(sg, x, y + 12, 'SUB', { fs: 9, fill: '#EEE', fw: 600 }); txt(sg, x, y + d + 12, '27S-SUB ' + q[1], { fs: 8, fill: '#555' }); }); }

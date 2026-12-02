@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <script>try{if(sessionStorage.getItem('so-open'))document.documentElement.classList.add('so-boot');}catch(e){}</script><style>.so-boot #plot-grill{visibility:hidden}</style>
-<script src="../demo.js?v=2612030038"></script>
+<script src="../demo.js?v=2612030044"></script>
 <script>try{if(!(sessionStorage.getItem('demo-mode')==='1'||/[?&]visite\b/.test(location.search)||/^(1|tt)$/.test(localStorage.getItem('regie-ok'))))document.documentElement.classList.add('visitor');}catch(e){}</script><style>.visitor #stock,.visitor #carte,.visitor #liste,.visitor #types,.visitor #consignes,.visitor #route,.visitor #changements,.visitor #soiree,.visitor .lp-pal,.visitor #pltools,.visitor #plToggle,.visitor #ficheBtn,.visitor #plShare,.visitor #shareBtn,.visitor #geBtn,.visitor .cl-pan,.visitor .lib-pan,.visitor .son-tg,.visitor .nav a[href="#stock"],.visitor .nav a[href="#carte"],.visitor .nav a[href="#liste"],.visitor .nav a[href="#types"],.visitor .nav a[href="#consignes"],.visitor .nav a[href="#route"],.visitor .nav a[href="#changements"],.visitor .nav a[href="#son"],.visitor footer a[href="son.html"]{display:none!important}</style>
-<script src="../regie.js?v=2612030038"></script>
+<script src="../regie.js?v=2612030044"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -201,7 +201,7 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
 }
 svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-linejoin:round;stroke-opacity:.92}
 </style>
-<link rel="stylesheet" href="../ui.css?v=2612030038">
+<link rel="stylesheet" href="../ui.css?v=2612030044">
 </head>
 <body>
 <a href="#main" class="skip-link">Aller au contenu</a>
@@ -353,8 +353,8 @@ F.forEach(function(f){if(/^Douche/.test(f.pos))f.throw=0.25;});
 // ═════ SOL ═════  (positions indicatives)
 // ParKolor au sol (U4, patch du show) : 4 en contre + 2 latéraux sur pied
 [['4.016',480,'Contre sol <<'],['4.031',640,'Contre sol <'],['4.046',884,'Contre sol >'],['4.061',1044,'Contre sol >>']].forEach(function(p){add('sol','parkolor',4,p[0],p[1],150,p[2],'Au sol, en contre (lointain), pointé vers la face.');});
-add('sol','parkolor',4,'4.001',405,470,'Lat jardin · sur pied','Sur pied, pointé vers cour.');rot(270);F[F.length-1].side=1;
-add('sol','parkolor',4,'4.076',1115,470,'Lat cour · sur pied','Sur pied, pointé vers jardin. Fixture ajoutée (216, 4.076) : à créer dans le show.');rot(90);F[F.length-1].side=-1;
+add('sol','parkolor',4,'4.001',400,458,'Lat jardin · sur pied','Sur pied, pointé vers cour.');rot(270);F[F.length-1].side=1;
+add('sol','parkolor',4,'4.076',1124,458,'Lat cour · sur pied','Sur pied, pointé vers jardin. Fixture ajoutée (216, 4.076) : à créer dans le show.');rot(90);F[F.length-1].side=-1;
 // Look Unique au lointain cour, près du rack U3 / U4
 add('sol','look',3,'3.511',1040,215,'Lointain cour','Au lointain cour, à côté du rack qui sort U3 et U4.');
 
@@ -405,11 +405,16 @@ function drawSol(s){
   e('rect',{x:352,y:88,width:813,height:614,fill:'none',stroke:'#C8B888','stroke-width':'1','stroke-dasharray':'6 4'},s);
   txt(s,760,80,'emprise du grill (référence)',{fs:9,fill:'#9B8560'});
   e('line',{x1:OX,y1:90,x2:OX,y2:700,stroke:'#9B8560','stroke-width':'0.7','stroke-dasharray':'8 3 2 3'},s);
-  e('line',{x1:340,y1:712,x2:1175,y2:712,stroke:'#1C1408','stroke-width':'2'},s);
-  // rack DMX lointain cour (sorties U3 / U4)
-  e('rect',{x:1092,y:196,width:44,height:40,fill:'#E8DFC8',stroke:'#5C4A28','stroke-width':'1.2',rx:2},s);txt(s,1114,212,'RACK',{fs:8,fill:'#5C4A28',fw:500});txt(s,1114,226,'U3 · U4',{fs:8,fill:'#5C4A28'});
+  // plateau : bord de scène concert à 0,85 m derrière le pont mid ; les deux débords jardin/cour (jusqu'à la face) ne servent qu'avec les rallonges en mode danse ; le centre avant est côté public
+  e('rect',{x:430,y:488,width:664,height:236,fill:'#9B8560','fill-opacity':'.10',stroke:'none'},s);
+  txt(s,762,640,'public (découpe du plateau)',{fs:9,fill:'#9B8560'});
+  e('path',{d:'M340,712 L430,712 L430,488 M1094,488 L1094,712 L1175,712',fill:'none',stroke:'#9B8560','stroke-width':'1.2','stroke-dasharray':'5 4'},s);
+  txt(s,389,700,'débord',{fs:8,fill:'#9B8560'});txt(s,1134,700,'débord',{fs:8,fill:'#9B8560'});txt(s,762,724,'débords jardin / cour : seulement avec les rallonges (mode danse)',{fs:8,fill:'#9B8560'});
+  e('line',{x1:340,y1:488,x2:1175,y2:488,stroke:'#1C1408','stroke-width':'2'},s);txt(s,762,502,'bord de scène',{fs:8,fill:'#5C4A28'});
+  // rack DMX : coin lointain cour, juste derrière le pied du truss d'angle (sorties U3 / U4)
+  e('rect',{x:1121,y:42,width:44,height:40,fill:'#E8DFC8',stroke:'#5C4A28','stroke-width':'1.2',rx:2},s);txt(s,1143,58,'RACK',{fs:8,fill:'#5C4A28',fw:500});txt(s,1143,72,'U3 · U4',{fs:8,fill:'#5C4A28'});
   // pieds des latéraux
-  [[405,470],[1115,470]].forEach(function(p){e('circle',{cx:p[0],cy:p[1],r:17,fill:'none',stroke:'#9B8560','stroke-width':'1','stroke-dasharray':'3 3'},s);txt(s,p[0],p[1]+30,'pied',{fs:8,fill:'#9B8560'});});
+  [[400,458],[1124,458]].forEach(function(p){e('circle',{cx:p[0],cy:p[1],r:17,fill:'none',stroke:'#9B8560','stroke-width':'1','stroke-dasharray':'3 3'},s);txt(s,p[0],p[1]+30,'pied',{fs:8,fill:'#9B8560'});});
 }
 
 var svgs={grill:document.getElementById('plot-grill'),sol:document.getElementById('plot-sol')};
@@ -1045,10 +1050,10 @@ var GRP=[['All LED',1,[301,302,303,304,305,306]],['MAC ALL',2,[101,102,103,104,1
  ['Face ALL',33,[1,2,3,4]],['Side ALL',34,[5,6]],['Douche',35,[7,8,9,10,11]],['STRB A All Pixel',40,[401]],['STRB B All Pixel',41,[402]],['strb all',43,[401,402]]];
 var GFAM=[];
 </script>
-<script src="../consignes.js?v=2612030038"></script>
-<script src="../config.js?v=2612030038"></script>
-<script src="../extras.js?v=2612030038"></script>
-<script src="../ui.js?v=2612030038"></script>
-<script src="../tour.js?v=2612030038"></script>
+<script src="../consignes.js?v=2612030044"></script>
+<script src="../config.js?v=2612030044"></script>
+<script src="../extras.js?v=2612030044"></script>
+<script src="../ui.js?v=2612030044"></script>
+<script src="../tour.js?v=2612030044"></script>
 </body>
 </html>

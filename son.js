@@ -308,7 +308,7 @@
   // placement automatique des micros près de leur instrument
   var ANCH = [[/grosse caisse|kick|caisse claire|snare|charley|charleston|hi.?hat|\btom|\boh\b|overhead/i, 's_drum', 38], [/basse|bass/i, 's_bass', 34], [/guitare|gtr/i, 's_gtr', 34], [/clavier|piano|synth|keys/i, 's_keys', 40], [/dj|djm|platine/i, 's_dj', 45]];
   function autoPlace(rows){
-    var cx = VB.x + VB.width / 2, front = VB.y + VB.height * .66, k = 0;
+    var cx = VB.x + VB.width / 2, front = (window.STAGE_GEOM && STAGE_GEOM.front - 40) || VB.y + VB.height * .66, k = 0;
     (rows || D.inputs).forEach(function(r){ if (r.x != null) return;
       var voc = /^(chant|ch(œ|oe)ur|voix|vocal|lead)/i.test(r.src || '');
       // voix au nom d'un musicien posé (« Chœur basse (David) ») : micro devant lui
@@ -408,7 +408,7 @@
   function addEl(t, x, y){ var sel = $('#plType'); if (sel){ if (!Array.prototype.some.call(sel.options, function(o){ return o.value === t; })){ var o = el('option', { value: t }, sel); o.textContent = T[t].n; } sel.value = t; }
     $('#plAdd').click(); var it = PL.items[PL.items.length - 1]; it.x = Math.round(x); it.y = Math.round(y); return it; }
   function riderApply(p, replace){
-    var cx = VB.x + VB.width / 2, up = VB.y + VB.height * .29, mid = VB.y + VB.height * .52, front = VB.y + VB.height * .8;
+    var SG = window.STAGE_GEOM || {}, cx = VB.x + VB.width / 2, up = SG.up || VB.y + VB.height * .29, mid = SG.mid || VB.y + VB.height * .52, front = SG.front || VB.y + VB.height * .8;
     if (replace){ PL.items = PL.items.filter(function(it){ return it.perm; }); D.inputs = []; }
     var has = function(t){ return PL.items.some(function(it){ return it.t === t; }); }, any = function(re){ return p.inputs.some(function(r){ return re.test(r.src); }); };
     if (any(/Grosse caisse|Caisse claire|Charleston|Tom|OH/) && !has('s_drum')) addEl('s_drum', cx, up);
