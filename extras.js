@@ -1837,6 +1837,9 @@
   // mots de passe de soirées : gardés le temps de l'onglet seulement (plus jamais en clair dans le stockage permanent)
   try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('cloud-pw:') === 0) localStorage.removeItem(k); }); } catch(e){}
   function pwFor(slug){ return ssx('cloud-pw:' + slug); }
+  // salle de chaque soirée enregistrée : étiquette en clair à côté du contenu chiffré (+ mémoire locale), pour filtrer la liste par salle
+  function salleMap(){ try { return JSON.parse(lsx('cl-salle') || '{}') || {}; } catch(e){ return {}; } }
+  function salleSet(slug, v){ if (!/^[a-z0-9-]{1,60}$/.test(slug) || (v !== 'Jack Jack' && v !== 'Toï Toï')) return; var m = salleMap(); if (m[slug] === v) return; m[slug] = v; lsx('cl-salle', JSON.stringify(m)); }
   // ── stockage régie sur la Freebox (freebox/regie_store.py) : prioritaire quand l'adresse et la clé sont réglées sur cet appareil ──
   function fbxU(){ return String(lsx('fbx-url') || window.FBX_URL || '').replace(/\/+$/, ''); }
   function fbxOn(){ return !!(fbxU() && lsx('fbx-key')); }
@@ -1864,7 +1867,7 @@
     history.replaceState(null, '', location.pathname + location.search);
     toast('☁ Chargement de « ' + slug + ' »…', [], 4000);
     getFile(slug).then(function(r){ if (!r) throw new Error('soirée introuvable');
-      function tryPw(pw, rem){ if (!pw) return; open1(r.f, pw).then(function(d){ if (window.REGIE_GRANT) REGIE_GRANT(); ssx('cloud-pw:' + slug, pw);  lsx(CSK, slug);
+      function tryPw(pw, rem){ if (!pw) return; open1(r.f, pw).then(function(d){ if (window.REGIE_GRANT) REGIE_GRANT(); ssx('cloud-pw:' + slug, pw);  lsx(CSK, slug); if (d.salle) salleSet(slug, d.salle);
           lsx('cloud-st:' + slug + ':' + PART, (d.stamp && d.stamp[PART]) || '');
           var part = d.parts && d.parts[PART]; if (!part){ toast('Cette soirée n\'a pas encore de partie ' + (PART === 'son' ? 'son' : 'lumière') + '. Ouvre-la depuis l\'autre page, ou prépare-la ici puis « ☁ Enregistrer ».', [], 9000); return; }
           return encode(part).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); RX_AUTO = true; receive(); }); },
@@ -1913,7 +1916,7 @@
           // modifiée ailleurs depuis que je l'ai ouverte (ou enregistrée) ici
           if (!force && theirs && theirs !== mine){ var e = new Error('changed'); e.at = x.d.at; e.by = x.d.by && x.d.by[PART]; throw e; }
           force = false; x.d.stamp = x.d.stamp || {}; var ns = Math.random().toString(36).slice(2, 10); x.d.stamp[PART] = ns; x.ns = ns;
-          x.d.parts = x.d.parts || {}; x.d.parts[PART] = part; x.d.salle = SHORT; x.d.at = new Date().toISOString(); x0 = x; return seal(x.d, pass).then(function(f2){ return putFile(slug, f2, x.sha, 'Soirée ' + slug + ' (' + (PART === 'son' ? 'son' : 'lumière') + ')'); }); })
+          x.d.parts = x.d.parts || {}; x.d.parts[PART] = part; x.d.salle = SHORT; x.d.at = new Date().toISOString(); x0 = x; return seal(x.d, pass).then(function(f2){ f2.salle = SHORT; salleSet(slug, SHORT); return putFile(slug, f2, x.sha, 'Soirée ' + slug + ' (' + (PART === 'son' ? 'son' : 'lumière') + ')'); }); })
         .then(function(){ lsx('cloud-st:' + slug + ':' + PART, x0.ns); ssx('cloud-pw:' + slug, pass);  lsx(CSK, slug);
           var base = location.origin + location.pathname, u = base + '#s=' + slug;
           st.innerHTML = '✓ Enregistrée (partie ' + (PART === 'son' ? 'son' : 'lumière') + '). Lien court, le mot de passe sera demandé :';
@@ -1934,14 +1937,27 @@
         .then(function(){ sv.disabled = false; }); };
     el('h3', null, p).textContent = 'Soirées enregistrées';
     var lw = el('div', { 'class': 'lib-ls' }, p);
+    var FIL = SHORT;   // filtre de la liste : salle de cette page, l'autre salle, ou non classées
     function list(){ lw.textContent = '…'; var src = {};
       Promise.all([fbxOn() ? fbx('/soirees').then(function(r){ return (r && r.j) || []; }, function(){ return []; }) : [], api(GHDIR).catch(function(){ return null; })]).then(function(rs){
         (rs[0] || []).forEach(function(x){ src[x.name] = '🏠'; }); ((rs[1] || [])).filter(function(x){ return /\.json$/.test(x.name); }).forEach(function(x){ var n = x.name.replace(/\.json$/, ''); src[n] = src[n] ? '🏠 + GitHub' : 'GitHub'; });
-        return Object.keys(src).map(function(n){ return { name: n + '.json' }; }); }).then(function(j){ lw.innerHTML = ''; var fs = (j || []).filter(function(x){ return /\.json$/.test(x.name); }).map(function(x){ return x.name.replace(/\.json$/, ''); }).sort().reverse();
+        var fs = Object.keys(src).filter(function(n){ return /^[a-z0-9-]{1,60}$/.test(n); }).sort().reverse();
         if (!fs.length){ lw.textContent = 'Aucune pour l\'instant.'; return; }
-        fs.forEach(function(sl){ var r = el('div', { 'class': 'lib-r' }, lw); el('span', { 'class': 'n' }, r).innerHTML = '<b>' + esc(sl) + '</b> <small>' + esc(src[sl] || '') + '</small>' + (sl === lsx(CSK) ? ' <i>(en cours)</i>' : '');
-          var o2 = el('button', { type: 'button' }, r); o2.textContent = 'Ouvrir'; o2.onclick = function(){ location.hash = 's=' + sl; cloudOpen(); p.remove(); };
-          var u2 = el('button', { type: 'button' }, r); u2.textContent = 'Reprendre ce nom'; u2.title = 'Enregistrer la soirée affichée sous ce nom'; u2.onclick = function(){ sn.value = sl; sn.oninput(); }; }); })
+        var M = salleMap(), todo = fs.filter(function(n){ return !M[n]; });
+        draw(fs);
+        // salle inconnue sur cet appareil : on lit l'étiquette du fichier (ou on déchiffre si le mot de passe est connu)
+        todo.reduce(function(pr, n){ return pr.then(function(){ return getFile(n).then(function(r){ if (!r || !r.f) return; if (r.f.salle) return salleSet(n, String(r.f.salle));
+          var pw = pwFor(n); if (pw) return open1(r.f, pw).then(function(d){ if (d && d.salle) salleSet(n, d.salle); }, function(){}); }, function(){}); }); }, Promise.resolve()).then(function(){ if (todo.length) draw(fs); });
+        function draw(fs){ lw.innerHTML = ''; var M2 = salleMap(), other = SHORT === 'Jack Jack' ? 'Toï Toï' : 'Jack Jack';
+          var grp = { }; grp[SHORT] = []; grp[other] = []; grp['?'] = [];
+          fs.forEach(function(n){ (grp[M2[n]] || grp['?']).push(n); });
+          var tabs = el('div', { 'class': 'row cl-fil', role: 'group', 'aria-label': 'Filtrer par salle' }, lw);
+          [[SHORT, SHORT], [other, other], ['?', 'Non classées']].forEach(function(t){ if (t[0] !== SHORT && !grp[t[0]].length) return; var b = el('button', { type: 'button', 'aria-pressed': FIL === t[0] ? 'true' : 'false', 'class': FIL === t[0] ? 'go' : '' }, tabs); b.textContent = t[1] + ' (' + grp[t[0]].length + ')'; b.onclick = function(){ FIL = t[0]; draw(fs); }; });
+          var L = grp[FIL] || []; if (!L.length){ el('div', { style: 'padding:6px 0;color:var(--ink-light)' }, lw).textContent = FIL === '?' ? 'Aucune soirée non classée.' : 'Aucune soirée enregistrée pour ' + FIL + '.'; return; }
+          L.forEach(function(sl){ var r = el('div', { 'class': 'lib-r' }, lw); el('span', { 'class': 'n' }, r).innerHTML = '<b>' + esc(sl) + '</b> <small>' + esc(src[sl] || '') + '</small>' + (sl === lsx(CSK) ? ' <i>(en cours)</i>' : '');
+            var o2 = el('button', { type: 'button' }, r); o2.textContent = 'Ouvrir'; o2.onclick = function(){ location.hash = 's=' + sl; cloudOpen(); p.remove(); };
+            if (FIL === SHORT){ var u2 = el('button', { type: 'button' }, r); u2.textContent = 'Reprendre ce nom'; u2.title = 'Enregistrer la soirée affichée sous ce nom'; u2.onclick = function(){ sn.value = sl; sn.oninput(); }; }
+            if (FIL === '?'){ var c2 = el('button', { type: 'button', title: 'Ancienne soirée sans étiquette : la ranger dans cette salle (sur cet appareil ; elle sera étiquetée au prochain enregistrement)' }, r); c2.textContent = '→ ' + SHORT; c2.onclick = function(){ salleSet(sl, SHORT); draw(fs); }; } }); } })
       .catch(function(e){ lw.textContent = 'Liste indisponible (' + (e.message || 'réseau') + ').'; }); }
     list();
   }
