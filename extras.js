@@ -2560,4 +2560,25 @@
       showG(cur);
     }).catch(function(){ toast('Lien plateau abîmé.', [], 6000); });
   })();
+
+  /* ════════ 26. GRILL EN FANTÔME SUR LE PLAN SOL (option) ════════ */
+  if (typeof svgs !== 'undefined' && svgs.sol && typeof F !== 'undefined' && typeof sym === 'function'){
+    var GG = (function(){ try { return localStorage.getItem('grill-ghost') === '1'; } catch(e){ return false; } })();
+    function grillGhost(){ var old = svgs.sol.querySelector('#grill-ghost'); if (old) old.remove(); if (!GG) return;
+      var gg = e('g', { id: 'grill-ghost', 'pointer-events': 'none', opacity: '.22' }); svgs.sol.insertBefore(gg, svgs.sol.firstChild.nextSibling);
+      F.forEach(function(f){ if (f.v !== 'grill') return; var g1 = e('g', { transform: 'rotate(' + (f.rot || 0) + ' ' + f.x + ' ' + f.y + ')' }, gg); try { sym(g1, f); } catch(er){ g1.remove(); return; }
+        if (f.fid) txt(gg, f.x, f.y - 14, '#' + f.fid, { fs: 8, fill: '#8A6D1F' }); }); }
+    // matériel fixe de la salle : 2 subs d&b 27S-SUB (15" cardio) en avant-scène jardin et cour (Toï Toï)
+    function salleFixe(){ var old = svgs.sol.querySelector('#salle-fixe'); if (old) old.remove(); if (SHORT !== 'Toï Toï') return;
+      var sg = e('g', { id: 'salle-fixe', 'pointer-events': 'none' }); svgs.sol.appendChild(sg);
+      [[430, 'jardin'], [1094, 'cour']].forEach(function(q){ var x = q[0], w = 60, d = 64, y = 712 - d;
+        e('rect', { x: x - w / 2, y: y, width: w, height: d, rx: 3, fill: '#2B2B2B', stroke: '#111', 'stroke-width': 1 }, sg);
+        e('circle', { cx: x, cy: y + d / 2 + 4, r: 19, fill: 'none', stroke: '#777', 'stroke-width': 1 }, sg);
+        txt(sg, x, y + 12, 'SUB', { fs: 9, fill: '#EEE', fw: 600 }); txt(sg, x, y + d + 12, '27S-SUB ' + q[1], { fs: 8, fill: '#555' }); }); }
+    var _pdG = plDraw; plDraw = function(){ _pdG.apply(this, arguments); grillGhost(); salleFixe(); };
+    if (!VISITOR()){ var _srGG = soRender; soRender = function(){ _srGG(); var l = el('label', { 'class': 'gg-tg', title: 'Projecteurs du grill en transparence sur le plan sol' }, soBar), c = el('input', { type: 'checkbox' }, l); c.checked = GG;
+      l.appendChild(document.createTextNode(' grill en fantôme')); c.onchange = function(){ GG = c.checked; try { localStorage.setItem('grill-ghost', GG ? '1' : '0'); } catch(er){} grillGhost(); }; if (window.UI_FRISE) UI_FRISE(); };
+    soRender(); }
+    grillGhost(); salleFixe();
+  }
 })();

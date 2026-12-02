@@ -311,6 +311,9 @@
     var cx = VB.x + VB.width / 2, front = VB.y + VB.height * .66, k = 0;
     (rows || D.inputs).forEach(function(r){ if (r.x != null) return;
       var voc = /^(chant|ch(œ|oe)ur|voix|vocal|lead)/i.test(r.src || '');
+      // voix au nom d'un musicien posé (« Chœur basse (David) ») : micro devant lui
+      var nmm = /\(([^)]+)\)\s*$/.exec(r.src || ''), mu = nmm && PL.items.filter(function(i){ return i.t === 'mus' && (i.lbl || '').toLowerCase() === nmm[1].toLowerCase(); })[0];
+      if (voc && mu){ var Kk = (typeof PPM !== 'undefined' ? PPM : 100) / 100; r.x = Math.round(mu.x); r.y = Math.round(mu.y + 19 * Kk); return; }
       if (voc){ var who = ANCH.filter(function(x){ return x[1] !== 's_drum' && x[0].test((r.src || '').replace(/^\S+\s*/, '')); })[0], wi = who && PL.items.filter(function(i){ return i.t === who[1]; })[0];
         if (!wi && /batt/i.test(r.src || '')) wi = PL.items.filter(function(i){ return i.t === 's_drum'; })[0];
         if (wi){ r.x = Math.round(wi.x); r.y = Math.round(wi.t === 's_drum' ? wi.y + 55 : wi.t === 's_keys' ? wi.y - 28 : Math.max(wi.y + 70, front - 20)); return; } }
@@ -405,31 +408,33 @@
   function addEl(t, x, y){ var sel = $('#plType'); if (sel){ if (!Array.prototype.some.call(sel.options, function(o){ return o.value === t; })){ var o = el('option', { value: t }, sel); o.textContent = T[t].n; } sel.value = t; }
     $('#plAdd').click(); var it = PL.items[PL.items.length - 1]; it.x = Math.round(x); it.y = Math.round(y); return it; }
   function riderApply(p, replace){
-    var cx = VB.x + VB.width / 2, up = VB.y + VB.height * .38, mid = VB.y + VB.height * .52, front = VB.y + VB.height * .8;
+    var cx = VB.x + VB.width / 2, up = VB.y + VB.height * .29, mid = VB.y + VB.height * .52, front = VB.y + VB.height * .8;
     if (replace){ PL.items = PL.items.filter(function(it){ return it.perm; }); D.inputs = []; }
     var has = function(t){ return PL.items.some(function(it){ return it.t === t; }); }, any = function(re){ return p.inputs.some(function(r){ return re.test(r.src); }); };
     if (any(/Grosse caisse|Caisse claire|Charleston|Tom|OH/) && !has('s_drum')) addEl('s_drum', cx, up);
-    if (any(/^Basse/) && !has('s_bass')) addEl('s_bass', cx - 220, up + 40);
-    if (any(/^Guitare( \d)?$/) && !has('s_gtr')) addEl('s_gtr', cx + 220, up + 40);
-    if (any(/^Clavier/) && !has('s_keys')){ var hb = has('s_bass'), hg = has('s_gtr'); addEl('s_keys', hb && !hg ? cx + 260 : hb && hg ? cx - 350 : cx - 260, mid + 40); }
+    if (any(/^Basse/) && !has('s_bass')) addEl('s_bass', cx - 170, up + 30);   // plateau serré : les subs sont en avant-scène jardin et cour
+    if (any(/^Guitare( \d)?$/) && !has('s_gtr')) addEl('s_gtr', cx + 170, up + 30);
+    if (any(/^Clavier/) && !has('s_keys')){ var hb = has('s_bass'), hg = has('s_gtr'); addEl('s_keys', hb && !hg ? cx + 190 : cx - 190, mid + 50); }
     if (any(/^DJ/) && !has('s_dj')) addEl('s_dj', cx, mid + 60);
     var nw = PL.items.filter(function(it){ return /^s_max1[25]$/.test(it.t) && !/non utilis/i.test(it.lbl || ''); }).length;
-    for (var i = nw; i < p.wedges; i++){ var k = i - nw, n = p.wedges - nw; var wd = addEl('s_max12', cx + (k - (n - 1) / 2) * 150, front + 25); wd.rot = 180; if (!wd.mix) wd.mix = Math.min(k + 1 + nw, (C.mixes || [1, 2, 3, 4, 5, 6]).length); }
+    for (var i = nw; i < p.wedges; i++){ var k = i - nw, n = p.wedges - nw; var wd = addEl('s_max12', cx + (k - (n - 1) / 2) * Math.min(120, 440 / Math.max(1, n - 1)), front + 25); wd.rot = 180; if (!wd.mix) wd.mix = Math.min(k + 1 + nw, (C.mixes || [1, 2, 3, 4, 5, 6]).length); }
     var rows = p.inputs.map(function(q){ var f = freeDL(null) || [C.boxes[0][0], ''], r = { src: q.src, mic: micFromTxt(q.micTxt), pied: standFix(q.stand), ph: q.ph, sb: f[0], 'in': f[1], note: q.note }; D.inputs.push(r); var hadMic = !!r.mic; guess(r); var g = gFor(r.src); if (g && !r.pied) r.pied = g[2]; if (g && !hadMic) r.ph = r.ph || !!g[3]; return r; });
     // musiciens de la fiche, placés à leur instrument (mêmes musiciens que le plan lumière)
     if (p.mus && p.mus.length && !PL.items.some(function(it){ return it.t === 'mus'; }) && T.mus){ var K = (typeof PPM !== 'undefined' ? PPM : 100) / 100, sing = 0, fr = front - 90;
       var at = function(t){ return PL.items.filter(function(it){ return it.t === t; })[0]; };
       p.mus.forEach(function(m){ var ins2 = m[1], x = cx, y = fr, o;
         if (/Batterie/.test(ins2) && (o = at('s_drum'))){ x = o.x; y = o.y - 40 * K; }
-        else if (/^Basse/.test(ins2) && (o = at('s_bass'))){ x = o.x + 30; y = o.y + 110; }
-        else if (/^Guitare/.test(ins2) && !m[2] && (o = at('s_gtr'))){ x = o.x - 30; y = o.y + 110; }
-        else if (/^Guitare/.test(ins2)){ x = cx + 300; y = mid + 60; }
+        else if (/^Basse/.test(ins2) && (o = at('s_bass'))){ var kb2 = at('s_keys'); x = o.x + (kb2 && Math.abs(kb2.x - o.x) < 120 ? 95 : 25); y = o.y + 115; }
+        else if (/^Guitare/.test(ins2) && !m[2] && (o = at('s_gtr'))){ var kb3 = at('s_keys'); x = o.x - (kb3 && Math.abs(kb3.x - o.x) < 120 ? 95 : 25); y = o.y + 115; }
+        else if (/^Guitare/.test(ins2)){ x = cx + 190; y = mid + 60; }
         else if (/^Clavier/.test(ins2) && (o = at('s_keys'))){ x = o.x; y = o.y - 60 * K; }
-        else { x = cx + [0, -130, 130, -260, 260][sing % 5]; sing++; }
+        else { x = cx + [0, -110, 110, -210, 210][sing % 5]; sing++; }
         PL.items.push({ t: 'mus', uni: 'X', x: Math.round(x), y: Math.round(y), rot: 0, lbl: m[0], ins: ins2 }); }); }
     // prises 16 A : au pied de la batterie et des amplis
-    if (p.pwr && !has('s_pwr')){ var spots = ['s_drum', 's_bass', 's_gtr', 's_keys', 's_dj'].map(function(t){ return PL.items.filter(function(it){ return it.t === t; })[0]; }).filter(Boolean);
-      spots.slice(0, p.pwr).forEach(function(o){ var pw2 = addEl('s_pwr', o.x + (o.t === 's_drum' ? 80 : 50), o.y - 30); pw2.lbl = '16 A ' + (T[o.t] ? T[o.t].n.toLowerCase() : ''); }); }
+    // chaque ampli (basse, guitare, clavier, DJ) a besoin d'une prise ; la batterie seulement si la fiche en demande plus
+    if (!has('s_pwr')){ var amps = PL.items.filter(function(it){ return /^s_(bass|gtr|keys|dj)$/.test(it.t); }), dr0 = PL.items.filter(function(it){ return it.t === 's_drum'; })[0];
+      var spots = amps.concat(dr0 && p.pwr > amps.length ? [dr0] : []);
+      spots.forEach(function(o){ var pw2 = addEl('s_pwr', o.x + (o.t === 's_drum' ? 80 : 50), o.y - 30); pw2.lbl = '16 A ' + (T[o.t] ? T[o.t].n.toLowerCase() : ''); }); }
     autoPlace(rows); PL.sel = -1; plSave(); plDraw(); save(); render();
     if (window.toast) window.toast(rows.length + ' entrée' + (rows.length > 1 ? 's' : '') + (p.wedges ? ', ' + p.wedges + ' retours' : '') + ' importés : vérifie micros, pieds et placement.', [], 7000);
   }
