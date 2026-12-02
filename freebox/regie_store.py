@@ -169,6 +169,25 @@ class H(BaseHTTPRequestHandler):
         sys.stderr.write('%s %s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), self.ip(), fmt % a))
 
     # ---------- routes ----------
+    def handle_one_request(self):
+        # toute erreur imprévue renvoie une réponse lisible (avec CORS) au lieu de couper la connexion
+        try:
+            super().handle_one_request()
+        except PermissionError as e:
+            self.log_message('ERREUR droits : %s', e)
+            self.fail(500, 'le dossier de données n\'est pas accessible en écriture (droits du volume /data)')
+        except (ConnectionError, TimeoutError):
+            raise
+        except Exception as e:
+            self.log_message('ERREUR %s : %s', type(e).__name__, e)
+            self.fail(500, 'erreur du serveur régie (%s)' % type(e).__name__)
+
+    def fail(self, code, msg):
+        try:
+            self.js(code, {'error': msg})
+        except Exception:
+            pass
+
     def do_OPTIONS(self):
         self.send_response(204); self.cors(); self.common(); self.end_headers()
 
@@ -333,6 +352,8 @@ if __name__ == '__main__':
     if len(KEY) < 24:
         sys.exit('REGIE_KEY manquante ou trop courte (24 caractères minimum). Générer : python3 -c "import secrets;print(secrets.token_urlsafe(32))"')
     os.makedirs(DATA, exist_ok=True)
+    if not os.access(DATA, os.W_OK):
+        print('ATTENTION : %s n\'est pas accessible en écriture (utilisateur %d). Donner les droits au volume, ex. : docker run --rm -v <volume>:/d alpine chown 10001:10001 /d' % (DATA, os.getuid()), flush=True)
     ThreadingHTTPServer.daemon_threads = True
     srv = ThreadingHTTPServer(('127.0.0.1' if os.environ.get('LISTEN_ALL') != '1' else '0.0.0.0', PORT), H)
     print('regie-store sur le port %d, données dans %s, sites autorisés : %s' % (PORT, DATA, ', '.join(ORIGINS)), flush=True)
