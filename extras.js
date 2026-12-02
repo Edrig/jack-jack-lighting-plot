@@ -683,7 +683,7 @@
         var ad = kid(n, 'Addresses'), pa = f.addr.split('.'); if (ad){ ad.textContent = ''; var a = doc.createElement('Address'); a.setAttribute('break', '0'); a.textContent = String((+pa[0] - 1) * 512 + (+pa[1])); ad.appendChild(a); }
         var cl = kid(n, 'ChildList'); if (cl) n.removeChild(cl);
         setMatrix(doc, n, matrixOf(list)); var root = doc.getElementsByTagName('Layer')[0]; root = root && kid(root, 'ChildList'); (root || mdl.node.parentNode).appendChild(n); newNodes[fid] = n; created++; });
-      var extra = [], ndec = 0; var lay = doc.getElementsByTagName('Layers')[0]; if (lay && MVR.decor !== false) ndec = addDecor(doc, lay, extra, MVR.gz); if (lay) ndec += addStage(doc, lay, extra);
+      var extra = [], ndec = 0; var lay = doc.getElementsByTagName('Layers')[0]; if (lay && MVR.decor !== false) ndec = addDecor(doc, lay, extra, MVR.gz); if (lay && MVR.stage) ndec += addStage(doc, lay, extra);
       // sous-groupings absents du show (projecteurs créés) : on les crée
       var allFx = function(){ return Array.prototype.slice.call(doc.getElementsByTagName('Fixture')); };
       var gModel = allFx().find(function(n){ var sp = kid(n, 'GDTFSpec'); return sp && /Grouping/.test(sp.textContent); });
@@ -721,9 +721,11 @@
     var lc = el('span'); lc.textContent = 'plafond (m) :'; t.insertBefore(lc, t.lastChild);
     var inc = el('input', { type: 'number', step: '0.1', value: c0, style: 'flex:0;min-width:70px;width:70px' }); t.insertBefore(inc, t.lastChild);
     var ld = el('label', { style: 'display:flex;gap:4px;align-items:center' }); var cd = el('input', { type: 'checkbox', checked: '', style: 'flex:0;min-width:0' }, ld); ld.appendChild(document.createTextNode('décor 3D')); t.insertBefore(ld, t.lastChild);
+    var lp = el('label', { style: 'display:flex;gap:4px;align-items:center', title: 'Pratos et musiciens (avec instruments) du groupe affiché, dans un calque à part' }); var cp = el('input', { type: 'checkbox', style: 'flex:0;min-width:0' }, lp); lp.appendChild(document.createTextNode('plateau du groupe')); t.insertBefore(lp, t.lastChild);
+    try { cp.checked = localStorage.getItem('mvr-stage') === '1'; } catch(e){}
     var go = el('button', { 'class': 'go', type: 'button' }); go.textContent = '⬇ Télécharger'; t.insertBefore(go, t.lastChild);
     go.onclick = function(){
-      MVR.gz = parseFloat(inp.value) || 5.5; MVR.cz = parseFloat(inc.value) || MVR.gz + 1; MVR.decor = cd.checked; try { localStorage.setItem('mvr-pipe-z', MVR.gz); localStorage.setItem('mvr-ceil-z', MVR.cz); } catch(e){}
+      MVR.gz = parseFloat(inp.value) || 5.5; MVR.cz = parseFloat(inc.value) || MVR.gz + 1; MVR.decor = cd.checked; MVR.stage = cp.checked; try { localStorage.setItem('mvr-stage', cp.checked ? '1' : '0'); } catch(e){} try { localStorage.setItem('mvr-pipe-z', MVR.gz); localStorage.setItem('mvr-ceil-z', MVR.cz); } catch(e){}
       go.disabled = true; go.textContent = '…';
       buildMvr().then(function(r){
         var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'JackJack_' + new Date().toISOString().slice(0, 10) + '.mvr'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
