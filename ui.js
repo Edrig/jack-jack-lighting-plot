@@ -235,11 +235,22 @@
     if (P.help()) L.push({ t: 'Visite guidée', k: 'aide', f: function(){ fire('help'); } });
     var Fx = window.F || [], T0 = window.T || {}, on = !!(window.PL && PL.on);
     if (on) PL.items.forEach(function(it, k){ var ty = T0[it.t]; if (!ty || ty.deco) return; L.push({ t: [it.fid ? '#' + it.fid : '', ty.n, it.lbl || '', it.addr ? 'adr. ' + it.addr : ''].filter(Boolean).join(' · '), k: 'sol', f: function(){ selPl(k); } }); });
+    if (!SON && window.GRP && typeof window.pick === 'function'){
+      GRP.forEach(function(g){ var ix = []; Fx.forEach(function(f, i){ if (f.grp === g) ix.push(i); }); if (ix.length) L.push({ t: g[0] + ' · ID ' + g[1] + ' · ' + ix.length + ' proj.', k: 'grouping', f: function(){ selSet(ix, g[0]); } }); });
+      (window.GFAM || []).forEach(function(fm){ var ix = []; Fx.forEach(function(f, i){ if (f.grp && f.grp[3] === fm[0]) ix.push(i); }); if (ix.length) L.push({ t: fm[0] + ' (famille) · ID ' + fm[1] + ' · ' + ix.length + ' proj.', k: 'grouping', f: function(){ selSet(ix, fm[0]); } }); }); }
     if (!SON && typeof window.pick === 'function') Fx.forEach(function(f, i){ if (on && f.v === 'sol') return; var ty = T0[f.t] || {}; L.push({ t: [f.fid ? '#' + f.fid : '', f.name || '', ty.n || '', f.uni === 'G' ? 'circuit ' + f.addr : f.addr].filter(Boolean).join(' · '), k: f.v === 'sol' ? 'sol' : 'grill', f: function(){ selFx(i); } }); });
     return L; }
   function seeIt(n){ if (!n) return; setTimeout(function(){ n.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, 30); }
   function selFx(i){ setView('plan', true); window.pick(i); seeIt(window.groups && groups[i]); }
   function selPl(k){ setView('plan', true); if (typeof window.show === 'function') show('sol'); PL.msel = []; PL.sel = k; plDraw(); seeIt($('#pl-layer .plitem.sel')); }
+  // sélection d'un grouping : plan qui en a le plus, les autres sont signalés
+  function selSet(ix, nm){ setView('plan', true); var by = { grill: [], sol: [] }; ix.forEach(function(i){ (by[F[i].v] || by.grill).push(i); });
+    var v = by.grill.length >= by.sol.length ? 'grill' : 'sol', L = by[v], other = by[v === 'grill' ? 'sol' : 'grill'].length;
+    if (v === 'sol' && window.PL && PL.on){ var fids = L.map(function(i){ return F[i].fid; }), ks = []; PL.items.forEach(function(it, k){ if (it.fid && fids.indexOf(+it.fid) >= 0) ks.push(k); });
+      if (ks.length){ show('sol'); PL.msel = ks.length > 1 ? ks : []; PL.sel = ks[ks.length - 1]; plDraw(); seeIt($('#pl-layer .plitem.sel')); }
+      else toast('« ' + nm + ' » : aucun de ces projecteurs dans l\'implantation du groupe.', 4000);
+    } else { window.pick(L[0]); if (L.length > 1){ window.MSEL = L.slice(); msRender(); } seeIt(groups[L[0]]); }
+    if (other) toast('« ' + nm + ' » : ' + other + ' autre' + (other > 1 ? 's' : '') + ' sur le plan ' + (v === 'grill' ? 'sol' : 'grill') + '.', 4000); }
   function palette(){ var bd = modal('Chercher', 'sh-pal'); bd.style.padding = '0'; bd.style.gap = '0';
     var i = el('input', { type: 'search', placeholder: 'Vue, action, groupe, projecteur (ID, nom, adresse)…', 'aria-label': 'Chercher' }, bd), ul = el('ul', { 'class': 'sh-pl', role: 'listbox' }, bd), L = cmds(), hit = [], sel = 0;
     function draw(){ var q = norm(i.value).split(/\s+/).filter(Boolean); hit = L.filter(function(c){ var t = norm(c.t + ' ' + c.k); return q.every(function(w){ return t.indexOf(w) >= 0; }); }).slice(0, 40); sel = 0; ul.innerHTML = '';
