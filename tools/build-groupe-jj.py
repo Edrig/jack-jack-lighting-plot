@@ -8,6 +8,7 @@ s = (root / 'toitoi' / 'groupe.html').read_text(encoding='utf-8')
 rep = [
     ('href="../favicon.svg"', 'href="favicon.svg"'),
     ('src="../consignes.js', 'src="consignes.js'),
+    ('src="../config.js', 'src="config.js'),
     ('<title>Toï Toï Le Zinc — Fiche du groupe</title>', '<title>Jack Jack — Fiche lumière du groupe</title>'),
     ('<h1>Toï Toï Le Zinc — <em>Fiche du groupe</em></h1>', '<h1>Jack Jack — <em>Fiche lumière du groupe</em></h1>'),
 ]

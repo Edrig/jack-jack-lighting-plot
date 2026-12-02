@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Stockage régie sur la Freebox (VM) — un seul fichier, Python 3 sans dépendance.
+
+Deux usages :
+  · public, en écriture seule : les groupes envoient leur fiche (+ PDF) depuis le formulaire
+      POST /inbox                       → dépose une réponse (jamais relisible sans la clé)
+  · régie, avec la clé (en-tête « Authorization: Bearer <clé> ») :
+      GET    /inbox                     → liste des réponses
+      GET    /inbox/<id>/<fichier>      → un document joint (PDF, PNG, JPEG)
+      DELETE /inbox/<id>                → supprime une réponse
+      GET    /soirees                   → liste des soirées
+      GET    /soirees/<nom>             → une soirée (fichier chiffré par son mot de passe, illisible ici)
+      PUT    /soirees/<nom>             → enregistre (en-tête If-Match pour éviter d'écraser une version plus récente)
+      DELETE /soirees/<nom>
+  GET /ping → {"ok": true} (test de connexion)
+
+Réglages par variables d'environnement :
+  REGIE_KEY      clé régie (obligatoire, 24 caractères minimum)
+  DATA_DIR       dossier de stockage (défaut : ./data) — ex. le disque de la Freebox monté dans la VM
+  PORT           port d'écoute local (défaut : 8787) ; HTTPS assuré par Caddy devant
+  ALLOW_ORIGINS  sites autorisés (défaut : https://edrig.github.io)
+"""
+import base64, hmac, json, os, re, secrets, shutil, sys, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote
+
+KEY = os.environ.get('REGIE_KEY', '')
+DATA = os.path.abspath(os.environ.get('DATA_DIR', 'data'))
+PORT = int(os.environ.get('PORT', '8787'))
+ORIGINS = [o.strip().rstrip('/') for o in os.environ.get('ALLOW_ORIGINS', 'https://edrig.github.io').split(',') if o.strip()]
+
+MAX_INBOX = 40 * 1024 * 1024      # une réponse de formulaire, PDF compris (base64)
+MAX_PDF = 15 * 1024 * 1024        # un PDF
+MAX_FILES = 5
+MAX_SOIREE = 8 * 1024 * 1024
+RATE = (8, 600)                   # 8 envois par adresse IP toutes les 10 min
+BAD_AUTH = (10, 900)              # 10 clés fausses → IP bloquée 15 min
+
+ID_RE = re.compile(r'^[0-9]{8}-[0-9]{6}-[a-z0-9]{8}$')
+SLUG_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,59}$')
+C_RE = re.compile(r'^[A-Za-z0-9_-]{1,400000}$')
+
+_lock = threading.Lock()
+_hits, _bad = {}, {}
+
+
+def now():
+    return time.time()
+
+
+def _window(store, ip, span):
+    t = now()
+    lst = [x for x in store.get(ip, []) if t - x < span]
+    store[ip] = lst
+    return lst
+
+
+KINDS = ((b'%PDF-', '.pdf', 'application/pdf'), (b'\x89PNG\r\n\x1a\n', '.png', 'image/png'), (b'\xff\xd8\xff', '.jpg', 'image/jpeg'))
+
+
+def kind(b):
+    for magic, ext, ct in KINDS:
+        if b.startswith(magic):
+            return ext, ct
+    return None
+
+
+def safe_name(n, ext=None):
+    n = os.path.basename(str(n or 'document'))
+    n = re.sub(r'[^A-Za-z0-9._ -]+', '_', n).strip(' .') or 'document'
+    if ext and not n.lower().endswith(ext) and not (ext == '.jpg' and n.lower().endswith('.jpeg')):
+        n += ext
+    return n[:90]
+
+
+def clip(s, n):
+    return str(s or '')[:n]
+
+
+class H(BaseHTTPRequestHandler):
+    server_version = 'regie-store'
+    sys_version = ''
+
+    # ---------- utilitaires ----------
+    def ip(self):
+        # derrière Caddy : X-Forwarded-For posé par le proxy local
+        f = self.headers.get('X-Forwarded-For', '')
+        return f.split(',')[0].strip() if f and self.client_address[0] in ('127.0.0.1', '::1') else self.client_address[0]
+
+    def cors(self):
+        o = (self.headers.get('Origin') or '').rstrip('/')
+        if o in ORIGINS or (o.startswith('http://localhost:') or o.startswith('http://127.0.0.1:')) and os.environ.get('ALLOW_LOCAL') == '1':
+            self.send_header('Access-Control-Allow-Origin', o)
+            self.send_header('Vary', 'Origin')
+            self.send_header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'Authorization, Content-Type, If-Match')
+            self.send_header('Access-Control-Expose-Headers', 'ETag')
+            self.send_header('Access-Control-Max-Age', '600')
+
+    def common(self):
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Referrer-Policy', 'no-referrer')
+
+    def js(self, code, obj, extra=None):
+        b = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.cors(); self.common()
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(b)))
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(b)
+
+    def body(self, limit):
+        n = int(self.headers.get('Content-Length') or 0)
+        if n <= 0 or n > limit:
+            return None
+        return self.rfile.read(n)
+
+    def authed(self):
+        ip = self.ip()
+        with _lock:
+            if len(_window(_bad, ip, BAD_AUTH[1])) >= BAD_AUTH[0]:
+                return False
+        h = self.headers.get('Authorization', '')
+        ok = h.startswith('Bearer ') and hmac.compare_digest(h[7:].encode(), KEY.encode())
+        if not ok:
+            with _lock:
+                _bad.setdefault(ip, []).append(now())
+        return ok
+
+    def log_message(self, fmt, *a):
+        sys.stderr.write('%s %s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), self.ip(), fmt % a))
+
+    # ---------- routes ----------
+    def do_OPTIONS(self):
+        self.send_response(204); self.cors(); self.common(); self.end_headers()
+
+    def do_GET(self):
+        p = self.path.split('?')[0]
+        if p == '/ping':
+            return self.js(200, {'ok': True})
+        if not self.authed():
+            return self.js(401, {'error': 'clé régie refusée'})
+        if p == '/inbox':
+            out = []
+            d = os.path.join(DATA, 'inbox')
+            for i in sorted(os.listdir(d), reverse=True) if os.path.isdir(d) else []:
+                try:
+                    with open(os.path.join(d, i, 'meta.json'), encoding='utf-8') as f:
+                        out.append(json.load(f))
+                except Exception:
+                    pass
+            return self.js(200, out)
+        m = re.match(r'^/inbox/([^/]+)/([^/]+)$', p)
+        if m and ID_RE.match(m.group(1)):
+            fn = safe_name(unquote(m.group(2)))
+            fp = os.path.join(DATA, 'inbox', m.group(1), 'files', fn)
+            if not os.path.isfile(fp):
+                return self.js(404, {'error': 'fichier introuvable'})
+            with open(fp, 'rb') as f:
+                b = f.read()
+            k = kind(b)
+            self.send_response(200); self.cors(); self.common()
+            self.send_header('Content-Type', k[1] if k else 'application/octet-stream')
+            self.send_header('Content-Disposition', 'attachment; filename="%s"' % fn.replace('"', ''))
+            self.send_header('Content-Length', str(len(b)))
+            self.end_headers(); self.wfile.write(b)
+            return
+        if p == '/soirees':
+            d = os.path.join(DATA, 'soirees'); out = []
+            for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+                if n.endswith('.json') and SLUG_RE.match(n[:-5]):
+                    st = os.stat(os.path.join(d, n))
+                    out.append({'name': n[:-5], 'size': st.st_size, 'at': int(st.st_mtime)})
+            return self.js(200, out)
+        m = re.match(r'^/soirees/([a-z0-9-]+)$', p)
+        if m and SLUG_RE.match(m.group(1)):
+            fp = os.path.join(DATA, 'soirees', m.group(1) + '.json')
+            if not os.path.isfile(fp):
+                return self.js(404, {'error': 'introuvable'})
+            with open(fp, encoding='utf-8') as f:
+                obj = json.load(f)
+            return self.js(200, obj, {'ETag': '"%d"' % os.stat(fp).st_mtime_ns})
+        return self.js(404, {'error': 'route inconnue'})
+
+    def do_POST(self):
+        if self.path.split('?')[0] != '/inbox':
+            return self.js(404, {'error': 'route inconnue'})
+        ip = self.ip()
+        with _lock:
+            if len(_window(_hits, ip, RATE[1])) >= RATE[0]:
+                return self.js(429, {'error': 'trop d\'envois, réessaie dans quelques minutes'})
+            _hits[ip].append(now())
+        raw = self.body(MAX_INBOX)
+        if raw is None:
+            return self.js(413, {'error': 'envoi trop gros (40 Mo max)'})
+        try:
+            d = json.loads(raw)
+            assert isinstance(d, dict)
+        except Exception:
+            return self.js(400, {'error': 'format invalide'})
+        venue = d.get('venue') if d.get('venue') in ('jj', 'tt') else None
+        c = d.get('c') if isinstance(d.get('c'), str) and C_RE.match(d.get('c')) else None
+        if not venue or not c:
+            return self.js(400, {'error': 'fiche incomplète'})
+        files = d.get('files') or []
+        if not isinstance(files, list) or len(files) > MAX_FILES:
+            return self.js(400, {'error': '%d documents maximum' % MAX_FILES})
+        pdfs = []
+        for f in files:
+            try:
+                b = base64.b64decode(f.get('b64', ''), validate=True)
+            except Exception:
+                return self.js(400, {'error': 'document illisible'})
+            k = kind(b)
+            if len(b) > MAX_PDF or not k:
+                return self.js(400, {'error': 'seuls les PDF et images (PNG, JPEG) de 15 Mo max sont acceptés'})
+            pdfs.append((safe_name(f.get('name'), k[0]), b))
+        i = time.strftime('%Y%m%d-%H%M%S') + '-' + secrets.token_hex(4)
+        d0 = os.path.join(DATA, 'inbox', i)
+        os.makedirs(os.path.join(d0, 'files'), exist_ok=True)
+        names, seen = [], set()
+        for n, b in pdfs:
+            base, k = n, 2
+            while n in seen:
+                r, e = os.path.splitext(base); n = r + ' (%d)' % k + e; k += 1
+            seen.add(n); names.append({'name': n, 'size': len(b)})
+            with open(os.path.join(d0, 'files', n), 'wb') as fh:
+                fh.write(b)
+        meta = {'id': i, 'at': int(now()), 'venue': venue, 'name': clip(d.get('name'), 120), 'date': clip(d.get('date'), 40),
+                'contact': clip(d.get('ct'), 160), 'c': c, 'files': names}
+        with open(os.path.join(d0, 'meta.json'), 'w', encoding='utf-8') as fh:
+            json.dump(meta, fh, ensure_ascii=False)
+        return self.js(201, {'ok': True, 'id': i})
+
+    def do_PUT(self):
+        m = re.match(r'^/soirees/([a-z0-9-]+)$', self.path.split('?')[0])
+        if not (m and SLUG_RE.match(m.group(1))):
+            return self.js(404, {'error': 'route inconnue'})
+        if not self.authed():
+            return self.js(401, {'error': 'clé régie refusée'})
+        raw = self.body(MAX_SOIREE)
+        if raw is None:
+            return self.js(413, {'error': 'soirée trop grosse'})
+        try:
+            obj = json.loads(raw)
+            assert isinstance(obj, dict) and obj.get('enc') and obj.get('data')   # toujours chiffrée
+        except Exception:
+            return self.js(400, {'error': 'soirée non chiffrée ou invalide'})
+        d = os.path.join(DATA, 'soirees'); os.makedirs(d, exist_ok=True)
+        fp = os.path.join(d, m.group(1) + '.json')
+        with _lock:
+            im = self.headers.get('If-Match')
+            if im and os.path.isfile(fp) and im.strip('"') != str(os.stat(fp).st_mtime_ns):
+                return self.js(409, {'error': 'conflit : la soirée a changé entre-temps'})
+            if os.path.isfile(fp):   # garde la version précédente
+                bk = os.path.join(DATA, 'soirees', '.versions'); os.makedirs(bk, exist_ok=True)
+                shutil.copy2(fp, os.path.join(bk, m.group(1) + '-' + time.strftime('%Y%m%d-%H%M%S') + '.json'))
+            tmp = fp + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as fh:
+                json.dump(obj, fh)
+            os.replace(tmp, fp)
+        return self.js(200, {'ok': True}, {'ETag': '"%d"' % os.stat(fp).st_mtime_ns})
+
+    def do_DELETE(self):
+        p = self.path.split('?')[0]
+        if not self.authed():
+            return self.js(401, {'error': 'clé régie refusée'})
+        m = re.match(r'^/inbox/([^/]+)$', p)
+        if m and ID_RE.match(m.group(1)) and os.path.isdir(os.path.join(DATA, 'inbox', m.group(1))):
+            shutil.rmtree(os.path.join(DATA, 'inbox', m.group(1)))
+            return self.js(200, {'ok': True})
+        m = re.match(r'^/soirees/([a-z0-9-]+)$', p)
+        if m and SLUG_RE.match(m.group(1)) and os.path.isfile(os.path.join(DATA, 'soirees', m.group(1) + '.json')):
+            os.remove(os.path.join(DATA, 'soirees', m.group(1) + '.json'))
+            return self.js(200, {'ok': True})
+        return self.js(404, {'error': 'introuvable'})
+
+
+if __name__ == '__main__':
+    if len(KEY) < 24:
+        sys.exit('REGIE_KEY manquante ou trop courte (24 caractères minimum). Générer : python3 -c "import secrets;print(secrets.token_urlsafe(32))"')
+    os.makedirs(DATA, exist_ok=True)
+    ThreadingHTTPServer.daemon_threads = True
+    srv = ThreadingHTTPServer(('127.0.0.1' if os.environ.get('LISTEN_ALL') != '1' else '0.0.0.0', PORT), H)
+    print('regie-store sur le port %d, données dans %s, sites autorisés : %s' % (PORT, DATA, ', '.join(ORIGINS)), flush=True)
+    srv.serve_forever()

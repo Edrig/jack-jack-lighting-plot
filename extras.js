@@ -1801,6 +1801,21 @@
   function getFile(slug){ return api(GHDIR + '/' + slug + '.json').then(function(j){ if (!j) return null; return { sha: j.sha, f: JSON.parse(new TextDecoder().decode(unb64(j.content))) }; }); }
   function putFile(slug, obj, sha, msg){ var content = b64(new TextEncoder().encode(JSON.stringify(obj))); return api(GHDIR + '/' + slug + '.json', { method: 'PUT', body: { message: msg, content: content, sha: sha || undefined, branch: GHB } }); }
   function pwFor(slug){ return ssx('cloud-pw:' + slug) || lsx('cloud-pw:' + slug); }
+  // ── stockage régie sur la Freebox (freebox/regie_store.py) : prioritaire quand l'adresse et la clé sont réglées sur cet appareil ──
+  function fbxU(){ return String(lsx('fbx-url') || window.FBX_URL || '').replace(/\/+$/, ''); }
+  function fbxOn(){ return !!(fbxU() && lsx('fbx-key')); }
+  function fbx(path, opt){ opt = opt || {}; var h = { Authorization: 'Bearer ' + lsx('fbx-key') }; if (opt.body) h['Content-Type'] = 'application/json'; if (opt.etag) h['If-Match'] = opt.etag;
+    return fetch(fbxU() + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' })
+      .then(function(r){ if (r.status === 404 && !opt.method) return null; if (opt.raw && r.ok) return r;
+        return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(r.status === 401 ? 'clé Freebox refusée' : r.status === 409 ? 'conflit, réessaie' : (j && j.error) || ('Freebox : erreur ' + r.status)); return { j: j, etag: r.headers.get('ETag') }; }); }); }
+  var _gfGH = getFile, _pfGH = putFile;
+  getFile = function(slug){ if (!fbxOn()) return _gfGH(slug);
+    return fbx('/soirees/' + slug).then(function(r){ return r ? { sha: 'fbx:' + (r.etag || ''), f: r.j, src: 'fbx' } : _gfGH(slug); },
+      function(e){ if (/clé/.test(e.message)) throw e; return _gfGH(slug); }); };   // Freebox injoignable : copie GitHub s'il y en a une
+  putFile = function(slug, obj, sha, msg){ if (!fbxOn()) return _pfGH(slug, obj, sha, msg);
+    return fbx('/soirees/' + slug, { method: 'PUT', body: obj, etag: sha && sha.indexOf('fbx:') === 0 ? (sha.slice(4) || undefined) : undefined }).then(function(r){
+      if (lsx('fbx-gh') === '1' && lsx('gh-token')) _gfGH(slug).then(function(g){ return _pfGH(slug, obj, g && g.sha, msg); }).catch(function(){});   // copie de secours sur GitHub (option)
+      return r; }); };
   // fenêtre mot de passe
   function askPw(title, cb, remember){ var o = el('div', { 'class': 'cl-ov' }, document.body), b = el('div', { 'class': 'cl-box' }, o);
     el('b', null, b).textContent = title; var i = el('input', { type: 'password', placeholder: 'mot de passe de la soirée', autocomplete: 'current-password' }, b);
@@ -1823,15 +1838,28 @@
   }
   // panneau : enregistrer / ouvrir
   function cloudPanel(){
-    var old = $('.cl-pan'); if (old){ old.remove(); return; }
+    var old = $('.cl-pan:not(.fx-pan)'); if (old){ old.remove(); return; }
     var p = el('div', { 'class': 'cl-pan lib-pan' }), bar = $('#soiree'); bar.parentNode.insertBefore(p, bar.nextSibling);
     var so = soLoad(), dflt = lsx(CSK) || slugify((($('#plDate') || {}).value || new Date().toISOString().slice(0, 10)) + ' ' + (so ? so.groups.map(function(g){ return g.name; }).slice(0, 3).join(' ') : (($('#plGroup') || {}).value || 'soiree')));
-    var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = '☁ Soirées sur GitHub (chiffrées)';
+    var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = fbxOn() ? '☁ Soirées sur ta Freebox (chiffrées)' : '☁ Soirées sur GitHub (chiffrées)';
     var f = el('div', { 'class': 'cl-f' }, p);
     el('label', null, f).textContent = 'Nom de la soirée (visible dans le lien)'; var sn = el('input', { value: dflt, placeholder: '2026-12-04-oktobeourfest' }, f);
     el('label', null, f).textContent = 'Mot de passe (chiffre toute la soirée : contacts, notes, setlists)'; var pw = el('input', { type: 'password', autocomplete: 'new-password', value: pwFor(dflt) || '' }, f);
     var rl = el('label', { 'class': 'cl-rm' }, f), rc = el('input', { type: 'checkbox' }, rl); rl.appendChild(document.createTextNode(' mémoriser le mot de passe sur cet appareil')); rc.checked = !!lsx('cloud-pw:' + dflt);
     sn.oninput = function(){ var v = slugify(sn.value); if (pwFor(v)) pw.value = pwFor(v); };
+    var fw = el('div', { 'class': 'cl-tk' }, f);
+    function fbDraw(){ fw.innerHTML = '';
+      if (fbxOn()){ var s1 = el('span', null, fw); s1.textContent = '🏠 Freebox : ' + fbxU().replace(/^https:\/\//, '') + ' · ';
+        var te = el('a', { href: '#' }, fw); te.textContent = 'tester'; te.onclick = function(e){ e.preventDefault(); te.textContent = '…'; fbx('/soirees').then(function(r){ te.textContent = '✓ connectée (' + ((r && r.j) || []).length + ' soirée(s))'; }, function(e2){ te.textContent = '✕ ' + e2.message; }); };
+        fw.appendChild(document.createTextNode(' · ')); var rx = el('a', { href: '#' }, fw); rx.textContent = 'retirer de cet appareil'; rx.onclick = function(e){ e.preventDefault(); lsx('fbx-key', null); lsx('fbx-url', null); fbDraw(); };
+        var gl = el('label', { 'class': 'cl-rm' }, fw), gc = el('input', { type: 'checkbox' }, gl); gl.appendChild(document.createTextNode(' copie de secours chiffrée sur GitHub (dépôt public)')); gc.checked = lsx('fbx-gh') === '1'; gc.onchange = function(){ lsx('fbx-gh', gc.checked ? '1' : null); };
+        return; }
+      el('span', null, fw).textContent = '🏠 Stockage sur ta Freebox (réservé à toi) : adresse et clé régie du serveur (voir freebox/README.md).';
+      var ui = el('input', { placeholder: 'https://…duckdns.org', value: fbxU() }, fw), ki = el('input', { type: 'password', placeholder: 'clé régie', autocomplete: 'off' }, fw), kb = el('button', { type: 'button' }, fw); kb.textContent = 'Connecter';
+      kb.onclick = function(){ var u = ui.value.trim().replace(/\/+$/, ''); if (!/^https:\/\//.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u)){ ui.focus(); return; } if (!ki.value.trim()){ ki.focus(); return; }
+        lsx('fbx-url', u); lsx('fbx-key', ki.value.trim()); kb.textContent = '…';
+        fbx('/soirees').then(function(){ fbDraw(); list(); }, function(e2){ lsx('fbx-key', null); kb.textContent = 'Connecter'; el('div', { style: 'color:#C62828' }, fw).textContent = '✕ ' + (e2.message === 'Failed to fetch' ? 'serveur injoignable' : e2.message); }); }; }
+    fbDraw();
     var tk = lsx('gh-token'), tkw = el('div', { 'class': 'cl-tk' }, f);
     function tkDraw(){ tkw.innerHTML = ''; if (lsx('gh-token')){ var s = el('span', null, tkw); s.textContent = '🔑 Jeton GitHub enregistré sur cet appareil · '; var x = el('a', { href: '#' }, tkw); x.textContent = 'retirer'; x.onclick = function(e){ e.preventDefault(); lsx('gh-token', null); tkDraw(); }; return; }
       tkw.innerHTML = '<span>Pour enregistrer, il faut un jeton GitHub (une fois par appareil) : <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">créer un jeton</a> → « Only select repositories » : ' + esc(GH.split('/')[1]) + ' → Permissions : <b>Contents : Read and write</b> → Generate, puis colle-le ici.</span>';
@@ -1840,7 +1868,7 @@
     var row = el('div', { 'class': 'row' }, f), sv = el('button', { type: 'button', 'class': 'go' }, row); sv.textContent = '☁ Enregistrer cette soirée';
     var st = el('div', { 'class': 'cl-st' }, p);
     var force = false;
-    sv.onclick = function(){ var slug = slugify(sn.value), pass = pw.value; if (!slug){ sn.focus(); return; } if (pass.length < 6){ st.textContent = 'Mot de passe : au moins 6 caractères.'; pw.focus(); return; } if (!lsx('gh-token')){ st.textContent = 'Ajoute d\'abord un jeton GitHub.'; return; }
+    sv.onclick = function(){ var slug = slugify(sn.value), pass = pw.value; if (!slug){ sn.focus(); return; } if (pass.length < 6){ st.textContent = 'Mot de passe : au moins 6 caractères.'; pw.focus(); return; } if (!lsx('gh-token') && !fbxOn()){ st.textContent = 'Règle d\'abord la Freebox ou ajoute un jeton GitHub.'; return; }
       sv.disabled = true; st.textContent = 'Chiffrement et envoi…';
       var part = packShare(shareData()), x0 = null;
       getFile(slug).then(function(r){ if (!r) return { sha: null, d: { salle: SHORT, parts: {} } };
@@ -1870,14 +1898,42 @@
         .then(function(){ sv.disabled = false; }); };
     el('h3', null, p).textContent = 'Soirées enregistrées';
     var lw = el('div', { 'class': 'lib-ls' }, p);
-    function list(){ lw.textContent = '…'; api(GHDIR).then(function(j){ lw.innerHTML = ''; var fs = (j || []).filter(function(x){ return /\.json$/.test(x.name); }).map(function(x){ return x.name.replace(/\.json$/, ''); }).sort().reverse();
+    function list(){ lw.textContent = '…'; var src = {};
+      Promise.all([fbxOn() ? fbx('/soirees').then(function(r){ return (r && r.j) || []; }, function(){ return []; }) : [], api(GHDIR).catch(function(){ return null; })]).then(function(rs){
+        (rs[0] || []).forEach(function(x){ src[x.name] = '🏠'; }); ((rs[1] || [])).filter(function(x){ return /\.json$/.test(x.name); }).forEach(function(x){ var n = x.name.replace(/\.json$/, ''); src[n] = src[n] ? '🏠 + GitHub' : 'GitHub'; });
+        return Object.keys(src).map(function(n){ return { name: n + '.json' }; }); }).then(function(j){ lw.innerHTML = ''; var fs = (j || []).filter(function(x){ return /\.json$/.test(x.name); }).map(function(x){ return x.name.replace(/\.json$/, ''); }).sort().reverse();
         if (!fs.length){ lw.textContent = 'Aucune pour l\'instant.'; return; }
-        fs.forEach(function(sl){ var r = el('div', { 'class': 'lib-r' }, lw); el('span', { 'class': 'n' }, r).innerHTML = '<b>' + esc(sl) + '</b>' + (sl === lsx(CSK) ? ' <i>(en cours)</i>' : '');
+        fs.forEach(function(sl){ var r = el('div', { 'class': 'lib-r' }, lw); el('span', { 'class': 'n' }, r).innerHTML = '<b>' + esc(sl) + '</b> <small>' + esc(src[sl] || '') + '</small>' + (sl === lsx(CSK) ? ' <i>(en cours)</i>' : '');
           var o2 = el('button', { type: 'button' }, r); o2.textContent = 'Ouvrir'; o2.onclick = function(){ location.hash = 's=' + sl; cloudOpen(); p.remove(); };
           var u2 = el('button', { type: 'button' }, r); u2.textContent = 'Reprendre ce nom'; u2.title = 'Enregistrer la soirée affichée sous ce nom'; u2.onclick = function(){ sn.value = sl; sn.oninput(); }; }); })
       .catch(function(e){ lw.textContent = 'Liste indisponible (' + (e.message || 'réseau') + ').'; }); }
     list();
   }
+  // ── 📥 réponses des formulaires reçues sur la Freebox (fiche + PDF), visibles seulement avec la clé régie ──
+  var INB = { n: 0, list: [] };
+  function seenIds(){ try { return JSON.parse(lsx('fbx-seen') || '[]'); } catch(e){ return []; } }
+  function inboxPoll(){ if (!fbxOn()) return; fbx('/inbox').then(function(r){ INB.list = (r && r.j) || []; var sn = seenIds(); INB.n = INB.list.filter(function(x){ return sn.indexOf(x.id) < 0; }).length; var b = $('#fbxIn'); if (b) b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); }, function(){}); }
+  function openFile(id, name){ fbx('/inbox/' + id + '/' + encodeURIComponent(name), { raw: true }).then(function(r){ if (!r) throw new Error('introuvable'); return r.blob(); })
+      .then(function(b){ var u = URL.createObjectURL(b), a = el('a', { href: u, download: name }, document.body); if (/pdf|image/.test(b.type)){ a.removeAttribute('download'); a.target = '_blank'; a.rel = 'noopener'; } a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); })
+      .catch(function(e){ toast('📥 ' + esc(e.message || 'Erreur'), [], 5000); }); }
+  function inboxPanel(){ var old = $('.fx-pan'); if (old){ old.remove(); return; }
+    var p = el('div', { 'class': 'cl-pan lib-pan fx-pan' }), bar = $('#soiree'); bar.parentNode.insertBefore(p, bar.nextSibling);
+    var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = '📥 Fiches reçues des groupes (Freebox)'; var x = el('button', { type: 'button', style: 'margin-left:auto' }, h); x.textContent = '✕'; x.onclick = function(){ p.remove(); };
+    var lw = el('div', null, p); lw.textContent = '…';
+    fbx('/inbox').then(function(r){ var L = (r && r.j) || []; INB.list = L; lw.innerHTML = ''; if (!L.length){ lw.textContent = 'Aucune fiche reçue pour l\'instant.'; return; }
+      var sn = seenIds();
+      L.forEach(function(it){ var row = el('div', { 'class': 'lib-r', style: 'flex-wrap:wrap' + (sn.indexOf(it.id) < 0 ? ';background:rgba(217,130,43,.12)' : '') }, lw);
+        var t = el('span', { 'class': 'n', style: 'flex:1 1 260px' }, row);
+        t.innerHTML = '<b>' + esc(it.name || '?') + '</b> · ' + (it.venue === 'jj' ? 'Jack Jack' : 'Toï Toï') + (it.date ? ' · ' + esc(it.date) : '') + '<br><small>reçue le ' + new Date(it.at * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (it.contact ? ' · ' + esc(it.contact) : '') + '</small>';
+        var op = el('button', { type: 'button', 'class': 'go' }, row); op.textContent = 'Ouvrir la fiche'; op.title = 'Résumé, puis import côté lumière ou son';
+        op.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } window.open(BASE + (it.venue === 'jj' ? '' : 'toitoi/') + 'groupe.html#r=' + it.c, '_blank', 'noopener'); inboxPoll(); row.style.background = ''; };
+        (it.files || []).forEach(function(f){ var fb = el('button', { type: 'button', title: Math.round(f.size / 1024) + ' Ko' }, row); fb.textContent = (/\.pdf$/i.test(f.name) ? '📄 ' : '🖼 ') + f.name; fb.onclick = function(){ openFile(it.id, f.name); }; });
+        var dl = el('button', { type: 'button', title: 'Supprimer de la Freebox' }, row); dl.textContent = '🗑';
+        dl.onclick = function(){ if (!confirm('Supprimer la fiche de « ' + (it.name || '?') + ' » et ses documents de la Freebox ?')) return; fbx('/inbox/' + it.id, { method: 'DELETE' }).then(function(){ row.remove(); inboxPoll(); }, function(e){ toast('📥 ' + esc(e.message), [], 5000); }); }; }); },
+      function(e){ lw.textContent = '✕ ' + (e.message === 'Failed to fetch' ? 'Freebox injoignable' : e.message); }); }
+  var _srF = soRender; soRender = function(){ _srF(); if (!fbxOn()) return; var b = el('button', { type: 'button', id: 'fbxIn', title: 'Fiches et documents envoyés par les groupes (Freebox)' }, null); b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); b.onclick = inboxPanel;
+    soBar.insertBefore(b, soBar.firstChild ? soBar.firstChild.nextSibling : null); };
+  if (fbxOn()){ inboxPoll(); setInterval(inboxPoll, 120000); }
   var _sr5 = soRender; soRender = function(){ _sr5(); var b = el('button', { type: 'button', title: 'Enregistrer / ouvrir des soirées sur GitHub (chiffrées par mot de passe)' }, null); b.textContent = '☁'; b.onclick = cloudPanel;
     var lib = Array.prototype.find.call(soBar.querySelectorAll('button'), function(x){ return x.textContent === '📚'; }); soBar.insertBefore(b, lib ? lib.nextSibling : null); };
   soRender();
@@ -1963,7 +2019,7 @@
     return d;
   }
   function shareData(){
-    var items = PL.items.map(function(it){ var c = {}; for (var k in it){ if (k === 'fid' || it[k] === '' || it[k] == null) continue; c[k] = it[k]; } return c; });
+    var items = (PL.items.length || window.PAGE_MODE === 'son' ? PL.items : plBase()).map(function(it){ var c = {}; for (var k in it){ if (k === 'fid' || it[k] === '' || it[k] == null) continue; c[k] = it[k]; } return c; });
     var fo = loadFO();
     var son = window.SON ? SON.get() : null; if (son && !son.inputs.length && !son.mixes.some(function(x){ return x.who || x.spk; })) son = null;
     var so = window.SOIREE && SOIREE.load(); if (so){ snap(so.groups[so.cur]); }

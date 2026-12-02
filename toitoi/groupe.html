@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://*.duckdns.org data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -104,6 +104,8 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
   <section class="out" id="out">
     <h2>C'est prêt</h2>
+    <div id="o-fbxw" hidden><p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="o-fbx" type="button">📨 Envoyer à la régie</button><span class="ok" id="o-fbxm"></span></p>
+    <p class="hint">La fiche et tes documents arrivent directement à la régie. Tu peux aussi passer par le lien ci-dessous.</p></div>
     <p>Envoie ce lien à la régie (il contient toute la fiche) :</p>
     <input id="o-url" readonly>
     <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
@@ -127,7 +129,8 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="../consignes.js?v=2612020114"></script>
+<script src="../config.js?v=2612021539"></script>
+<script src="../consignes.js?v=2612021539"></script>
 <script>
 (function(){
   var IN_TT = /\/toitoi\/[^/]*$/.test(location.pathname);
@@ -162,7 +165,7 @@ textarea{min-height:110px;font:13px var(--fn)}
         + (d.ct || d.tel || d.mail ? '<li><span class="k">Contact</span> ' + esc([d.ct, d.tel, d.mail].filter(Boolean).join(' · ')) + '</li>' : '')
         + (n || d.w || d.bl ? '<li><span class="k">Son</span> ' + n + ' entrées' + (d.w ? ' · ' + d.w + ' retours' : '') + (d.bl ? ' · backline : ' + esc(d.bl) : '') + '</li>' : '')
         + (d.pw ? '<li><span class="k">Électricité</span> ' + esc(d.pw) + '</li>' : '')
-        + (d.att && d.att.length ? '<li><span class="k">Documents</span> ' + esc(d.att.join(', ')) + ' (envoyés à part : mail ou partage)</li>' : '')
+        + (d.att && d.att.length ? '<li><span class="k">Documents</span> ' + esc(d.att.join(', ')) + ' (joints à l\'envoi)</li>' : '')
         + (d.pl && d.pl.length ? '<li><span class="k">Scène</span> ' + d.pl.length + ' musicien' + (d.pl.length > 1 ? 's' : '') + (d.ob ? ' · ' + d.ob.filter(function(b){ return b[0] === 'wed'; }).length + ' retours' : '') + '<div style="margin-top:6px">' + STAGE.svg(d.pl, { max: 420, ob: d.ob }) + '</div>' + (d.plt ? '<div style="font-size:12px;margin-top:4px">' + esc(d.plt) + '</div>' : '') + '</li>' : '')
         + '<li><span class="k">Lumière</span> ' + ((d.tags || []).length ? esc(d.tags.join(', ')) : 'pas de consignes') + (sl ? ' · ' + sl + ' morceaux' : '') + '</li></ul>';
       $('#r-son').href = ROOT + 'toitoi/son.html#grp=' + m[1];
@@ -292,6 +295,15 @@ textarea{min-height:110px;font:13px var(--fn)}
       $('#o-share').hidden = !navigator.share; $('#o-share').textContent = withF ? 'Partager avec les fichiers…' : 'Partager…';
       $('#o-share').onclick = function(){ var sd = { title: 'Fiche ' + d.name, text: 'Fiche ' + d.name + ' : ' + url }; if (withF) sd.files = files; else sd.url = url; navigator.share(sd).catch(function(){}); };
       $('#o-att').hidden = !files.length; $('#o-att').textContent = files.length ? '📎 Pense à joindre au mail : ' + files.map(function(f){ return f.name; }).join(', ') + (withF ? ' (ou « Partager avec les fichiers »)' : '') : '';
+      // envoi direct au stockage de la régie (Freebox), fiche + documents
+      var FX = (window.FBX_URL || '').replace(/\/+$/, ''); $('#o-fbxw').hidden = !FX; $('#o-fbxm').textContent = ''; $('#o-fbx').disabled = false; $('#o-fbx').textContent = '📨 Envoyer à la régie' + (files.length ? ' (+ ' + files.length + ' document' + (files.length > 1 ? 's' : '') + ')' : '');
+      $('#o-fbx').onclick = function(){ var bt = $('#o-fbx'), ms = $('#o-fbxm'); bt.disabled = true; ms.style.color = ''; ms.textContent = 'Envoi…';
+        Promise.all(files.map(function(f){ return new Promise(function(ok, ko){ if (f.size > 15 * 1024 * 1024) return ko(new Error('« ' + f.name + ' » dépasse 15 Mo'));
+          var r = new FileReader(); r.onload = function(){ ok({ name: f.name, b64: String(r.result).split(',')[1] || '' }); }; r.onerror = function(){ ko(new Error('lecture de « ' + f.name + ' » impossible')); }; r.readAsDataURL(f); }); }))
+          .then(function(fl){ return fetch(FX + '/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venue: JJ ? 'jj' : 'tt', name: d.name, date: d.date || '', ct: d.ct || '', c: c, files: fl }) }); })
+          .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.error || ('erreur ' + r.status)); }); })
+          .then(function(){ bt.textContent = '✓ Envoyé à la régie'; ms.style.color = ''; ms.textContent = 'Merci ! La régie a bien reçu la fiche' + (files.length ? ' et les documents.' : '.'); },
+                function(e){ bt.disabled = false; ms.style.color = '#C62828'; ms.textContent = '✕ ' + (e.message === 'Failed to fetch' ? 'régie injoignable pour le moment : envoie le lien par mail' : e.message); }); };
       $('#o-copy').onclick = function(){ var i = $('#o-url'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function(){ $('#o-msg').textContent = 'Lien copié.'; }, function(){ document.execCommand('copy'); $('#o-msg').textContent = 'Lien copié.'; }); };
     });
   };
