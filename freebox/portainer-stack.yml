@@ -3,7 +3,18 @@
 # Pas d'image à construire : l'image officielle Python télécharge le serveur à une version figée
 # (commit + empreinte SHA-256 vérifiée) ; s'il ne correspond pas exactement, le conteneur ne démarre pas.
 services:
+  # donne le volume de données à l'utilisateur 10001 (sans ça : « Permission denied: /data »), puis s'arrête
+  regie-init:
+    image: alpine:3.20
+    command: ["chown", "-R", "10001:10001", "/data"]
+    volumes:
+      - regie-data:/data
+    restart: "no"
+
   regie-store:
+    depends_on:
+      regie-init:
+        condition: service_completed_successfully
     image: python:3.12-alpine
     container_name: regie-store
     restart: unless-stopped
@@ -21,8 +32,8 @@ services:
       - sh
       - -c
       - >-
-        wget -qO /tmp/regie_store.py https://raw.githubusercontent.com/Edrig/jack-jack-lighting-plot/f1bb036ce813a65ddc6af1c8d925a74fa3221560/freebox/regie_store.py
-        && echo "cee257e48fc543be4f49785c586faaad79b4295ccd239896c9ee5d522189e04e  /tmp/regie_store.py" | sha256sum -c -
+        wget -qO /tmp/regie_store.py https://raw.githubusercontent.com/Edrig/jack-jack-lighting-plot/2c3c25a1f3292976e1151dd1898d8146e5a75c27/freebox/regie_store.py
+        && echo "13b5d5b88107bc81831e6c77e7ab64332ff4b8a3064bcf78c54216c9d1f9001b  /tmp/regie_store.py" | sha256sum -c -
         && exec python3 /tmp/regie_store.py
     volumes:
       - regie-data:/data

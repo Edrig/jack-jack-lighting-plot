@@ -86,7 +86,7 @@ Rien à construire : la stack utilise l'image officielle Python et télécharge 
 2. Plus bas, dans **Environment variables**, ajoute `REGIE_KEY` = ta clé régie (32 caractères au hasard, par exemple générée par un gestionnaire de mots de passe). Elle reste dans Portainer, jamais dans le dépôt.
 3. **Deploy the stack**, puis ouvre `http://<machine>:8787/ping` : la page doit afficher `{"ok": true}`.
 4. Dans ton reverse proxy, fais pointer `https://bobbycorp.freeboxos.fr` vers ce port, avec un certificat Let's Encrypt et des envois jusqu'à 26 Mo.
-5. Le volume `regie-data` doit appartenir à l'utilisateur 10001. Si les logs montrent « Permission denied » sur `/data`, lance une fois `docker run --rm -v regie-store_regie-data:/d alpine chown 10001:10001 /d`.
+5. Le petit service `regie-init` donne au démarrage les droits du volume `regie-data` au serveur, puis s'arrête : c'est normal de le voir « exited ».
 
 Le port 8787 ne doit pas être ouvert sur Internet : seul le reverse proxy y accède. Quand le serveur change, je mets à jour le commit et l'empreinte dans `portainer-stack.yml` : il suffit de recoller le fichier et de faire **Update the stack**.
 
