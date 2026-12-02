@@ -21,8 +21,8 @@ services:
       - sh
       - -c
       - >-
-        wget -qO /tmp/regie_store.py https://raw.githubusercontent.com/Edrig/jack-jack-lighting-plot/a16ee19832822c9f2582dd209501546f03300d3b/freebox/regie_store.py
-        && echo "455590f058e42fbb4dabf189381068a5f85fef0f89cda312169ab94ae79a8e24  /tmp/regie_store.py" | sha256sum -c -
+        wget -qO /tmp/regie_store.py https://raw.githubusercontent.com/Edrig/jack-jack-lighting-plot/f1bb036ce813a65ddc6af1c8d925a74fa3221560/freebox/regie_store.py
+        && echo "cee257e48fc543be4f49785c586faaad79b4295ccd239896c9ee5d522189e04e  /tmp/regie_store.py" | sha256sum -c -
         && exec python3 /tmp/regie_store.py
     volumes:
       - regie-data:/data

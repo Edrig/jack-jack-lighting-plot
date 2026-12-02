@@ -7,6 +7,47 @@ Un petit serveur (`regie_store.py`, Python sans dépendance) tourne dans une mac
 
 Lire demande la **clé régie**, que seuls tes appareils connaissent. Les groupes peuvent seulement déposer : ils ne voient rien de ce qui est stocké.
 
+## Reverse proxy : Caddy ou Traefik
+
+Le serveur répond sous **`https://bobbycorp.freeboxos.fr/regie/…`**. Le reste du domaine reste libre, par exemple pour Home Assistant. Le préfixe `/regie` est géré par le serveur lui-même : le proxy transmet tel quel, sans réécrire le chemin.
+
+**Caddy** (Caddyfile, bloc du domaine) :
+
+```
+bobbycorp.freeboxos.fr {
+	handle /regie/* {
+		request_body {
+			max_size 26MB
+		}
+		reverse_proxy <hote>:8787
+	}
+	# … le reste du domaine (Home Assistant, etc.)
+}
+```
+
+**Traefik** (labels à ajouter au service `regie-store` de la stack) :
+
+```yaml
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.regie.rule=Host(`bobbycorp.freeboxos.fr`) && PathPrefix(`/regie`)
+      - traefik.http.routers.regie.entrypoints=websecure      # nom de ton point d'entrée HTTPS
+      - traefik.http.routers.regie.tls.certresolver=le        # nom de ton résolveur Let's Encrypt
+      - traefik.http.services.regie.loadbalancer.server.port=8787
+```
+
+`<hote>` dépend d'où tourne le proxy :
+- **Caddy installé directement sur la VM** : `127.0.0.1`.
+- **Caddy ou Traefik dans un conteneur** : mets `regie-store` sur le même réseau Docker que le proxy, et utilise le nom `regie-store`. Ajoute à la stack :
+  ```yaml
+      networks: [proxy]
+  networks:
+    proxy:
+      external: true
+      name: <nom-du-réseau-de-ton-proxy>
+  ```
+  Retire alors la ligne `ports`, et mets dans `TRUST_PROXY` le sous-réseau de ce réseau (`docker network inspect <nom>`).
+
 ## Option rapide : tu as déjà Docker
 
 Si tu as déjà Docker sur la Freebox (VM) ou sur une autre machine toujours allumée, avec un reverse proxy en HTTPS :
