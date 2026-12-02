@@ -19,17 +19,24 @@ Réglages par variables d'environnement :
   DATA_DIR       dossier de stockage (défaut : ./data) — ex. le disque de la Freebox monté dans la VM
   PORT           port d'écoute local (défaut : 8787) ; HTTPS assuré par Caddy devant
   ALLOW_ORIGINS  sites autorisés (défaut : https://edrig.github.io)
+  NTFY_TOPIC     sujet ntfy pour être prévenu à chaque fiche reçue (facultatif, nom long et secret)
+  NTFY_URL       serveur ntfy (défaut : https://ntfy.sh)
   PATH_PREFIX    préfixe d'URL accepté en plus de la racine (défaut : regie → /regie/inbox…)
   TRUST_PROXY    adresses du reverse proxy (défaut : 127.0.0.1/32,::1/128 ; Docker : 172.16.0.0/12)
 """
 import base64, hmac, ipaddress, json, os, re, secrets, shutil, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
+import urllib.request
 
 KEY = os.environ.get('REGIE_KEY', '')
 DATA = os.path.abspath(os.environ.get('DATA_DIR', 'data'))
 PORT = int(os.environ.get('PORT', '8787'))
 PREFIX = '/' + os.environ.get('PATH_PREFIX', 'regie').strip('/') if os.environ.get('PATH_PREFIX', 'regie').strip('/') else ''
+# notification sur le téléphone quand une fiche arrive (facultatif) : appli ntfy, abonnement au sujet NTFY_TOPIC
+NTFY_URL = os.environ.get('NTFY_URL', 'https://ntfy.sh').rstrip('/')
+NTFY_TOPIC = os.environ.get('NTFY_TOPIC', '').strip()
+NTFY_CLICK = os.environ.get('NTFY_CLICK', 'https://edrig.github.io/jack-jack-lighting-plot/')
 # adresses du reverse proxy dont on croit l'en-tête X-Forwarded-For (Docker : réseau du proxy, ex. 172.16.0.0/12)
 TRUST = [ipaddress.ip_network(x.strip(), strict=False) for x in os.environ.get('TRUST_PROXY', '127.0.0.1/32,::1/128').split(',') if x.strip()]
 ORIGINS = [o.strip().rstrip('/') for o in os.environ.get('ALLOW_ORIGINS', 'https://edrig.github.io').split(',') if o.strip()]
@@ -84,6 +91,24 @@ def safe_name(n, ext=None):
 
 def clip(s, n):
     return str(s or '')[:n]
+
+
+def notify(meta):
+    if not NTFY_TOPIC:
+        return
+    salle = 'Jack Jack' if meta.get('venue') == 'jj' else 'Toï Toï'
+    n = len(meta.get('files') or [])
+    msg = '%s · %s%s' % (meta.get('name') or '?', salle, (' · ' + meta['date']) if meta.get('date') else '')
+    if n:
+        msg += ' · %d document%s' % (n, 's' if n > 1 else '')
+    body = json.dumps({'topic': NTFY_TOPIC, 'title': '📨 Fiche reçue', 'message': msg, 'tags': ['incoming_envelope'],
+                       'click': NTFY_CLICK, 'priority': 3}).encode()
+    def send():
+        try:
+            urllib.request.urlopen(urllib.request.Request(NTFY_URL, data=body, headers={'Content-Type': 'application/json'}), timeout=8).read()
+        except Exception as e:
+            sys.stderr.write('notification ntfy impossible : %s\n' % e)
+    threading.Thread(target=send, daemon=True).start()
 
 
 def keep_version(fp, slug, op):
@@ -302,6 +327,7 @@ class H(BaseHTTPRequestHandler):
                 'contact': clip(d.get('ct'), 160), 'c': c, 'files': names}
         with open(os.path.join(d0, 'meta.json'), 'w', encoding='utf-8') as fh:
             json.dump(meta, fh, ensure_ascii=False)
+        notify(meta)
         return self.js(201, {'ok': True, 'id': i})
 
     def do_PUT(self):
