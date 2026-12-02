@@ -11,6 +11,18 @@ Lire demande la **clé régie**, que seuls tes appareils connaissent. Les groupe
 
 Le serveur répond sous **`https://bobbycorp.freeboxos.fr/regie/…`**. Le reste du domaine reste libre, par exemple pour Home Assistant. Le préfixe `/regie` est géré par le serveur lui-même : le proxy transmet tel quel, sans réécrire le chemin.
 
+**Les ports 80 et 443 de la box vont déjà à Home Assistant** : ne change pas la redirection de ports, et ne mets pas de second proxy sur la VM. On ajoute seulement une route `/regie` dans le proxy qui sert déjà `bobbycorp.freeboxos.fr`, vers l'adresse de la VM de la Freebox (par exemple `192.168.1.50:8787`). Ce proxy est derrière le Mikrotik, mais il atteint quand même la VM, qui est sur le réseau de la box. Dans ce cas, `<hote>` ci-dessous est l'adresse IP de la VM, et l'étape « Les redirections de ports » ne s'applique pas.
+
+**Add-on « NGINX Home Assistant SSL proxy »** : active `customize`, puis crée `/share/nginx_proxy_default_regie.conf` :
+
+```
+location /regie/ {
+    client_max_body_size 26m;
+    proxy_pass http://192.168.1.50:8787;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
 **Caddy** (Caddyfile, bloc du domaine) :
 
 ```
