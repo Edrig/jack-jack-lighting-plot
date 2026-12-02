@@ -1492,7 +1492,9 @@
       if (/Guitare|Basse|Banjo/.test(ins)) E('path', { d: 'M' + (x - 22 * K) + ',' + (y + 22 * K) + ' L' + (x + 26 * K) + ',' + (y + 14 * K), stroke: c, 'stroke-width': 2.2, 'stroke-linecap': 'round', opacity: .7 });
       if (/Contrebasse/.test(ins)) E('ellipse', { cx: x + 26 * K, cy: y + 26 * K, rx: 16 * K, ry: 22 * K, fill: 'none', stroke: c, 'stroke-width': 1 });
       if (/Machines/.test(ins)) E('rect', { x: x - 50 * K, y: y + 32 * K, width: 100 * K, height: 45 * K, rx: 2, fill: 'rgba(106,27,154,.10)', stroke: c, 'stroke-width': 1 });
-      if (/Chant/.test(ins)){   // pied de micro vu de dessus : trépied + perche + micro devant la bouche vu de dessus : trépied + perche + micro devant la bouche
+      // page son : si un micro chant de l'input list est déjà posé près du musicien, on ne dessine pas un second pied
+      var vocNear = window.PAGE_MODE === 'son' && window.SON && (SON.get().inputs || []).some(function(i){ return /chant|voix|vocal|lead|ch(oe|œ)ur|backing|chœur/i.test(i.src || '') && i.x != null && Math.hypot(i.x - x, i.y - y) < 1.3 * (typeof PPM !== 'undefined' ? PPM : 100); });
+      if (/Chant/.test(ins) && !vocNear){   // pied de micro vu de dessus : trépied + perche + micro devant la bouche vu de dessus : trépied + perche + micro devant la bouche
         var dr = /Batterie/.test(ins), kb = /Clavier/.test(ins), B = dr ? [-42, -4] : (kb ? [-88, 40] : [0, 46]), M = dr ? [-10, 15] : (kb ? [-12, 18] : [0, 19]);
         var bx = x + B[0] * K, by = y + B[1] * K, mx = x + M[0] * K, my = y + M[1] * K;
         [90, 210, 330].forEach(function(a){ var r = a * Math.PI / 180; E('line', { x1: bx, y1: by, x2: bx + Math.cos(r) * 15 * K, y2: by + Math.sin(r) * 15 * K, stroke: '#333', 'stroke-width': 1.1, 'stroke-linecap': 'round' }); });
