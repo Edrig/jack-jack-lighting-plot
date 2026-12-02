@@ -594,6 +594,32 @@
     layers.appendChild(L);
     return objs.length;
   }
+  // ── plateau du groupe : pratos et musiciens (avec instruments) de l'implantation en cours ──
+  var PRATO_H = .4;   // hauteur des pratos (m)
+  function addStage(doc, layers, files){
+    if (typeof PL === 'undefined' || !PL.items) return 0;
+    var its = PL.items.filter(function(it){ return it.t === 'prato' || it.t === 'mus'; }); if (!its.length) return 0;
+    function X(px){ return (px - OX) / PPM; } function Y(py){ return -(py - OY) / PPM; }
+    var pr = its.filter(function(it){ return it.t === 'prato'; });
+    function onPr(m){ return pr.some(function(p){ var r = -(p.rot || 0) * Math.PI / 180, dx = X(m.x) - X(p.x), dy = Y(m.y) - Y(p.y), lx = dx * Math.cos(r) + dy * Math.sin(r), ly = -dx * Math.sin(r) + dy * Math.cos(r); return Math.abs(lx) <= 1 && Math.abs(ly) <= .5; }); }
+    var L = doc.createElement('Layer'); L.setAttribute('uuid', uuid()); L.setAttribute('name', 'Plateau du groupe'); var CL = doc.createElement('ChildList'); L.appendChild(CL);
+    function put(name, boxes, rgba, it, z){
+      var fn = 'plateau_' + String(CL.childNodes.length + 1).padStart(2, '0') + '_' + name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '_').slice(0, 40) + '.glb';
+      files.push({ name: fn, data: glb(boxes, rgba) });
+      var r = (it.rot || 0) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r), q = function(a){ return '{' + a.map(function(x){ return (Math.round(x * 1e6) / 1e6).toString(); }).join(',') + '}'; };
+      var so = doc.createElement('SceneObject'); so.setAttribute('uuid', uuid()); so.setAttribute('name', name);
+      var m = doc.createElement('Matrix'); m.textContent = q([c, -sn, 0]) + q([sn, c, 0]) + q([0, 0, 1]) + q([X(it.x) * 1000, Y(it.y) * 1000, z * 1000]); so.appendChild(m);
+      var gs = doc.createElement('Geometries'), g3 = doc.createElement('Geometry3D'); g3.setAttribute('fileName', fn); gs.appendChild(g3); so.appendChild(gs); CL.appendChild(so); }
+    pr.forEach(function(p, i){ put('Prato 2x1 ' + (i + 1), [[-1, -.5, 0, 1, .5, PRATO_H]], [.35, .3, .24, 1], p, 0); });
+    its.filter(function(it){ return it.t === 'mus'; }).forEach(function(m){
+      var ins = m.ins || '', b = [[-.25, -.15, 0, .25, .15, 1.45], [-.12, -.12, 1.45, .12, .12, 1.75]];   // silhouette (face au public = −Y local)
+      if (/Batterie/.test(ins)) b.push([-.8, -1.5, 0, .8, -.3, .75], [-.25, .1, 0, .25, .5, .5]);        // fût + tabouret
+      if (/Clavier/.test(ins)) b.push([-.7, -.8, 0, .7, -.45, .9]);
+      if (/Machines|DJ/.test(ins)) b.push([-.6, -.75, 0, .6, -.35, .95]);
+      if (/Contrebasse/.test(ins)) b.push([.2, -.5, 0, .6, -.2, 1.8]);
+      if (/Chant/.test(ins) && !/Batterie/.test(ins)) b.push([-.02, -.55, 0, .02, -.5, 1.6]);                // pied de micro
+      put('Musicien ' + (m.lbl || '') + (ins ? ' (' + ins + ')' : ''), b, [.42, .27, .55, 1], m, onPr(m) ? PRATO_H : 0); });
+    layers.appendChild(L); return its.length; }
   function kid(n, tag){ for (var c = n.firstElementChild; c; c = c.nextElementSibling) if (c.localName === tag) return c; return null; }
   function setMatrix(doc, fx, val){ var m = kid(fx, 'Matrix'); if (!m){ m = doc.createElement('Matrix'); fx.insertBefore(m, fx.firstElementChild); } m.textContent = val; }
   // ── sol de l'implantation en cours (groupe affiché) : positions, rotations, patch ; IDs de fixture par type ──
@@ -657,7 +683,7 @@
         var ad = kid(n, 'Addresses'), pa = f.addr.split('.'); if (ad){ ad.textContent = ''; var a = doc.createElement('Address'); a.setAttribute('break', '0'); a.textContent = String((+pa[0] - 1) * 512 + (+pa[1])); ad.appendChild(a); }
         var cl = kid(n, 'ChildList'); if (cl) n.removeChild(cl);
         setMatrix(doc, n, matrixOf(list)); var root = doc.getElementsByTagName('Layer')[0]; root = root && kid(root, 'ChildList'); (root || mdl.node.parentNode).appendChild(n); newNodes[fid] = n; created++; });
-      var extra = [], ndec = 0; var lay = doc.getElementsByTagName('Layers')[0]; if (lay && MVR.decor !== false) ndec = addDecor(doc, lay, extra, MVR.gz);
+      var extra = [], ndec = 0; var lay = doc.getElementsByTagName('Layers')[0]; if (lay && MVR.decor !== false) ndec = addDecor(doc, lay, extra, MVR.gz); if (lay) ndec += addStage(doc, lay, extra);
       // sous-groupings absents du show (projecteurs créés) : on les crée
       var allFx = function(){ return Array.prototype.slice.call(doc.getElementsByTagName('Fixture')); };
       var gModel = allFx().find(function(n){ var sp = kid(n, 'GDTFSpec'); return sp && /Grouping/.test(sp.textContent); });
@@ -1521,7 +1547,7 @@
         Array.prototype.forEach.call(gs[j].children, function(ch){ if (ch.tagName !== 'g') return; try { var b = ch.getBBox(), M = L0.multiply(ch.getScreenCTM()); if (!b.width && !b.height) return;
           [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].forEach(function(q){ var X = M.a * q[0] + M.c * q[1] + M.e, Y = M.b * q[0] + M.d * q[1] + M.f, u = X * c + Y * sn, v = -X * sn + Y * c;
             bb = bb ? { l: Math.min(bb.l, u), t: Math.min(bb.t, v), r: Math.max(bb.r, u), b: Math.max(bb.b, v) } : { l: u, t: v, r: u, b: v }; }); } catch(e){} }); });
-      if (bb) e('rect', { x: bb.l - 6, y: bb.t - 6, width: bb.r - bb.l + 12, height: bb.b - bb.t + 12, rx: 4, transform: 'rotate(' + (th * 180 / Math.PI).toFixed(2) + ')', fill: 'none', stroke: '#d9822b', 'stroke-width': 1.2, 'stroke-dasharray': '5 3', 'pointer-events': 'none' }, PL.layer);
+      if (bb) e('rect', { x: bb.l - 6, y: bb.t - 6, width: bb.r - bb.l + 12, height: bb.b - bb.t + 12, rx: 4, 'class': 'lk-out', transform: 'rotate(' + (th * 180 / Math.PI).toFixed(2) + ')', fill: 'none', stroke: '#d9822b', 'stroke-width': 1.2, 'stroke-dasharray': '5 3', 'pointer-events': 'none' }, PL.layer);
       return r; };
     var _plLabD = plLabel; plLabel = function(it){ if (it && it.t === 'mus') return it.lbl || 'Musicien'; if (it && isPr(it)) return ''; return _plLabD(it); };
     // inspecteur
@@ -2150,7 +2176,7 @@
   function cloneSvg(svg, title){
     var c = svg.cloneNode(true);
     c.removeAttribute('hidden'); c.removeAttribute('class'); c.removeAttribute('id');
-    c.querySelectorAll('.fe-layer').forEach(function(n){ n.remove(); });
+    c.querySelectorAll('.fe-layer,.lk-out').forEach(function(n){ n.remove(); });
     c.querySelectorAll('.sel,.fsel').forEach(function(n){ n.classList.remove('sel'); n.classList.remove('fsel'); });
     if (window.THEME && THEME.toLight) THEME.toLight(c);
     // lisible aussi en noir et blanc : textes trop clairs assombris (même teinte)
