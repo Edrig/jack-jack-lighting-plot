@@ -233,8 +233,13 @@
     }
     if (P.theme()) L.push({ t: 'Thème clair / sombre néon', k: 'action', f: function(){ fire('theme'); } });
     if (P.help()) L.push({ t: 'Visite guidée', k: 'aide', f: function(){ fire('help'); } });
-    $$('#ptb tr').forEach(function(tr){ var c = tr.cells; if (!c || c.length < 5) return; var t = [c[0].textContent, c[1].textContent, c[4].textContent, c[3].textContent].map(function(x){ return x.trim(); }).filter(Boolean).join(' · '); L.push({ t: t, k: 'projecteur', f: function(){ setView('plan', true); tr.click(); } }); });
+    var Fx = window.F || [], T0 = window.T || {}, on = !!(window.PL && PL.on);
+    if (on) PL.items.forEach(function(it, k){ var ty = T0[it.t]; if (!ty || ty.deco) return; L.push({ t: [it.fid ? '#' + it.fid : '', ty.n, it.lbl || '', it.addr ? 'adr. ' + it.addr : ''].filter(Boolean).join(' · '), k: 'sol', f: function(){ selPl(k); } }); });
+    if (!SON && typeof window.pick === 'function') Fx.forEach(function(f, i){ if (on && f.v === 'sol') return; var ty = T0[f.t] || {}; L.push({ t: [f.fid ? '#' + f.fid : '', f.name || '', ty.n || '', f.uni === 'G' ? 'circuit ' + f.addr : f.addr].filter(Boolean).join(' · '), k: f.v === 'sol' ? 'sol' : 'grill', f: function(){ selFx(i); } }); });
     return L; }
+  function seeIt(n){ if (!n) return; setTimeout(function(){ n.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, 30); }
+  function selFx(i){ setView('plan', true); window.pick(i); seeIt(window.groups && groups[i]); }
+  function selPl(k){ setView('plan', true); if (typeof window.show === 'function') show('sol'); PL.msel = []; PL.sel = k; plDraw(); seeIt($('#pl-layer .plitem.sel')); }
   function palette(){ var bd = modal('Chercher', 'sh-pal'); bd.style.padding = '0'; bd.style.gap = '0';
     var i = el('input', { type: 'search', placeholder: 'Vue, action, groupe, projecteur (ID, nom, adresse)…', 'aria-label': 'Chercher' }, bd), ul = el('ul', { 'class': 'sh-pl', role: 'listbox' }, bd), L = cmds(), hit = [], sel = 0;
     function draw(){ var q = norm(i.value).split(/\s+/).filter(Boolean); hit = L.filter(function(c){ var t = norm(c.t + ' ' + c.k); return q.every(function(w){ return t.indexOf(w) >= 0; }); }).slice(0, 40); sel = 0; ul.innerHTML = '';
