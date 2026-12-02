@@ -169,3 +169,21 @@ body.dark .sh-calq input[type=checkbox]:checked::after{background:#14121F}
 .sh-calq .sh-lay i{order:0}
 .sh-calq .sh-row{margin-top:8px}
 .sh-calq .sh-row .sh-b{flex:1;justify-content:center;min-height:34px;font-size:11px}
+/* ── le rail passe sous les plein-écrans et pop-ups des pages (mode concert, fiche, QR, visite…) ── */
+#shRail{z-index:35}
+body.sh:has(#sc){padding-left:0}
+body.sh:has(#sc) #shRail{display:none}
+.sh .dock{left:var(--rail)}
+@media(max-width:760px){.sh .dock{left:0;bottom:62px}}
+/* pastille démo à côté du rail, frise en une ligne qui défile sur téléphone */
+.sh #demoPill{left:calc(var(--rail) + 12px)!important}
+@media(max-width:760px){
+  .sh #demoPill{left:8px!important;bottom:70px!important}
+  .sh #demoPill span{display:none}
+  .sh-cards{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
+  .sh-card{flex:0 0 72vw;max-width:none;scroll-snap-align:start}
+  .sh-chg{flex:0 0 auto}
+  .sh #soiree .sh-add{flex:0 0 64px}
+  .sh .title-main{font-size:18px}
+  .sh .title-sub,.sh .title-meta,.sh-k kbd{display:none}
+}
