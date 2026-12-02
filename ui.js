@@ -208,14 +208,60 @@
     var defs = [['insp', 'Inspecteur']]; if (!VIS() && window.OOPS_INTO) defs.push(['oops', 'Oops']);
     var cq = el('div', { 'class': 'sh-calq' }), lg = $('#legend'), ft = $('.focus-tgl'), hasCalq = false;
     if (ft && getComputedStyle(ft).display !== 'none'){ el('h4', null, cq, 'Affichage'); cq.appendChild(ft); hasCalq = true; }
-    if (lg && getComputedStyle(lg).display !== 'none'){ el('h4', null, cq, 'Légende'); cq.appendChild(lg); hasCalq = true; }
+    if (lg && getComputedStyle(lg).display !== 'none' && layers(cq)) hasCalq = true;
     if (!VIS() && $('#soiree')){ var gw = el('div', { style: 'display:none' }, cq); el('h4', null, gw, 'Soirée'); GH = el('div', { style: 'display:flex;flex-direction:column;gap:8px' }, gw); hasCalq = true; }
     if (hasCalq) defs.push(['calq', 'Calques']);
     defs.forEach(function(d){ var b = el('button', { type: 'button', role: 'tab', 'aria-selected': 'false' }, tl, d[1]); b.onclick = function(){ tab(d[0]); }; TABS[d[0]] = b; PANES[d[0]] = el('div', { 'class': 'sh-pane', role: 'tabpanel', hidden: '' }, SIDE); });
     PANES.insp.appendChild(insp); if (PANES.calq) PANES.calq.appendChild(cq);
     if (defs.length < 2) tl.style.display = 'none';
     tab('insp');
-    var ib = $('#ib'); if (ib) new MutationObserver(function(){ if (!ib.querySelector('.iempty') && SIDE.dataset.t !== 'insp') tab('insp'); }).observe(ib, { childList: true }); }
+    var ib = $('#ib'); if (ib) new MutationObserver(function(){ if (!ib.querySelector('.iempty') && SIDE.dataset.t !== 'insp') tab('insp'); grpBox(ib); }).observe(ib, { childList: true }); }
+  // groupings touchés par la sélection (multi-sélection au plan, ou éléments de l'implantation)
+  function grpBox(ib){ var G0 = window.GRP, Fx = window.F; if (!G0 || !Fx || SON) return;
+    var fids = [], multi = false;
+    if (window.PL && PL.on){ var ks = PL.msel && PL.msel.length > 1 ? PL.msel : (PL.sel >= 0 ? [PL.sel] : []); multi = true; ks.forEach(function(k){ var it = PL.items[k]; if (it && it.fid) fids.push(+it.fid); }); }
+    else if (window.MSEL && MSEL.length > 1 && /projecteurs/.test(($('#ich') || {}).textContent || '')){ multi = true; MSEL.forEach(function(i){ if (Fx[i] && Fx[i].fid) fids.push(+Fx[i].fid); }); }
+    var old = $('.sh-grp', ib);
+    if (!multi || !fids.length || ib.querySelector('.iempty')){ if (old) old.remove(); return; }
+    var hit = []; G0.forEach(function(g){ var mem = []; Fx.forEach(function(f, i){ if (f.grp === g) mem.push(i); }); var n = mem.filter(function(i){ return fids.indexOf(+Fx[i].fid) >= 0; }).length; if (n) hit.push({ g: g, n: n, tot: mem.length, mem: mem }); });
+    var key = hit.map(function(h){ return h.g[1] + ':' + h.n; }).join(',');
+    if (old && old.dataset.k === key) return; if (old) old.remove(); if (!hit.length) return;
+    var bx = el('div', { 'class': 'sh-grp' }); bx.dataset.k = key; ib.insertBefore(bx, ib.firstChild);
+    el('div', { 'class': 'sh-gh' }, bx, hit.length > 1 ? 'Groupings (' + hit.length + ')' : 'Grouping');
+    hit.forEach(function(h){ var full = h.n === h.tot, fam = h.g[3] ? (window.GFAM || []).filter(function(x){ return x[0] === h.g[3]; })[0] : null;
+      var b = el('button', { type: 'button', title: full ? 'Grouping complet' : 'Sélectionner les ' + h.tot + ' projecteurs du grouping' }, bx);
+      b.innerHTML = '<b>' + esc(h.g[0]) + '</b> <span>ID ' + esc(h.g[1]) + (fam ? ' · famille ' + esc(fam[0]) + ' ' + esc(fam[1]) : '') + '</span><em class="' + (full ? 'ok' : '') + '">' + h.n + '/' + h.tot + (full ? ' ✓' : '') + '</em>';
+      b.onclick = function(){ selSet(h.mem, h.g[0]); }; }); }
+  /* ── calques par univers : bandeau de légende toujours visible + interrupteurs dans « Calques » ── */
+  var HK = 'ui-hide:' + location.pathname, HID = {};
+  try { HID = JSON.parse(sessionStorage.getItem(HK) || '{}') || {}; } catch(e){}
+  function uniOf(it){ return it.t === 'ext' ? 'X' : String(it.uni || 'G'); }
+  function applyHide(){ var Fx = window.F || [];
+    (window.groups || []).forEach(function(g, i){ var f = Fx[i]; if (f) g.classList.toggle('sh-hid', !!HID[String(f.uni)]); });
+    $$('.focus[data-i]').forEach(function(n){ var f = Fx[+n.getAttribute('data-i')]; if (f) n.classList.toggle('sh-hid', !!HID[String(f.uni)]); });
+    if (window.PL && PL.on) $$('#pl-layer .plitem').forEach(function(n, k){ var it = PL.items[k]; if (it) n.classList.toggle('sh-hid', !!HID[uniOf(it)]); });
+    $$('[data-uni]').forEach(function(b){ var off = !!HID[b.dataset.uni]; b.classList.toggle('off', off); if (b.type === 'checkbox') b.checked = !off; else b.setAttribute('aria-pressed', off ? 'false' : 'true'); });
+    var n = Object.keys(HID).length, ab = $('#shLegAll'); if (ab) ab.hidden = !n;
+    try { sessionStorage.setItem(HK, JSON.stringify(HID)); } catch(e){} }
+  function flip(k){ if (HID[k]) delete HID[k]; else HID[k] = 1; applyHide(); }
+  function layers(cq){ var UC0 = window.UC, Fx = window.F; if (!UC0 || !Fx) return false;
+    var keys = Object.keys(UC0).filter(function(k){ return Fx.some(function(f){ return String(f.uni) === k; }) || k === 'X'; }); if (!keys.length) return false;
+    // bandeau fin au-dessus du plan
+    var band = el('div', { 'class': 'sh-leg', role: 'group', 'aria-label': 'Légende : cliquer un univers pour le masquer ou l\'afficher' });
+    var pl = $('.plot-area .orient'); if (pl) pl.parentNode.insertBefore(band, pl); else return false;
+    keys.forEach(function(k){ var u = UC0[k]; if (!u) return; var b = el('button', { type: 'button', 'data-uni': k, 'aria-pressed': 'true', title: (u.lbl || k) + ' · ' + (u.d || '') + ' — cliquer pour masquer / afficher' }, band);
+      b.innerHTML = '<i style="background:' + esc(u.b) + ';border-color:' + esc(u.c) + '"></i>' + esc((u.lbl || k) + (u.d ? ' · ' + String(u.d).split(/[(,+]/)[0].trim().slice(0, 18) : '')); b.onclick = function(){ flip(k); }; });
+    var all = el('button', { type: 'button', id: 'shLegAll', 'class': 'all', hidden: '' }, band, 'Tout afficher'); all.onclick = function(){ HID = {}; applyHide(); };
+    // interrupteurs détaillés dans Calques
+    el('h4', null, cq, 'Univers affichés');
+    keys.forEach(function(k){ var u = UC0[k]; if (!u) return; var l = el('label', { 'class': 'sh-lay' }, cq), c = el('input', { type: 'checkbox', 'data-uni': k }, l); c.checked = true; c.onchange = function(){ flip(k); };
+      var sw = el('i', { style: 'background:' + u.b + ';border-color:' + u.c }, l); el('span', null, l, (u.lbl || k) + ' · ' + (u.d || '')); });
+    var r = el('div', { 'class': 'sh-row' }, cq), a1 = el('button', { type: 'button', 'class': 'sh-b' }, r, 'Tout afficher'), a2 = el('button', { type: 'button', 'class': 'sh-b' }, r, 'Seulement le sol');
+    a1.onclick = function(){ HID = {}; applyHide(); };
+    a2.onclick = function(){ HID = {}; keys.forEach(function(k){ var sol = Fx.some(function(f){ return String(f.uni) === k && f.v === 'sol'; }) || k === 'X'; if (!sol) HID[k] = 1; }); applyHide(); };
+    $('#legend').classList.add('sh-px');
+    if (typeof window.plDraw === 'function'){ var _pd = window.plDraw; window.plDraw = function(){ var r2 = _pd.apply(this, arguments); applyHide(); return r2; }; }
+    setTimeout(applyHide, 0); return true; }
   function tab(k){ if (!PANES[k]) return; SIDE.dataset.t = k; Object.keys(PANES).forEach(function(x){ PANES[x].hidden = x !== k; TABS[x].setAttribute('aria-selected', x === k ? 'true' : 'false'); }); if (k === 'oops' && window.OOPS_INTO) OOPS_INTO(PANES.oops); }
   if (SIDE && PANES.oops) window.UI_TAB = function(k){ if (k === 'oops' && SIDE.dataset.t === 'oops') tab('insp'); else { setView('plan', true); tab(k); } };
 

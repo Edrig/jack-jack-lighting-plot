@@ -137,3 +137,19 @@ body.dark .sh-modal{border-color:#B794FF}
 .sh #soiree>*{align-self:center}
 .sh #soiree>.sh-cards{align-self:stretch}
 .sh-tm.no{color:var(--ink-light)}
+/* ── calques par univers ── */
+.sh .sh-hid{opacity:.08;pointer-events:none}
+.sh-leg{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 6px;font:10px var(--fn,monospace)}
+.sh-leg button{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:3px 8px;border:1px solid var(--rule);border-radius:999px;background:var(--paper);color:var(--ink-mid);font:inherit;cursor:pointer}
+.sh-leg button i,.sh-lay i{width:10px;height:10px;border-radius:50%;border:1.5px solid;flex:0 0 auto}
+.sh-leg button.off{opacity:.4;text-decoration:line-through}
+.sh-leg button.all{border-style:dashed;color:var(--ink)}
+.sh-lay{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer}
+.sh-lay span{flex:1}
+.sh-grp{margin:8px 10px 4px;padding:8px;border:1px solid var(--rule);border-radius:6px;background:var(--paper-dark);display:flex;flex-direction:column;gap:4px;font:11px var(--fn,monospace)}
+.sh-gh{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-light)}
+.sh-grp button{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;padding:5px 7px;border:1px solid transparent;border-radius:4px;background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.sh-grp button:hover{border-color:var(--rule)}
+.sh-grp button span{color:var(--ink-mid)}
+.sh-grp button em{margin-left:auto;font-style:normal;color:#8A5A00}.sh-grp button em.ok{color:#1A6B1A}
+body.dark .sh-grp button em{color:#FFB86B}body.dark .sh-grp button em.ok{color:#8CF5B0}
