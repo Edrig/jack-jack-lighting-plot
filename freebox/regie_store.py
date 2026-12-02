@@ -19,6 +19,7 @@ Réglages par variables d'environnement :
   DATA_DIR       dossier de stockage (défaut : ./data) — ex. le disque de la Freebox monté dans la VM
   PORT           port d'écoute local (défaut : 8787) ; HTTPS assuré par Caddy devant
   ALLOW_ORIGINS  sites autorisés (défaut : https://edrig.github.io)
+  PATH_PREFIX    préfixe d'URL accepté en plus de la racine (défaut : regie → /regie/inbox…)
   TRUST_PROXY    adresses du reverse proxy (défaut : 127.0.0.1/32,::1/128 ; Docker : 172.16.0.0/12)
 """
 import base64, hmac, ipaddress, json, os, re, secrets, shutil, sys, threading, time
@@ -28,6 +29,7 @@ from urllib.parse import unquote
 KEY = os.environ.get('REGIE_KEY', '')
 DATA = os.path.abspath(os.environ.get('DATA_DIR', 'data'))
 PORT = int(os.environ.get('PORT', '8787'))
+PREFIX = '/' + os.environ.get('PATH_PREFIX', 'regie').strip('/') if os.environ.get('PATH_PREFIX', 'regie').strip('/') else ''
 # adresses du reverse proxy dont on croit l'en-tête X-Forwarded-For (Docker : réseau du proxy, ex. 172.16.0.0/12)
 TRUST = [ipaddress.ip_network(x.strip(), strict=False) for x in os.environ.get('TRUST_PROXY', '127.0.0.1/32,::1/128').split(',') if x.strip()]
 ORIGINS = [o.strip().rstrip('/') for o in os.environ.get('ALLOW_ORIGINS', 'https://edrig.github.io').split(',') if o.strip()]
@@ -99,6 +101,13 @@ class H(BaseHTTPRequestHandler):
     timeout = 20          # connexion lente ou muette : coupée au bout de 20 s
 
     # ---------- utilitaires ----------
+    def route(self):
+        # le serveur peut être servi à la racine ou sous un préfixe (ex. https://bobbycorp.freeboxos.fr/regie/…)
+        p = self.path.split('?')[0]
+        if PREFIX and (p == PREFIX or p.startswith(PREFIX + '/')):
+            p = p[len(PREFIX):] or '/'
+        return p
+
     def ip(self):
         # derrière Caddy : X-Forwarded-For posé par le proxy local
         # derrière Caddy : la dernière valeur de X-Forwarded-For est celle ajoutée par Caddy (les précédentes viennent du client)
@@ -164,7 +173,7 @@ class H(BaseHTTPRequestHandler):
         self.send_response(204); self.cors(); self.common(); self.end_headers()
 
     def do_GET(self):
-        p = self.path.split('?')[0]
+        p = self.route()
         if p == '/ping':
             return self.js(200, {'ok': True})
         if not self.authed():
@@ -213,7 +222,7 @@ class H(BaseHTTPRequestHandler):
         return self.js(404, {'error': 'route inconnue'})
 
     def do_POST(self):
-        if self.path.split('?')[0] != '/inbox':
+        if self.route() != '/inbox':
             return self.js(404, {'error': 'route inconnue'})
         ip = self.ip()
         with _lock:
@@ -277,7 +286,7 @@ class H(BaseHTTPRequestHandler):
         return self.js(201, {'ok': True, 'id': i})
 
     def do_PUT(self):
-        m = re.match(r'^/soirees/([a-z0-9-]+)$', self.path.split('?')[0])
+        m = re.match(r'^/soirees/([a-z0-9-]+)$', self.route())
         if not (m and SLUG_RE.match(m.group(1))):
             return self.js(404, {'error': 'route inconnue'})
         if not self.authed():
@@ -305,7 +314,7 @@ class H(BaseHTTPRequestHandler):
         return self.js(200, {'ok': True}, {'ETag': '"%d"' % os.stat(fp).st_mtime_ns})
 
     def do_DELETE(self):
-        p = self.path.split('?')[0]
+        p = self.route()
         if not self.authed():
             return self.js(401, {'error': 'clé régie refusée'})
         m = re.match(r'^/inbox/([^/]+)$', p)
