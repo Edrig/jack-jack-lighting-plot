@@ -221,9 +221,10 @@
     var fids = [], multi = false;
     if (window.PL && PL.on){ var ks = PL.msel && PL.msel.length > 1 ? PL.msel : (PL.sel >= 0 ? [PL.sel] : []); multi = true; ks.forEach(function(k){ var it = PL.items[k]; if (it && it.fid) fids.push(+it.fid); }); }
     else if (window.MSEL && MSEL.length > 1 && /projecteurs/.test(($('#ich') || {}).textContent || '')){ multi = true; MSEL.forEach(function(i){ if (Fx[i] && Fx[i].fid) fids.push(+Fx[i].fid); }); }
+    else if (window.sel && window.groups && !$$('.ilb', ib).some(function(l){ return /Grouping/.test(l.textContent); })){ var si = groups.indexOf(sel); if (si >= 0 && Fx[si] && Fx[si].fid){ multi = true; fids.push(+Fx[si].fid); } }
     var old = $('.sh-grp', ib);
     if (!multi || !fids.length || ib.querySelector('.iempty')){ if (old) old.remove(); return; }
-    var hit = []; G0.forEach(function(g){ var mem = []; Fx.forEach(function(f, i){ if (f.grp === g) mem.push(i); }); var n = mem.filter(function(i){ return fids.indexOf(+Fx[i].fid) >= 0; }).length; if (n) hit.push({ g: g, n: n, tot: mem.length, mem: mem }); });
+    var hit = []; G0.forEach(function(g){ var mem = gMem(g); var n = mem.filter(function(i){ return fids.indexOf(+Fx[i].fid) >= 0; }).length; if (n) hit.push({ g: g, n: n, tot: mem.length, mem: mem }); });
     var key = hit.map(function(h){ return h.g[1] + ':' + h.n; }).join(',');
     if (old && old.dataset.k === key) return; if (old) old.remove(); if (!hit.length) return;
     var bx = el('div', { 'class': 'sh-grp' }); bx.dataset.k = key; ib.insertBefore(bx, ib.firstChild);
@@ -282,10 +283,11 @@
     var Fx = window.F || [], T0 = window.T || {}, on = !!(window.PL && PL.on);
     if (on) PL.items.forEach(function(it, k){ var ty = T0[it.t]; if (!ty || ty.deco) return; L.push({ t: [it.fid ? '#' + it.fid : '', ty.n, it.lbl || '', it.addr ? 'adr. ' + it.addr : ''].filter(Boolean).join(' · '), k: 'sol', f: function(){ selPl(k); } }); });
     if (!SON && window.GRP && typeof window.pick === 'function'){
-      GRP.forEach(function(g){ var ix = []; Fx.forEach(function(f, i){ if (f.grp === g) ix.push(i); }); if (ix.length) L.push({ t: g[0] + ' · ID ' + g[1] + ' · ' + ix.length + ' proj.', k: 'grouping', f: function(){ selSet(ix, g[0]); } }); });
+      GRP.forEach(function(g){ var ix = gMem(g); if (ix.length) L.push({ t: g[0] + ' · ID ' + g[1] + ' · ' + ix.length + ' proj.', k: 'grouping', f: function(){ selSet(ix, g[0]); } }); });
       (window.GFAM || []).forEach(function(fm){ var ix = []; Fx.forEach(function(f, i){ if (f.grp && f.grp[3] === fm[0]) ix.push(i); }); if (ix.length) L.push({ t: fm[0] + ' (famille) · ID ' + fm[1] + ' · ' + ix.length + ' proj.', k: 'grouping', f: function(){ selSet(ix, fm[0]); } }); }); }
     if (!SON && typeof window.pick === 'function') Fx.forEach(function(f, i){ if (on && f.v === 'sol') return; var ty = T0[f.t] || {}; L.push({ t: [f.fid ? '#' + f.fid : '', f.name || '', ty.n || '', f.uni === 'G' ? 'circuit ' + f.addr : f.addr].filter(Boolean).join(' · '), k: f.v === 'sol' ? 'sol' : 'grill', f: function(){ selFx(i); } }); });
     return L; }
+  function gMem(g){ var Fx = window.F || [], L = []; Fx.forEach(function(f, i){ if (f.grp === g || (Array.isArray(g[2]) ? g[2].indexOf(+f.fid) >= 0 && !(f.uni === 'G') === !g[2].every(function(x){ return x < 100; }) : (g[2] === 'G' && f.uni === 'G'))) L.push(i); }); return L; }
   function seeIt(n){ if (!n) return; setTimeout(function(){ n.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, 30); }
   function selFx(i){ setView('plan', true); window.pick(i); seeIt(window.groups && groups[i]); }
   function selPl(k){ setView('plan', true); if (typeof window.show === 'function') show('sol'); PL.msel = []; PL.sel = k; plDraw(); seeIt($('#pl-layer .plitem.sel')); }
