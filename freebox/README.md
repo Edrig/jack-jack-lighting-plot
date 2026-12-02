@@ -11,14 +11,14 @@ Lire demande la **clé régie**, que seuls tes appareils connaissent. Les groupe
 
 Le serveur répond sous **`https://bobbycorp.freeboxos.fr/regie/…`**. Le reste du domaine reste libre, par exemple pour Home Assistant. Le préfixe `/regie` est géré par le serveur lui-même : le proxy transmet tel quel, sans réécrire le chemin.
 
-**Les ports 80 et 443 de la box vont déjà à Home Assistant** : ne change pas la redirection de ports, et ne mets pas de second proxy sur la VM. On ajoute seulement une route `/regie` dans le proxy qui sert déjà `bobbycorp.freeboxos.fr`, vers l'adresse de la VM de la Freebox (par exemple `192.168.1.50:8787`). Ce proxy est derrière le Mikrotik, mais il atteint quand même la VM, qui est sur le réseau de la box. Dans ce cas, `<hote>` ci-dessous est l'adresse IP de la VM, et l'étape « Les redirections de ports » ne s'applique pas.
+**Les ports 80 et 443 de la box vont déjà à Home Assistant** : ne change pas la redirection de ports, et ne mets pas de second proxy sur la VM. On ajoute seulement une route `/regie` dans le proxy qui sert déjà `bobbycorp.freeboxos.fr`, vers l'adresse de la VM de la Freebox (par exemple `192.168.1.200:8787`). Ce proxy est derrière le Mikrotik, mais il atteint quand même la VM, qui est sur le réseau de la box. Dans ce cas, `<hote>` ci-dessous est l'adresse IP de la VM, et l'étape « Les redirections de ports » ne s'applique pas.
 
 **Add-on « NGINX Home Assistant SSL proxy »** : active `customize`, puis crée `/share/nginx_proxy_default_regie.conf` :
 
 ```
 location /regie/ {
     client_max_body_size 26m;
-    proxy_pass http://192.168.1.50:8787;
+    proxy_pass http://192.168.1.200:8787;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 }
 ```
@@ -93,10 +93,10 @@ Le port 8787 ne doit pas être ouvert sur Internet : seul le reverse proxy y acc
 ## 1. La machine virtuelle
 
 1. Dans Freebox OS, ouvre **Paramètres de la Freebox → VMs → Ajouter une VM**. Choisis **Debian** (ou DietPi), 1 processeur, 1 Go de mémoire et 8 Go de disque, puis ajoute ta clé SSH.
-2. Dans **Paramètres → DHCP → Baux statiques**, donne à la VM une adresse fixe, par exemple `192.168.1.50`.
+2. Dans **Paramètres → DHCP → Baux statiques**, donne à la VM une adresse fixe, par exemple `192.168.1.200`.
 3. Connecte-toi à la VM et mets-la à jour automatiquement :
    ```sh
-   ssh freebox@192.168.1.50
+   ssh freebox@192.168.1.200
    sudo apt update && sudo apt full-upgrade -y
    sudo apt install -y python3 caddy unattended-upgrades curl
    ```
@@ -110,7 +110,7 @@ Le port 8787 ne doit pas être ouvert sur Internet : seul le reverse proxy y acc
 
 ## 3. Les redirections de ports
 
-Dans **Paramètres → Gestion des ports**, redirige les ports **TCP 443 et 80** vers `192.168.1.50`. Le port 80 sert seulement à obtenir le certificat HTTPS.
+Dans **Paramètres → Gestion des ports**, redirige les ports **TCP 443 et 80** vers `192.168.1.200`. Le port 80 sert seulement à obtenir le certificat HTTPS.
 
 Ton sous-domaine `freeboxos.fr` pointe aussi vers la box en IPv6, et la redirection de ports ne fonctionne qu'en IPv4. Si Caddy n'obtient pas son certificat (« timeout during connect » dans `journalctl -u caddy`), désactive l'IPv6 de la box le temps de la première demande (**Paramètres → Configuration IPv6**), puis réactive-le.
 
@@ -118,7 +118,7 @@ Ton sous-domaine `freeboxos.fr` pointe aussi vers la box en IPv6, et la redirect
 
 ```sh
 sudo mkdir -p /opt/regie
-sudo cp regie_store.py /opt/regie/          # copié depuis ce dossier (scp regie_store.py freebox@192.168.1.50:)
+sudo cp regie_store.py /opt/regie/          # copié depuis ce dossier (scp regie_store.py freebox@192.168.1.200:)
 python3 -c "import secrets;print(secrets.token_urlsafe(32))"   # → ta clé régie, à garder précieusement
 sudo install -m 600 /dev/null /etc/regie-store.env
 sudo nano /etc/regie-store.env
