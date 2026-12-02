@@ -1855,7 +1855,7 @@
         var gl = el('label', { 'class': 'cl-rm' }, fw), gc = el('input', { type: 'checkbox' }, gl); gl.appendChild(document.createTextNode(' copie de secours chiffrée sur GitHub (dépôt public)')); gc.checked = lsx('fbx-gh') === '1'; gc.onchange = function(){ lsx('fbx-gh', gc.checked ? '1' : null); };
         return; }
       el('span', null, fw).textContent = '🏠 Stockage sur ta Freebox (réservé à toi) : adresse et clé régie du serveur (voir freebox/README.md).';
-      var ui = el('input', { placeholder: 'https://…duckdns.org', value: fbxU() }, fw), ki = el('input', { type: 'password', placeholder: 'clé régie', autocomplete: 'off' }, fw), kb = el('button', { type: 'button' }, fw); kb.textContent = 'Connecter';
+      var ui = el('input', { placeholder: 'https://…freeboxos.fr', value: fbxU() }, fw), ki = el('input', { type: 'password', placeholder: 'clé régie', autocomplete: 'off' }, fw), kb = el('button', { type: 'button' }, fw); kb.textContent = 'Connecter';
       kb.onclick = function(){ var u = ui.value.trim().replace(/\/+$/, ''); if (!/^https:\/\//.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u)){ ui.focus(); return; } if (!ki.value.trim()){ ki.focus(); return; }
         lsx('fbx-url', u); lsx('fbx-key', ki.value.trim()); kb.textContent = '…';
         fbx('/soirees').then(function(){ fbDraw(); list(); }, function(e2){ lsx('fbx-key', null); kb.textContent = 'Connecter'; el('div', { style: 'color:#C62828' }, fw).textContent = '✕ ' + (e2.message === 'Failed to fetch' ? 'serveur injoignable' : e2.message); }); }; }

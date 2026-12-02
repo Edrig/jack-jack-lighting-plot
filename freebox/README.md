@@ -18,18 +18,18 @@ Lire demande la **clé régie**, que seuls tes appareils connaissent. Les groupe
    sudo apt install -y python3 caddy unattended-upgrades curl
    ```
 
-## 2. Un nom de domaine gratuit (DuckDNS)
+## 2. Le nom de domaine offert par Free
 
-1. Sur <https://www.duckdns.org>, connecte-toi, crée un sous-domaine (par exemple `regie-gaetan`) et note le **token** DuckDNS.
-2. Dans la VM, mets l'adresse à jour toutes les 5 minutes (remplace `regie-gaetan` et `TON_TOKEN`) :
-   ```sh
-   (crontab -l 2>/dev/null; echo '*/5 * * * * curl -s "https://www.duckdns.org/update?domains=regie-gaetan&token=TON_TOKEN" >/dev/null') | crontab -
-   ```
-3. Tu dois avoir une **IPv4 « full-stack »**. Si Free t'a donné une IPv4 partagée, demande la full-stack (gratuite) dans ton espace abonné, rubrique « Ma Freebox ».
+1. Dans Freebox OS, va dans **Paramètres de la Freebox → Nom de domaine** et crée ton sous-domaine, par exemple `regie-gaetan.freeboxos.fr`. Attends la validation de Free, qui peut prendre quelques minutes.
+2. Tu n'as pas besoin d'activer le certificat proposé par Free : c'est Caddy, dans la VM, qui obtient son propre certificat. Comme `freeboxos.fr` fait partie de la liste publique des suffixes, chaque abonné a son propre quota Let's Encrypt.
+3. Free ne donne qu'un seul sous-domaine par box. S'il sert déjà à l'accès distant de Freebox OS, garde-le : l'accès distant utilise son propre port (par exemple 4xxxx), et le 443 peut aller à la VM.
+4. Tu dois avoir une **IPv4 « full-stack »**. Si Free t'a donné une IPv4 partagée, demande la full-stack (gratuite) dans ton espace abonné, rubrique « Ma Freebox ».
 
 ## 3. Les redirections de ports
 
 Dans **Paramètres → Gestion des ports**, redirige les ports **TCP 443 et 80** vers `192.168.1.50`. Le port 80 sert seulement à obtenir le certificat HTTPS.
+
+Ton sous-domaine `freeboxos.fr` pointe aussi vers la box en IPv6, et la redirection de ports ne fonctionne qu'en IPv4. Si Caddy n'obtient pas son certificat (« timeout during connect » dans `journalctl -u caddy`), désactive l'IPv6 de la box le temps de la première demande (**Paramètres → Configuration IPv6**), puis réactive-le.
 
 ## 4. Le serveur
 
@@ -81,7 +81,7 @@ curl http://127.0.0.1:8787/ping        # → {"ok": true}
 `/etc/caddy/Caddyfile` (remplace par ton domaine) :
 
 ```
-regie-gaetan.duckdns.org {
+regie-gaetan.freeboxos.fr {
 	request_body {
 		max_size 45MB
 	}
@@ -92,14 +92,14 @@ regie-gaetan.duckdns.org {
 
 ```sh
 sudo systemctl reload caddy
-curl https://regie-gaetan.duckdns.org/ping   # depuis ton téléphone en 4G → {"ok": true}
+curl https://regie-gaetan.freeboxos.fr/ping   # depuis ton téléphone en 4G → {"ok": true}
 ```
 
 Caddy obtient et renouvelle le certificat Let's Encrypt tout seul.
 
 ## 6. Brancher le site
 
-1. **Les formulaires des groupes** ont besoin de l'adresse : mets-la dans `config.js` à la racine du dépôt, par exemple `window.FBX_URL = 'https://regie-gaetan.duckdns.org';`. Tu peux aussi me la donner, je m'en occupe. Cette adresse est publique, mais elle ne permet que de déposer.
+1. **Les formulaires des groupes** ont besoin de l'adresse : mets-la dans `config.js` à la racine du dépôt, par exemple `window.FBX_URL = 'https://regie-gaetan.freeboxos.fr';`. Tu peux aussi me la donner, je m'en occupe. Cette adresse est publique, mais elle ne permet que de déposer.
 2. **Sur chacun de tes appareils**, ouvre la barre Soirée, clique sur **☁**, puis dans « 🏠 Freebox » colle l'adresse et la **clé régie** et clique sur **Connecter**. La clé reste sur l'appareil, jamais dans le dépôt.
 3. Le bouton **📥** apparaît dans la barre Soirée, avec le nombre de fiches non lues.
 
