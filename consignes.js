@@ -140,7 +140,7 @@
       else if (b[0] === 'amp_g' || b[0] === 'amp_b') g += '<rect x="-3.6" y="-2.3" width="7.2" height="4.6" rx=".6" fill="#3a3530" stroke="' + st + '" stroke-width=".5"/><text y="1.1" font-size="2.8" text-anchor="middle" fill="#F3D77A" font-weight="700">' + (b[0] === 'amp_g' ? 'G' : 'B') + '</text>';
       else if (b[0] === 'di') g += '<rect x="-1.8" y="-1.2" width="3.6" height="2.4" rx=".3" fill="#eee" stroke="' + st + '" stroke-width=".4"/><text y=".8" font-size="1.8" text-anchor="middle" fill="#1C1A2B" font-weight="700">DI</text>';
       else if (b[0] === 'pwr') g += '<rect x="-2.2" y="-1.6" width="4.4" height="3.2" rx=".5" fill="#fff4c2" stroke="' + st + '" stroke-width=".4"/><text y="1" font-size="2.6" text-anchor="middle">⚡</text>';
-      var lb = { wed: 'retour' + (b[3] ? ' ' + b[3] : ''), amp_g: 'ampli guit.', amp_b: 'ampli basse', pwr: '16 A' }[b[0]];
+      var lb = { wed: 'retour' + (b[3] ? ' ' + e(String(b[3])) : ''), amp_g: 'ampli guit.', amp_b: 'ampli basse', pwr: '16 A' }[b[0]];
       if (lb) g += '<text y="4.6" font-size="2.2" text-anchor="middle" fill="#6b5d40">' + lb + '</text>';
       s += g + '</g>'; });
     (pl || []).forEach(function(p, i){ var x = p[2] * W / 100, y = p[3] * H / 100, sing = /Chant/.test(p[1]) && !/^Chant/.test(p[1]);

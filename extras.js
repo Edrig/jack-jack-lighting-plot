@@ -1622,7 +1622,7 @@
     var o = soLoad(), cur = o ? o.groups[o.cur].name : (($('#plGroup') || {}).value || '');
     var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = '📚 Groupes enregistrés';
     var sv = el('button', { type: 'button', 'class': 'go' }, h); sv.textContent = '💾 Enregistrer « ' + (cur || 'ce groupe') + ' »';
-    sv.onclick = function(){ var nm = cur || prompt('Nom du groupe ?'); if (!nm) return; var g = snap({ name: nm }); if (window.PAGE_MODE !== 'son' && window.LIGHT) g.lt = LIGHT.get(); libPut(nm, g); toast('« ' + nm + ' » enregistré dans la bibliothèque.', [], 4000); p.remove(); libPanel(); };
+    sv.onclick = function(){ var nm = cur || prompt('Nom du groupe ?'); if (!nm) return; var g = snap({ name: nm }); if (window.PAGE_MODE !== 'son' && window.LIGHT) g.lt = LIGHT.get(); libPut(nm, g); toast('« ' + esc(nm) + ' » enregistré dans la bibliothèque.', [], 4000); p.remove(); libPanel(); };
     var ex = el('button', { type: 'button', title: 'Télécharger toute la bibliothèque (.json) pour la sauvegarder ou la passer sur un autre appareil' }, h); ex.textContent = '⬇ Exporter';
     ex.onclick = function(){ var l = libLoad(), n = Object.keys(l).length; if (!n){ toast('Bibliothèque vide.', [], 3000); return; }
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ type: 'bibliotheque-groupes', salle: SHORT, date: new Date().toISOString().slice(0, 10), groupes: l }, null, 1)], { type: 'application/json' }));
@@ -1644,7 +1644,7 @@
         var pp = libPart(e2);
         var a = el('button', { type: 'button' }, r); a.textContent = 'Charger ici'; a.title = 'Remplace le groupe en cours (les éléments 📌 restent)'; a.onclick = function(){ libApply(pp, false); };
         var b = el('button', { type: 'button' }, r); b.textContent = '+ Soirée'; b.title = 'Ajouter comme nouveau groupe de la soirée'; b.onclick = function(){ libApply(pp, true); };
-        var x = el('button', { type: 'button' }, r); x.textContent = '✕'; x.title = 'Supprimer de la bibliothèque'; x.onclick = function(){ var l2 = libLoad(), keep2 = l2[k]; delete l2[k]; libSave(l2); draw(); toast('« ' + e2.name + ' » supprimé.', [{ t: 'Annuler', go: true, f: function(){ var l3 = libLoad(); l3[k] = keep2; libSave(l3); draw(); } }], 6000); }; }); }
+        var x = el('button', { type: 'button' }, r); x.textContent = '✕'; x.title = 'Supprimer de la bibliothèque'; x.onclick = function(){ var l2 = libLoad(), keep2 = l2[k]; delete l2[k]; libSave(l2); draw(); toast('« ' + esc(e2.name) + ' » supprimé.', [{ t: 'Annuler', go: true, f: function(){ var l3 = libLoad(); l3[k] = keep2; libSave(l3); draw(); } }], 6000); }; }); }
     q.oninput = draw; draw();
   }
   var _sr2 = soRender; soRender = function(){ _sr2(); var b = el('button', { type: 'button', title: 'Groupes déjà venus : enregistrer / recharger un groupe complet' }, null); b.textContent = '📚'; b.onclick = libPanel; var add = Array.prototype.find.call(soBar.querySelectorAll('button'), function(x){ return /Dupliquer/.test(x.textContent); }); soBar.insertBefore(b, add ? add.nextSibling : null); };
