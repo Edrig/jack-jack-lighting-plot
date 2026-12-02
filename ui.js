@@ -128,9 +128,18 @@
     if (!VIS()){
       var sm = menu('Partager ▾'); sm.s.className = 'sh-b go'; top.appendChild(sm.d);
       [['share', '🔗 Lien du plan (régie)'], ['fiche', '📄 Fiche technique PDF'], ['form', '✉ Formulaire à envoyer au groupe']].forEach(function(x){ var b = el('button', { type: 'button' }, sm.b, x[1]); b.onclick = function(){ sm.d.removeAttribute('open'); fire(x[0]); }; });
+      if (X && X.soForm){ var qf = el('button', { type: 'button' }, sm.b, '▦ QR formulaire de la soirée'); qf.onclick = function(){ sm.d.removeAttribute('open'); soFormQR(); }; }
       if (X && !SON){ var rb = el('button', { type: 'button' }, sm.b, '🎭 Lien plateau (lecture seule)'); rb.onclick = function(){ sm.d.removeAttribute('open'); roLink(); }; }
     }
   }
+  function soFormQR(){ if (!X || !X.soForm) return; var f = X.soForm(); if (!f.groups.length){ X.toast('Ajoute d\'abord les groupes de la soirée.'); return; }
+    var bd = modal('Formulaire de la soirée' + (f.date ? ' — ' + fmtDate(f.date) : ''));
+    el('p', null, bd, 'Un seul QR code pour toute la soirée, à montrer pendant l\'installation ou les balances : chaque groupe choisit qui il est (' + f.groups.join(', ') + ') puis remplit sa fiche.');
+    var q = el('div', { style: 'background:#fff;padding:10px;border-radius:8px;max-width:360px;margin:8px auto' }, bd);
+    X.qr(f.url).then(function(svgTxt){ q.innerHTML = svgTxt; var sv = q.querySelector('svg'); if (sv){ sv.style.width = '100%'; sv.style.height = 'auto'; sv.style.display = 'block'; } }, function(){ q.textContent = 'QR code indisponible hors ligne.'; });
+    var r = el('div', { 'class': 'sh-row' }, bd), c = el('button', { type: 'button', 'class': 'sh-b go' }, r, 'Copier le lien'); c.onclick = function(){ copy(f.url, 'Lien du formulaire de la soirée copié.'); };
+    var op = el('a', { 'class': 'sh-b', href: f.url, target: '_blank', rel: 'noopener' }, r, 'Ouvrir');
+    if (navigator.share){ var s = el('button', { type: 'button', 'class': 'sh-b' }, r, 'Partager…'); s.onclick = function(){ navigator.share({ url: f.url }).catch(function(){}); }; } }
   function roLink(){ if (!X) return; X.roLink().then(function(u){ var bd = modal('Lien plateau — lecture seule');
     el('p', null, bd, 'À envoyer à l\'équipe plateau : elle voit l\'implantation de chaque groupe de la soirée, sans pouvoir rien modifier ni enregistrer. Le lien est une photo du plan : renvoie-le si tu changes quelque chose.');
     var i = el('input', { readonly: '', value: u }, bd); i.onfocus = function(){ i.select(); };
@@ -275,6 +284,7 @@
     if (!VIS()){
       [['Fiche technique PDF', 'fiche'], ['Lien du plan (régie)', 'share'], ['Formulaire à envoyer au groupe', 'form'], ['Fiches reçues (Freebox)', 'inbox'], ['Soirées enregistrées', 'cloud'], ['Bibliothèque des groupes', 'lib'], ['Nouvelle soirée', 'newSo'], ['Setlist', 'setl']].forEach(function(a){ if (P[a[1]]()) L.push({ t: a[0], k: 'action', f: function(){ fire(a[1]); } }); });
       if (X && !SON) L.push({ t: 'Lien plateau (lecture seule)', k: 'action', f: roLink });
+      if (X && X.soForm) L.push({ t: 'QR formulaire de la soirée', k: 'action', f: soFormQR });
       if (window.UI_TAB) L.push({ t: 'Historique des modifications (Oops)', k: 'action', f: function(){ setView('plan', true); tab('oops'); } });
       var o = X && X.so(); if (o) o.groups.forEach(function(g, i){ L.push({ t: g.name || 'Groupe ' + (i + 1), k: 'groupe', f: function(){ X.go(i); } }); if (o.groups[i + 1]) L.push({ t: 'Changement ' + (g.name || '') + ' → ' + (o.groups[i + 1].name || ''), k: 'plateau', f: function(){ changeover(i); } }); });
     }

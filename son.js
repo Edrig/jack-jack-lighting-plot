@@ -435,7 +435,7 @@
     if (!has('s_pwr')){ var amps = PL.items.filter(function(it){ return /^s_(bass|gtr|keys|dj)$/.test(it.t); }), dr0 = PL.items.filter(function(it){ return it.t === 's_drum'; })[0];
       var spots = amps.concat(dr0 && p.pwr > amps.length ? [dr0] : []);
       spots.forEach(function(o){ var pw2 = addEl('s_pwr', o.x + (o.t === 's_drum' ? 80 : 50), o.y - 30); pw2.lbl = '16 A ' + (T[o.t] ? T[o.t].n.toLowerCase() : ''); }); }
-    autoPlace(rows); PL.sel = -1; plSave(); plDraw(); save(); render();
+    stageClamp(); autoPlace(rows); PL.sel = -1; plSave(); plDraw(); save(); render();
     if (window.toast) window.toast(rows.length + ' entrée' + (rows.length > 1 ? 's' : '') + (p.wedges ? ', ' + p.wedges + ' retours' : '') + ' importés : vérifie micros, pieds et placement.', [], 7000);
   }
   var rb = el('button', { type: 'button' }, pal); rb.textContent = '📄 Importer une fiche';
@@ -465,8 +465,12 @@
     if (D.inputs.length){ var b2 = el('button', { type: 'button' }, rout); b2.textContent = 'Ajouter à la suite'; b2.onclick = function(){ riderApply(p, false); rp.classList.remove('open'); rta.value = ''; rout.innerHTML = ''; }; } };
   // placement envoyé par le groupe (formulaire) : musiciens [nom, instruments, x%, y%] + matériel [type, x%, y%, mix]
   // x% : jardin → cour vu du public, y% : lointain → face, ramenés sur la zone de jeu du plan
+  // salle avec une zone de jeu déclarée (Toï Toï : entre les subs, derrière le bord de scène) : rien de posé en dehors
+  function stageClamp(){ var SG = window.STAGE_GEOM; if (!SG || SG.x0 == null) return;
+    PL.items.forEach(function(it){ if (it.perm || !/^(mus|s_|prato)/.test(it.t)) return; it.x = Math.max(SG.x0, Math.min(SG.x1, it.x)); it.y = Math.max(SG.y0, Math.min(SG.y1, it.y)); }); }
   function placeFrom(d, p){ var pl = d.pl || [], ob = d.ob || []; if (!pl.length && !ob.length) return false;
-    function X(v){ return VB.x + VB.width * (.12 + .76 * v / 100); } function Y(v){ return VB.y + VB.height * (.26 + .62 * v / 100); }
+    var SG = window.STAGE_GEOM || {}, hasB = SG.x0 != null;
+    function X(v){ return hasB ? SG.x0 + (SG.x1 - SG.x0) * v / 100 : VB.x + VB.width * (.12 + .76 * v / 100); } function Y(v){ return hasB ? SG.y0 + (SG.y1 - SG.y0) * v / 100 : VB.y + VB.height * (.26 + .62 * v / 100); }
     PL.items = PL.items.filter(function(it){ return it.perm; }); D.inputs = [];
     var OT = { wed: 's_max12', pied: 's_mic', amp_g: 's_gtr', amp_b: 's_bass', di: 's_di', pwr: 's_pwr' }, usedAmp = {};
     ob.forEach(function(b){ var t = OT[b[0]]; if (!t || !T[t]) return; var it = addEl(t, X(b[1]), Y(b[2])); if (b[0] === 'wed'){ it.rot = 180; if (b[3]) it.mix = +b[3]; } });

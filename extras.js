@@ -1483,7 +1483,7 @@
     T.mus = { n: 'Musicien', mode: '—', sym: 'mus', deco: true }; T.prato = { n: 'Praticable 2 × 1 m', mode: '—', sym: 'prato', deco: true };
     if (window.PAGE_MODE === 'son') plLoad();   // la page son écarte au chargement les types inconnus : on relit maintenant que musiciens et pratos existent
     var DECO = function(it){ return it && T[it.t] && T[it.t].deco; };
-    var MB = SHORT === 'Jack Jack' ? [105, 107, 1090, 513] : [360, 100, 1160, 700];   // zone de jeu (face en bas du plan)
+    var MB = SHORT === 'Jack Jack' ? [105, 107, 1090, 513] : [450, 110, 1074, 475];   // zone de jeu (face en bas du plan) ; Toï Toï : entre les subs, derrière le bord de scène (jamais sur la découpe)
     function mX(p){ return Math.round(MB[0] + p / 100 * (MB[2] - MB[0])); } function mY(p){ return Math.round(MB[1] + p / 100 * (MB[3] - MB[1])); }
     var PCOL = '#6A1B9A';
     function drawMus(g, it){ var x = it.x, y = it.y, K = PPM / 100, ins = String(it.ins || ''), c = PCOL;
@@ -2542,6 +2542,10 @@
     render: function(){ soRender(); }, stat: gStat, inbox: function(){ return INB.list; },
     chg: function(i){ var o = soLoad(); if (!o || !o.groups[i + 1]) return ''; soSync(o); o = soLoad(); return chgHTML(o.groups[i], o.groups[i + 1], false, o.groups.slice(i + 2)); },
     form: function(i){ var o = soLoad(), g = o ? o.groups[i] : null, nm = g ? g.name : (($('#plGroup') || {}).value || ''); return { name: nm, url: formUrl(nm, ($('#plDate') || {}).value || ''), date: ($('#plDate') || {}).value || '' }; },
+    // formulaire de la soirée : un seul lien / QR code, chaque groupe choisit qui il est
+    soForm: function(){ var o = soLoad(), dt = ($('#plDate') || {}).value || '', G = o ? o.groups.map(function(g){ return (g.name || '').trim(); }).filter(Boolean) : [];
+      return { url: BASE + (SHORT === 'Jack Jack' ? '' : 'toitoi/') + 'groupe.html?' + [dt ? 'd=' + dt : ''].concat(G.map(function(n){ return 'gs=' + encodeURIComponent(n); })).filter(Boolean).join('&'), date: dt, groups: G }; },
+    qr: function(url){ return loadQR().then(function(){ return qrSvg(url); }); },
     roLink: function(){ return encode(roPack()).then(function(c){ return location.origin + location.pathname + '#ro=' + c; }); }
   };
   // lien « plateau » en lecture seule pour l'équipe plateau : rien n'est enregistré sur l'appareil qui l'ouvre

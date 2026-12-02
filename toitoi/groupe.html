@@ -11,6 +11,7 @@
 <title>Toï Toï Le Zinc — Fiche du groupe</title>
 <style>
 *,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
 :root{--paper:#F2EDE0;--paper-dark:#E8DFC8;--ink:#1C1408;--ink-mid:#5C4A28;--ink-light:#9B8560;--rule:#C8B888;--gold:#B8860B;--teal:#00695C;
   --fn:'DM Mono',monospace;--fb:'DM Sans',sans-serif;--fd:'Playfair Display',serif}
 body{margin:0;background:var(--paper-dark);color:var(--ink);font:15px/1.45 var(--fb)}
@@ -117,6 +118,14 @@ textarea{min-height:110px;font:13px var(--fn)}
     <p class="ok" id="o-msg"></p>
   </section>
 </main>
+<main id="pick" hidden>
+  <section>
+    <h2 id="p-h">Soirée</h2>
+    <p style="font:700 20px var(--fd);margin:0 0 4px">Vous êtes qui ?</p>
+    <p class="hint" style="margin:0 0 10px">Touche le nom de ton groupe pour remplir sa fiche (placement, consignes lumière, setlist).</p>
+    <div id="p-list" style="display:grid;gap:8px"></div>
+  </section>
+</main>
 <main id="recv" hidden>
   <section>
     <h2>Fiche reçue</h2>
@@ -129,8 +138,8 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="../config.js?v=2612030044"></script>
-<script src="../consignes.js?v=2612030044"></script>
+<script src="../config.js?v=2612030051"></script>
+<script src="../consignes.js?v=2612030051"></script>
 <script>
 (function(){
   var IN_TT = /\/toitoi\/[^/]*$/.test(location.pathname);
@@ -138,6 +147,10 @@ textarea{min-height:110px;font:13px var(--fn)}
   if (IN_TT && /[?&]s=jj\b/.test(location.search)){ location.replace('../groupe.html' + location.search.replace(/[?&]s=jj\b/, '').replace(/^&/, '?') + location.hash); return; }
   var JJ = !IN_TT, SALLE = JJ ? 'Jack Jack' : 'Toï Toï Le Zinc';
   var REGIE = JJ ? 'vivarais51@gmail.com' : 'regie.toitoilezinc@gmail.com';
+  // pour le moment, pas de demandes son dans les formulaires (les deux salles) : seulement groupe, placement des musiciens, lumière et setlist
+  var NOSON = true;
+  if (NOSON){ document.getElementById('s-son').hidden = true; document.getElementById('f-obj').style.display = 'none'; document.getElementById('f-osel').style.display = 'none';
+    document.getElementById('sub').textContent = 'À remplir par le groupe : la régie récupère tes consignes lumière, ton placement et ta setlist directement dans ses plans.'; }
   if (JJ){ document.title = 'Jack Jack — Fiche lumière du groupe'; document.querySelector('h1').innerHTML = 'Jack Jack — <em>Fiche lumière du groupe</em>';
     document.getElementById('sub').textContent = 'À remplir par le groupe avant la date : la régie lumière récupère tes consignes et ta setlist directement dans son plan.';
     document.getElementById('s-son').hidden = true; document.getElementById('r-son').hidden = true;
@@ -169,6 +182,7 @@ textarea{min-height:110px;font:13px var(--fn)}
         + (d.pl && d.pl.length ? '<li><span class="k">Scène</span> ' + d.pl.length + ' musicien' + (d.pl.length > 1 ? 's' : '') + (d.ob ? ' · ' + d.ob.filter(function(b){ return b[0] === 'wed'; }).length + ' retours' : '') + '<div style="margin-top:6px">' + STAGE.svg(d.pl, { max: 420, ob: d.ob }) + '</div>' + (d.plt ? '<div style="font-size:12px;margin-top:4px">' + esc(d.plt) + '</div>' : '') + '</li>' : '')
         + '<li><span class="k">Lumière</span> ' + ((d.tags || []).length ? esc(d.tags.join(', ')) : 'pas de consignes') + (sl ? ' · ' + sl + ' morceaux' : '') + '</li></ul>';
       $('#r-son').href = ROOT + 'toitoi/son.html#grp=' + m[1];
+      if (!JJ) $('#r-son').hidden = !(d.rider || d.w || d.bl || d.pw || (d.ob && d.ob.length));
       $('#r-lum').href = ROOT + (JJ ? '' : 'toitoi/') + 'index.html#grp=' + m[1];
     }, function(){ $('#r-sum').textContent = 'Lien incomplet ou abîmé : demande au groupe de le renvoyer.'; });
     return;
@@ -176,7 +190,22 @@ textarea{min-height:110px;font:13px var(--fn)}
 
   // ── formulaire ──
   var q = new URLSearchParams(location.search);
-  if (q.get('g')) $('#f-name').value = q.get('g');
+  // ── formulaire d'une soirée (?gs=…&gs=…&d=…) : un seul QR code pour tous les groupes, chacun choisit qui il est ──
+  var GS = q.getAll('gs').map(function(x){ return x.trim(); }).filter(Boolean);
+  if (GS.length && !q.get('g')){
+    $('#form').hidden = true; $('#bar').hidden = true; $('#pick').hidden = false;
+    var dd = q.get('d') || '', dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dd), dl = '';
+    try { if (dm) dl = new Date(+dm[1], +dm[2] - 1, +dm[3]).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch(e){}
+    $('#p-h').textContent = SALLE + (dl ? ' · ' + dl : '');
+    function go(nm){ var u = new URLSearchParams(location.search); if (nm) u.set('g', nm); else u.set('g', ' '); location.href = location.pathname + '?' + u.toString(); }
+    GS.concat(['']).forEach(function(nm){ var b = document.createElement('button'); b.type = 'button'; b.className = nm ? 'btn' : 'btn sec'; b.style.cssText = 'width:100%;text-align:left;font:600 17px var(--fb);padding:15px 16px';
+      b.textContent = nm || 'Autre groupe (pas dans la liste)'; b.onclick = function(){ go(nm); }; $('#p-list').appendChild(b); });
+    return;
+  }
+  if (GS.length){ var bk = document.createElement('p'); bk.style.cssText = 'margin:8px 0 0'; var a = document.createElement('a'); a.href = '#'; a.textContent = '← Pas vous ? Choisir un autre groupe';
+    a.style.cssText = 'font:13px var(--fn);color:var(--gold)'; a.onclick = function(e){ e.preventDefault(); var u = new URLSearchParams(location.search); u.delete('g'); location.href = location.pathname + '?' + u.toString(); };
+    bk.appendChild(a); document.querySelector('header').appendChild(bk); }
+  if (q.get('g') && q.get('g').trim()) $('#f-name').value = q.get('g').trim();
   if (q.get('d')) $('#f-date').value = q.get('d');
   var KEY = 'fiche-groupe:' + (JJ ? 'jj:' : '') + (q.get('g') || '');
   var tags = [], tg = $('#f-tags');
@@ -221,7 +250,7 @@ textarea{min-height:110px;font:13px var(--fn)}
     if (d.state === 'lecture') st.textContent = 'Lecture du PDF…';
     else if (d.state === 'erreur') st.textContent = 'Texte illisible (PDF scanné ?) : le fichier sera simplement joint.';
     else if (d.g){ var g = d.g; st.textContent = (g.rid.length ? g.rid.length + ' lignes d\'input list repérées · ' : '') + (g.sl.length ? g.sl.length + ' morceaux possibles · ' : '') + g.lines.length + ' lignes de texte';
-      if (g.rid.length && !JJ) act('→ Input list (' + g.rid.length + ')', function(){ fill('in', g.rid, 'Input list'); });
+      if (g.rid.length && !NOSON) act('→ Input list (' + g.rid.length + ')', function(){ fill('in', g.rid, 'Input list'); });
       if (g.sl.length) act('→ Setlist (' + g.sl.length + ')', function(){ fill('sl', slNorm(g.sl), 'Setlist'); });
       act('Voir le texte', function(){ var pre = c.querySelector('pre'); if (pre){ pre.remove(); return; } pre = document.createElement('pre'); pre.textContent = g.lines.join('\n'); c.appendChild(pre); }); }
     else if (/^image\//.test(d.f.type)) st.textContent = 'Photo : jointe telle quelle.';
@@ -230,7 +259,7 @@ textarea{min-height:110px;font:13px var(--fn)}
       var d = { f: f }; DOCS.push(d);
       if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)){ d.state = 'lecture'; pdfText(f).then(function(t){ d.state = 'ok'; d.g = guess(t);
           // champ vide + contenu clair : on remplit tout de suite
-          if (!JJ && d.g.rid.length >= 4 && !$('#f-in').value.trim()) fill('in', d.g.rid, 'Input list');
+          if (!NOSON && d.g.rid.length >= 4 && !$('#f-in').value.trim()) fill('in', d.g.rid, 'Input list');
           if (d.g.sl.length >= 3 && d.g.rid.length < 4 && !$('#f-sl').value.trim()) fill('sl', slNorm(d.g.sl), 'Setlist');
           drawDocs(); }, function(){ d.state = 'erreur'; drawDocs(); }); } });
     this.value = ''; drawDocs(); };
@@ -273,15 +302,15 @@ textarea{min-height:110px;font:13px var(--fn)}
   (function(){ var w = $('#f-tpl'), lb = document.createElement('span'); lb.className = 'hint'; lb.style.cssText = 'margin:0 4px 0 0;align-self:center'; lb.textContent = 'Partir d\'un modèle :'; w.appendChild(lb);
     Object.keys(STAGE.TPL).concat(['vide']).forEach(function(k){ var t = STAGE.TPL[k], x = document.createElement('button'); x.type = 'button'; x.textContent = t ? t.n : 'Vide';
       x.onclick = function(){ var named = PL.some(function(p){ return p[0].trim(); }); if ((named || OB.length > 0) && !confirm('Remplacer le placement actuel' + (named ? ' (les prénoms seront effacés)' : '') + ' ?')) return;
-        PL = t ? t.pl.map(function(m){ return ['', m[0], m[1], m[2]]; }) : []; OB = t && !JJ ? t.ob.map(function(b){ return b.slice(); }) : []; SEL = null; drawPl(); keep();
+        PL = t ? t.pl.map(function(m){ return ['', m[0], m[1], m[2]]; }) : []; OB = t && !NOSON ? t.ob.map(function(b){ return b.slice(); }) : []; SEL = null; drawPl(); keep();
         var f = $('#f-mus').querySelector('input'); if (f) f.focus(); }; w.appendChild(x); }); })();
   $('#f-madd').onclick = function(){ var xy = autoPos(''); PL.push(['', '', xy[0], xy[1]]); drawPl(); keep(); var ins = $('#f-mus').querySelectorAll('input'); ins[ins.length - 1].focus(); };
   var F = ['name', 'date', 'ct', 'tel', 'mail', 'in', 'w', 'bl', 'pw', 'n', 'sl', 'plt'];
   // brouillon gardé sur l'appareil du groupe
-  try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && q.get('g')) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; PL = dr.pl || []; OB = JJ ? [] : (dr.ob || []); } } catch(e){}
+  try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && (q.get('g') || '').trim()) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; PL = dr.pl || []; OB = NOSON ? [] : (dr.ob || []); } } catch(e){}
   if (!PL.length) PL = [['', 'Chant', 50, 72]];
   function data(){ var d = { v: 1, tags: tags }; if (DOCS.length) d.att = DOCS.map(function(x){ return x.f.name; }); F.forEach(function(k){ var v = $('#f-' + k).value.trim(); if (v) d[k === 'in' ? 'rider' : k] = k === 'w' ? +v : v; });
-    var pl = PL.filter(function(p){ return p[0].trim() || p[1]; }).map(function(p){ return [p[0].trim(), p[1], p[2], p[3]]; }); if (pl.length && !(pl.length === 1 && !pl[0][0])) d.pl = pl; if (OB.length && !JJ) d.ob = OB.map(function(b){ return b.slice(); }); return d; }
+    var pl = PL.filter(function(p){ return p[0].trim() || p[1]; }).map(function(p){ return [p[0].trim(), p[1], p[2], p[3]]; }); if (pl.length && !(pl.length === 1 && !pl[0][0])) d.pl = pl; if (OB.length && !NOSON) d.ob = OB.map(function(b){ return b.slice(); }); return d; }
   function keep(){ try { var d = {}; F.forEach(function(k){ d[k] = $('#f-' + k).value; }); d.tags = tags; d.pl = PL; d.ob = OB; localStorage.setItem(KEY, JSON.stringify(d)); } catch(e){} }
   F.forEach(function(k){ $('#f-' + k).addEventListener('input', keep); }); $('#f-sl').addEventListener('input', function(){ clearTimeout(warnTags.t); warnTags.t = setTimeout(warnTags, 400); });
   drawTags(); drawPl();
@@ -290,7 +319,7 @@ textarea{min-height:110px;font:13px var(--fn)}
     encode(d).then(function(c){
       var url = ROOT + (JJ ? '' : 'toitoi/') + 'groupe.html#r=' + c;
       $('#o-url').value = url; $('#out').classList.add('on'); $('#out').scrollIntoView({ behavior: 'smooth' });
-      $('#o-mail').href = 'mailto:' + REGIE + '?subject=' + encodeURIComponent('Fiche technique ' + d.name + (d.date ? ' — ' + d.date : '')) + '&body=' + encodeURIComponent('Bonjour,\n\nVoici notre fiche pour le ' + (JJ ? 'Jack Jack (consignes lumière et setlist)' : 'Toï Toï (son, lumière, setlist)') + ' :\n' + url + (d.att ? '\n\nEn pièces jointes : ' + d.att.join(', ') : '') + '\n\nÀ bientôt,\n' + (d.ct || d.name));
+      $('#o-mail').href = 'mailto:' + REGIE + '?subject=' + encodeURIComponent('Fiche technique ' + d.name + (d.date ? ' — ' + d.date : '')) + '&body=' + encodeURIComponent('Bonjour,\n\nVoici notre fiche pour le ' + (NOSON ? SALLE + ' (consignes lumière, placement et setlist)' : 'Toï Toï (son, lumière, setlist)') + ' :\n' + url + (d.att ? '\n\nEn pièces jointes : ' + d.att.join(', ') : '') + '\n\nÀ bientôt,\n' + (d.ct || d.name));
       var files = DOCS.map(function(x){ return x.f; }), withF = files.length && navigator.canShare && navigator.canShare({ files: files });
       $('#o-share').hidden = !navigator.share; $('#o-share').textContent = withF ? 'Partager avec les fichiers…' : 'Partager…';
       $('#o-share').onclick = function(){ var sd = { title: 'Fiche ' + d.name, text: 'Fiche ' + d.name + ' : ' + url }; if (withF) sd.files = files; else sd.url = url; navigator.share(sd).catch(function(){}); };
