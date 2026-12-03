@@ -125,7 +125,8 @@
     '.son-h{font:600 11px var(--fn,monospace);letter-spacing:.08em;text-transform:uppercase;margin:12px 0 4px;color:var(--gold,#B8860B)}'
   ].join('\n');
 
-  var MICS = C.mics.concat(C.dis).map(function(m){ return m[0]; });
+  var SUBS = C.subs || [];   // [micro demandé, remplaçant, micro du stock utilisé] : « SM58 sans grille » à la place d'un SM57
+  var MICS = C.mics.concat(C.dis).map(function(m){ return m[0]; }).concat(SUBS.map(function(x){ return x[1]; }));
   var PAIRS = (C.multi || {}).pairs || 8;
   function multis(){ return PL.items.filter(function(it){ return it.t === 's_multi'; }); }
   function multiName(u){ var m = multis().filter(function(x){ return x.uid === u; })[0]; return m ? (m.lbl || 'Multi') : ''; }
@@ -188,7 +189,7 @@
     add.onclick = function(){ D.outs.push({ n: '', dest: '' }); save(); renderOuts(); var ins = outBox.querySelectorAll('tbody tr input'); var last = ins[ins.length - 2]; if (last) last.focus(); }; }
   function check(){
     var used = {}, ko = [], info = [];
-    D.inputs.forEach(function(r){ if (r.mic) used[r.mic] = (used[r.mic] || 0) + 1; });
+    D.inputs.forEach(function(r){ if (!r.mic) return; var sb = SUBS.filter(function(x){ return x[1] === r.mic; })[0], k = sb ? sb[2] : r.mic; used[k] = (used[k] || 0) + 1; });
     Object.keys(used).forEach(function(k){ if (/stéréo/i.test(k)) used[k] = Math.ceil(used[k] / 2); }); // une DI stéréo = 2 entrées
     C.mics.concat(C.dis).forEach(function(m){ if ((used[m[0]] || 0) > m[1]) ko.push(m[0] + ' : ' + used[m[0]] + ' / ' + m[1]); });
     var pg = D.inputs.filter(function(r){ return r.pied === 'Grand'; }).length, pp = D.inputs.filter(function(r){ return r.pied === 'Petit'; }).length, pb = D.inputs.filter(function(r){ return r.pied === 'Batterie'; }).length;
@@ -398,7 +399,7 @@
   }
   // ── import d'une fiche technique / rider collée en texte ──
   var EN = [[/lead ?vo|main ?vo|chant ?lead|chant principal|\blead\b/i, 'Chant lead'], [/\bbv\b|backing|ch(œ|oe)ur|back ?vo/i, 'Chœur'], [/vox|vocal|voix|chant|\bmc\b/i, 'Chant'], [/kick|bd\b|bass ?drum|\bgc\b|grosse caisse/i, 'Grosse caisse'], [/snare|\bsd\b|caisse claire|\bcc\b/i, 'Caisse claire'], [/hi.?hat|\bhh\b|charley|charleston/i, 'Charleston'],
-    [/floor ?tom|tom ?basse|\bft\b|tom ?3/i, 'Tom basse'], [/rack ?tom|\btom\b/i, 'Tom'], [/\boh\b.*\b(l|left|jar|g)\b|overhead.*\b(l|left)\b/i, 'OH jardin'], [/\boh\b.*\b(r|right|cour|d)\b|overhead.*\b(r|right)\b/i, 'OH cour'], [/\boh\b|overhead/i, 'OH'],
+    [/floor ?tom|tom ?basse|\bft\b|tom ?3/i, 'Tom basse'], [/rack ?tom|\btom\b/i, 'Tom'], [/\boh\b.*\b(l|left|jar\w*|g|gauche)\b|overhead.*\b(l|left|jar\w*|gauche)\b/i, 'OH jardin'], [/\boh\b.*\b(r|right|cour|d|droite)\b|overhead.*\b(r|right)\b/i, 'OH cour'], [/\boh\b|overhead/i, 'OH'],
     [/contrebasse|double ?bass|upright/i, 'Contrebasse'], [/\bbass|basse/i, 'Basse'], [/acoustic|acoustique|folk/i, 'Guitare acoustique'], [/guitar|guitare|\bgtr\b|gratte/i, 'Guitare'],
     [/keys?\b|key ?board|clavier|piano|synth|rhodes|organ|orgue|nord/i, 'Clavier'], [/\bdj\b|djm|cdj|platine|turntable/i, 'DJ'], [/laptop|\bpb\b|play ?back|track|ordi|sampler|spd/i, 'Ordi'],
     [/violin|violon/i, 'Violon'], [/cello|violoncelle/i, 'Violoncelle'], [/sax/i, 'Sax'], [/trumpet|trompette/i, 'Trompette'], [/trombone/i, 'Trombone'], [/flute|flûte/i, 'Flûte'], [/accord[ée]on/i, 'Accordéon'], [/cajon/i, 'Cajon'], [/conga|bongo|percu/i, 'Percussions'],
@@ -431,6 +432,7 @@
       var cols = rest.split(/\t|\s+[-–|;]\s+|;|\|| {2,}/).map(function(c){ return c.trim(); }).filter(Boolean), src = cols[0] || rest;
       var tr = EN.filter(function(x){ return x[0].test(src); })[0], name = tr ? tr[1] : src.replace(new RegExp(MICRE.source, 'gi'), ' ').replace(/\b(grand|petit|court|long)\s+pied\b|\bpied\s+(grand|petit|court|long)\b|\bxlr\b|\(\s*\)/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 30) || src.slice(0, 30);
       if (tr && tr[1] === '') return;
+      if (tr && /^(Grosse caisse|Caisse claire)$/.test(name)) name += /\b(in|inside|int[ée]rieur)\b/i.test(src) ? ' in' : /\b(out|outside|ext[ée]rieur)\b/i.test(src) ? ' out' : /\b(top|dessus|haut)\b/i.test(src) ? ' dessus' : /\b(bottom|bot|btm|dessous|bas)\b/i.test(src) ? ' dessous' : '';
       if (!tr && !MICRE.test(rest) && (/[\[\]{}=<>@#%*_~^|\\]/.test(src) || (src.match(/[A-Za-zÀ-ÿ]/g) || []).length < src.replace(/\s/g, '').length * .7 || !/[A-Za-zÀ-ÿ]{3,}/.test(src) || src.split(/\s+/).length > 6)) return;   // texte illisible (OCR)
       var side = /\b(l|left|g|gauche|jar)\b/i.test(src) ? ' L' : /\b(r|right|d|droite|cour)\b/i.test(src) ? ' R' : '';
       if (side && /Clavier|DJ|Ordi|Percussions/.test(name)) name += side;
@@ -469,6 +471,9 @@
     if (any(/^DJ/) && !has('s_dj')) addEl('s_dj', cx, mid + 60);
     var nw = PL.items.filter(function(it){ return /^s_max1[25]$/.test(it.t) && !/non utilis/i.test(it.lbl || ''); }).length;
     for (var i = nw; i < p.wedges; i++){ var k = i - nw, n = p.wedges - nw; var wd = addEl('s_max12', cx + (k - (n - 1) / 2) * Math.min(120, 440 / Math.max(1, n - 1)), front + 25); wd.rot = 180; if (!wd.mix) wd.mix = Math.min(k + 1 + nw, (C.mixes || [1, 2, 3, 4, 5, 6]).length); }
+    var subFix = function(){ SUBS.forEach(function(x){ var st = (C.mics.filter(function(m){ return m[0] === x[0]; })[0] || [])[1] || 0, rs = D.inputs.filter(function(r){ return r.mic === x[0]; }), over = rs.length - st;
+      if (over <= 0) return; var cand = rs.filter(function(r){ return !/Grosse caisse|Caisse claire|Charleston|Tom|OH/.test(r.src); }).reverse().concat(rs.slice().reverse());
+      for (var i = 0, done = []; i < cand.length && done.length < over; i++) if (done.indexOf(cand[i]) < 0){ cand[i].mic = x[1]; cand[i].note = (cand[i].note ? cand[i].note + ' · ' : '') + 'à la place d\'un ' + x[0].replace(/^Shure /, ''); done.push(cand[i]); } }); };
     var rows = p.inputs.map(function(q){ var f = freeDL(null) || [C.boxes[0][0], ''], r = { src: q.src, mic: micFromTxt(q.micTxt), pied: standFix(q.stand), ph: q.ph, sb: f[0], 'in': f[1], note: q.note }; D.inputs.push(r);
       if (q.micTxt === 'XLR'){ r.mic = 'Ligne XLR (direct)'; r.pied = r.pied || 'Sans'; }   // simulateur d'ampli, sortie ligne : pas de micro ni de DI
       var hadMic = !!r.mic, isDI = /^(di|j48|prod)/i.test(q.micTxt || ''); if (!(isDI && !gFor(r.src))) guess(r);
@@ -478,6 +483,7 @@
       var cat = (C.mics || []).concat(C.dis || []).filter(function(m){ return m[0] === r.mic; })[0]; if (cat && cat[2]) r.ph = true;
       else if (!cat && /km ?18\d|sm ?81|c ?414|ae ?3000|atm ?350|ksm|neumann|dpa|4099|sm ?94|surface|statique|condens/i.test((r.mic || '') + ' ' + (q.micTxt || '') + ' ' + (q.note || ''))) r.ph = true;
       return r; });
+    subFix();
     // musiciens de la fiche, placés à leur instrument (mêmes musiciens que le plan lumière)
     if (p.mus && p.mus.length && !PL.items.some(function(it){ return it.t === 'mus'; }) && T.mus){ var K = (typeof PPM !== 'undefined' ? PPM : 100) / 100, sing = 0, fr = front - 90;
       var at = function(t){ return PL.items.filter(function(it){ return it.t === t; })[0]; };
