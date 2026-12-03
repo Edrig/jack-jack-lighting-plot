@@ -155,7 +155,7 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 ## Campagne du 03/12/2026
 
-123 contrôles automatiques : **122 OK**, **1 KO**.
+131 contrôles automatiques : **131 OK**, **0 KO**.
 
 | Test | Résultat |
 |---|---|
@@ -269,7 +269,15 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 | 6.x sans erreur | OK |
 | 6.7 musicien du plateau son visible sur le plan lumière | OK |
 | 6.7b sans erreur | OK |
-| form : non joué | KO :  |
+| 7.1 formulaire de la soirée : choisir son groupe | OK |
+| 7.2 préparer l'envoi : lien régie #r= → plan #grp= | OK |
+| 7.4 PDF texte joint : input list et setlist repérées | OK |
+| 7.4b photo lue par OCR | OK |
+| 7.x sans erreur (formulaire) | OK |
+| 7.3 fiche reçue appliquée au groupe et rangée dans 📚 | OK |
+| 7.5 / 8.2 champs piégés affichés en texte, rien exécuté | OK |
+| 7.3b sans erreur | OK |
+| 7.6 formulaire Jack Jack (lumière seule) | OK |
 | 8.1 CSP sur chaque page, sans unsafe-eval ni joker | OK |
 | 8.4 / 8.5 serveur Freebox (22 contrôles) | OK |
 | 8.2 liens #impl= et #ro= piégés : rien exécuté | OK |
