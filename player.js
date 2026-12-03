@@ -85,15 +85,18 @@
   var LV = { ws: null, m: null, h: null, st: null, retry: null, pk: {}, req: {}, raw: '', log: [] };
   function lvLog(t){ LV.log.push(new Date().toTimeString().slice(0, 8) + ' · ' + t); if (LV.log.length > 12) LV.log.shift(); }
   function liveOn(){ return lsx('slp-live') === '1'; }
+  // formes d'onde gardées sur l'appareil : affichage immédiat au prochain lancement du même fichier
+  function pkSave(path, pk){ try { localStorage.setItem('slp-pk:' + path, JSON.stringify({ p: pk.p.map(function(v){ return Math.round(v * 100); }), d: pk.d })); } catch(e){} }
+  function pkLoad(path){ if (LV.pk[path]) return LV.pk[path]; try { var o = JSON.parse(localStorage.getItem('slp-pk:' + path) || 'null'); if (o && Array.isArray(o.p)){ LV.pk[path] = { p: o.p.map(function(v){ return Math.max(0, Math.min(1, (+v || 0) / 100)); }), d: +o.d || 0 }; return LV.pk[path]; } } catch(e){} return null; }
   function liveSend(o){ if (LV.ws && LV.ws.readyState === 1){ try { LV.ws.send(JSON.stringify(o)); return true; } catch(e){} } return false; }
   function liveConnect(){ if (LV.ws || !liveOn()) return; var ws; try { ws = new WebSocket('ws://127.0.0.1:20810'); } catch(e){ return; } LV.ws = ws;
     ws.onmessage = function(ev){ var m; try { m = JSON.parse(ev.data); } catch(e){ lvLog('message illisible'); return; } if (!m || typeof m !== 'object') return;
       if (m.k === 'peaks') lvLog('forme d\'onde reçue : ' + (Array.isArray(m.p) ? m.p.length + ' points, ' + (+m.d || 0).toFixed(1) + ' s' : 'vide') + ' · ' + String(m.path || '').split(/[\\/]/).pop()); else LV.raw = String(ev.data).slice(0, 2000);
-      if (m.k === 'peaks' && typeof m.path === 'string' && Array.isArray(m.p)){ LV.pk[m.path] = { p: m.p.slice(0, 2000).map(function(v){ return Math.max(0, Math.min(1, +v || 0)); }), d: +m.d || 0 }; return; }
+      if (m.k === 'peaks' && typeof m.path === 'string' && Array.isArray(m.p)){ LV.pk[m.path] = { p: m.p.slice(0, 2000).map(function(v){ return Math.max(0, Math.min(1, +v || 0)); }), d: +m.d || 0 }; pkSave(m.path, LV.pk[m.path]); return; }
       if (m.k !== 'live') return;
       m = { play: !!m.play, tempo: +m.tempo || 120, beat: +m.beat || 0, track: String(m.track || '').slice(0, 120), clip: String(m.clip || '').slice(0, 120), warp: !!m.warp,
             pos: m.pos == null ? null : +m.pos || 0, len: +m.len || 0, path: typeof m.path === 'string' ? m.path.slice(0, 600) : '', peaks: !!m.peaks, perr: String(m.perr || '').slice(0, 120) };
-      LV.m = m; if (m.path && m.peaks && !LV.pk[m.path] && !LV.req[m.path]){ LV.req[m.path] = 1; lvLog('forme d\'onde demandée : ' + m.path.split(/[\\/]/).pop() + (liveSend({ cmd: 'peaks', path: m.path }) ? '' : ' (envoi impossible)')); }
+      LV.m = m; if (m.path) pkLoad(m.path); if (m.path && m.peaks && !LV.pk[m.path] && !LV.req[m.path]){ LV.req[m.path] = 1; lvLog('forme d\'onde demandée : ' + m.path.split(/[\\/]/).pop() + (liveSend({ cmd: 'peaks', path: m.path }) ? '' : ' (envoi impossible)')); }
       if (LV.h) LV.h(m); if (LV.st) LV.st(); };
     ws.onopen = function(){ lvLog('connecté à Live'); };
     ws.onclose = function(){ lvLog('déconnecté'); LV.ws = null; LV.m = null; LV.req = {}; if (LV.st) LV.st(); if (liveOn()){ clearTimeout(LV.retry); LV.retry = setTimeout(liveConnect, 2000); } };

@@ -288,8 +288,12 @@ class PlanFeu(object):
         self._c = c_instance
         self._clients = []
         self._last = 0.0
-        self._peaks = {}           # chemin → pics (ou None si illisible)
+        self._peaks = {}           # chemin → pics (dict) ou raison (texte) si illisible
         self._busy = set()
+        self._queue = []           # fichiers à analyser, dans l'ordre
+        self._fresh = []           # formes d'onde prêtes, à envoyer aux pages
+        self._scan_t = 0.0
+        self._worker = None
         self._srv = None
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -346,6 +350,14 @@ class PlanFeu(object):
         try:
             self._poll()
             now = time.time()
+            if now - self._scan_t >= 3.0:        # toutes les 3 s : formes d'onde de tous les clips audio du set, d'avance
+                self._scan_t = now
+                self._scan()
+            while self._fresh:
+                path = self._fresh.pop(0)
+                pk = self._peaks.get(path)
+                if isinstance(pk, dict):
+                    self._broadcast(json.dumps({'k': 'peaks', 'path': path, 'p': pk['p'], 'd': pk['d']}))
             if now - self._last >= SEND_EVERY and any(c.ok for c in self._clients):
                 self._last = now
                 self._broadcast(json.dumps(self._state()))
@@ -384,6 +396,9 @@ class PlanFeu(object):
             if not cl.ok:
                 if not handshake(cl):
                     continue
+                for path, pk in list(self._peaks.items()):     # nouvelle page : toutes les formes d'onde déjà prêtes
+                    if isinstance(pk, dict):
+                        cl.send_text(json.dumps({'k': 'peaks', 'path': path, 'p': pk['p'], 'd': pk['d']}))
                 cl.flush()
             for txt in frames(cl):
                 self._command(txt, cl)
@@ -450,13 +465,7 @@ class PlanFeu(object):
             path = getattr(clip, 'file_path', '') or ''
             st['path'] = path
             if path and path not in self._peaks and path not in self._busy:
-                self._busy.add(path)
-                if threading is None:
-                    self._compute(path)       # pas de fil d'exécution : calcul direct (une fois par fichier)
-                else:
-                    th = threading.Thread(target=self._compute, args=(path,))
-                    th.daemon = True
-                    th.start()
+                self._want(path, first=True)     # le clip en cours passe devant
             pk = self._peaks.get(path)
             st['peaks'] = isinstance(pk, dict)
             if isinstance(pk, str):
@@ -465,12 +474,51 @@ class PlanFeu(object):
                 st['perr'] = 'clip sans fichier'
         return st
 
+    def _want(self, path, first=False):
+        if path in self._peaks or path in self._busy:
+            if first and path in self._queue:
+                self._queue.remove(path)
+                self._queue.insert(0, path)
+            return
+        self._busy.add(path)
+        if first:
+            self._queue.insert(0, path)
+        else:
+            self._queue.append(path)
+        if threading is None:
+            while self._queue:
+                self._compute(self._queue.pop(0))
+        elif self._worker is None or not self._worker.is_alive():
+            self._worker = threading.Thread(target=self._work)
+            self._worker.daemon = True
+            self._worker.start()
+
+    def _work(self):
+        while self._queue:
+            try:
+                path = self._queue.pop(0)
+            except IndexError:
+                break
+            self._compute(path)
+
+    def _scan(self):
+        try:
+            for t in self._c.song().tracks:
+                for slot in t.clip_slots:
+                    if slot.has_clip and slot.clip.is_audio_clip:
+                        path = getattr(slot.clip, 'file_path', '') or ''
+                        if path:
+                            self._want(path)
+        except Exception:
+            pass
+
     def _compute(self, path):
         try:
             self._peaks[path] = peaks_of(path)
         except Exception as e:
             self._peaks[path] = 'lecture impossible : %s' % e
         self._busy.discard(path)
+        self._fresh.append(path)
 
     def _msg(self, txt):
         try:
