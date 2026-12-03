@@ -79,6 +79,8 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.17 | ☁ : supprimer une soirée de la Freebox, de GitHub, ou d'un seul des deux quand elle est aux deux endroits **(auto)** | Seule la copie choisie disparaît de la liste ; confirmation demandée |
 | 4.18 | Soirée ☁ ouverte avec son mot de passe, puis Lumière → Son → Lumière **(auto)** | Même soirée et même groupe des deux côtés, mot de passe jamais redemandé |
 | 4.19 | 💾 Fichier puis 📂 Ouvrir un fichier sur un autre appareil sans réseau **(auto)** | Fichier chiffré avec les deux parties ; soirée retrouvée avec le mot de passe |
+| 4.20 | Ctrl+F sur les pages lumière et son **(auto, Freebox simulée)** | Sans soirée ouverte : panneau ☁ ; ensuite : enregistrement direct, message « enregistrée » |
+| 4.21 | Ctrl+F alors que la partie a été modifiée ailleurs **(auto)** | Avertissement avec « Recharger » / « Écraser quand même », rien n'est écrasé |
 | 4.14 | Fiche reçue pour un groupe déjà préparé (lumière) : setlist, consignes, notes différentes **(auto)** | Fenêtre « ce qui change » ; en fusion, mes couleurs et notes restent sur les morceaux en commun ; « ↶ Revenir à ma version » rend la préparation d'avant |
 | 4.15 | Même chose côté son (input list) **(auto)** | En fusion, mes micros et entrées gardés sur les sources en commun, pas d'entrée en double ; retour à ma version possible |
 | 4.16 | « Plus tard » dans la fenêtre **(auto)** | Rien n'est appliqué, la fiche est dans 📚 (🕘) |
