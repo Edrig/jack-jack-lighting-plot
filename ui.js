@@ -98,7 +98,7 @@
   }
   if (SL){
     var bk = $('#back'); if (bk){ var a1 = ri('plan', 'Plan', null, { href: bk.getAttribute('href') }); bk.classList.add('sh-px'); }
-    $$('.vsw a').forEach(function(a){ ri(/Son/.test(a.textContent) ? 'son' : 'lum', a.textContent.replace(/[^\wÀ-ÿ ]/g, '').trim(), null, a.classList.contains('on') ? { href: a.getAttribute('href'), 'aria-current': 'page' } : { href: a.getAttribute('href') }); });
+    // vue lumière / son : en bas du menu (avec thème, régie, aide)
     var vs = $('.vsw'); if (vs) vs.classList.add('sh-px');
   }
   var RX = {};
@@ -109,6 +109,8 @@
     RX.lib = ri('lib', 'Groupes', function(){ fire('lib'); });
   }
   el('div', { 'class': 'sh-sp' }, R);
+  if (SL){ el('div', { 'class': 'sh-sep' }, R);
+    $$('.vsw a').forEach(function(a){ ri(/Son/.test(a.textContent) ? 'son' : 'lum', a.textContent.replace(/[^\wÀ-ÿ ]/g, '').trim(), null, a.classList.contains('on') ? { href: a.getAttribute('href'), 'aria-current': 'page' } : { href: a.getAttribute('href') }); }); }
   RX.theme = ri('theme', 'Thème', function(){ fire('theme'); setTimeout(railLabels, 50); });
   RX.lock = ri('lock', 'Régie', function(){ fire('lock'); });
   RX.help = ri('help', 'Aide', function(){ fire('help'); });

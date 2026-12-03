@@ -94,6 +94,8 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 2.31 | Oops après des modifs du plan, de la feuille de route, du son ou de la setlist **(auto)** | Une ligne par modif, avec ce qui a changé et le groupe |
 | 2.32 | Clic sur une ligne de Oops **(auto)** | La soirée revient comme avant cette action ; le retour s'ajoute à Oops (on peut y revenir) |
 | 2.33 | Page lumière : rail | Plus de page « Consignes » : consignes, notes et setlist se font dans Setlist |
+| 2.34 | Page son **(auto)** | Plateau verrouillé par défaut, palette masquée ; ✎ déverrouille ; choix retenu |
+| 2.35 | Setlist sur ordinateur | 💡 Lumière / 🎚 Son en bas du menu de gauche |
 | 4.14 | Fiche reçue pour un groupe déjà préparé (lumière) : setlist, consignes, notes différentes **(auto)** | Fenêtre « ce qui change » ; en fusion, mes couleurs et notes restent sur les morceaux en commun ; « ↶ Revenir à ma version » rend la préparation d'avant |
 | 4.15 | Même chose côté son (input list) **(auto)** | En fusion, mes micros et entrées gardés sur les sources en commun, pas d'entrée en double ; retour à ma version possible |
 | 4.16 | « Plus tard » dans la fenêtre **(auto)** | Rien n'est appliqué, la fiche est dans 📚 (🕘) |

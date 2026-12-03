@@ -870,7 +870,7 @@
     var _sh = show; show = function(v){ _sh.apply(this, arguments); if (ready && !ro() && (v === 'grill' || v === 'sol')) try { localStorage.setItem(KV, v); } catch(e){} };
     var go = function(fn){ if (document.readyState === 'complete') setTimeout(fn, 0); else window.addEventListener('load', function(){ setTimeout(fn, 0); }); };   // après tous les scripts de la page
     go(function(){ if (!ro()){ var v = lsx(KV), e = lsx(KE) === '1';
-        if (e){ if (svgs.sol.hasAttribute('hidden')) show('sol'); if (!PL.on) plSet(true); } else if (lsx(KE) === '0' && PL.on) plLock(true); if (!e && v && svgs[v] && svgs[v].hasAttribute('hidden')) show(v); }
+        if (e){ if (svgs.sol.hasAttribute('hidden')) show('sol'); if (!PL.on) plSet(true); } else if (PL.on) plLock(true);   /* verrouillé par défaut (lumière et son) */ if (!e && v && svgs[v] && svgs[v].hasAttribute('hidden')) show(v); }
       ready = true;
       var t = $('#plToggle'); if (t) t.onclick = function(){ if (!PL.on) plSet(true, false); else if (plLocked()) plLock(false); else if (soLoad() || PL.items.length) plLock(true); else plSet(false); }; }); })();
   (function(){ var f = null; try { f = sessionStorage.getItem('so-open'); sessionStorage.removeItem('so-open'); } catch(e){} if (f && window.PAGE_MODE !== 'son'){ show('sol'); if (!PL.on) plSet(true, true); } })();
