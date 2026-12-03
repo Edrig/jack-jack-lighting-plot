@@ -42,6 +42,9 @@
   var MIDI = { acc: null, inp: null, h: null, last: '' };
   function midiAccess(){ if (MIDI.acc) return Promise.resolve(MIDI.acc); if (!navigator.requestMIDIAccess) return Promise.reject(new Error('Web MIDI indisponible : utilise Chrome ou Edge.'));
     return navigator.requestMIDIAccess().then(function(a){ MIDI.acc = a; return a; }); }
+  // télécommande d'Ableton : canal 16, CC 118 = Play, CC 119 = Stop (à apprendre une fois en mode MIDI Map dans Live)
+  function midiOut(){ var n = lsx('slp-midi-out'), o = null; if (!n || !MIDI.acc) return null; MIDI.acc.outputs.forEach(function(x){ if (x.name === n) o = x; }); return o; }
+  function remote(play){ var o = midiOut(); if (!o) return false; try { o.send([0xBF, play ? 118 : 119, 127]); setTimeout(function(){ try { o.send([0xBF, play ? 118 : 119, 0]); } catch(e){} }, 60); } catch(e){ return false; } return true; }
   function midiInputs(){ var L = []; if (MIDI.acc) MIDI.acc.inputs.forEach(function(i){ L.push(i); }); return L; }
   function midiListen(name){ if (MIDI.inp){ MIDI.inp.onmidimessage = null; MIDI.inp = null; } if (!name || !MIDI.acc) return false;
     var i = midiInputs().filter(function(x){ return x.name === name; })[0]; if (!i) return false; MIDI.inp = i;
@@ -107,6 +110,13 @@
     mb.onclick = function(){ midiAccess().then(function(a){ fillSel(); a.onstatechange = fillSel; log.textContent = midiInputs().length ? 'Choisis l\'entrée qui reçoit Ableton. Les messages reçus s\'affichent ici.' : 'Aucune entrée MIDI : lance loopMIDI (ou IAC) puis réessaie.'; if (lsx('slp-midi')) midiListen(lsx('slp-midi')); }, function(e){ log.textContent = e.message || 'MIDI refusé.'; }); };
     sel.onchange = function(){ lsx('slp-midi', sel.value || null); var ok = midiListen(sel.value); log.textContent = ok ? 'Écoute de « ' + sel.value + ' ». Lance une scène dans Ableton pour tester.' : 'MIDI coupé.'; };
     MIDI.log = function(t){ if (log.isConnected) log.textContent = new Date().toTimeString().slice(0, 8) + ' · ' + t; };
+    el('p', { style: 'margin-top:10px' }, b, 'Télécommande (le ▶ / ⏸ de la page pilote Live) : choisis une sortie vers Ableton, de préférence un 2e port virtuel (ex. « loopMIDI Port 2 », entrée Remote = On dans Live). Puis dans Live : MIDI Map (Ctrl+M), clique Play, clique « Envoyer Play » ici ; clique Stop, clique « Envoyer Stop » ; Ctrl+M pour sortir.');
+    var orow = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), osel = el('select', null, orow), tp = el('button', { type: 'button' }, orow, 'Envoyer Play'), ts = el('button', { type: 'button' }, orow, 'Envoyer Stop');
+    function fillOut(){ osel.innerHTML = ''; el('option', { value: '' }, osel, '— pas de télécommande —'); if (MIDI.acc) MIDI.acc.outputs.forEach(function(x){ var op = el('option', { value: x.name }, osel, x.name); if (x.name === lsx('slp-midi-out')) op.selected = true; }); }
+    fillOut(); osel.onchange = function(){ lsx('slp-midi-out', osel.value || null); };
+    var _fs = fillSel; fillSel = function(){ _fs(); fillOut(); };
+    tp.onclick = function(){ log.textContent = remote(true) ? 'Play envoyé (canal 16, CC 118).' : 'Choisis d\'abord une sortie (et active le MIDI).'; };
+    ts.onclick = function(){ log.textContent = remote(false) ? 'Stop envoyé (canal 16, CC 119).' : 'Choisis d\'abord une sortie (et active le MIDI).'; };
     el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🔗 Ableton Link (start / stop / pause / timing)');
     el('p', null, b, 'Le chrono du morceau suit Ableton : Start = le chrono tourne, calé sur les temps de Link ; Stop = pause ; ⏮ = retour à 0:00. Le morceau se choisit dans la page (Suivant). Sur le PC régie : pip install aalink websockets, puis lancer link-bridge.py (dossier tools du site). Dans Ableton : Préférences ▸ Link, Tempo & MIDI ▸ Link et Start Stop Sync activés.');
     var lr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), lb = el('button', { type: 'button' }, lr), ls = el('select', null, lr);
@@ -132,8 +142,15 @@
       (ctx.ev ? ctx.ev(ctx.sl[ctx.idx()] || []) : []).forEach(function(e){ var ex = Math.min(W - 2, e[0] / d * W); g.fillStyle = ctx.col ? ctx.col(e[1]) : '#E02DB5'; g.fillRect(ex, 0, 2, H); g.beginPath(); g.moveTo(ex - 5, 0); g.lineTo(ex + 7, 0); g.lineTo(ex + 1, 7); g.fill(); });
       g.fillStyle = '#fff'; g.fillRect(Math.round(pos * W), 0, 2, H); }
     C.draw = draw; C.raf = 0; (function loop(){ if (!C || C.a !== a) return; draw(); C.raf = requestAnimationFrame(loop); })();
-    function upd(){ pl.textContent = a.paused ? '▶' : '⏸'; }
-    pl.onclick = function(){ if (!C.has) return; if (a.paused){ C.ext = false; if (!ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); a.play().then(function(){ sync(); ctx.send(); }, function(){}); } else { a.pause(); ctx.send(); } };
+    function upd(){ pl.textContent = extOn() ? ((C.lk && LK.m ? LK.m.p : C.xrun) ? '⏸' : '▶') : (a.paused ? '▶' : '⏸'); }
+    C.upd = upd;
+    // Ableton prioritaire : s'il pilote (transport MIDI ou Link avec un pair), le ▶ / ⏸ le commande au lieu de jouer la piste locale
+    function extOn(){ return !!(C && ((C.xseen && Date.now() - (C.xlast || 0) < 600000) || (C.lk && LK.m && LK.m.n > 0))); }
+    C.extOn = extOn;
+    pl.onclick = function(){ if (extOn()){ var playing = C.lk && LK.m ? LK.m.p : C.xrun, ok = false;
+        if (C.lk && LK.ws && LK.ws.readyState === 1){ try { LK.ws.send(JSON.stringify({ k: 'cmd', play: !playing })); ok = true; } catch(e){} }
+        if (!ok) ok = remote(!playing); if (!ok) ctx.flash('Télécommande non réglée : 🎵 Audio / Ableton ▸ sortie MIDI'); return; }
+      if (!C.has) return; if (a.paused){ C.ext = false; if (!ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); a.play().then(function(){ sync(); ctx.send(); }, function(){}); } else { a.pause(); ctx.send(); } };
     rw.onclick = function(){ C.el = 0; if (C.lk && ctx.started()) ctx.setClock(Date.now()); a.currentTime = 0; jumped(); sync(); ctx.send(); }; bk.onclick = function(){ a.currentTime = Math.max(0, a.currentTime - 10); jumped(); sync(); ctx.send(); }; fw.onclick = function(){ a.currentTime = Math.min(a.duration || 1e9, a.currentTime + 10); jumped(); sync(); ctx.send(); };
     // saut dans le morceau : les repères déjà passés ne se déclenchent pas tous d'un coup
     function jumped(){ if (ctx.seek) ctx.seek(a.currentTime); }
@@ -149,28 +166,30 @@
     C.xrun = false;
     MIDI.h = function(m){ if (!C) return; C.ext = true; var now = Date.now();
       if (m.song != null){ if (m.song < ctx.sl.length){ ctx.go(m.song); ctx.flash('🎛 ' + (ctx.sl[m.song][0] || 'morceau ' + (m.song + 1)), true); if (C.xrun) ctx.setClock(now); } return; }
-      C.xseen = true;
+      C.xseen = true; C.xlast = now;
       if (m.spp != null){ var r = ctx.sl[ctx.idx()] || [], bpm = CK.bpm || +r[4] || 120; C.el = m.spp / 4 * 60000 / bpm; if (ctx.seek) ctx.seek(C.el / 1000); if (ctx.started()) ctx.setClock(now - C.el); return; }
+      if ((m.start || m.cont) && !C.a.paused) C.a.pause();   // Ableton prioritaire
       if (m.start || m.cont){ if (m.start){ C.el = 0; if (ctx.seek) ctx.seek(0); } C.xrun = true; ctx.setClock(now - C.el); ctx.send(); return; }
-      if (m.stop){ if (C.xrun && ctx.started()) C.el = now - ctx.clock(); C.xrun = false; ctx.flash('⏸ Ableton : arrêt'); ctx.send(); } };
+      if (m.stop){ if (C.xrun && ctx.started()) C.el = now - ctx.clock(); C.xrun = false; ctx.flash('⏸ Ableton : arrêt'); ctx.send(); } if (C.upd) C.upd(); };
     midiAuto().then(function(ok){ if (C) C.midi = ok; show(); });
     // Ableton Link : start / stop / pause, chrono avancé au rythme des temps de Link
     C.el = 0; C.lp = null; C.lb = 0;
     C.lkShow = function(){ var t = Date.now(); if (!C || t - (C.lst || 0) < 400) return; C.lst = t; show(); }; if (!LK.st || !document.querySelector('.slp-box')) LK.st = C.lkShow;
     LK.h = function(m){ if (!C) return; C.lk = true; C.ext = true;
       if (C.lp == null){ C.lp = m.p; C.lb = m.b; }
+      if (m.p && !C.lp && !a.paused) a.pause();   // Ableton prioritaire
       if (m.p && !C.lp){ if (lsx('slp-link-start') === 'zero') { C.el = 0; ctx.seek && ctx.seek(0); } ctx.setClock(Date.now() - C.el); ctx.send(); }
       else if (m.p && C.lp){ var db = m.b - C.lb; if (db > 0 && db < 8) C.el += db * 60000 / m.t; }
       else if (!m.p && C.lp){ ctx.flash('⏸ Ableton : arrêt'); ctx.send(); }
-      C.lp = m.p; C.lb = m.b; if (ctx.started() && !(C.has && !a.paused)) ctx.setClock(Date.now() - C.el); };
+      if (C.lp !== m.p && C.upd) C.upd(); C.lp = m.p; C.lb = m.b; if (ctx.started() && !(C.has && !a.paused)) ctx.setClock(Date.now() - C.el); };
     if (linkOn()){ C.lk = true; linkConnect(); }
     onGo(ctx.idx(), true); }
-  function show(){ if (!C) return; C.bar.style.display = C.has || C.midi || C.lk ? '' : 'none'; C.wv.style.display = C.has && C.pk ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b, k){ b.style.display = C.has || (C.lk && k === 0) ? '' : 'none'; });
+  function show(){ if (!C) return; C.bar.style.display = C.has || C.midi || C.lk ? '' : 'none'; C.wv.style.display = C.has && C.pk ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b, k){ b.style.display = C.has || ((C.lk || C.midi) && (k === 0 || k === 2)) ? '' : 'none'; }); if (C.upd) C.upd();
     C.st.innerHTML = ''; if (C.has) el('span', null, C.st, '🎵 ' + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi') + (CK.bpm ? ' · ' + CK.bpm.toFixed(1) + ' BPM' : '')); if (C.lk) el('span', { 'class': 'm' }, C.st, ' · 🔗 Link ' + linkTxt()); }
   function onGo(i, force){ if (!C || (C.i === i && !force)) return; C.i = i; C.el = 0; var a = C.a, ctx = C.ctx, r = ctx.sl[i] || [], auto = C.auto; C.auto = false; a.pause(); if (C.url){ URL.revokeObjectURL(C.url); C.url = null; } C.has = false; C.name = ''; C.pk = null; show();
     if (!r[0] || !window.SLX) return; var want = i;
     get(key(SLX.K, SLX.group(), r[0])).then(function(v){ if (!C || ctx.idx() !== want || !v) return; C.url = URL.createObjectURL(v.blob); a.src = C.url; a.currentTime = 0; C.has = true; C.name = v.name; show(); var kk = key(SLX.K, SLX.group(), r[0]) + '|' + v.at; peaks(kk, v.blob).then(function(pk){ if (C && ctx.idx() === want){ C.pk = pk; show(); } }, function(){});
-      if (auto){ a.play().then(function(){ ctx.setClock(Date.now() - a.currentTime * 1000); ctx.send(); }, function(){}); } }); }
+      if (auto && !(C.extOn && C.extOn())){ a.play().then(function(){ ctx.setClock(Date.now() - a.currentTime * 1000); ctx.send(); }, function(){}); } }); }
   function unmount(){ if (!C) return; cancelAnimationFrame(C.raf); if (C.wv) C.wv.remove(); clearInterval(C.tm); C.a.pause(); if (C.url) URL.revokeObjectURL(C.url); document.removeEventListener('keydown', C.key, true); if (C.bar) C.bar.remove(); MIDI.h = null; LK.h = null; C = null; }
 
   window.SLP = { mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)

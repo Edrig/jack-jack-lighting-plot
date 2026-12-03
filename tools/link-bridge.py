@@ -24,11 +24,19 @@ HOST, PORT = '127.0.0.1', 20809
 CLIENTS = set()
 
 
+LINK = None
+
+
 async def handler(ws):
     CLIENTS.add(ws)
     try:
-        async for _ in ws:      # la page n'envoie rien d'utile : on ignore
-            pass
+        async for raw in ws:    # télécommande depuis la page : {"k": "cmd", "play": true|false}
+            try:
+                m = json.loads(raw)
+            except ValueError:
+                continue
+            if isinstance(m, dict) and m.get('k') == 'cmd' and isinstance(m.get('play'), bool) and LINK is not None:
+                LINK.playing = m['play']
     finally:
         CLIENTS.discard(ws)
 
@@ -42,6 +50,8 @@ async def main():
     link.quantum = 4
     link.enabled = True
     link.start_stop_sync_enabled = True
+    global LINK
+    LINK = link
     print('Ableton Link actif · page : ws://%s:%d · Ctrl+C pour arrêter' % (HOST, PORT))
     # seules la page du site (et un serveur de test local) peuvent se connecter
     async with websockets.serve(handler, HOST, PORT, origins=['https://edrig.github.io', 'http://localhost:8765', None]):
