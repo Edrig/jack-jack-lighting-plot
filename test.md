@@ -118,6 +118,10 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 5.22 | Option « Partager les modifications de la setlist » coupée **(auto)** | Plus rien n'est envoyé ni reçu |
 | 5.23 | iPhone : fade en lecture (Safari ignore le volume de l'élément audio) | Le fondu s'entend quand même (gain Web Audio) |
 | 5.24 | Chrome / Edge sur PC et Mac, mode concert : 🪟 Widget **(auto)** | Petite fenêtre au premier plan : morceau, chrono, consigne suivante, ▶/⏸, 🔉, Suivant ; fermée avec le concert |
+| 5.27 | Mode concert, 🪟 Widget **(auto)** | Le concert passe dans une petite fenêtre à part : même morceau, même chrono, la piste continue |
+| 5.28 | L'onglet principal change de page **(auto)** | Le widget continue (piste et chrono) |
+| 5.29 | 📌 dans la fenêtre widget **(auto)** | Petite fenêtre au premier plan (Chrome / Edge) |
+| 5.30 | Retour sur la setlist : « Reprendre ici » **(auto)** | Le concert revient dans l'onglet, la fenêtre widget se ferme, rien n'est coupé |
 | 5.26 | Bouton 🍹 Punch (ou message rapide « 🍹 On boit un punch ? ») **(auto)** | Notification arc-en-ciel plein écran sur tous les appareils du salon (et dans le widget), ~4 s, vibration sur téléphone ; un clic la ferme |
 | 5.25 | Widget par-dessus Live / la console, page de la setlist cachée derrière | Le chrono et le compte à rebours continuent ; P, F, flèches et Espace marchent dans le widget ; taille retenue |
 
@@ -291,6 +295,7 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 | 5.22 option de partage coupée : rien n'est envoyé | OK |
 | 5.24 widget : ouverture, Suivant, lecture depuis le widget, fermeture avec le concert, 4 tailles | OK |
 | 5.26 🍹 punch : notification arc-en-ciel chez l'envoyeur et chez les autres, puis disparaît | OK |
+| 5.27–5.30 widget détaché : passage, changement de page, 📌, reprise | OK |
 | 6.1 modèle rock + ligne, 48 V sur les statiques | OK |
 | 6.2 presets d'instruments (11) | OK |
 | 6.6 entrée de stage box en double signalée | OK |

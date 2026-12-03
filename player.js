@@ -333,7 +333,11 @@
   // fades programmés d'un groupe, pour la synchro entre appareils : { titre: { at, d } }
   function foAll(K, grp, sl){ var o = {}; (sl || []).forEach(function(r){ var v = r[0] && foGet(key(K, grp, r[0])); if (v) o[r[0]] = v; }); return o; }
   function foPut(K, grp, sl, m){ (sl || []).forEach(function(r){ if (!r[0]) return; var v = m[r[0]]; foSet(key(K, grp, r[0]), v && v.at >= 0 && v.d > 0 ? { at: +v.at, d: +v.d } : null); }); if (C && C.foLoad) C.foLoad(); }
-  window.SLP = { foAll: foAll, foPut: foPut, foReload: function(){ if (C && C.foLoad) C.foLoad(); }, demoFill: demoFill, remote: remote, hello: function(){ if (C && C.lv && C.lvHello) setTimeout(C.lvHello, 300); }, remotePk: remotePk, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
+  // passage du concert dans la fenêtre widget : où en est la piste, puis reprise au même endroit
+  function audioState(){ return C && C.a ? { has: !!C.has, t: C.a.currentTime || 0, play: !!(C.has && !C.a.paused) } : null; }
+  function resume(t, play){ var n = 0; (function w(){ if (!C || n++ > 60) return; if (!C.has || !(C.a.readyState >= 1)){ setTimeout(w, 100); return; }
+      try { C.a.currentTime = Math.max(0, +t || 0); } catch(e){} if (play){ var pr = C.a.play(); if (pr && pr.catch) pr.catch(function(){ if (C && C.ctx && C.ctx.flash) C.ctx.flash('▶ Touchez lecture pour reprendre la piste'); }); } })(); }
+  window.SLP = { audioState: audioState, resume: resume, foAll: foAll, foPut: foPut, foReload: function(){ if (C && C.foLoad) C.foLoad(); }, demoFill: demoFill, remote: remote, hello: function(){ if (C && C.lv && C.lvHello) setTimeout(C.lvHello, 300); }, remotePk: remotePk, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
   document.addEventListener('DOMContentLoaded', function(){ var d = document.getElementById('d-play'); if (!d) return;
     var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio (lecture en mode concert) et synchro Ableton Live' }); b.textContent = '🎵 Audio / Ableton'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
 })();
