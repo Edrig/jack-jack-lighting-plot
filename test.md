@@ -55,6 +55,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 3.13 | Contrôle du patch sur un doublon ajouté **(auto)** | Doublon signalé |
 | 3.14 | Comparaison console : XML grandMA2 et CSV **(auto)** | Écarts listés, appareils absents des deux côtés |
 | 3.15 | Recherche Ctrl+K : un numéro de projecteur, une vue **(auto)** | Résultat trouvé, la vue s'ouvre |
+| 3.18 | Ctrl+K « 101 thru 104 », « 101 t 103 + 301 », « 101-104 - 102 » (grill, puis sol en mode implantation) **(auto)** | Les bons ID sélectionnés sur le plan |
 | 3.16 | Éditeur de grill : déplacer un projecteur puis annuler | Position revenue |
 | 3.17 | Grill en fantôme sur le plan sol **(auto)** | Case cochée = calque visible |
 

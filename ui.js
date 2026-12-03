@@ -326,9 +326,30 @@
       else toast('« ' + nm + ' » : aucun de ces projecteurs dans l\'implantation du groupe.', 4000);
     } else { window.pick(L[0]); if (L.length > 1){ window.MSEL = L.slice(); msRender(); } seeIt(groups[L[0]]); }
     if (other) toast('« ' + nm + ' » : ' + other + ' autre' + (other > 1 ? 's' : '') + ' sur le plan ' + (v === 'grill' ? 'sol' : 'grill') + '.', 4000); }
+  // sélection par ID façon console : « 101 thru 108 », « 101 t 108 + 201 », « 101-108 - 105 », « fixture 1 thru 12 »
+  function thruIds(q){ q = norm(q).trim().replace(/^(fixture|fi|f|id|projecteurs?)\s+/, '').replace(/#/g, '').replace(/(\d)-(\d)/g, '$1 thru $2');
+    if (!/\d/.test(q) || !/(\bthru\b|\bt\b|>|\ba\b|\+|\s-\s|^-|\bjusqu)/.test(q)) return null;
+    var tk = q.replace(/jusqu'?a|\bà\b|\ba\b|>|\bt\b/g, ' thru ').replace(/([+-])/g, ' $1 ').split(/\s+/).filter(Boolean), out = [], sign = 1, i = 0, ok = false;
+    while (i < tk.length){ var w = tk[i];
+      if (w === '+'){ sign = 1; i++; continue; } if (w === '-'){ sign = -1; i++; continue; }
+      if (!/^\d+$/.test(w)) return null; var a = +w, b = a;
+      if (tk[i + 1] === 'thru' && /^\d+$/.test(tk[i + 2] || '')){ b = +tk[i + 2]; i += 3; ok = true; } else i++;
+      if (b < a){ var c = a; a = b; b = c; } if (b - a > 2000) return null;
+      for (var n = a; n <= b; n++){ var j = out.indexOf(n); if (sign > 0){ if (j < 0) out.push(n); } else if (j >= 0) out.splice(j, 1); }
+      if (sign < 0 || out.length > 1) ok = true; sign = 1; }
+    return ok && out.length ? out : null; }
+  function thruCmd(q){ var ids = thruIds(q); if (!ids || SON) return null; var Fx = window.F || [], ix = [], ks = [], lbl = q.trim();
+    Fx.forEach(function(f, i){ if (f.fid && ids.indexOf(+f.fid) >= 0 && !(window.PL && PL.on && f.v === 'sol')) ix.push(i); });
+    if (window.PL && PL.on) PL.items.forEach(function(it, k){ if (it.fid && ids.indexOf(+it.fid) >= 0) ks.push(k); });
+    var n = ks.length && window.PL && PL.on ? ks.length : ix.length; if (!n) return { t: 'Sélection ' + lbl + ' : aucun projecteur avec ces ID', k: 'thru', f: function(){} };
+    return { t: 'Sélectionner ' + lbl + ' · ' + n + ' projecteur' + (n > 1 ? 's' : ''), k: 'thru', f: function(){
+      if (ks.length && window.PL && PL.on){ setView('plan', true); show('sol'); PL.msel = ks.length > 1 ? ks : []; PL.sel = ks[ks.length - 1]; plDraw(); seeIt($('#pl-layer .plitem.sel')); }
+      else selSet(ix, lbl); } }; }
+  window.UI_THRU = thruIds;
   function palette(){ var bd = modal('Chercher', 'sh-pal'); bd.style.padding = '0'; bd.style.gap = '0';
-    var i = el('input', { type: 'search', placeholder: 'Vue, action, groupe, projecteur (ID, nom, adresse)…', 'aria-label': 'Chercher' }, bd), ul = el('ul', { 'class': 'sh-pl', role: 'listbox' }, bd), L = cmds(), hit = [], sel = 0;
+    var i = el('input', { type: 'search', placeholder: 'Vue, action, groupe, projecteur (ID, nom, adresse, 101 thru 108)…', 'aria-label': 'Chercher' }, bd), ul = el('ul', { 'class': 'sh-pl', role: 'listbox' }, bd), L = cmds(), hit = [], sel = 0;
     function draw(){ var q = norm(i.value).split(/\s+/).filter(Boolean); hit = L.filter(function(c){ var t = norm(c.t + ' ' + c.k); return q.every(function(w){ return t.indexOf(w) >= 0; }); }).slice(0, 40); sel = 0; ul.innerHTML = '';
+      var th = thruCmd(i.value); if (th) hit.unshift(th);
       hit.forEach(function(c, k){ var li = el('li', { role: 'option', 'aria-selected': k === sel ? 'true' : 'false' }, ul); el('span', null, li, c.t); el('small', null, li, c.k); li.onclick = function(){ run(k); }; });
       if (!hit.length) el('li', null, ul, 'Rien trouvé.'); }
     function run(k){ var c = hit[k]; if (!c) return; closeAll(); c.f(); }
