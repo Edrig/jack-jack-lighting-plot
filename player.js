@@ -45,7 +45,8 @@
   // télécommande d'Ableton : canal 16, CC 118 = Play, CC 119 = Stop (à apprendre une fois en mode MIDI Map dans Live)
   function midiOut(){ var n = lsx('slp-midi-out'), o = null; if (!n || !MIDI.acc) return null; MIDI.acc.outputs.forEach(function(x){ if (x.name === n) o = x; }); return o; }
   // un seul message, valeur 127 (un « relâché » à 0 peut être lu par Live comme un second appui)
-  function remote(play){ var o = midiOut(); if (!o) return false; try { o.send([0xBF, play ? 118 : 119, 127]); } catch(e){ return false; } if (MIDI.log) MIDI.log((play ? 'Play' : 'Stop') + ' envoyé à Live (' + o.name + ', canal 16, CC ' + (play ? 118 : 119) + ')'); return true; }
+  // le bouton Play de Live, mappé sur un CC, est un interrupteur : 127 = lecture, 0 = arrêt (un seul mapping suffit)
+  function remote(play){ var o = midiOut(); if (!o) return false; try { o.send([0xBF, 118, play ? 127 : 0]); } catch(e){ return false; } if (MIDI.log) MIDI.log((play ? 'Play' : 'Stop') + ' envoyé à Live (' + o.name + ', canal 16, CC 118 = ' + (play ? 127 : 0) + ')'); return true; }
   function midiInputs(){ var L = []; if (MIDI.acc) MIDI.acc.inputs.forEach(function(i){ L.push(i); }); return L; }
   function midiListen(name){ if (MIDI.inp){ MIDI.inp.onmidimessage = null; MIDI.inp = null; } if (!name || !MIDI.acc) return false;
     var i = midiInputs().filter(function(x){ return x.name === name; })[0]; if (!i) return false; MIDI.inp = i;
@@ -111,13 +112,13 @@
     mb.onclick = function(){ midiAccess().then(function(a){ fillSel(); a.onstatechange = fillSel; log.textContent = midiInputs().length ? 'Choisis l\'entrée qui reçoit Ableton. Les messages reçus s\'affichent ici.' : 'Aucune entrée MIDI : lance loopMIDI (ou IAC) puis réessaie.'; if (lsx('slp-midi')) midiListen(lsx('slp-midi')); }, function(e){ log.textContent = e.message || 'MIDI refusé.'; }); };
     sel.onchange = function(){ lsx('slp-midi', sel.value || null); var ok = midiListen(sel.value); log.textContent = ok ? 'Écoute de « ' + sel.value + ' ». Lance une scène dans Ableton pour tester.' : 'MIDI coupé.'; };
     MIDI.log = function(t){ if (log.isConnected) log.textContent = new Date().toTimeString().slice(0, 8) + ' · ' + t; };
-    el('p', { style: 'margin-top:10px' }, b, 'Télécommande (le ▶ / ⏸ de la page pilote Live) : choisis une sortie vers Ableton, de préférence un 2e port virtuel (ex. « loopMIDI Port 2 », entrée Remote = On dans Live). Puis dans Live : MIDI Map (Ctrl+M), clique Play, clique « Envoyer Play » ici ; clique Stop, clique « Envoyer Stop » ; Ctrl+M pour sortir.');
+    el('p', { style: 'margin-top:10px' }, b, 'Télécommande (le ▶ / ⏸ de la page pilote Live) : choisis une sortie vers Ableton, de préférence un 2e port virtuel (ex. « loopMIDI Port 2 », entrée Remote = On dans Live). Puis dans Live : MIDI Map (Ctrl+M), clique Play, clique « Envoyer Play » ici, Ctrl+M pour sortir. Ce seul mapping suffit : Play envoie CC 118 = 127, Stop envoie CC 118 = 0.');
     var orow = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), osel = el('select', null, orow), tp = el('button', { type: 'button' }, orow, 'Envoyer Play'), ts = el('button', { type: 'button' }, orow, 'Envoyer Stop');
     function fillOut(){ osel.innerHTML = ''; el('option', { value: '' }, osel, '— pas de télécommande —'); if (MIDI.acc) MIDI.acc.outputs.forEach(function(x){ var op = el('option', { value: x.name }, osel, x.name); if (x.name === lsx('slp-midi-out')) op.selected = true; }); }
     fillOut(); if (!MIDI.acc && (lsx('slp-midi') || lsx('slp-midi-out'))) midiAccess().then(function(){ fillOut(); fillSel(); }, function(){}); osel.onchange = function(){ lsx('slp-midi-out', osel.value || null); };
     var _fs = fillSel; fillSel = function(){ _fs(); fillOut(); };
-    tp.onclick = function(){ log.textContent = remote(true) ? 'Play envoyé (canal 16, CC 118).' : 'Choisis d\'abord une sortie (et active le MIDI).'; };
-    ts.onclick = function(){ log.textContent = remote(false) ? 'Stop envoyé (canal 16, CC 119).' : 'Choisis d\'abord une sortie (et active le MIDI).'; };
+    tp.onclick = function(){ log.textContent = remote(true) ? 'Play envoyé (canal 16, CC 118 = 127).' : 'Choisis d\'abord une sortie (et active le MIDI).'; };
+    ts.onclick = function(){ log.textContent = remote(false) ? 'Stop envoyé (canal 16, CC 118 = 0).' : 'Choisis d\'abord une sortie (et active le MIDI).'; };
     el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🔗 Ableton Link (start / stop / pause / timing)');
     el('p', null, b, 'Le chrono du morceau suit Ableton : Start = le chrono tourne, calé sur les temps de Link ; Stop = pause ; ⏮ = retour à 0:00. Le morceau se choisit dans la page (Suivant). Sur le PC régie : pip install aalink websockets, puis lancer link-bridge.py (dossier tools du site). Dans Ableton : Préférences ▸ Link, Tempo & MIDI ▸ Link et Start Stop Sync activés.');
     var lr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), lb = el('button', { type: 'button' }, lr), ls = el('select', null, lr);
