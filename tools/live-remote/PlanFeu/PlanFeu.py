@@ -13,16 +13,46 @@ Rien n'est accessible depuis le réseau : écoute sur 127.0.0.1, origine de page
 """
 from __future__ import absolute_import, print_function
 
-import audioop
 import base64
-import hashlib
 import json
 import os
 import socket
 import struct
-import threading
 import time
-import wave
+
+# Le Python embarqué de Live n'a pas forcément tous les modules : rien d'indispensable ne doit faire échouer le chargement
+try:
+    import threading
+except Exception:
+    threading = None
+try:
+    import hashlib
+    _sha1 = lambda b: hashlib.sha1(b).digest()
+    _sha1(b'')
+except Exception:
+    def _sha1(data):
+        """SHA-1 en Python pur (repli si hashlib manque)."""
+        h = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0]
+        ml = len(data) * 8
+        data = bytes(data) + b'\x80' + b'\x00' * ((55 - len(data)) % 64) + struct.pack('>Q', ml)
+        rol = lambda x, n: ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF
+        for i in range(0, len(data), 64):
+            w = list(struct.unpack('>16I', data[i:i + 64]))
+            for j in range(16, 80):
+                w.append(rol(w[j - 3] ^ w[j - 8] ^ w[j - 14] ^ w[j - 16], 1))
+            a, b, c, d, e = h
+            for j in range(80):
+                if j < 20:
+                    f, k = (b & c) | (~b & d), 0x5A827999
+                elif j < 40:
+                    f, k = b ^ c ^ d, 0x6ED9EBA1
+                elif j < 60:
+                    f, k = (b & c) | (b & d) | (c & d), 0x8F1BBCDC
+                else:
+                    f, k = b ^ c ^ d, 0xCA62C1D6
+                a, b, c, d, e = (rol(a, 5) + f + e + k + w[j]) & 0xFFFFFFFF, a, rol(b, 30), c, d
+            h = [(x + y) & 0xFFFFFFFF for x, y in zip(h, [a, b, c, d, e])]
+        return b''.join(struct.pack('>I', x) for x in h)
 
 HOST, PORT = '127.0.0.1', 20810
 ORIGINS = ('https://edrig.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765')
@@ -93,7 +123,7 @@ def handshake(cl):
             pass
         cl.close()
         return False
-    acc = base64.b64encode(hashlib.sha1((key + GUID).encode('ascii')).digest()).decode('ascii')
+    acc = base64.b64encode(_sha1((key + GUID).encode('ascii'))).decode('ascii')
     cl.out += ('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                'Sec-WebSocket-Accept: %s\r\n\r\n' % acc).encode('ascii')
     cl.ok = True
@@ -147,6 +177,11 @@ def frames(cl):
 
 # ── forme d'onde d'un fichier WAV / AIFF ──
 def peaks_of(path, n=NPEAKS):
+    try:
+        import audioop
+        import wave
+    except Exception:
+        return None        # modules absents du Python de Live : pas de forme d'onde, le reste marche
     ext = os.path.splitext(path)[1].lower()
     if ext in ('.wav', '.wave'):
         f = wave.open(path, 'rb')
@@ -341,9 +376,12 @@ class PlanFeu(object):
             st['path'] = path
             if path and path not in self._peaks and path not in self._busy:
                 self._busy.add(path)
-                th = threading.Thread(target=self._compute, args=(path,))
-                th.daemon = True
-                th.start()
+                if threading is None:
+                    self._peaks[path] = None
+                else:
+                    th = threading.Thread(target=self._compute, args=(path,))
+                    th.daemon = True
+                    th.start()
             st['peaks'] = bool(self._peaks.get(path))
         return st
 
