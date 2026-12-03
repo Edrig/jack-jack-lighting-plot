@@ -102,6 +102,15 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 5.13 | Tchat ouvert en mode concert : taper « p », Espace, flèches dans le message ; bouton 💥 Punch **(auto)** | Le texte s'écrit, ni lecture ni changement de morceau ; « 💥 Punch ! » envoyé |
 | 5.14 | Live sur l'appareil A (script PlanFeu), appareil B synchronisé en mode concert **(auto, Live simulé)** | B affiche « Live (autre appareil) », la piste, la forme d'onde et la position ; pause dans Live = chrono figé sur B |
 | 5.12 | Synchro et tchat entre deux appareils (ntfy) | Morceau suivant sur les deux, messages reçus |
+| 5.15 | Mode concert, piste locale : 🔉 Fade avec durée 2 s (touche F) **(auto)** | Volume descend, compte à rebours, puis pause ; volume rétabli |
+| 5.16 | 🎵 Audio : « fade à 0:02 sur 1 s » sur un morceau enchaîné, lecture **(auto)** | Fondu automatique à 0:02, puis morceau suivant ; zone de fade visible sur la forme d'onde |
+| 5.17 | Deux appareils dans le même salon : titre changé sur A **(auto, relais simulé)** | B mis à jour en quelques secondes, message « Setlist mise à jour » + Annuler |
+| 5.18 | B en train d'écrire dans un champ quand A modifie **(auto)** | La modif attend que B sorte du champ, rien n'est écrasé pendant la saisie |
+| 5.19 | B en mode concert, A ajoute un morceau **(auto)** | Liste du concert mise à jour, chrono et morceau en cours gardés |
+| 5.20 | Fade programmé réglé sur A **(auto)** | Même fade sur B |
+| 5.21 | Un 3e appareil rejoint le salon avec une ancienne version **(auto)** | Il reçoit la version la plus récente |
+| 5.22 | Option « Partager les modifications de la setlist » coupée **(auto)** | Plus rien n'est envoyé ni reçu |
+| 5.23 | iPhone : fade en lecture (Safari ignore le volume de l'élément audio) | Le fondu s'entend quand même (gain Web Audio) |
 
 ## 6. Plateau son
 
@@ -263,6 +272,14 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 | 5.x sans erreur | OK |
 | 5.10 audio local : forme d'onde, lecture, saut au clic | OK |
 | 5.10b sans erreur | OK |
+| 5.15 fade out manuel 2 s puis pause | OK |
+| 5.16 fade out programmé (panneau audio) | OK |
+| 5.17 synchro des modifs : titre changé sur A → B | OK |
+| 5.18 modif reçue pendant la saisie : appliquée en sortant du champ | OK |
+| 5.19 mode concert : morceau ajouté ailleurs, sans couper | OK |
+| 5.20 fade programmé partagé | OK |
+| 5.21 appareil qui rejoint le salon : dernière version | OK |
+| 5.22 option de partage coupée : rien n'est envoyé | OK |
 | 6.1 modèle rock + ligne, 48 V sur les statiques | OK |
 | 6.2 presets d'instruments (11) | OK |
 | 6.6 entrée de stage box en double signalée | OK |
