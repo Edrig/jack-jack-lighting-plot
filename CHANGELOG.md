@@ -10,6 +10,7 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 - Setlist longue : sur une page à part, juste après celle du groupe.
 - « Lumière : régie Toï Toï » (ou Jack Jack) au lieu de « régie maison ».
 - Depuis la page son, le dossier reprend aussi les consignes et la setlist du groupe.
+- Plan du plateau toujours rempli : il reprend le plateau son du groupe (batterie, amplis, musiciens, micros, retours), même si rien n'est posé sur le plan lumière et même si le fantôme 👻 plateau son est décoché.
 
 ### Plan
 - Implantation sol et plateau son verrouillés par défaut : la palette (projecteurs, musicien, prato, aimant, lier) n'apparaît qu'avec « ✎ Modifier l'implantation ». Le choix est retenu pour chaque page.

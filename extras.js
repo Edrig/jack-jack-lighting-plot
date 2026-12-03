@@ -1479,7 +1479,7 @@
       if (k && (m[k] || r[k])) return m[k] || r[k]; if (k && named) return null; return r['#' + idx] || m['#' + idx] || null; }
     function sonLayer(){
       var old = svgs.sol.querySelector('#son-ghost'); if (old) old.remove();
-      if (!sonOn) return; var so0 = sonItems(); if (!so0 || (!so0.it.length && !so0.mc.length)) return; var items = so0.it;
+      if (!sonOn && !window.SON_GHOST_FORCE) return; var so0 = sonItems();   /* dossier PDF : plateau son toujours dessiné */ if (!so0 || (!so0.it.length && !so0.mc.length)) return; var items = so0.it;
       var c = '#00695C', cb = 'rgba(0,105,92,0.13)', gl = e('g', { id: 'son-ghost', 'pointer-events': 'none' });   // mêmes symboles et couleurs que la page son
       svgs.sol.insertBefore(gl, PL.on && PL.layer ? PL.layer : null);
       function B(t, a){ e(t, Object.assign({}, a, { fill: cb, stroke: c, 'stroke-width': 1.4 }), g); }
@@ -2804,8 +2804,8 @@
         if (!PL.on){ show('sol'); plSet(true); }
         if (g){ PL.items = im && im.items ? JSON.parse(JSON.stringify(im.items)) : (SONP ? [] : plBase()); }
         if (stageOnly) PL.items = PL.items.filter(function(it){ return T[it.t] && T[it.t].deco; });
-        window.SON_FOR = g ? { n: g.name || '', i: SO.groups.indexOf(g) } : null;
-        PL.sel = -1; PL.msel = []; plDraw(); window.SON_FOR = null;
+        window.SON_FOR = g ? { n: g.name || '', i: SO.groups.indexOf(g) } : null; window.SON_GHOST_FORCE = !!(DOS && g);
+        PL.sel = -1; PL.msel = []; plDraw(); window.SON_FOR = null; window.SON_GHOST_FORCE = false;
         p2.innerHTML = header((SONP ? 'Plateau son' : stageOnly ? 'Plateau · musiciens et instruments' : 'Implantation sol') + (nm ? ' · ' + nm : '') + (g && (g.bal || g.set) ? ' · ' + [g.bal ? 'balance ' + g.bal : '', g.set ? 'set ' + g.set : ''].filter(Boolean).join(' · ') : (im && im.date ? ' · ' + im.date.split('-').reverse().join('/') : '')));
         if (DOS && g){ var gp = groupPage(g, gi, true); p2.innerHTML = header((gi + 1) + ' · ' + (nm || 'Groupe'));
           // nom du groupe en grand, horaires et contacts ; plan au plus grand à gauche, input list et retours à droite ; consignes, notes et setlist en bas
