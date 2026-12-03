@@ -153,4 +153,145 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 ## Résultats
 
-Voir la dernière campagne en fin de fichier.
+## Campagne du 03/12/2026
+
+123 contrôles automatiques : **122 OK**, **1 KO**.
+
+| Test | Résultat |
+|---|---|
+| 1.1 syntaxe JS | OK |
+| 1.2 JSON valides | OK |
+| 1.3 fichiers CORE du service worker | OK |
+| 1.4 un seul numéro de version | OK |
+| 1.5 groupe.html à jour | OK |
+| 1.6 aucun secret dans le dépôt | OK |
+| 1.7 soirées chiffrées | OK |
+| 1.8 script Live compatible Python 3.7 | OK |
+| 1.9 liens internes | OK |
+| 1.10 pas de __pycache__ publié | OK |
+| 2.1 6 pages × 6 formats sans erreur ni violation CSP | OK |
+| 2.2 rien ne dépasse de l'écran | OK |
+| 2.3 mode visiteur : plan et patch seulement | OK |
+| 2.4 chargement < 3 s | OK |
+| 2.5 thème sombre sans erreur | OK |
+| 2.6 ?classic | OK |
+| 3.1 onglets Grill / Sol JJ | OK |
+| 3.2 inspecteur au clic JJ | OK |
+| 3.3 ◀ ▶ projecteur suivant / précédent JJ | OK |
+| 3.4 ajout avec adresse libre JJ | OK |
+| 3.5/3.13 chevauchement signalé JJ | OK |
+| 3.6 tourner, dupliquer, supprimer, annuler, rétablir JJ | OK |
+| 3.7 mode implantation gardé au rechargement JJ | OK |
+| 3.8 export CSV du patch JJ | OK |
+| 3.9 export PNG JJ | OK |
+| 3.10 export MVR JJ | OK |
+| 3.11 fiche technique PDF JJ | OK |
+| 3.12 feuilles par univers et étiquettes JJ | OK |
+| 3.14 comparaison console (XML + CSV) JJ | OK |
+| 3.15 recherche Ctrl+K JJ | OK |
+| 3.18 sélection « thru » par ID JJ | OK |
+| 3.16 éditeur de grill on / off JJ | OK |
+| 3.17 grill en fantôme JJ | OK |
+| 3.x sans erreur de page JJ | OK |
+| 3.1 onglets Grill / Sol TT | OK |
+| 3.2 inspecteur au clic TT | OK |
+| 3.3 ◀ ▶ projecteur suivant / précédent TT | OK |
+| 3.4 ajout avec adresse libre TT | OK |
+| 3.5/3.13 chevauchement signalé TT | OK |
+| 3.6 tourner, dupliquer, supprimer, annuler, rétablir TT | OK |
+| 3.7 mode implantation gardé au rechargement TT | OK |
+| 3.8 export CSV du patch TT | OK |
+| 3.9 export PNG TT | OK |
+| 3.11 fiche technique PDF TT | OK |
+| 3.12 feuilles par univers et étiquettes TT | OK |
+| 3.14 comparaison console (XML + CSV) TT | OK |
+| 3.15 recherche Ctrl+K TT | OK |
+| 3.18 sélection « thru » par ID TT | OK |
+| 3.16 éditeur de grill on / off TT | OK |
+| 3.17 grill en fantôme TT | OK |
+| 3.x sans erreur de page TT | OK |
+| 4.1a + Groupe | OK |
+| 4.1b chaque groupe garde son implantation | OK |
+| 4.3 horaires balance / set | OK |
+| 4.4 décaler la soirée +30 / −30 (passage de minuit) | OK |
+| 4.2 dupliquer, avancer, retirer | OK |
+| 4.6 changements entre groupes | OK |
+| 4.7 lien du plan #impl= ouvert ailleurs | OK |
+| 4.8 lien plateau lecture seule | OK |
+| 4.12 dossier technique de la soirée | OK |
+| 4.5 nouvelle soirée | OK |
+| 4.x sans erreur | OK |
+| 4.9 bibliothèque : enregistrer, exporter, importer | OK |
+| 4.9b sans erreur | OK |
+| JJ 4.1a + Groupe | OK |
+| JJ 4.1b chaque groupe garde son implantation | OK |
+| JJ 4.3 horaires balance / set | OK |
+| JJ 4.4 décaler la soirée +30 / −30 (passage de minuit) | OK |
+| JJ 4.2 dupliquer, avancer, retirer | OK |
+| JJ 4.6 changements entre groupes | OK |
+| JJ 4.7 lien du plan #impl= ouvert ailleurs | OK |
+| JJ 4.8 lien plateau lecture seule | OK |
+| JJ 4.12 dossier technique de la soirée | OK |
+| JJ 4.5 nouvelle soirée | OK |
+| JJ 4.x sans erreur | OK |
+| JJ 4.9 bibliothèque : enregistrer, exporter, importer | OK |
+| JJ 4.9b sans erreur | OK |
+| 4.14a fusion setlist/consignes/notes | OK |
+| 4.14b retour à ma version | OK |
+| 4.14c sans erreur | OK |
+| 4.15a fusion input list | OK |
+| 4.15b retour à ma version (son) | OK |
+| 4.15c sans erreur (son) | OK |
+| 4.16 « Plus tard » : rien appliqué, fiche dans 📚 | OK |
+| 4.11 groupe déjà venu : « Reprendre » proposé | OK |
+| 4.10 historique : 2 versions et différences | OK |
+| 4.10b sans erreur | OK |
+| 5.2 coller une setlist | OK |
+| 5.3 contradiction consigne / setlist | OK |
+| 5.4 ajouter puis annuler | OK |
+| 5.5 CSV setlist : export puis import | OK |
+| 5.6 export console gMA2 / gMA3 (XML valide) | OK |
+| 5.8 consigne suivante : STANDBY à 10 s puis GO à 3 s | OK |
+| 5.7 mode concert : suivant / précédent | OK |
+| 5.9 bips 🔔 / 🔕 gardés | OK |
+| 5.x sans erreur | OK |
+| 5.10 audio local : forme d'onde, lecture, saut au clic | OK |
+| 5.10b sans erreur | OK |
+| 6.1 modèle rock + ligne, 48 V sur les statiques | OK |
+| 6.2 presets d'instruments (11) | OK |
+| 6.6 entrée de stage box en double signalée | OK |
+| 6.5 CSV input list : export puis import | OK |
+| 6.4 retours repris dans les sorties console | OK |
+| 6.3a import d'une fiche collée (setlist ignorée) | OK |
+| 6.3b fiche PDF texte | OK |
+| 6.3c photo de fiche (OCR) | OK |
+| 6.8 fiche plateau son PDF | OK |
+| 6.x sans erreur | OK |
+| 6.7 musicien du plateau son visible sur le plan lumière | OK |
+| 6.7b sans erreur | OK |
+| form : non joué | KO :  |
+| 8.1 CSP sur chaque page, sans unsafe-eval ni joker | OK |
+| 8.4 / 8.5 serveur Freebox (22 contrôles) | OK |
+| 8.2 liens #impl= et #ro= piégés : rien exécuté | OK |
+| 8.3 imports piégés (bibliothèque, CSV setlist) : rien exécuté | OK |
+| 8.x sans erreur | OK |
+| 9.1 pages rechargées sans réseau | OK |
+| 9.2 pastille « Hors ligne » | OK |
+| 9.2b pastille hors ligne de la setlist | OK |
+| 10.1 démo : toutes les étapes en 4 formats (lumière, setlist, son) | OK |
+| 10.2 flèches et Échap | OK |
+| 10.3 quitter la démo : données réelles intactes, pistes de démo supprimées | OK |
+| 10.x sans erreur | OK |
+
+
+### Bugs trouvés par cette campagne (corrigés)
+
+- Setlist : « + Morceau » créait un morceau incomplet qui plantait l'affichage.
+- Setlist : « Annuler » après un ajout ne défaisait rien au premier appui.
+- Fiche reçue + « Nouveau groupe » : la fiche restait en attente et pouvait s'appliquer à un autre groupe au rechargement suivant.
+- « + Ajouter » quand tout le stock d'un appareil est posé : erreur sur les trois plans.
+- Visite guidée : Échap et flèches inactifs en mode implantation.
+
+### Reste à tester à la main
+
+3.16 (déplacer un projecteur dans l'éditeur de grill), 4.13 (soirée ☁ sur la Freebox réelle), 5.11 (Live 11 + script PlanFeu), 5.12 (synchro et tchat entre deux appareils), 7.6 (envoi direct à la Freebox), 9.3 (OCR hors ligne sur l'appareil de régie), et un passage complet sur un vrai téléphone Android et un iPad.
