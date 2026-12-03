@@ -92,7 +92,7 @@
   function liveConnect(){ if (LV.ws || !liveOn()) return; var ws; try { ws = new WebSocket('ws://127.0.0.1:20810'); } catch(e){ return; } LV.ws = ws;
     ws.onmessage = function(ev){ var m; try { m = JSON.parse(ev.data); } catch(e){ lvLog('message illisible'); return; } if (!m || typeof m !== 'object') return;
       if (m.k === 'peaks') lvLog('forme d\'onde reçue : ' + (Array.isArray(m.p) ? m.p.length + ' points, ' + (+m.d || 0).toFixed(1) + ' s' : 'vide') + ' · ' + String(m.path || '').split(/[\\/]/).pop()); else LV.raw = String(ev.data).slice(0, 2000);
-      if (m.k === 'peaks' && typeof m.path === 'string' && Array.isArray(m.p)){ LV.pk[m.path] = { p: m.p.slice(0, 2000).map(function(v){ return Math.max(0, Math.min(1, +v || 0)); }), d: +m.d || 0 }; pkSave(m.path, LV.pk[m.path]); return; }
+      if (m.k === 'peaks' && typeof m.path === 'string' && Array.isArray(m.p)){ LV.pk[m.path] = { p: m.p.slice(0, 2000).map(function(v){ return Math.max(0, Math.min(1, +v || 0)); }), d: +m.d || 0 }; pkSave(m.path, LV.pk[m.path]); if (C && C.lvPk) C.lvPk(m.path); return; }
       if (m.k !== 'live') return;
       m = { play: !!m.play, tempo: +m.tempo || 120, beat: +m.beat || 0, track: String(m.track || '').slice(0, 120), clip: String(m.clip || '').slice(0, 120), warp: !!m.warp,
             pos: m.pos == null ? null : +m.pos || 0, len: +m.len || 0, path: typeof m.path === 'string' ? m.path.slice(0, 600) : '', peaks: !!m.peaks, perr: String(m.perr || '').slice(0, 120) };
@@ -187,7 +187,7 @@
       if (!C.has || !a.duration) return; var r = wv.getBoundingClientRect(); a.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * a.duration; jumped(); sync(); ctx.send(); draw(); }
     wv.addEventListener('pointerdown', function(ev){ ev.preventDefault(); seek(ev); });
     function draw(){ var PKX = C && ((C.has && C.pk) || C.lpk); if (!PKX || !wv.isConnected) return; var W = wv.clientWidth, H = wv.clientHeight, dpr = window.devicePixelRatio || 1; if (cv.width !== W * dpr){ cv.width = W * dpr; cv.height = H * dpr; }
-      var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); var P = PKX.p, n = P.length, d = (C.has && a.duration) || PKX.d || 1, s0 = ctx.clock(), pos = Math.min(1, (C.lv && C.lfrozen ? C.lpos : C.ext && a.paused && s0 ? (Date.now() - s0) / 1000 : a.currentTime || 0) / d), mid = H / 2;
+      var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); var P = PKX.p, n = P.length, d = (C.has && a.duration) || PKX.d || 1, s0 = ctx.clock(), pos = Math.min(1, ((C.lv || C.rlv) && C.lfrozen ? C.lpos : C.rlv && !C.lv && s0 ? (Date.now() - s0) / 1000 : C.ext && a.paused && s0 ? (Date.now() - s0) / 1000 : a.currentTime || 0) / d), mid = H / 2;
       for (var x = 0; x < W; x++){ var v = P[Math.min(n - 1, Math.floor(x / W * n))], h = Math.max(1, v * (H / 2 - 4)); g.fillStyle = x / W < pos ? '#E8B84A' : '#555'; g.fillRect(x, mid - h, 1, h * 2); }
       (ctx.ev ? ctx.ev(ctx.sl[ctx.idx()] || []) : []).forEach(function(e){ var ex = Math.min(W - 2, e[0] / d * W); g.fillStyle = ctx.col ? ctx.col(e[1]) : '#E02DB5'; g.fillRect(ex, 0, 2, H); g.beginPath(); g.moveTo(ex - 5, 0); g.lineTo(ex + 7, 0); g.lineTo(ex + 1, 7); g.fill(); });
       g.fillStyle = '#fff'; g.fillRect(Math.round(pos * W), 0, 2, H); }
@@ -249,11 +249,18 @@
       else if (!m.play && C.lpos != null && ctx.started()){ ctx.setClock(now - C.lpos * 1000); C.lpt = now; }
       C.lfrozen = !m.play && C.lpos != null;
       C.lpk = m.path ? LV.pk[m.path] || null : null;
-      if (C.lplay !== m.play){ C.lplay = m.play; if (C.upd) C.upd(); if (ctx.seek && C.lpos != null) ctx.seek(C.lpos + 0.01); } };
+      var jump = m.pos != null && C.lbpos != null && Math.abs(m.pos - (C.lbpos + (m.play ? (now - C.lbt) / 1000 : 0))) > 2;
+      if (C.lplay !== m.play){ C.lplay = m.play; if (C.upd) C.upd(); if (ctx.seek && C.lpos != null) ctx.seek(C.lpos + 0.01); lvCast(m, now); } else if (jump || (m.clip || m.track) !== C.lbclip) lvCast(m, now); };
+    // état de Live envoyé aux autres appareils synchronisés : lecture / pause, position, clip, forme d'onde (une fois par fichier)
+    C.lvPk = function(path){ if (LV.m && LV.m.path === path) lvCast(LV.m, Date.now()); };   // forme d'onde arrivée de Live : on la passe aux autres
+    C.lvHello = function(){ if (LV.m){ C.lbsent = {}; lvCast(LV.m, Date.now()); } };   // un appareil vient de rejoindre le salon
+    function lvCast(m, now){ if (!ctx.send) return; C.lbpos = C.lpos; C.lbt = now; C.lbclip = m.clip || m.track; var ph = m.path ? hsh(m.path) : '';
+      ctx.send({ lv: { play: !!m.play, pos: Math.round((C.lpos || 0) * 10) / 10, clip: String(m.clip || m.track || '').slice(0, 60), ph: ph } });
+      var pk = m.path && LV.pk[m.path]; if (pk && ph && ctx.sendRaw && !(C.lbsent || {})[ph]){ (C.lbsent = C.lbsent || {})[ph] = 1; ctx.sendRaw({ k: 'lvpk', ph: ph, du: pk.d || 0, q: pkPack(pk.p) }); } }
     if (liveOn()){ C.lv = true; liveConnect(); }
     onGo(ctx.idx(), true); }
-  function show(){ if (!C) return; C.bar.style.display = C.has || C.midi || C.lk || C.lv ? '' : 'none'; C.wv.style.display = (C.has && C.pk) || C.lpk ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b, k){ b.style.display = C.has || ((C.lk || C.midi) && (k === 0 || k === 2)) || (C.lv && k === 2) ? '' : 'none'; }); if (C.upd) C.upd();
-    C.st.innerHTML = ''; if (C.has) el('span', null, C.st, '🎵 ' + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi') + (CK.bpm ? ' · ' + CK.bpm.toFixed(1) + ' BPM' : '')); if (C.lk) el('span', { 'class': 'm' }, C.st, ' · 🔗 Link ' + linkTxt()); if (C.lv) el('span', { 'class': 'm' }, C.st, ' · 🎚 Live ' + liveTxt()); }
+  function show(){ if (!C) return; C.bar.style.display = C.has || C.midi || C.lk || C.lv || C.rlv ? '' : 'none'; C.wv.style.display = (C.has && C.pk) || C.lpk ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b, k){ b.style.display = C.has || ((C.lk || C.midi) && (k === 0 || k === 2)) || (C.lv && k === 2) ? '' : 'none'; }); if (C.upd) C.upd();
+    C.st.innerHTML = ''; if (C.has) el('span', null, C.st, '🎵 ' + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi') + (CK.bpm ? ' · ' + CK.bpm.toFixed(1) + ' BPM' : '')); if (C.lk) el('span', { 'class': 'm' }, C.st, ' · 🔗 Link ' + linkTxt()); if (C.lv) el('span', { 'class': 'm' }, C.st, ' · 🎚 Live ' + liveTxt()); if (C.rlv && !C.lv) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎚 Live (autre appareil) ' + (C.rlv.play ? '▶ ' : '⏸ ') + C.rlv.clip); }
   function onGo(i, force){ if (!C || (C.i === i && !force)) return; C.i = i; C.el = 0; var a = C.a, ctx = C.ctx, r = ctx.sl[i] || [], auto = C.auto; C.auto = false; a.pause(); if (C.url){ URL.revokeObjectURL(C.url); C.url = null; } C.has = false; C.name = ''; C.pk = null; show();
     if (!r[0] || !window.SLX) return; var want = i;
     get(key(SLX.K, SLX.group(), r[0])).then(function(v){ if (!C || ctx.idx() !== want || !v) return; C.url = URL.createObjectURL(v.blob); a.src = C.url; a.currentTime = 0; C.has = true; C.name = v.name; show(); var kk = key(SLX.K, SLX.group(), r[0]) + '|' + v.at; peaks(kk, v.blob).then(function(pk){ if (C && ctx.idx() === want){ C.pk = pk; show(); } }, function(){});
@@ -285,7 +292,15 @@
     return X.songs().filter(function(r){ return r[0]; }).reduce(function(pr, r, i){ return pr.then(function(){ var k = key(K, grp, r[0]);
       return get(k).then(function(v){ if (v) return; var sec = secOf(r[1]) || 200, f = synthWav(Math.min(sec, 330), +r[4] || 110, i + 1); try { f = new File([f], 'demo-' + (i + 1) + '.wav', { type: 'audio/wav' }); } catch(e){ f.name = 'demo-' + (i + 1) + '.wav'; }
         n++; return put(k, f); }); }); }, Promise.resolve()).then(function(){ return n; }); }
-  window.SLP = { demoFill: demoFill, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
+  function hsh(t){ var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function pkPack(p){ var n = 300, b = ''; for (var i = 0; i < n; i++){ var v = p[Math.floor(i * p.length / n)] || 0; b += String.fromCharCode(Math.max(0, Math.min(255, Math.round(v * 255)))); } return btoa(b); }
+  function pkUnpack(q){ try { var b = atob(String(q || '')), o = []; for (var i = 0; i < b.length && i < 600; i++) o.push(b.charCodeAt(i) / 255); return o; } catch(e){ return null; } }
+  var RPK = {};
+  // reçu d'un autre appareil qui a Live : on affiche la même chose (piste, lecture / pause, forme d'onde), sans piloter Live d'ici
+  function remotePk(m){ var p = pkUnpack(m.q); if (!p || !/^[a-z0-9]{1,13}$/.test(m.ph || '')) return; RPK[m.ph] = { p: p, d: +m.du || 0 }; if (C && C.rlv && C.rlv.ph === m.ph){ C.lpk = RPK[m.ph]; show(); } }
+  function remote(lv){ if (!C || C.lv) return; if (!lv){ if (C.rlv){ C.rlv = null; C.lpk = null; C.lfrozen = false; show(); } return; }
+    C.rlv = { play: !!lv.play, pos: +lv.pos || 0, clip: String(lv.clip || (C.rlv && C.rlv.clip) || '').slice(0, 60), ph: String(lv.ph || (C.rlv && C.rlv.ph) || '').slice(0, 13) }; C.lpos = C.rlv.pos; C.lfrozen = !C.rlv.play; C.lpk = RPK[C.rlv.ph] || null; show(); }
+  window.SLP = { demoFill: demoFill, remote: remote, hello: function(){ if (C && C.lv && C.lvHello) setTimeout(C.lvHello, 300); }, remotePk: remotePk, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
   document.addEventListener('DOMContentLoaded', function(){ var d = document.getElementById('d-play'); if (!d) return;
     var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio (lecture en mode concert) et synchro Ableton Live' }); b.textContent = '🎵 Audio / Ableton'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
 })();
