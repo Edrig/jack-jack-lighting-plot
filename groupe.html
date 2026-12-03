@@ -63,6 +63,8 @@ textarea{min-height:110px;font:13px var(--fn)}
       <div><label for="f-tel">Téléphone</label><input id="f-tel" type="tel" autocomplete="tel"></div>
       <div><label for="f-mail">Mail</label><input id="f-mail" type="email" autocomplete="email"></div>
     </div>
+    <label for="f-tech">Vous venez avec votre technicien ?</label>
+    <select id="f-tech"><option value="">Non, la régie de la salle s'en occupe</option><option value="l">Oui, un lighteux</option><option value="s">Oui, un sondier</option><option value="ls">Oui, lighteux et sondier</option></select>
   </section>
   <section id="s-doc">
     <h2>Documents (facultatif)</h2>
@@ -139,8 +141,8 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="config.js?v=2612032332"></script>
-<script src="consignes.js?v=2612032332"></script>
+<script src="config.js?v=2612032340"></script>
+<script src="consignes.js?v=2612032340"></script>
 <script>
 (function(){
   var IN_TT = /\/toitoi\/[^/]*$/.test(location.pathname);
@@ -179,6 +181,7 @@ textarea{min-height:110px;font:13px var(--fn)}
         + (d.ct || d.tel || d.mail ? '<li><span class="k">Contact</span> ' + esc([d.ct, d.tel, d.mail].filter(Boolean).join(' · ')) + '</li>' : '')
         + (n || d.w || d.bl ? '<li><span class="k">Son</span> ' + n + ' entrées' + (+d.w ? ' · ' + (+d.w) + ' retours' : '') + (d.bl ? ' · backline : ' + esc(d.bl) : '') + '</li>' : '')
         + (d.pw ? '<li><span class="k">Électricité</span> ' + esc(d.pw) + '</li>' : '')
+        + (d.tech ? '<li><span class="k">Techniciens</span> ' + ({ l: 'lighteux', s: 'sondier', ls: 'lighteux et sondier' }[d.tech] || '') + ' du groupe</li>' : '')
         + (d.att && d.att.length ? '<li><span class="k">Documents</span> ' + esc(d.att.join(', ')) + ' (joints à l\'envoi)</li>' : '')
         + (d.pl && d.pl.length ? '<li><span class="k">Scène</span> ' + d.pl.length + ' musicien' + (d.pl.length > 1 ? 's' : '') + (d.ob ? ' · ' + d.ob.filter(function(b){ return b[0] === 'wed'; }).length + ' retours' : '') + '<div style="margin-top:6px">' + STAGE.svg(d.pl, { max: 420, ob: d.ob }) + '</div>' + (d.plt ? '<div style="font-size:12px;margin-top:4px">' + esc(d.plt) + '</div>' : '') + '</li>' : '')
         + '<li><span class="k">Lumière</span> ' + ((d.tags || []).length ? esc(d.tags.join(', ')) : 'pas de consignes') + (sl ? ' · ' + sl + ' morceaux' : '') + '</li></ul>';
@@ -315,7 +318,7 @@ textarea{min-height:110px;font:13px var(--fn)}
         PL = t ? t.pl.map(function(m){ return ['', m[0], m[1], m[2]]; }) : []; OB = t && !NOSON ? t.ob.map(function(b){ return b.slice(); }) : []; SEL = null; drawPl(); keep();
         var f = $('#f-mus').querySelector('input'); if (f) f.focus(); }; w.appendChild(x); }); })();
   $('#f-madd').onclick = function(){ var xy = autoPos(''); PL.push(['', '', xy[0], xy[1]]); drawPl(); keep(); var ins = $('#f-mus').querySelectorAll('input'); ins[ins.length - 1].focus(); };
-  var F = ['name', 'date', 'ct', 'tel', 'mail', 'in', 'w', 'bl', 'pw', 'n', 'sl', 'plt'];
+  var F = ['name', 'date', 'ct', 'tel', 'mail', 'tech', 'in', 'w', 'bl', 'pw', 'n', 'sl', 'plt'];
   // brouillon gardé sur l'appareil du groupe
   try { var dr = JSON.parse(localStorage.getItem(KEY) || 'null'); if (dr){ F.forEach(function(k){ if (dr[k] != null && !(k === 'name' && (q.get('g') || '').trim()) && !(k === 'date' && q.get('d'))) $('#f-' + k).value = dr[k]; }); tags = dr.tags || []; PL = dr.pl || []; OB = NOSON ? [] : (dr.ob || []); } } catch(e){}
   if (!PL.length) PL = [['', 'Chant', 50, 72]];

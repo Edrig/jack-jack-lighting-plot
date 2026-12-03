@@ -86,6 +86,10 @@
     '  #fiche .lg{display:flex;flex-wrap:wrap;gap:3px 12px;font:8px "DM Mono",monospace;margin-top:4px}',
     '  #fiche .lg i{display:inline-block;width:9px;height:9px;border:1px solid;border-radius:2px;margin-right:3px;vertical-align:-1px}',
     '  #fiche .note{font-size:8.5px;color:#5C4A28}',
+    '  #fiche .gp-top{display:flex;flex-wrap:wrap;gap:2mm 6mm;font:9px "DM Mono",monospace;margin-bottom:2mm}#fiche .gp-top b{font-weight:700}',
+    '  #fiche .gp-b{display:inline-block;border:.4mm solid #1C1408;border-radius:2mm;padding:0 2mm;font-weight:700}',
+    '  #fiche .gp-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 7mm;align-items:start}#fiche .gp-cols h2{margin-top:3mm}',
+    '  #fiche .gp-x{font-size:8.5px;margin:1mm 0}#fiche .gp-x b{font-weight:700}',
     '  @page{size:A4 landscape;margin:9mm}',
     '}'
   ].join('\n');
@@ -812,6 +816,10 @@
       var ib = el('input', { type: 'time', value: g.bal || '' }, soBar); ib.onchange = function(){ g.bal = ib.value; soSave(o); };
       el('span', { 'class': 'so-l' }, soBar).textContent = 'Set';
       var is = el('input', { type: 'time', value: g.set || '' }, soBar); is.onchange = function(){ g.set = is.value; soSave(o); soRender(); };
+      [['tl', '🎛 Lighteux', 'Le groupe vient avec son lighteux : le dossier de soirée ajoute plan de feux, implantation et patch'], ['ts', '🎚 Sondier', 'Le groupe vient avec son sondier : bouton pour lui sortir un PDF du patch son']].forEach(function(a){
+        var lb = el('label', { 'class': 'so-fl', title: a[2] }, soBar), cb = el('input', { type: 'checkbox' }, lb); cb.checked = !!g[a[0]]; lb.appendChild(document.createTextNode(' ' + a[1]));
+        cb.onchange = function(){ if (cb.checked) g[a[0]] = true; else delete g[a[0]]; soSave(o); soRender(); }; });
+      if (g.ts){ var ps = el('button', { type: 'button', title: 'PDF du patch son de « ' + (g.name || 'ce groupe') + ' » pour son sondier (input list, retours' + (window.PAGE_MODE === 'son' ? ', plateau son' : '') + ')' }, soBar); ps.textContent = '🖨 PDF sondier'; ps.onclick = function(){ printSondier(cur); }; }
       var mv = el('button', { type: 'button', title: 'Avancer dans l\'ordre de passage' }, soBar); mv.textContent = '◀';
       mv.onclick = function(){ if (cur < 1) return; soSync(o); var t = o.groups.splice(cur, 1)[0]; o.groups.splice(cur - 1, 0, t); o.cur = cur - 1; soSave(o); soRender(); };
       var mv2 = el('button', { type: 'button', title: 'Reculer dans l\'ordre de passage' }, soBar); mv2.textContent = '▶';
@@ -1913,6 +1921,7 @@
     if (window.ROUTE && (d.ct || d.tel || d.mail)) ROUTE.contact(nm, d.ct || 'Contact groupe', [d.tel, d.mail].filter(Boolean).join(' · '));
     if (window.ROUTE && d.pw){ var R2 = ROUTE.get(); if (R2 && R2.e && !R2.e.some(function(x){ return x[2] === nm; })){ R2.e.push(['Scène', d.pw, nm]); ROUTE.put(R2); } }
     plSave && plSave();
+    if (/^l?s?$/.test(d.tech || '') && d.tech){ var so1 = soLoad(); if (so1 && so1.groups[so1.cur]){ var gg = so1.groups[so1.cur]; if (/l/.test(d.tech)) gg.tl = true; if (/s/.test(d.tech)) gg.ts = true; soSave(so1); } }   // le groupe vient avec son lighteux / sondier
     var g = snap({ name: nm }); if (window.PAGE_MODE !== 'son' && window.LIGHT) g.lt = LIGHT.get(); libPut(nm, g); var l = libLoad(), k = nm.toLowerCase(); if (l[k]){ l[k].fiche = d; histAdd(l[k], d); libSave(l); }
   }
   /* fusion « ma préparation » + « fiche reçue » : fenêtre partie par partie, sauvegarde de ma version avant */
@@ -2713,11 +2722,35 @@
     var w = []; if (window.PATCHDOC){ var ck = PATCHDOC.check(PATCHDOC.rows()).filter(function(x){ return x[0] === 'bad'; }); if (ck.length) w.push(ck.length + ' erreur(s) de patch (doublons / chevauchements)'); }
     G.forEach(function(g){ if (!g.bal && SO) w.push('« ' + (g.name || '?') + ' » : pas d\'heure de balance'); if (!g.set && SO) w.push('« ' + (g.name || '?') + ' » : pas d\'heure de set'); });
     if (w.length) h += '<h2>À vérifier</h2><ul>' + w.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
-    h += '<h2>Contenu</h2><p>Feuille de route · plan grill · par groupe : implantation, consignes lumière et setlist, input list et retours · patch complet · QR code du plan.</p>';
+    var tl = SO && SO.groups.filter(function(g){ return g.tl; }).map(function(g){ return g.name; }), ts = SO && SO.groups.filter(function(g){ return g.ts; }).map(function(g){ return g.name; });
+    h += '<h2>Contenu</h2><p>Feuille de route · changements de plateau · une page par groupe : horaires, contact, besoins, input list et retours, consignes lumière et setlist'
+      + (!SO || (tl && tl.length) ? ' · plan de feux, implantation' + (tl && tl.length ? ' (' + esc(tl.join(', ')) + ')' : '') + ' et patch complet' : ' · pas de plan de feux ni de patch : aucun groupe ne vient avec son lighteux')
+      + (ts && ts.length ? ' · sondier(s) du groupe : ' + esc(ts.join(', ')) + ' (PDF du patch son à part, bouton 🖨 PDF sondier)' : '') + ' · QR code du plan.</p>';
     return h; }
   window.DOSSIER_SON = dossierSon;
+  // dossier de soirée : tout ce qu'il faut savoir d'un groupe sur une page (horaires, contact, besoins, son, lumière, setlist)
+  function groupPage(g, i){ var nm = g.name || ('Groupe ' + (i + 1)), lib = libLoad()[(nm || '').trim().toLowerCase()], f = (lib && lib.fiche) || {};
+    var son = window.PAGE_MODE === 'son' ? g.son : (g.son && g.son.inputs && g.son.inputs.length ? g.son : dossierSon(nm, true)), lt = g.lt || {};
+    var h = '<div class="gp-top"><span><b>' + (g.bal ? 'Balance ' + esc(g.bal) : 'Balance ?') + '</b></span><span><b>' + (g.set ? 'Set ' + esc(g.set) : 'Set ?') + '</b></span>'
+      + ((f.ct || f.tel || f.mail) ? '<span>Contact : ' + esc([f.ct, f.tel, f.mail].filter(Boolean).join(' · ')) + '</span>' : '')
+      + (g.tl ? '<span class="gp-b">🎛 Lighteux du groupe</span>' : '<span>Lumière : régie maison</span>') + (g.ts ? '<span class="gp-b">🎚 Sondier du groupe</span>' : '<span>Son : régie maison</span>') + '</div>';
+    var x = [['Backline', f.bl], ['Électricité sur scène', f.pw], ['Placement', f.plt]].filter(function(a){ return a[1]; });
+    if (x.length) h += x.map(function(a){ return '<div class="gp-x"><b>' + a[0] + ' :</b> ' + esc(a[1]) + '</div>'; }).join('');
+    var L = '', R = '';
+    if (son && son.inputs && son.inputs.length){ L += '<h2>Input list · ' + son.inputs.length + ' entrées</h2><table><thead><tr><th>#</th><th>Source</th><th>Micro / DI</th><th>Pied</th><th>48 V</th><th>Entrée</th></tr></thead><tbody>'
+        + son.inputs.map(function(r, k){ return '<tr><td>' + (k + 1) + '</td><td>' + esc(r.src) + '</td><td>' + esc(r.mic) + '</td><td>' + esc(r.pied) + '</td><td>' + (r.ph ? '48 V' : '') + '</td><td>' + esc([r.sb, r['in']].filter(Boolean).join(' ')) + '</td></tr>'; }).join('') + '</tbody></table>';
+      var M = (son.mixes || []).filter(function(m){ return m.who || m.spk || m.want; });
+      if (M.length) L += '<h2>Retours</h2><table><thead><tr><th>Ligne</th><th>Pour</th><th>Enceinte(s)</th><th>Il veut entendre</th></tr></thead><tbody>' + M.map(function(m){ return '<tr><td>' + m.n + '</td><td>' + esc(m.who) + '</td><td>' + esc(m.spk) + '</td><td>' + esc(m.want || '') + '</td></tr>'; }).join('') + '</tbody></table>'; }
+    else L += '<h2>Son</h2><p class="note">Pas d\'input list.</p>';
+    if (window.FICHE_LT){ R = FICHE_LT(lt) || ''; }
+    if (!R) R = '<h2>Lumière</h2><p class="note">Pas de consignes ni de setlist.</p>';
+    return h + '<div class="gp-cols"><div>' + L + '</div><div>' + R + '</div></div>'; }
+  // PDF pour le sondier d'un groupe : son patch, ses retours (et le plateau son vu de la page son)
+  function printSondier(gi){ window.SONDIER = gi; printFiche(); }
+  window.PRINT_SONDIER = printSondier;
   function makeFiche(){
-    var DOS = window.DOSSIER; window.DOSSIER = false;
+    var DOS = window.DOSSIER; window.DOSSIER = false; var SND = window.SONDIER; window.SONDIER = null;
+    if (SND != null) return ficheSondier(SND);
     var wasPL = PL.on, wasSel = PL.sel, wasDark = window.THEME && THEME.isDark && THEME.isDark(), view = svgs.grill.hasAttribute('hidden') ? 'sol' : 'grill';
     if (!wasPL) clear();
     var fiche = $('#fiche') || el('div', { id: 'fiche' }, document.body);
@@ -2730,7 +2763,9 @@
     var SONP = window.PAGE_MODE === 'son';
     if (DOS) el('div', { 'class': 'fp' }, fiche, header('Dossier technique de la soirée') + dossierCover());
     if (window.FICHE_ROUTE){ var rh = FICHE_ROUTE(); if (rh) el('div', { 'class': 'fp' }, fiche, header('Feuille de route') + rh); }
-    if (!SONP){ var p1 = el('div', { 'class': 'fp pl' }, fiche, header('Plan grill' + (grp ? ' · ' + grp : '')));
+    // dossier : plan de feux et patch seulement si un groupe vient avec son lighteux (sinon la régie maison les a déjà)
+    var SO0 = window.SOIREE && SOIREE.load(), TL = !DOS || !SO0 || SO0.groups.some(function(g){ return g.tl; });
+    if (!SONP && TL){ var p1 = el('div', { 'class': 'fp pl' }, fiche, header('Plan grill' + (grp ? ' · ' + grp : '')));
     p1.appendChild(cloneSvg(svgs.grill)); p1.insertAdjacentHTML('beforeend', legendHTML()); }
     // soirée : une page plateau (+ son) par groupe, après l'ordre de passage
     var SO = window.SOIREE && SOIREE.load(); if (SO) snap(SO.groups[SO.cur]);
@@ -2742,8 +2777,9 @@
       if (window.FICHE_CHG){ var chh = FICHE_CHG(); if (chh) el('div', { 'class': 'fp' }, fiche, header('Changements de plateau') + chh); }
     }
     var keepItems = PL.items, keepG = $('#plGroup').value, keepD = $('#plDate').value;
-    (many ? SO.groups : [null]).forEach(function(g){
+    (many ? SO.groups : [null]).forEach(function(g, gi){
       var im = g ? g.impl : impl, nm = g ? (g.name || '') : grp;
+      if (DOS && g){ el('div', { 'class': 'fp' }, fiche, header((gi + 1) + ' · ' + (nm || 'Groupe')) + groupPage(g, gi)); if (!g.tl) return; }
       var p2 = el('div', { 'class': 'fp pl' }, fiche);
       if (im || g){
         if (!PL.on){ show('sol'); plSet(true); }
@@ -2757,13 +2793,14 @@
         p2.innerHTML = header('Plan sol (encodage de base)');
         p2.appendChild(cloneSvg(svgs.sol));
       }
+      if (DOS && g) return;   // consignes, setlist et son : déjà sur la page du groupe
       if (!SONP && window.FICHE_LT){ var lh = FICHE_LT(g ? g.lt : LIGHT.get()); if (lh) el('div', { 'class': 'fp' }, fiche, header('Consignes lumière' + (nm ? ' · ' + nm : '')) + lh); }
       if (window.FICHE_SON){ var sh = FICHE_SON(g ? g.son : null); if (sh) el('div', { 'class': 'fp' }, fiche, header('Son' + (nm ? ' · ' + nm : '')) + sh); }
       else if (DOS){ var sh3 = dossierSon(nm); if (sh3) el('div', { 'class': 'fp' }, fiche, header('Son' + (nm ? ' · ' + nm : '')) + sh3); }
     });
     if (PL.on){ PL.items = keepItems; $('#plGroup').value = keepG; $('#plDate').value = keepD; if (!wasPL) plSet(false); else { PL.sel = wasSel; plDraw(); } }
     // page 3 : patch + stock
-    if (!SONP){ var p3 = el('div', { 'class': 'fp' }, fiche, header('Patch complet'));
+    if (!SONP && TL){ var p3 = el('div', { 'class': 'fp' }, fiche, header('Patch complet'));
     var tbl = $('#patch table'); if (tbl){ var tc = tbl.cloneNode(true); tc.removeAttribute('class'); tc.querySelectorAll('[class]').forEach(function(n){ n.removeAttribute('class'); }); tc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); p3.appendChild(tc); }
     var st = $('#stock'); if (st && !st.hidden && $('#stockt')){ var s2 = el('div', null, p3, '<h2>Parc LED en stock</h2>'); var sc = $('#stockt').cloneNode(true); sc.removeAttribute('id'); sc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); s2.appendChild(sc); }
     }
@@ -2773,6 +2810,16 @@
     show(view);
     return { dark: wasDark, grp: grp, dos: DOS };
   }
+  function ficheSondier(gi){ var SO = window.SOIREE && SOIREE.load(), SONP = window.PAGE_MODE === 'son', view = svgs.grill.hasAttribute('hidden') ? 'sol' : 'grill';
+    if (SO) snap(SO.groups[SO.cur]); var g = SO ? SO.groups[gi] : { name: ($('#plGroup') || {}).value || '', son: window.SON ? SON.get() : null }, nm = (g && g.name) || '';
+    var fiche = $('#fiche') || el('div', { id: 'fiche' }, document.body); fiche.innerHTML = '';
+    var son = SONP ? (window.FICHE_SON ? FICHE_SON(g.son || { inputs: [], mixes: [] }) : '') : dossierSon(nm);
+    var top = '<div class="gp-top">' + (g.bal ? '<span><b>Balance ' + esc(g.bal) + '</b></span>' : '') + (g.set ? '<span><b>Set ' + esc(g.set) + '</b></span>' : '') + '<span>' + esc(SHORT) + '</span></div>';
+    el('div', { 'class': 'fp' }, fiche, header('Patch son · ' + (nm || 'groupe')) + top + (son || '<p>Pas encore d\'input list pour ce groupe.</p>'));
+    if (SONP && g.impl && g.impl.items){ var keep = PL.items, wasOn = PL.on; if (!PL.on){ show('sol'); plSet(true, true); } PL.items = JSON.parse(JSON.stringify(g.impl.items)); window.SON_FOR = { n: nm, i: gi }; PL.sel = -1; PL.msel = []; plDraw(); window.SON_FOR = null;
+      var pp = el('div', { 'class': 'fp pl' }, fiche, header('Plateau son · ' + nm)); pp.appendChild(cloneSvg(svgs.sol)); PL.items = keep; if (!wasOn) plSet(false); else plDraw(); }
+    show(view);
+    return { dark: false, grp: nm, dos: false, snd: true }; }
   function printFiche(){
     ficheQR().then(function(){ printFiche0(); });
   }
@@ -2783,7 +2830,7 @@
     if (info.dark) THEME.set(false);
     info = Object.assign(info, makeFiche());
     var oldTitle = document.title;
-    document.title = (info.dos ? 'Dossier technique ' : window.PAGE_MODE === 'son' ? 'Fiche plateau son ' : 'Fiche technique ') + SHORT + (info.grp ? ' — ' + info.grp : '') + ' — ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-');
+    document.title = (info.snd ? 'Patch son ' : info.dos ? 'Dossier technique ' : window.PAGE_MODE === 'son' ? 'Fiche plateau son ' : 'Fiche technique ') + SHORT + (info.grp ? ' — ' + info.grp : '') + ' — ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-');
     document.body.classList.add('print-fiche');
     var done = false;
     function after(){ if (done) return; done = true; document.body.classList.remove('print-fiche'); document.title = oldTitle; if (info.dark) THEME.set(true); window.removeEventListener('afterprint', after); }
