@@ -27,7 +27,16 @@
     + '.slp-box .ok{color:#1A6B1A}.slp-box .no{color:#9B8560}.slp-log{font:11px var(--fn,monospace);background:#fff;border-radius:6px;padding:6px;min-height:20px;margin-top:6px}'
     + '#sc .slp-bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:6px 10px;flex-wrap:wrap}'
     + '#sc .slp-bar button{min-height:46px;min-width:58px;font:600 20px var(--fb,sans-serif);border:1px solid #444;background:#1b1b1b;color:#fff;border-radius:8px;cursor:pointer}'
-    + '#sc .slp-bar button.pl{background:#B8860B;border-color:#B8860B;min-width:120px}#sc .slp-bar span{font:12px var(--fn,monospace);color:#999}#sc .slp-bar span.m{color:#7fd17f}';
+    + '#sc .slp-bar button.pl{background:#B8860B;border-color:#B8860B;min-width:120px}#sc .slp-bar span{font:12px var(--fn,monospace);color:#999}#sc .slp-bar span.m{color:#7fd17f}'
+    + '#sc .slp-wv{position:relative;margin:0 10px 4px;height:64px;cursor:pointer;touch-action:none}#sc .slp-wv canvas{width:100%;height:100%;display:block}';
+
+  /* ── forme d'onde : pics calculés une fois par fichier, gardés en mémoire ── */
+  var PK = {};
+  function peaks(k, blob){ if (PK[k]) return Promise.resolve(PK[k]); var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return Promise.reject();
+    return blob.arrayBuffer().then(function(buf){ var ac = new AC(); return new Promise(function(ok, ko){ ac.decodeAudioData(buf, ok, ko); }).then(function(ab){ try { ac.close(); } catch(e){}
+      var N = 600, ch = [], i, j; for (i = 0; i < ab.numberOfChannels; i++) ch.push(ab.getChannelData(i)); var len = ab.length, step = Math.max(1, Math.floor(len / N)), out = new Float32Array(N), mx = 0;
+      for (i = 0; i < N; i++){ var a0 = i * step, a1 = Math.min(len, a0 + step), m = 0; for (j = a0; j < a1; j += 16){ for (var c = 0; c < ch.length; c++){ var v = Math.abs(ch[c][j]); if (v > m) m = v; } } out[i] = m; if (m > mx) mx = m; }
+      if (mx) for (i = 0; i < N; i++) out[i] /= mx; PK[k] = { p: out, d: ab.duration }; return PK[k]; }); }); }
 
   /* ── MIDI (Ableton) ── */
   var MIDI = { acc: null, inp: null, h: null, last: '' };
@@ -90,27 +99,37 @@
     var bar = el('div', { 'class': 'slp-bar' }), rw = el('button', { type: 'button', title: 'Revenir au début du morceau' }, bar, '⏮'), bk = el('button', { type: 'button', title: '−10 s' }, bar, '−10'),
       pl = el('button', { type: 'button', 'class': 'pl', title: 'Lecture / pause (touche P)' }, bar, '▶'), fw = el('button', { type: 'button', title: '+10 s' }, bar, '+10'), st = el('span', null, bar);
     ctx.hd.parentNode.insertBefore(bar, ctx.hd.nextSibling); C.bar = bar; C.st = st; C.pl = pl;
+    var wv = el('div', { 'class': 'slp-wv', title: 'Toucher pour aller à ce moment du morceau' }), cv = el('canvas', null, wv); bar.parentNode.insertBefore(wv, bar.nextSibling); C.wv = wv; C.cv = cv; wv.style.display = 'none';
+    function seek(ev){ if (!C.has || !a.duration) return; var r = wv.getBoundingClientRect(); a.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * a.duration; sync(); ctx.send(); draw(); }
+    wv.addEventListener('pointerdown', function(ev){ ev.preventDefault(); seek(ev); });
+    function draw(){ if (!C || !C.pk || !wv.isConnected) return; var W = wv.clientWidth, H = wv.clientHeight, dpr = window.devicePixelRatio || 1; if (cv.width !== W * dpr){ cv.width = W * dpr; cv.height = H * dpr; }
+      var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); var P = C.pk.p, n = P.length, d = a.duration || C.pk.d || 1, s0 = ctx.clock(), pos = Math.min(1, (C.ext && a.paused && s0 ? (Date.now() - s0) / 1000 : a.currentTime || 0) / d), mid = H / 2;
+      for (var x = 0; x < W; x++){ var v = P[Math.min(n - 1, Math.floor(x / W * n))], h = Math.max(1, v * (H / 2 - 4)); g.fillStyle = x / W < pos ? '#E8B84A' : '#555'; g.fillRect(x, mid - h, 1, h * 2); }
+      (ctx.ev ? ctx.ev(ctx.sl[ctx.idx()] || []) : []).forEach(function(e){ var ex = Math.min(W - 2, e[0] / d * W); g.fillStyle = ctx.col ? ctx.col(e[1]) : '#E02DB5'; g.fillRect(ex, 0, 2, H); g.beginPath(); g.moveTo(ex - 5, 0); g.lineTo(ex + 7, 0); g.lineTo(ex + 1, 7); g.fill(); });
+      g.fillStyle = '#fff'; g.fillRect(Math.round(pos * W), 0, 2, H); }
+    C.draw = draw; C.raf = 0; (function loop(){ if (!C || C.a !== a) return; draw(); C.raf = requestAnimationFrame(loop); })();
     function upd(){ pl.textContent = a.paused ? '▶' : '⏸'; }
-    pl.onclick = function(){ if (!C.has) return; if (a.paused){ if (!ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); a.play().then(function(){ sync(); ctx.send(); }, function(){}); } else { a.pause(); ctx.send(); } };
+    pl.onclick = function(){ if (!C.has) return; if (a.paused){ C.ext = false; if (!ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); a.play().then(function(){ sync(); ctx.send(); }, function(){}); } else { a.pause(); ctx.send(); } };
     rw.onclick = function(){ a.currentTime = 0; sync(); ctx.send(); }; bk.onclick = function(){ a.currentTime = Math.max(0, a.currentTime - 10); sync(); ctx.send(); }; fw.onclick = function(){ a.currentTime = Math.min(a.duration || 1e9, a.currentTime + 10); sync(); ctx.send(); };
     a.onplay = a.onpause = upd;
     a.onended = function(){ var i = ctx.idx(), r = ctx.sl[i]; if (i < ctx.sl.length - 1){ C.auto = r && r[6] === 'enchaîné'; ctx.go(i + 1); } };
-    function sync(){ if (C && C.has && ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); }
+    // Ableton maître (C.ext) : le chrono vient du MIDI, la piste locale ne le pilote que si on la lance ici
+    function sync(){ if (C && C.has && ctx.started() && !(C.ext && a.paused)) ctx.setClock(Date.now() - a.currentTime * 1000); }
     C.tm = setInterval(sync, 200);
     C.key = function(ev){ if ((ev.key === 'p' || ev.key === 'P') && !ev.ctrlKey && !ev.metaKey){ ev.preventDefault(); pl.click(); } }; document.addEventListener('keydown', C.key, true);
     // Ableton : la page suit les scènes
-    MIDI.h = function(m){ if (!C) return; if (m.song != null){ if (m.song < ctx.sl.length){ ctx.go(m.song); ctx.flash('🎛 ' + (ctx.sl[m.song][0] || 'morceau ' + (m.song + 1)), true); } } else if (m.start){ ctx.setClock(Date.now()); ctx.send(); } };
+    MIDI.h = function(m){ if (!C) return; C.ext = true; if (m.song != null){ if (m.song < ctx.sl.length){ ctx.go(m.song); ctx.flash('🎛 ' + (ctx.sl[m.song][0] || 'morceau ' + (m.song + 1)), true); } } else if (m.start){ ctx.setClock(Date.now()); ctx.send(); } };
     midiAuto().then(function(ok){ if (C) C.midi = ok; show(); });
     onGo(ctx.idx(), true); }
-  function show(){ if (!C) return; C.bar.style.display = C.has || C.midi ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b){ b.style.display = C.has ? '' : 'none'; });
+  function show(){ if (!C) return; C.bar.style.display = C.has || C.midi ? '' : 'none'; C.wv.style.display = C.has && C.pk ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b){ b.style.display = C.has ? '' : 'none'; });
     C.st.innerHTML = ''; if (C.has) el('span', null, C.st, '🎵 ' + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi')); }
-  function onGo(i, force){ if (!C || (C.i === i && !force)) return; C.i = i; var a = C.a, ctx = C.ctx, r = ctx.sl[i] || [], auto = C.auto; C.auto = false; a.pause(); if (C.url){ URL.revokeObjectURL(C.url); C.url = null; } C.has = false; C.name = ''; show();
+  function onGo(i, force){ if (!C || (C.i === i && !force)) return; C.i = i; var a = C.a, ctx = C.ctx, r = ctx.sl[i] || [], auto = C.auto; C.auto = false; a.pause(); if (C.url){ URL.revokeObjectURL(C.url); C.url = null; } C.has = false; C.name = ''; C.pk = null; show();
     if (!r[0] || !window.SLX) return; var want = i;
-    get(key(SLX.K, SLX.group(), r[0])).then(function(v){ if (!C || ctx.idx() !== want || !v) return; C.url = URL.createObjectURL(v.blob); a.src = C.url; a.currentTime = 0; C.has = true; C.name = v.name; show();
+    get(key(SLX.K, SLX.group(), r[0])).then(function(v){ if (!C || ctx.idx() !== want || !v) return; C.url = URL.createObjectURL(v.blob); a.src = C.url; a.currentTime = 0; C.has = true; C.name = v.name; show(); var kk = key(SLX.K, SLX.group(), r[0]) + '|' + v.at; peaks(kk, v.blob).then(function(pk){ if (C && ctx.idx() === want){ C.pk = pk; show(); } }, function(){});
       if (auto){ a.play().then(function(){ ctx.setClock(Date.now() - a.currentTime * 1000); ctx.send(); }, function(){}); } }); }
-  function unmount(){ if (!C) return; clearInterval(C.tm); C.a.pause(); if (C.url) URL.revokeObjectURL(C.url); document.removeEventListener('keydown', C.key, true); if (C.bar) C.bar.remove(); MIDI.h = null; C = null; }
+  function unmount(){ if (!C) return; cancelAnimationFrame(C.raf); if (C.wv) C.wv.remove(); clearInterval(C.tm); C.a.pause(); if (C.url) URL.revokeObjectURL(C.url); document.removeEventListener('keydown', C.key, true); if (C.bar) C.bar.remove(); MIDI.h = null; C = null; }
 
-  window.SLP = { mount: mount, onGo: onGo, unmount: unmount, panel: panel };
+  window.SLP = { mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
   document.addEventListener('DOMContentLoaded', function(){ var d = document.getElementById('d-play'); if (!d) return;
     var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio (lecture en mode concert) et synchro Ableton Live' }); b.textContent = '🎵 Audio / Ableton'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
 })();
