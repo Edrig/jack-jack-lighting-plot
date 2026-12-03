@@ -221,7 +221,7 @@ Le QR code donne à l'invité :
 
 L'invité n'a accès qu'à cette soirée, jamais aux fiches 📥 ni aux autres soirées, et il ne peut ni créer ni supprimer de soirée. « Retirer » coupe l'accès aussitôt. À l'expiration ou au retrait, la soirée est effacée de son appareil.
 
-Le serveur vérifie la soirée et la différence entre lecture et modification. La séparation lumière / son est appliquée par l'appli, pas par le serveur : un invité « son » qui a le mot de passe pourrait techniquement réécrire la partie lumière. Donne le droit de modifier seulement à des personnes de confiance. Les jetons sont gardés hachés dans `users.json`, dans le dossier de données.
+Le serveur contrôle tout, lumière et son compris : sur la Freebox, chaque partie d'une soirée est chiffrée à part (format 2). Un invité ne reçoit que les parties qu'il a le droit de voir, et le serveur refuse qu'il écrive une partie sans droit de modification. Les anciennes soirées (un seul bloc chiffré) sont converties toutes seules la première fois que la régie les ouvre ; avant ça, le serveur les refuse aux invités. Les jetons sont gardés hachés dans `users.json`, dans le dossier de données.
 
 **Mise à jour du serveur** : ces deux fonctions demandent la nouvelle version de `regie_store.py`. Avec Portainer, recolle `portainer-stack.yml` puis **Update the stack**. Avec l'ancien serveur, la synchro marche quand même, par vérification toutes les 12 secondes, mais sans accès invités.
 

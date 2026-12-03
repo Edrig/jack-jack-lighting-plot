@@ -10,12 +10,16 @@ Deux usages :
       DELETE /inbox/<id>                → supprime une réponse
       GET    /soirees                   → liste des soirées
       GET    /soirees/<nom>             → une soirée (fichier chiffré par son mot de passe, illisible ici)
-      PUT    /soirees/<nom>             → enregistre (en-tête If-Match pour éviter d'écraser une version plus récente)
+      PUT    /soirees/<nom>             → enregistre toute la soirée (en-tête If-Match pour éviter d'écraser une version plus récente)
+      PUT    /soirees/<nom>/<lum|son>   → enregistre une seule partie (format 2 : chaque partie chiffrée à part ;
+                                          If-Match = repère de la version de cette partie)
       DELETE /soirees/<nom>
       GET    /soirees/<nom>/wait?e=<etag> → attend (20 s max) qu'une autre personne enregistre la soirée : synchro en direct
       GET    /users  POST /users  DELETE /users/<id> → accès invités (régie seulement)
   · invités, avec leur jeton (même en-tête) : accès limité dans le temps, à certaines soirées,
-      lecture ou modification de la partie lumière et/ou son (GET /me → leurs droits)
+      lecture ou modification de la partie lumière et/ou son (GET /me → leurs droits).
+      Les parties sont séparées ici aussi : un invité ne reçoit que les parties qu'il a le droit de voir
+      et n'écrit que celles qu'il a le droit de modifier.
   GET /ping → {"ok": true} (test de connexion)
 
 Réglages par variables d'environnement :
@@ -98,6 +102,33 @@ def tok_hash(t):
 
 def pub(x):
     return {k: x.get(k) for k in ('id', 'name', 'exp', 'soirees', 'lum', 'son', 'at')}
+
+
+PARTS = ('lum', 'son')
+ST_RE = re.compile(r'^[a-z0-9]{1,16}$')
+
+
+def is_enc(o):
+    return isinstance(o, dict) and bool(o.get('enc')) and bool(o.get('data'))
+
+
+def valid_doc(o):
+    # format 1 : toute la soirée chiffrée d'un bloc ; format 2 : une partie chiffrée par métier
+    if not isinstance(o, dict):
+        return False
+    if o.get('v') == 2:
+        ps = o.get('parts')
+        return isinstance(ps, dict) and all(k in PARTS and is_enc(x) for k, x in ps.items())
+    return is_enc(o)
+
+
+def guest_view(obj, u):
+    # ce que l'invité a le droit de voir : seulement ses parties
+    if u == 'admin':
+        return obj
+    out = dict(obj)
+    out['parts'] = {k: x for k, x in (obj.get('parts') or {}).items() if u.get(k) in ('w', 'r')}
+    return out
 
 
 def can(u, slug, write=False):
@@ -397,7 +428,51 @@ class H(BaseHTTPRequestHandler):
             return self.js(404, {'error': 'introuvable'})
         with open(fp, encoding='utf-8') as f:
             obj = json.load(f)
-        return self.js(200, obj, {'ETag': self.etag(m.group(1))})
+        if obj.get('v') != 2:   # ancien format : lumière et son mélangés, on ne peut pas trier
+            return self.js(409, {'error': 'soirée à mettre à jour : la régie doit l\'ouvrir une fois avant de partager l\'accès'})
+        return self.js(200, guest_view(obj, u), {'ETag': self.etag(m.group(1))})
+
+    def put_part(self, slug, part, u):
+        if u != 'admin' and (not can(u, slug, True) or u.get(part) != 'w'):
+            return self.forbid()
+        raw = self.body(MAX_SOIREE)
+        if raw is None:
+            return self.js(413, {'error': 'partie trop grosse'})
+        try:
+            obj = json.loads(raw)
+            assert is_enc(obj) and ST_RE.match(str(obj.get('st') or ''))
+        except Exception:
+            return self.js(400, {'error': 'partie non chiffrée ou invalide'})
+        d = os.path.join(DATA, 'soirees'); os.makedirs(d, exist_ok=True)
+        fp = os.path.join(d, slug + '.json')
+        with _lock:
+            doc = None
+            if os.path.isfile(fp):
+                with open(fp, encoding='utf-8') as f:
+                    doc = json.load(f)
+                if doc.get('v') != 2:
+                    return self.js(409, {'error': 'conflit : soirée à l\'ancien format, à convertir'})
+            elif u != 'admin':
+                return self.forbid()   # un invité ne crée pas de soirée
+            doc = doc or {'v': 2, 'parts': {}}
+            cur = (doc.get('parts') or {}).get(part)
+            im = (self.headers.get('If-Match') or '').strip().strip('"')
+            if im and (not cur or cur.get('st') != im):
+                return self.js(409, {'error': 'conflit : la partie a changé entre-temps'})
+            if im == '' and self.headers.get('If-Match') is not None and cur:
+                return self.js(409, {'error': 'conflit : la partie existe déjà'})
+            if os.path.isfile(fp):
+                keep_version(fp, slug, shutil.copy2)
+            if obj.get('salle') in ('Jack Jack', 'Toï Toï'):
+                doc['salle'] = obj['salle']
+            doc.setdefault('parts', {})[part] = obj
+            tmp = fp + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as fh:
+                json.dump(doc, fh)
+            os.replace(tmp, fp)
+        with _changed:
+            _changed.notify_all()
+        return self.js(200, {'ok': True, 'st': obj['st']}, {'ETag': self.etag(slug)})
 
     def post_user(self):
         raw = self.body(4096)
@@ -498,20 +573,26 @@ class H(BaseHTTPRequestHandler):
         return self.js(201, {'ok': True, 'id': i})
 
     def do_PUT(self):
+        mp = re.match(r'^/soirees/([a-z0-9-]+)/(lum|son)$', self.route())
+        if mp and SLUG_RE.match(mp.group(1)):
+            u = self.who()
+            if not u:
+                return self.refuse()
+            return self.put_part(mp.group(1), mp.group(2), u)
         m = re.match(r'^/soirees/([a-z0-9-]+)$', self.route())
         if not (m and SLUG_RE.match(m.group(1))):
             return self.js(404, {'error': 'route inconnue'})
         u = self.who()
         if not u:
             return self.refuse()
-        if u != 'admin' and (not can(u, m.group(1), True) or not os.path.isfile(os.path.join(DATA, 'soirees', m.group(1) + '.json'))):
-            return self.forbid()   # un invité ne crée pas de soirée et n'écrit que là où il a un droit de modification
+        if u != 'admin':
+            return self.forbid()   # un invité n'écrit que partie par partie (PUT /soirees/<nom>/<lum|son>)
         raw = self.body(MAX_SOIREE)
         if raw is None:
             return self.js(413, {'error': 'soirée trop grosse'})
         try:
             obj = json.loads(raw)
-            assert isinstance(obj, dict) and obj.get('enc') and obj.get('data')   # toujours chiffrée
+            assert valid_doc(obj)   # toujours chiffrée
         except Exception:
             return self.js(400, {'error': 'soirée non chiffrée ou invalide'})
         d = os.path.join(DATA, 'soirees'); os.makedirs(d, exist_ok=True)

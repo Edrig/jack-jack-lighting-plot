@@ -846,18 +846,28 @@
       + 'body:not(.tools-open) .son-pal,body:not(.tools-open) .lp-pal,body:not(.tools-open) #pltools.edit{display:none!important}}';
     setTimeout(put, 0); window.addEventListener('load', function(){ setTimeout(put, 50); }); })();
   // garder la vue (grill / sol) et le mode implantation d'un rechargement à l'autre
+  /* implantation du groupe affichée verrouillée par défaut (lecture) : on la voit sans risquer de la bouger ;
+     « ✎ Modifier l'implantation » déverrouille, et ce choix est retenu pour la page. */
+  var PLT0 = ($('#plToggle') || {}).textContent || '✎ Mode implantation sol';
+  function plLocked(){ return document.documentElement.classList.contains('pl-lock'); }
+  function plLock(on){ document.documentElement.classList.toggle('pl-lock', !!(on && PL.on)); var tb = $('#pltools'), t = $('#plToggle');
+    if (tb) tb.classList.toggle('edit', PL.on && !on); if (t){ t.classList.toggle('on', PL.on && !on); t.textContent = !PL.on ? PLT0 : on ? '✎ Modifier l\'implantation' : '✓ Terminer les modifs'; } }
+  (function(){ var _ps0 = plSet; plSet = function(on, lock){ _ps0(on); plLock(on ? !!lock : false); }; })();
+  el('style', null, document.head).textContent = '.pl-lock #pl-layer{pointer-events:none}.chg-0{font:12px var(--fn,monospace);color:var(--ink-light);margin:6px 0 10px}';
   (function(){ var KE = 'pl-edit:' + PL.KEY, KV = 'pl-view:' + PL.KEY, ready = false, ro = function(){ return window.RO_MODE || document.documentElement.classList.contains('visitor'); };
-    var _ps = plSet; plSet = function(on){ _ps.apply(this, arguments); if (ready && !ro()) try { localStorage.setItem(KE, on ? '1' : '0'); } catch(e){} };
+    var _ps = plSet; plSet = function(on, lock){ _ps.apply(this, arguments); if (ready && !ro()) try { localStorage.setItem(KE, on && !lock ? '1' : '0'); } catch(e){} };
+    var _pk = plLock; plLock = function(on){ _pk(on); if (ready && !ro() && PL.on) try { localStorage.setItem(KE, on ? '0' : '1'); } catch(e){} };
     var _sh = show; show = function(v){ _sh.apply(this, arguments); if (ready && !ro() && (v === 'grill' || v === 'sol')) try { localStorage.setItem(KV, v); } catch(e){} };
     var go = function(fn){ if (document.readyState === 'complete') setTimeout(fn, 0); else window.addEventListener('load', function(){ setTimeout(fn, 0); }); };   // après tous les scripts de la page
     go(function(){ if (!ro()){ var v = lsx(KV), e = lsx(KE) === '1';
-        if (e){ if (svgs.sol.hasAttribute('hidden')) show('sol'); if (!PL.on) plSet(true); } else if (lsx(KE) === '0' && PL.on) plSet(false); if (!e && v && svgs[v] && svgs[v].hasAttribute('hidden')) show(v); }
-      ready = true; }); })();
-  (function(){ var f = null; try { f = sessionStorage.getItem('so-open'); sessionStorage.removeItem('so-open'); } catch(e){} if (f && window.PAGE_MODE !== 'son'){ show('sol'); if (!PL.on) plSet(true); } })();
+        if (e){ if (svgs.sol.hasAttribute('hidden')) show('sol'); if (!PL.on) plSet(true); } else if (lsx(KE) === '0' && PL.on) plLock(true); if (!e && v && svgs[v] && svgs[v].hasAttribute('hidden')) show(v); }
+      ready = true;
+      var t = $('#plToggle'); if (t) t.onclick = function(){ if (!PL.on) plSet(true, false); else if (plLocked()) plLock(false); else if (soLoad() || PL.items.length) plLock(true); else plSet(false); }; }); })();
+  (function(){ var f = null; try { f = sessionStorage.getItem('so-open'); sessionStorage.removeItem('so-open'); } catch(e){} if (f && window.PAGE_MODE !== 'son'){ show('sol'); if (!PL.on) plSet(true, true); } })();
   var _sh2 = show; show = function(v){ _sh2(v); soBar.style.display = v === 'sol' ? '' : 'none'; };
   // onglet Sol : avec une soirée (ou un plan modifié), on montre directement l'implantation du groupe, pas le plan de la salle
   var shBusy = false, _shSol = show; show = function(v){ _shSol(v); if (shBusy || VISITOR() || v !== 'sol' || window.PAGE_MODE === 'son' || !window.plSet || PL.on) return;
-    var mod = false; try { var strip = function(L){ return JSON.stringify((L || []).map(function(it){ return [it.t, it.x, it.y, it.rot || 0, it.addr || '']; })); }; mod = !!soLoad() || (PL.items.length > 0 && strip(PL.items) !== strip(plBase())); } catch(e){} if (mod){ shBusy = true; try { plSet(true); } finally { shBusy = false; } } };
+    var mod = false; try { var strip = function(L){ return JSON.stringify((L || []).map(function(it){ return [it.t, it.x, it.y, it.rot || 0, it.addr || '']; })); }; mod = !!soLoad() || (PL.items.length > 0 && strip(PL.items) !== strip(plBase())); } catch(e){} if (mod){ shBusy = true; try { plSet(true, true); } finally { shBusy = false; } } };
   soBar.style.display = svgs.sol.hasAttribute('hidden') ? 'none' : '';
 
   /* ════════ 9. FEUILLE DE ROUTE (commune aux pages lumière et son de la salle) ════════ */
@@ -1108,6 +1118,8 @@
       var d = inDiff(ga.son && ga.son.inputs, gb.son && gb.son.inputs, gb, later, it), m = mixDiff(ga.son && ga.son.mixes, gb.son && gb.son.mixes);
       if (d.length) h += '<table class="chg-tb"><thead><tr><th>Action</th><th>Entrée</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + d.map(function(r){ return '<tr class="' + (r[0] === 'laisser branché' || r[0] === 'pré-installer' ? 'keep' : r[0] === 'en attente au sol' || r[0] === 'pré-câbler' ? 'wait' : '') + '"><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>'; }).join('') + '</tbody></table>';
       if (m.length) h += '<table class="chg-tb"><thead><tr><th>Retour</th><th>Avant</th><th>Après</th></tr></thead><tbody>' + m.map(function(r){ return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table>';
+    }
+    if (h.indexOf('chg-c') < 0 && h.indexOf('chg-tb') < 0){ h += '<p class="chg-0">Rien à changer sur le plateau entre ces deux groupes : leurs implantations (projecteurs, pratos, backline) et leurs patchs son sont vides ou identiques. Dès qu\'ils sont remplis, cette fiche liste ce qu\'il faut retirer, installer, déplacer, et les lignes son à laisser branchées ou à repatcher.</p>';
     }
     return h;
   }
@@ -1411,7 +1423,7 @@
       ARM = null;
       document.body.classList.toggle('armed', !!ARM); plSave(); plDraw(); }, true);
     var _pd3 = plDraw; plDraw = function(){ _pd3(); lpRender(); };
-    var _ps3 = plSet; plSet = function(on){ _ps3(on); if (!on){ ARM = null; document.body.classList.remove('armed'); } lpRender(); };
+    var _ps3 = plSet; plSet = function(on){ _ps3.apply(this, arguments); if (!on){ ARM = null; document.body.classList.remove('armed'); } lpRender(); };
     var _sh3 = show; show = function(v){ _sh3(v); lpRender(); };
     document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && ARM){ ARM = null; document.body.classList.remove('armed'); lpRender(); } });
     el('style', null, document.head).textContent = [
@@ -2101,6 +2113,31 @@
   function seal(obj, pw){ var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), it = 250000;
     return kdf(pw, salt, it).then(function(k){ return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(obj))); }).then(function(ct){ return { v: 1, enc: 'aes-256-gcm+pbkdf2-sha256', it: it, salt: b64(salt), iv: b64(iv), data: b64(new Uint8Array(ct)) }; }); }
   function open1(f, pw){ return kdf(pw, unb64(f.salt), f.it || 250000).then(function(k){ return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(f.iv) }, k, unb64(f.data)); }).then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); }); }
+  /* format 2 (Freebox) : chaque partie (lumière, son) chiffrée à part, pour que le serveur puisse donner à un invité
+     seulement les parties auxquelles il a droit. Format 1 (GitHub, fichiers) : toute la soirée d'un bloc. */
+  function docOpen(f, pw){
+    if (!(f && f.v === 2 && f.parts)) return open1(f, pw);
+    var d = { v: 2, salle: f.salle, parts: {}, stamp: {}, by: {}, at: '' };
+    return Promise.all(Object.keys(f.parts).map(function(k){ return open1(f.parts[k], pw).then(function(x){ d.parts[k] = x.part; d.stamp[k] = f.parts[k].st; d.by[k] = x.by; if ((f.parts[k].at || '') > d.at) d.at = f.parts[k].at; }); }))
+      .then(function(){ return d; }); }
+  function rnd8(){ return Math.random().toString(36).slice(2, 10); }
+  function partSeal(val, by, pw, st){ return seal({ part: val, by: by || '' }, pw).then(function(o){ o.st = st || rnd8(); o.at = new Date().toISOString(); o.salle = SHORT; return o; }); }
+  // ancienne soirée (un bloc) → format 2, partie par partie, repères de version gardés
+  function toV2(d, pw){ var out = { v: 2, salle: SHORT, parts: {} };
+    return Promise.all(Object.keys(d.parts || {}).map(function(k){ return partSeal(d.parts[k], d.by && d.by[k], pw, d.stamp && d.stamp[k]).then(function(o){ out.parts[k] = o; }); })).then(function(){ return out; }); }
+  // enregistre la partie de cette page. r : ce qui a été lu (getFile), d : son contenu déchiffré, ifSt : version attendue de la partie
+  function docWrite(slug, r, d, pw, val, by, ifSt, msg){
+    if (!fbxOn()){ var d1 = d && d.v !== 2 ? d : { salle: SHORT, parts: (d && d.parts) || {}, stamp: (d && d.stamp) || {}, by: (d && d.by) || {} }, ns = rnd8();
+      d1.stamp = d1.stamp || {}; d1.stamp[PART] = ns; d1.parts = d1.parts || {}; d1.parts[PART] = val; d1.by = d1.by || {}; d1.by[PART] = by; d1.salle = SHORT; d1.at = new Date().toISOString();
+      return seal(d1, pw).then(function(f2){ f2.salle = SHORT; locPut(slug, f2); return putFile(slug, f2, r && r.sha, msg); }).then(function(x){ return { st: ns, etag: x && x.etag }; }); }
+    if (r && r.f && r.f.v !== 2 && d){   // ancien format sur la Freebox : conversion en une fois (régie seulement)
+      var d2 = JSON.parse(JSON.stringify(d)); d2.parts = d2.parts || {}; d2.parts[PART] = val; d2.by = d2.by || {}; d2.by[PART] = by; d2.stamp = d2.stamp || {}; var ns2 = rnd8(); d2.stamp[PART] = ns2;
+      return toV2(d2, pw).then(function(v2){ locPut(slug, v2); return putFile(slug, v2, r.sha, msg); }).then(function(x){ return { st: ns2, etag: x && x.etag }; }); }
+    return partSeal(val, by, pw).then(function(o){
+      return fbx('/soirees/' + slug + '/' + PART, { method: 'PUT', body: o, etag: ifSt || undefined }).then(function(x){
+        var f2 = r && r.f && r.f.v === 2 ? JSON.parse(JSON.stringify(r.f)) : { v: 2, salle: SHORT, parts: {} }; f2.parts[PART] = o; f2.salle = SHORT; locPut(slug, f2);
+        if (lsx('fbx-gh') === '1' && lsx('gh-token')) _gfGH(slug).then(function(g){ return _pfGH(slug, f2, g && g.sha, msg); }).catch(function(){});   // copie de secours GitHub (option)
+        return { st: o.st, etag: x && x.etag }; }); }); }
   function api(path, opt){ opt = opt || {}; var h = { Accept: 'application/vnd.github+json' }, t = lsx('gh-token'); if (t) h.Authorization = 'Bearer ' + t; if (opt.body) h['Content-Type'] = 'application/json';
     return fetch('https://api.github.com/repos/' + GH + '/contents/' + path + (opt.method ? '' : (path.indexOf('?') < 0 ? '?' : '&') + 'ref=' + GHB), { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' })
       .then(function(r){ if (r.status === 404 && !opt.method) return null; return r.json().then(function(j){ if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'jeton refusé (' + r.status + ')' : r.status === 409 || r.status === 422 ? 'conflit, réessaie' : (j && j.message) || ('erreur ' + r.status)); return j; }); }); }
@@ -2167,14 +2204,15 @@
   // ouvrir une soirée : #s=nom (et éventuellement &k=motdepasse)
   // copie locale (chiffrée) de la dernière version connue de chaque soirée : sert hors ligne et entre les pages lumière / son
   function locGet(slug){ try { return JSON.parse(lsx('cloud-loc:' + slug) || 'null'); } catch(e){ return null; } }
-  function locPut(slug, f){ try { if (f && f.enc && f.data) localStorage.setItem('cloud-loc:' + slug, JSON.stringify(f)); } catch(e){} }
+  function locPut(slug, f){ try { if (f && ((f.enc && f.data) || (f.v === 2 && f.parts))) localStorage.setItem('cloud-loc:' + slug, JSON.stringify(f)); } catch(e){} }
   // ouvrir un document de soirée chiffré (cloud ou fichier) : mot de passe connu de l'onglet → pas de question
   function openDoc(slug, f, kpw){
-    function tryPw(pw, rem){ if (!pw) return; open1(f, pw).then(function(d){ if (window.REGIE_GRANT) REGIE_GRANT();
+    function tryPw(pw, rem){ if (!pw) return; docOpen(f, pw).then(function(d){ if (window.REGIE_GRANT) REGIE_GRANT();
         if (isGuest() && gRight(PART) === '-'){ ssx('cloud-pw:' + slug, pw); lsx(CSK, slug); var op = otherPage(); toast('Ton accès invité ne comprend pas la partie ' + partName(PART) + '.', op ? [{ t: 'Ouvrir la partie ' + partName(PART === 'son' ? 'lum' : 'son'), go: true, f: function(){ location.href = op + '#s=' + slug; } }] : [], 0); return; } ssx('cloud-pw:' + slug, pw); lsx(CSK, slug); locPut(slug, f); if (d.salle) salleSet(slug, d.salle);
+        var conv = f.v !== 2 && fbxOn() && !isGuest() ? getFile(slug).then(function(r){ if (r && r.src === 'fbx' && r.f && r.f.v !== 2) var v2c = null; return docOpen(r.f, pw).then(function(dd){ return toV2(dd, pw); }).then(function(v2){ v2c = v2; return putFile(slug, v2, r.sha, 'Soirée ' + slug + ' (format 2)'); }).then(function(){ locPut(slug, v2c); }); }).catch(function(){}) : Promise.resolve();   // ancienne soirée sur la Freebox : convertie pour les accès invités (avant de recharger la page)
         lsx('cloud-st:' + slug + ':' + PART, (d.stamp && d.stamp[PART]) || ''); if (d.parts && d.parts[PART]) lsx('live-base:' + slug + ':' + PART, JSON.stringify(d.parts[PART])); else lsx('live-base:' + slug + ':' + PART, null);
         var part = d.parts && d.parts[PART]; if (!part){ try { sessionStorage.removeItem('so-want'); } catch(e){} if (window.LIVE && fbxOn()){ LIVE.start(); toast('Cette soirée n\'a pas encore de partie ' + partName(PART) + ' : ce que tu prépares ici y sera enregistré tout seul.', [], 6000); return; } toast('Cette soirée n\'a pas encore de partie ' + (PART === 'son' ? 'son' : 'lumière') + '. Ouvre-la depuis l\'autre page, ou prépare-la ici puis « ☁ Enregistrer ».', [], 9000); return; }
-        return encode(part).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); RX_AUTO = true; receive(); }); },
+        return conv.then(function(){ return encode(part); }).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); RX_AUTO = true; receive(); }); },
       function(){ askPw('Mot de passe incorrect pour « ' + slug + ' »', tryPw, rem); }); }
     var known = kpw || pwFor(slug); if (known) tryPw(known, false); else askPw('Soirée « ' + slug + ' »', tryPw); }
   function cloudOpen(){
@@ -2191,7 +2229,7 @@
   function fileSave(slug, pass, st){
     var part = packShare(shareData()), base = locGet(slug);
     (base ? Promise.resolve(base) : getFile(slug).then(function(r){ return r && r.f; }, function(){ return null; }))
-      .then(function(f){ return f ? open1(f, pass).catch(function(){ throw new Error('« ' + slug + ' » existe déjà avec un autre mot de passe.'); }) : { salle: SHORT, parts: {} }; })
+      .then(function(f){ return f ? docOpen(f, pass).catch(function(){ throw new Error('« ' + slug + ' » existe déjà avec un autre mot de passe.'); }) : { salle: SHORT, parts: {} }; })
       .then(function(d){ d.parts = d.parts || {}; d.parts[PART] = part; d.salle = SHORT; d.at = new Date().toISOString(); d.stamp = d.stamp || {}; d.stamp[PART] = Math.random().toString(36).slice(2, 10);
         return seal(d, pass).then(function(f2){ f2.salle = SHORT; locPut(slug, f2); ssx('cloud-pw:' + slug, pass); lsx(CSK, slug); lsx('cloud-st:' + slug + ':' + PART, d.stamp[PART]);
           var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(f2)], { type: 'application/json' })); a.download = slug + '.soiree.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
@@ -2203,15 +2241,15 @@
   window.SOIREE_FILE = { save: fileSave, open: fileOpen };
   /* enregistrement ☁ de la partie de cette page dans la soirée (chiffrée) ; refuse si la partie a été modifiée ailleurs (sauf force) */
   function cloudPut(slug, pass, force){
-      var part = packShare(shareData()), x0 = null;
-    return getFile(slug).then(function(r){ if (!r) return { sha: null, d: { salle: SHORT, parts: {} } };
-          return open1(r.f, pass).then(function(d){ return { sha: r.sha, d: d }; }, function(){ throw new Error('« ' + slug + ' » existe déjà avec un autre mot de passe.'); }); })
-        .then(function(x){ var mine = lsx('cloud-st:' + slug + ':' + PART), theirs = x.d.stamp && x.d.stamp[PART];
-          // modifiée ailleurs depuis que je l'ai ouverte (ou enregistrée) ici
-          if (!force && theirs && theirs !== mine){ var e = new Error('changed'); e.at = x.d.at; e.by = x.d.by && x.d.by[PART]; throw e; }
-          x.d.stamp = x.d.stamp || {}; var ns = Math.random().toString(36).slice(2, 10); x.d.stamp[PART] = ns; x.ns = ns;
-          x.d.parts = x.d.parts || {}; x.d.parts[PART] = part; x.d.salle = SHORT; x.d.at = new Date().toISOString(); x0 = x; return seal(x.d, pass).then(function(f2){ f2.salle = SHORT; salleSet(slug, SHORT); locPut(slug, f2); return putFile(slug, f2, x.sha, 'Soirée ' + slug + ' (' + (PART === 'son' ? 'son' : 'lumière') + ')'); }); })
-    .then(function(){ lsx('cloud-st:' + slug + ':' + PART, x0.ns); ssx('cloud-pw:' + slug, pass); lsx(CSK, slug); lsx('live-base:' + slug + ':' + PART, JSON.stringify(part)); if (window.LIVE && fbxOn()) setTimeout(LIVE.start, 0); return slug; }); }
+    var part = packShare(shareData()), r0 = null;
+    return getFile(slug).then(function(r){ r0 = r; if (!r) return { salle: SHORT, parts: {} };
+        return docOpen(r.f, pass).catch(function(){ throw new Error('« ' + slug + ' » existe déjà avec un autre mot de passe.'); }); })
+      .then(function(d){ var mine = lsx('cloud-st:' + slug + ':' + PART), theirs = d.stamp && d.stamp[PART];
+        // modifiée ailleurs depuis que je l'ai ouverte (ou enregistrée) ici
+        if (!force && theirs && theirs !== mine){ var e = new Error('changed'); e.at = d.at; e.by = d.by && d.by[PART]; throw e; }
+        salleSet(slug, SHORT); var me = guestMe();
+        return docWrite(slug, r0, d, pass, part, me && me.role === 'guest' ? me.name : 'Régie', theirs, 'Soirée ' + slug + ' (' + (PART === 'son' ? 'son' : 'lumière') + ')'); })
+      .then(function(w){ lsx('cloud-st:' + slug + ':' + PART, w.st); ssx('cloud-pw:' + slug, pass); lsx(CSK, slug); lsx('live-base:' + slug + ':' + PART, JSON.stringify(part)); if (window.LIVE && fbxOn()) setTimeout(LIVE.start, 0); return slug; }); }
   // Ctrl+F : enregistre tout de suite la soirée ouverte (nom et mot de passe déjà connus dans cet onglet), sinon ouvre le panneau ☁
   function quickSave(){ var slug = lsx(CSK), pass = slug && pwFor(slug), nm = PART === 'son' ? 'son' : 'lumière';
     if (isGuest() && gRight(PART) !== 'w'){ toast('Accès invité en lecture seule pour la partie ' + nm + '.', [], 3500); return; }
@@ -2292,7 +2330,7 @@
         draw(fs);
         // salle inconnue sur cet appareil : on lit l'étiquette du fichier (ou on déchiffre si le mot de passe est connu)
         todo.reduce(function(pr, n){ return pr.then(function(){ return getFile(n).then(function(r){ if (!r || !r.f) return; if (r.f.salle) return salleSet(n, String(r.f.salle));
-          var pw = pwFor(n); if (pw) return open1(r.f, pw).then(function(d){ if (d && d.salle) salleSet(n, d.salle); }, function(){}); }, function(){}); }); }, Promise.resolve()).then(function(){ if (todo.length) draw(fs); });
+          var pw = pwFor(n); if (pw) return docOpen(r.f, pw).then(function(d){ if (d && d.salle) salleSet(n, d.salle); }, function(){}); }, function(){}); }); }, Promise.resolve()).then(function(){ if (todo.length) draw(fs); });
         function draw(fs){ lw.innerHTML = ''; var M2 = salleMap(), other = SHORT === 'Jack Jack' ? 'Toï Toï' : 'Jack Jack';
           var grp = { }; grp[SHORT] = []; grp[other] = []; grp['?'] = [];
           fs.forEach(function(n){ (grp[M2[n]] || grp['?']).push(n); });
@@ -2604,7 +2642,7 @@
   }
   receive();
   (function(){ var o = null; try { o = JSON.parse(sessionStorage.getItem('x-opened') || 'null'); sessionStorage.removeItem('x-opened'); } catch(e){} if (!o) return;
-    show('sol'); plSet(true);
+    show('sol'); plSet(true, true);
     var plot = $('.plot-area'); if (plot) setTimeout(function(){ plot.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
     toast('Plan « ' + esc(o.g || 'sans nom') + ' » ouvert.' + (o.had ? ' Ta version précédente est mise de côté.' : ''), o.had ? [{ t: 'Restaurer la mienne', f: function(){ try { var a = localStorage.getItem(PL.KEY + '-avant-lien'), b = localStorage.getItem(FK + '-avant-lien'); if (a) localStorage.setItem(PL.KEY, a); else localStorage.removeItem(PL.KEY); if (b) localStorage.setItem(FK, b); else localStorage.removeItem(FK); var c = localStorage.getItem(PL.KEY + '-soiree-avant-lien'); if (c) localStorage.setItem(PL.KEY + '-soiree', c); else localStorage.removeItem(PL.KEY + '-soiree'); } catch(e){} location.reload(); } }] : [], 15000);
   })();
@@ -2927,7 +2965,7 @@
     if (window.PAGE_MODE === 'son'){ SON.reload(); soRender(); chgRender(); plDraw(); if (typeof INS !== 'undefined' && PL.on){ INS.for = -1; plInspector(); } window.scrollTo(0, y); document.dispatchEvent(new CustomEvent('so-switch')); return; }
     var lt = null; try { lt = JSON.parse(localStorage.getItem(LK) || 'null'); } catch(e){}
     if (LIGHT.set) LIGHT.set(lt);
-    show('sol'); if (!PL.on) plSet(true); soRender(); chgRender(); plDraw();
+    show('sol'); if (!PL.on) plSet(true, true); soRender(); chgRender(); plDraw();
     if (typeof INS !== 'undefined'){ INS.for = -1; plInspector(); }
     window.scrollTo(0, y); document.dispatchEvent(new CustomEvent('so-switch'));
   };
@@ -3065,21 +3103,19 @@
     var _sr = soRender; soRender = function(){ _sr(); var bar = $('#soiree'); if (!bar || document.getElementById('liveSt')) return st(); var e = el('span', { id: 'liveSt', 'class': 'live-st', role: 'status' }, bar); e.hidden = true; st(); };
     // enregistrement (avec fusion si quelqu'un a enregistré entre-temps)
     function save(tries){ if (LV.ro || LV.saving) return; LV.saving = true; LV.dirtyAt = 0; st(); var loc = local(), x0 = null, merged = null;
-      getFile(LV.slug).then(function(r){ if (!r) throw new Error('soirée introuvable sur la Freebox');
-          return open1(r.f, LV.pass).then(function(d){ return { sha: r.sha, d: d }; }); })
-        .then(function(x){ var mine = lsx('cloud-st:' + LV.slug + ':' + PART), theirs = x.d.stamp && x.d.stamp[PART], rem = x.d.parts && x.d.parts[PART];
-          merged = theirs && theirs !== mine && rem ? merge(base(), loc, rem) : loc;
-          x.d.stamp = x.d.stamp || {}; var ns = Math.random().toString(36).slice(2, 10); x.d.stamp[PART] = ns; x.ns = ns; x.d.parts = x.d.parts || {}; x.d.parts[PART] = merged;
-          x.d.salle = SHORT; x.d.at = new Date().toISOString(); x.d.by = x.d.by || {}; x.pb = x.d.by[PART]; x.d.by[PART] = LV.name || 'Régie'; x0 = x;
-          return seal(x.d, LV.pass).then(function(f2){ f2.salle = SHORT; locPut(LV.slug, f2); return putFile(LV.slug, f2, x.sha, 'Soirée ' + LV.slug + ' (auto)'); }); })
-        .then(function(r){ lsx('cloud-st:' + LV.slug + ':' + PART, x0.ns); setBase(merged); LV.etag = (r && r.etag) || LV.etag; LV.at = Date.now(); LV.err = ''; LV.saving = false;
-          if (!EQ(merged, loc)) applyRemote(loc, merged, x0.pb); else LV.last = JSON.stringify(loc); st(); })
+      var r0 = null, pb = null;
+      getFile(LV.slug).then(function(r){ if (!r) throw new Error('soirée introuvable sur la Freebox'); r0 = r; return docOpen(r.f, LV.pass); })
+        .then(function(d){ var mine = lsx('cloud-st:' + LV.slug + ':' + PART), theirs = d.stamp && d.stamp[PART], rem = d.parts && d.parts[PART];
+          merged = theirs && theirs !== mine && rem ? merge(base(), loc, rem) : loc; pb = d.by && d.by[PART];
+          return docWrite(LV.slug, r0, d, LV.pass, merged, LV.name || 'Régie', theirs, 'Soirée ' + LV.slug + ' (auto)'); })
+        .then(function(w){ lsx('cloud-st:' + LV.slug + ':' + PART, w.st); setBase(merged); LV.etag = (w && w.etag) || LV.etag; LV.at = Date.now(); LV.err = ''; LV.saving = false;
+          if (!EQ(merged, loc)) applyRemote(loc, merged, pb); else LV.last = JSON.stringify(loc); st(); })
         .catch(function(e){ LV.saving = false; var m = String(e && e.message || e);
           if (/conflit/.test(m) && (tries || 0) < 3) return setTimeout(function(){ save((tries || 0) + 1); }, 300 + Math.random() * 500);
           if (/expir/.test(m)) LV.on = false; LV.err = m; LV.dirtyAt = Date.now(); st(); }); }
     // modifs des autres
     function pull(){ return getFile(LV.slug).then(function(r){ if (!r) return; LV.etag = String(r.sha || '').replace(/^fbx:/, '');
-        return open1(r.f, LV.pass).then(function(d){ var mine = lsx('cloud-st:' + LV.slug + ':' + PART), theirs = d.stamp && d.stamp[PART], rem = d.parts && d.parts[PART];
+        return docOpen(r.f, LV.pass).then(function(d){ var mine = lsx('cloud-st:' + LV.slug + ':' + PART), theirs = d.stamp && d.stamp[PART], rem = d.parts && d.parts[PART];
           LV.err = ''; if (!theirs || theirs === mine || !rem) return st();
           locPut(LV.slug, r.f); var loc = local(), m = merge(base(), loc, rem);
           var b0 = base(); lsx('cloud-st:' + LV.slug + ':' + PART, theirs); setBase(rem); if (!EQ(m, loc)) applyRemote(b0, rem, d.by && d.by[PART]); else if (!EQ(m, rem) && !LV.ro) LV.dirtyAt = Date.now(); st(); }); }); }
@@ -3099,7 +3135,7 @@
       var g = null; try { g = JSON.parse(lsx('fbx-me') || 'null'); } catch(e){}
       if (g && g.role === 'guest'){ LV.name = g.name || 'Invité'; LV.ro = g[PART] !== 'w'; } else LV.name = 'Régie';
       LV.last = JSON.stringify(local()); if (!document.getElementById('liveSt')) try { soRender(); } catch(e){} st(); setInterval(tick, 1000); getFile(slug).then(function(r){ LV.etag = r ? String(r.sha || '').replace(/^fbx:/, '') : ''; }, function(){}).then(function(){ pull().catch(function(){}).then(loop); }); }
-    window.LIVE = { start: start, m3: merge, state: function(){ var o = {}; for (var k in LV) if (k !== 'pass') o[k] = LV[k]; return o; }, dbg: function(){ return { base: base(), local: local() }; }, peek: function(){ return getFile(LV.slug).then(function(r){ return open1(r.f, LV.pass); }).then(function(d){ return { theirs: d.stamp && d.stamp[PART], mine: lsx('cloud-st:' + LV.slug + ':' + PART), rem: d.parts[PART], by: d.by }; }); }, save: function(){ LV.dirtyAt = Date.now() - 5000; tick(); } };
+    window.LIVE = { start: start, m3: merge, state: function(){ var o = {}; for (var k in LV) if (k !== 'pass') o[k] = LV[k]; return o; }, dbg: function(){ return { base: base(), local: local() }; }, peek: function(){ return getFile(LV.slug).then(function(r){ return docOpen(r.f, LV.pass); }).then(function(d){ return { theirs: d.stamp && d.stamp[PART], mine: lsx('cloud-st:' + LV.slug + ':' + PART), rem: d.parts[PART], by: d.by }; }); }, save: function(){ LV.dirtyAt = Date.now() - 5000; tick(); } };
     setTimeout(start, 50);
   })();
 })();
