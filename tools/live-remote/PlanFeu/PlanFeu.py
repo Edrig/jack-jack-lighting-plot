@@ -437,10 +437,16 @@ class PlanFeu(object):
         if clip is not None:
             warp = bool(clip.warping)
             pos = clip.playing_position
-            st.update({'track': t.name, 'clip': clip.name, 'warp': warp,
-                       # Warp coupé : Live donne la position en secondes ; sinon en temps
-                       'pos': round(pos if not warp else pos * 60.0 / song.tempo, 3),
-                       'len': round(clip.length if not warp else clip.length * 60.0 / song.tempo, 3)})
+            if not warp:              # Warp coupé : Live donne déjà des secondes
+                sec, length = pos, clip.length
+            else:                     # Warp actif : temps du clip → position réelle dans le fichier (marqueurs de warp)
+                try:
+                    sr = float(clip.sample_rate)
+                    sec = clip.beat_to_sample_time(pos) / sr
+                    length = clip.sample_length / sr
+                except Exception:
+                    sec, length = pos * 60.0 / song.tempo, clip.length * 60.0 / song.tempo
+            st.update({'track': t.name, 'clip': clip.name, 'warp': warp, 'pos': round(sec, 3), 'len': round(length, 3)})
             path = getattr(clip, 'file_path', '') or ''
             st['path'] = path
             if path and path not in self._peaks and path not in self._busy:

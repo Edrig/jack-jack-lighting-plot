@@ -99,7 +99,7 @@
     ws.onclose = function(){ lvLog('déconnecté'); LV.ws = null; LV.m = null; LV.req = {}; if (LV.st) LV.st(); if (liveOn()){ clearTimeout(LV.retry); LV.retry = setTimeout(liveConnect, 2000); } };
     ws.onerror = function(){}; }
   function liveOff(){ lsx('slp-live', null); clearTimeout(LV.retry); if (LV.ws) LV.ws.close(); LV.ws = null; LV.m = null; }
-  function liveTxt(){ var m = LV.m; if (!LV.ws) return 'Live non joignable (script PlanFeu choisi en surface de contrôle ?)'; if (!m) return 'connexion…'; return (m.play ? '▶' : '⏸') + ' ' + m.tempo.toFixed(1) + ' BPM' + (m.clip ? ' · ' + (m.track ? m.track + ' — ' : '') + m.clip + (m.pos != null ? ' · ' + mmss(m.pos) + (m.len ? ' / ' + mmss(m.len) : '') : '') + (m.warp ? ' · Warp activé : désactive-le pour un playback' : '') + (m.perr ? ' · forme d\'onde : ' + m.perr : '') : ' · aucun clip audio en lecture'); }
+  function liveTxt(){ var m = LV.m; if (!LV.ws) return 'Live non joignable (script PlanFeu choisi en surface de contrôle ?)'; if (!m) return 'connexion…'; return (m.play ? '▶' : '⏸') + ' ' + m.tempo.toFixed(1) + ' BPM' + (m.clip ? ' · ' + (m.track ? m.track + ' — ' : '') + m.clip + (m.pos != null ? ' · ' + mmss(m.pos) + (m.len ? ' / ' + mmss(m.len) : '') : '') + (m.warp ? ' · Warp activé (position recalculée ; Warp coupé conseillé pour un playback)' : '') + (m.perr ? ' · forme d\'onde : ' + m.perr : '') : ' · aucun clip audio en lecture'); }
 
   /* ── panneau « Audio & Ableton » de l'éditeur ── */
   function panel(){ var X = window.SLX; if (!X) return; var grp = X.group(), K = X.K;
