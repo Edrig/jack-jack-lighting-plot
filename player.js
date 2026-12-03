@@ -1,0 +1,116 @@
+/* Player audio + Ableton (MIDI) pour la setlist : le mode concert suit la musique.
+   - Pistes audio gardées sur l'appareil (IndexedDB), une par morceau, rangées par groupe.
+   - En mode concert, le chrono du morceau = la position de lecture : repères et consignes minutées tombent pile.
+   - Ableton Live (ou tout logiciel MIDI) : Program Change n → morceau n+1, ou note C1 (36) → morceau 1, D1 → 2…
+     Start MIDI relance le chrono du morceau en cours. Web MIDI : Chrome / Edge, avec loopMIDI sous Windows. */
+(function(){
+  'use strict';
+  var DB = null;
+  function db(){ if (DB) return DB; DB = new Promise(function(ok, ko){ var r = indexedDB.open('setlist-audio', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('t'); }; r.onsuccess = function(){ ok(r.result); }; r.onerror = function(){ ko(r.error); }; }); return DB; }
+  function tx(mode, fn){ return db().then(function(d){ return new Promise(function(ok, ko){ var t = d.transaction('t', mode), s = t.objectStore('t'), q = fn(s); t.oncomplete = function(){ ok(q && q.result); }; t.onerror = function(){ ko(t.error); }; }); }); }
+  function nrm(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\.[a-z0-9]{2,4}$/, '').replace(/^[\s\d_.\-–)]+/, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function key(K, grp, title){ return K + '|' + nrm(grp) + '|' + nrm(title); }
+  function put(k, file){ return tx('readwrite', function(s){ return s.put({ name: file.name, type: file.type, blob: file, at: Date.now() }, k); }); }
+  function get(k){ return tx('readonly', function(s){ return s.get(k); }); }
+  function del(k){ return tx('readwrite', function(s){ return s.delete(k); }); }
+  function mmss(s){ s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function el(t, a, p, txt){ var n = document.createElement(t); if (a) for (var k in a) n.setAttribute(k, a[k]); if (txt != null) n.textContent = txt; if (p) p.appendChild(n); return n; }
+  function lsx(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
+  function durOf(file){ return new Promise(function(ok){ var a = new Audio(), u = URL.createObjectURL(file); a.preload = 'metadata'; a.src = u; a.onloadedmetadata = function(){ ok(a.duration); URL.revokeObjectURL(u); }; a.onerror = function(){ ok(0); URL.revokeObjectURL(u); }; }); }
+
+  var css = el('style', null, document.head);
+  css.textContent = '.slp-pop{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto}'
+    + '.slp-box{background:var(--paper,#F2EDE0);color:var(--ink,#1C1408);max-width:640px;width:100%;border-radius:10px;padding:14px 16px;font:14px var(--fb,sans-serif)}'
+    + '.slp-box h3{margin:0 0 6px;font:700 18px var(--fd,serif)}.slp-box p{margin:4px 0 8px;font:12px var(--fn,monospace);color:var(--ink-mid,#5C4A28)}'
+    + '.slp-row{display:flex;gap:8px;align-items:center;border-bottom:1px dotted var(--rule,#C8B888);padding:6px 0;flex-wrap:wrap}.slp-row b{flex:1 1 180px}.slp-row small{font:11px var(--fn,monospace);color:var(--ink-mid,#5C4A28)}'
+    + '.slp-box button,.slp-box select{font:13px var(--fb,sans-serif);border:1px solid var(--ink,#1C1408);background:#fff;border-radius:6px;padding:6px 10px;cursor:pointer}.slp-box button.go{background:var(--gold,#B8860B);color:#fff;border-color:var(--gold,#B8860B)}'
+    + '.slp-box .ok{color:#1A6B1A}.slp-box .no{color:#9B8560}.slp-log{font:11px var(--fn,monospace);background:#fff;border-radius:6px;padding:6px;min-height:20px;margin-top:6px}'
+    + '#sc .slp-bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:6px 10px;flex-wrap:wrap}'
+    + '#sc .slp-bar button{min-height:46px;min-width:58px;font:600 20px var(--fb,sans-serif);border:1px solid #444;background:#1b1b1b;color:#fff;border-radius:8px;cursor:pointer}'
+    + '#sc .slp-bar button.pl{background:#B8860B;border-color:#B8860B;min-width:120px}#sc .slp-bar span{font:12px var(--fn,monospace);color:#999}#sc .slp-bar span.m{color:#7fd17f}';
+
+  /* ── MIDI (Ableton) ── */
+  var MIDI = { acc: null, inp: null, h: null, last: '' };
+  function midiAccess(){ if (MIDI.acc) return Promise.resolve(MIDI.acc); if (!navigator.requestMIDIAccess) return Promise.reject(new Error('Web MIDI indisponible : utilise Chrome ou Edge.'));
+    return navigator.requestMIDIAccess().then(function(a){ MIDI.acc = a; return a; }); }
+  function midiInputs(){ var L = []; if (MIDI.acc) MIDI.acc.inputs.forEach(function(i){ L.push(i); }); return L; }
+  function midiListen(name){ if (MIDI.inp){ MIDI.inp.onmidimessage = null; MIDI.inp = null; } if (!name || !MIDI.acc) return false;
+    var i = midiInputs().filter(function(x){ return x.name === name; })[0]; if (!i) return false; MIDI.inp = i;
+    i.onmidimessage = function(ev){ var d = ev.data, s = d[0] & 0xF0, m = null;
+      if (s === 0xC0) m = { song: d[1], txt: 'Program Change ' + d[1] + ' → morceau ' + (d[1] + 1) };
+      else if (s === 0x90 && d[2] > 0 && d[1] >= 36) m = { song: d[1] - 36, txt: 'Note ' + d[1] + ' → morceau ' + (d[1] - 35) };
+      else if (d[0] === 0xFA) m = { start: true, txt: 'Start' };
+      else if (d[0] === 0xFC) m = { stop: true, txt: 'Stop' };
+      if (!m) return; MIDI.last = m.txt; if (MIDI.h) MIDI.h(m); if (MIDI.log) MIDI.log(m.txt); };
+    return true; }
+  function midiAuto(){ var n = lsx('slp-midi'); if (!n || !navigator.requestMIDIAccess) return Promise.resolve(false);
+    return midiAccess().then(function(){ return midiListen(n); }, function(){ return false; }); }
+
+  /* ── panneau « Audio & Ableton » de l'éditeur ── */
+  function panel(){ var X = window.SLX; if (!X) return; var grp = X.group(), K = X.K;
+    var o = el('div', { 'class': 'slp-pop' }, document.body), b = el('div', { 'class': 'slp-box' }, o);
+    o.onclick = function(e){ if (e.target === o) o.remove(); };
+    el('h3', null, b, '🎵 Audio & Ableton — ' + grp);
+    el('p', null, b, 'Les pistes restent sur cet appareil (rien n\'est envoyé en ligne). En mode concert, le chrono de chaque morceau suit la lecture : les repères et consignes minutées tombent au bon moment.');
+    var top = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:6px 0' }, b);
+    var fl = el('label', { 'class': 'go', style: 'display:inline-block;cursor:pointer;font:13px var(--fb);border-radius:6px;padding:7px 12px;background:var(--gold,#B8860B);color:#fff' }, top, '+ Ajouter des fichiers audio');
+    var fi = el('input', { type: 'file', accept: 'audio/*', multiple: '', hidden: '' }, fl);
+    var lst = el('div', null, b), info = el('p', null, b);
+    function songs(){ return X.songs().filter(function(r){ return r[0]; }); }
+    function draw(){ lst.innerHTML = ''; songs().forEach(function(r, i){ var row = el('div', { 'class': 'slp-row' }, lst); el('b', null, row, (i + 1) + '. ' + r[0]); var st = el('small', { 'class': 'no' }, row, '…');
+        get(key(K, grp, r[0])).then(function(v){ st.textContent = v ? '✓ ' + v.name : 'pas de fichier'; st.className = v ? 'ok' : 'no'; if (v) rm.hidden = false; });
+        var ch = el('label', { style: 'cursor:pointer;font:12px var(--fb);border:1px solid var(--ink);border-radius:6px;padding:5px 9px;background:#fff' }, row, 'Choisir…'), ci = el('input', { type: 'file', accept: 'audio/*', hidden: '' }, ch);
+        ci.onchange = function(){ var f = ci.files[0]; if (f) attach(r, f).then(draw); };
+        var rm = el('button', { type: 'button', title: 'Retirer le fichier' }, row, '✕'); rm.hidden = true; rm.onclick = function(){ del(key(K, grp, r[0])).then(draw); }; }); }
+    function attach(r, f){ return put(key(K, grp, r[0]), f).then(function(){ if (r[1]) return; return durOf(f).then(function(d){ if (d && isFinite(d)){ r[1] = mmss(d); X.save(); } }); }); }
+    fi.onchange = function(){ var F = Array.prototype.slice.call(fi.files), S = songs(), used = {}, done = [], pend = [];
+      // 1) par titre (le nom du fichier contient le titre, ou l'inverse)
+      F.forEach(function(f){ var n = nrm(f.name), best = -1, bl = 0; S.forEach(function(r, i){ var t = nrm(r[0]); if (!t || used[i]) return; if ((n.indexOf(t) >= 0 || t.indexOf(n) >= 0) && t.length > bl){ best = i; bl = t.length; } });
+        if (best >= 0){ used[best] = 1; done.push([S[best], f]); } else pend.push(f); });
+      // 2) le reste dans l'ordre des fichiers (numérotés 01, 02…) sur les morceaux sans fichier
+      pend.sort(function(a, b){ return a.name.localeCompare(b.name, 'fr', { numeric: true }); });
+      S.forEach(function(r, i){ if (!used[i] && pend.length){ used[i] = 1; done.push([r, pend.shift()]); } });
+      Promise.all(done.map(function(x){ return attach(x[0], x[1]); })).then(function(){ info.textContent = done.length + ' fichier' + (done.length > 1 ? 's' : '') + ' rangé' + (done.length > 1 ? 's' : '') + (pend.length ? ' · ' + pend.length + ' sans morceau (ajoute le morceau puis « Choisir… »)' : '') + '. Les durées vides ont été remplies.'; draw(); X.render(); });
+      fi.value = ''; };
+    draw();
+    // Ableton
+    el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🎛 Ableton Live (MIDI)');
+    el('p', null, b, 'Ableton reste le maître : à chaque morceau, un clip MIDI envoie un Program Change (n → morceau n+1) ou une note (C1 = morceau 1, C#1 = 2…) vers un port virtuel (loopMIDI sous Windows, IAC sous Mac). La page passe au morceau et relance son chrono. Le Start MIDI relance aussi le chrono. Chrome ou Edge uniquement.');
+    var mr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), mb = el('button', { type: 'button' }, mr, 'Activer le MIDI'), sel = el('select', null, mr); sel.hidden = true;
+    var log = el('div', { 'class': 'slp-log' }, b, lsx('slp-midi') ? 'Entrée enregistrée : ' + lsx('slp-midi') : 'MIDI non activé.');
+    function fillSel(){ sel.innerHTML = ''; el('option', { value: '' }, sel, '— aucune entrée —'); midiInputs().forEach(function(i){ var op = el('option', { value: i.name }, sel, i.name); if (i.name === lsx('slp-midi')) op.selected = true; }); sel.hidden = false; }
+    mb.onclick = function(){ midiAccess().then(function(a){ fillSel(); a.onstatechange = fillSel; log.textContent = midiInputs().length ? 'Choisis l\'entrée qui reçoit Ableton. Les messages reçus s\'affichent ici.' : 'Aucune entrée MIDI : lance loopMIDI (ou IAC) puis réessaie.'; if (lsx('slp-midi')) midiListen(lsx('slp-midi')); }, function(e){ log.textContent = e.message || 'MIDI refusé.'; }); };
+    sel.onchange = function(){ lsx('slp-midi', sel.value || null); var ok = midiListen(sel.value); log.textContent = ok ? 'Écoute de « ' + sel.value + ' ». Lance une scène dans Ableton pour tester.' : 'MIDI coupé.'; };
+    MIDI.log = function(t){ if (log.isConnected) log.textContent = new Date().toTimeString().slice(0, 8) + ' · ' + t; };
+    var cl = el('div', { style: 'text-align:right;margin-top:12px' }, b), cb = el('button', { type: 'button', 'class': 'go' }, cl, 'Fermer'); cb.onclick = function(){ o.remove(); }; }
+
+  /* ── mode concert ── */
+  var C = null;
+  function mount(ctx){ unmount(); var a = new Audio(); a.preload = 'auto'; C = { ctx: ctx, a: a, url: null, has: false, auto: false, tm: null };
+    var bar = el('div', { 'class': 'slp-bar' }), rw = el('button', { type: 'button', title: 'Revenir au début du morceau' }, bar, '⏮'), bk = el('button', { type: 'button', title: '−10 s' }, bar, '−10'),
+      pl = el('button', { type: 'button', 'class': 'pl', title: 'Lecture / pause (touche P)' }, bar, '▶'), fw = el('button', { type: 'button', title: '+10 s' }, bar, '+10'), st = el('span', null, bar);
+    ctx.hd.parentNode.insertBefore(bar, ctx.hd.nextSibling); C.bar = bar; C.st = st; C.pl = pl;
+    function upd(){ pl.textContent = a.paused ? '▶' : '⏸'; }
+    pl.onclick = function(){ if (!C.has) return; if (a.paused){ if (!ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); a.play().then(function(){ sync(); ctx.send(); }, function(){}); } else { a.pause(); ctx.send(); } };
+    rw.onclick = function(){ a.currentTime = 0; sync(); ctx.send(); }; bk.onclick = function(){ a.currentTime = Math.max(0, a.currentTime - 10); sync(); ctx.send(); }; fw.onclick = function(){ a.currentTime = Math.min(a.duration || 1e9, a.currentTime + 10); sync(); ctx.send(); };
+    a.onplay = a.onpause = upd;
+    a.onended = function(){ var i = ctx.idx(), r = ctx.sl[i]; if (i < ctx.sl.length - 1){ C.auto = r && r[6] === 'enchaîné'; ctx.go(i + 1); } };
+    function sync(){ if (C && C.has && ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); }
+    C.tm = setInterval(sync, 200);
+    C.key = function(ev){ if ((ev.key === 'p' || ev.key === 'P') && !ev.ctrlKey && !ev.metaKey){ ev.preventDefault(); pl.click(); } }; document.addEventListener('keydown', C.key, true);
+    // Ableton : la page suit les scènes
+    MIDI.h = function(m){ if (!C) return; if (m.song != null){ if (m.song < ctx.sl.length){ ctx.go(m.song); ctx.flash('🎛 ' + (ctx.sl[m.song][0] || 'morceau ' + (m.song + 1)), true); } } else if (m.start){ ctx.setClock(Date.now()); ctx.send(); } };
+    midiAuto().then(function(ok){ if (C) C.midi = ok; show(); });
+    onGo(ctx.idx(), true); }
+  function show(){ if (!C) return; C.bar.style.display = C.has || C.midi ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b){ b.style.display = C.has ? '' : 'none'; });
+    C.st.innerHTML = ''; if (C.has) el('span', null, C.st, '🎵 ' + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi')); }
+  function onGo(i, force){ if (!C || (C.i === i && !force)) return; C.i = i; var a = C.a, ctx = C.ctx, r = ctx.sl[i] || [], auto = C.auto; C.auto = false; a.pause(); if (C.url){ URL.revokeObjectURL(C.url); C.url = null; } C.has = false; C.name = ''; show();
+    if (!r[0] || !window.SLX) return; var want = i;
+    get(key(SLX.K, SLX.group(), r[0])).then(function(v){ if (!C || ctx.idx() !== want || !v) return; C.url = URL.createObjectURL(v.blob); a.src = C.url; a.currentTime = 0; C.has = true; C.name = v.name; show();
+      if (auto){ a.play().then(function(){ ctx.setClock(Date.now() - a.currentTime * 1000); ctx.send(); }, function(){}); } }); }
+  function unmount(){ if (!C) return; clearInterval(C.tm); C.a.pause(); if (C.url) URL.revokeObjectURL(C.url); document.removeEventListener('keydown', C.key, true); if (C.bar) C.bar.remove(); MIDI.h = null; C = null; }
+
+  window.SLP = { mount: mount, onGo: onGo, unmount: unmount, panel: panel };
+  document.addEventListener('DOMContentLoaded', function(){ var d = document.getElementById('d-play'); if (!d) return;
+    var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio (lecture en mode concert) et synchro Ableton Live' }); b.textContent = '🎵 Audio / Ableton'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
+})();
