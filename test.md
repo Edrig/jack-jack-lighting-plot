@@ -89,6 +89,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.27 | Dossier de soirée **(auto)** | Une page par groupe (horaires, contact, besoins, son, lumière, setlist) ; plan de feux, implantation et patch seulement pour les groupes cochés 🎛 Lighteux |
 | 4.28 | Groupe coché 🎚 Sondier → 🖨 PDF sondier **(auto)** | PDF « Patch son » du groupe : input list, retours (+ plateau son depuis la page son) |
 | 4.29 | Formulaire du groupe : « Vous venez avec votre technicien ? » | À l'import de la fiche, les cases 🎛 / 🎚 du groupe se cochent |
+| 4.30 | Page son, soirée de plusieurs groupes : 🧩 Patch soirée **(auto)** | Même source + même micro = même ligne d'un groupe à l'autre (batterie partagée), nouvelles sources sur des entrées libres ; aperçu avant d'appliquer ; ↶ Patch d'avant |
 | 2.30 | Onglet Sol avec une soirée **(auto)** | Implantation du groupe affichée verrouillée ; « ✎ Modifier l'implantation » déverrouille ; choix retenu |
 | 4.14 | Fiche reçue pour un groupe déjà préparé (lumière) : setlist, consignes, notes différentes **(auto)** | Fenêtre « ce qui change » ; en fusion, mes couleurs et notes restent sur les morceaux en commun ; « ↶ Revenir à ma version » rend la préparation d'avant |
 | 4.15 | Même chose côté son (input list) **(auto)** | En fusion, mes micros et entrées gardés sur les sources en commun, pas d'entrée en double ; retour à ma version possible |

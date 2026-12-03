@@ -214,6 +214,46 @@
   // barre d'outils
   function btn(t, f, title){ var b = el('button', { type: 'button', title: title || '' }, bar); b.textContent = t; b.onclick = f; return b; }
   btn('+ Ligne', function(){ var f = freeDL(null) || [C.boxes[0][0], '']; D.inputs.push({ src: '', mic: '', pied: '', ph: false, sb: f[0], 'in': f[1], note: '' }); save(); render(); var ins = tblBox.querySelectorAll('tbody tr:last-child input'); if (ins[0]) ins[0].focus(); });
+  /* ── patch de la soirée : laisser un maximum de lignes branchées d'un groupe à l'autre ──
+     Une même source avec le même micro (ex. la batterie partagée) garde la même entrée toute la soirée ;
+     une nouvelle source prend une entrée que personne n'a encore utilisée (ligne prête en avance, rien à débrancher),
+     sinon l'entrée libérée depuis le plus longtemps, jamais celle du groupe d'avant (pas de repatch au changement). */
+  function soirKey(){ return window.PL && PL.KEY ? PL.KEY + '-soiree' : null; }
+  function lineKey(r){ return String(r.src || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + '|' + (r.mic || ''); }
+  function optPlan(G){ var slots = []; C.boxes.forEach(function(b){ if (/multi/i.test(b[0])) return; for (var i = 1; i <= b[1]; i++) slots.push(b[0] + '|' + i); });
+    var assign = {}, owner = {}, out = [];
+    G.forEach(function(g, gi){ var rows = ((g.son && g.son.inputs) || []).map(function(r){ return JSON.parse(JSON.stringify(r)); }), here = {}, seen = {};
+      var el2 = rows.filter(function(r){ return !r.mu && !/multi/i.test(r.sb || '') && (r.src || r.mic); });
+      el2.forEach(function(r){ var k = lineKey(r); seen[k] = (seen[k] || 0) + 1; r._k = k + '#' + seen[k]; });
+      el2.forEach(function(r){ var sl = assign[r._k]; if (sl && !here[sl]){ here[sl] = 1; r._s = sl; } });
+      el2.forEach(function(r){ if (r._s) return; var pref = r.sb || '';
+        var cand = slots.filter(function(sl){ return !here[sl]; });
+        var fresh = cand.filter(function(sl){ return !owner[sl]; }), old = cand.filter(function(sl){ return owner[sl] && owner[sl].last < gi - 1; });
+        var pick = function(L){ return L.filter(function(sl){ return sl.split('|')[0] === pref; })[0] || L[0]; };
+        var sl = pick(fresh) || (old.sort(function(a, b){ return owner[a].last - owner[b].last; }), pick(old)) || pick(cand); if (!sl) return;
+        here[sl] = 1; r._s = sl; });
+      el2.forEach(function(r){ if (!r._s) return; assign[r._k] = r._s; owner[r._s] = { k: r._k, last: gi }; var p = r._s.split('|'); r.sb = p[0]; r['in'] = +p[1]; });
+      rows.forEach(function(r){ delete r._k; delete r._s; }); out.push(rows); });
+    return out; }
+  function kept(G){ var n = 0; for (var i = 1; i < G.length; i++){ var a = {}; (G[i - 1] || []).forEach(function(r){ if (r.sb && r['in']) a[r.sb + '|' + r['in']] = lineKey(r); });
+      (G[i] || []).forEach(function(r){ if (r.sb && r['in'] && a[r.sb + '|' + r['in']] === lineKey(r)) n++; }); } return n; }
+  function repatch(G){ var n = 0; for (var i = 1; i < G.length; i++){ var a = {}; (G[i - 1] || []).forEach(function(r){ if (r.sb && r['in']) a[r.sb + '|' + r['in']] = lineKey(r); });
+      (G[i] || []).forEach(function(r){ var k = r.sb + '|' + r['in']; if (r.sb && r['in'] && a[k] && a[k] !== lineKey(r)) n++; }); } return n; }
+  function optimize(){ var SK = soirKey(), o = null; try { o = JSON.parse(localStorage.getItem(SK) || 'null'); } catch(e){}
+    if (!o || !o.groups || o.groups.length < 2){ alert('Patch de la soirée : il faut une soirée avec au moins deux groupes.'); return; }
+    o.groups[o.cur].son = JSON.parse(JSON.stringify(D));
+    var before = o.groups.map(function(g){ return (g.son && g.son.inputs) || []; }), after = optPlan(o.groups);
+    var k0 = kept(before), k1 = kept(after), r0 = repatch(before), r1 = repatch(after);
+    if (JSON.stringify(before) === JSON.stringify(after)){ alert('Le patch de la soirée est déjà optimal : ' + k1 + ' ligne(s) restent branchées d\'un groupe à l\'autre, ' + r1 + ' repatch.'); return; }
+    if (!confirm('Patch de la soirée (' + o.groups.length + ' groupes)\n\nLignes qui restent branchées d\'un groupe à l\'autre : ' + k0 + ' → ' + k1 + '\nEntrées à repatcher aux changements : ' + r0 + ' → ' + r1 + '\n\nLes nouvelles sources passent sur des entrées libres (prêtes en avance). Appliquer ?')) return;
+    try { sessionStorage.setItem('son-opt-undo', JSON.stringify(o)); } catch(e){}
+    o.groups.forEach(function(g, i){ g.son = g.son || { inputs: [], mixes: [] }; g.son.inputs = after[i]; });
+    localStorage.setItem(SK, JSON.stringify(o)); D.inputs = after[o.cur]; save(); render(); if (undoB) undoB.hidden = false; }
+  var optB = btn('🧩 Patch soirée', optimize, 'Répartit les entrées de toute la soirée : une même source garde sa ligne d\'un groupe à l\'autre, les nouvelles prennent des entrées libres. Un maximum de lignes reste branché, les suivantes sont prêtes en avance.');
+  var undoB = btn('↶ Patch d\'avant', function(){ var u = null; try { u = JSON.parse(sessionStorage.getItem('son-opt-undo') || 'null'); } catch(e){} if (!u) return;
+    localStorage.setItem(soirKey(), JSON.stringify(u)); D.inputs = (u.groups[u.cur].son || {}).inputs || []; save(); render(); sessionStorage.removeItem('son-opt-undo'); undoB.hidden = true; }, 'Revenir au patch d\'avant l\'optimisation');
+  undoB.hidden = !(function(){ try { return sessionStorage.getItem('son-opt-undo'); } catch(e){ return null; } })();
+  window.SON_OPT = { plan: optPlan, kept: kept, repatch: repatch };
   function nextIn(sb){ var u = D.inputs.filter(function(r){ return r.sb === sb; }).map(function(r){ return +r['in']; }); for (var i = 1; i < 99; i++) if (u.indexOf(i) < 0) return i; return ''; }
   btn('Modèle groupe rock', function(){ if (D.inputs.length) return; D.inputs = C.template.map(function(r, i){ return { src: r[0], mic: r[1], pied: r[2], ph: !!r[3], sb: C.boxes[0][0], 'in': i + 1, note: '' }; }); save(); render(); }, 'Remplit une input list type (seulement si la liste est vide)');
   // modèles d'instruments : ajoutent leurs lignes à l'input list (micros de la salle quand ils existent)
