@@ -834,6 +834,13 @@
   // la soirée suit chaque enregistrement
   var _ps = plSave; plSave = function(){ _ps(); var o = soLoad(); if (o) soSync(o); };
   soRender();
+  // garder la vue (grill / sol) et le mode implantation d'un rechargement à l'autre
+  (function(){ var KE = 'pl-edit:' + PL.KEY, KV = 'pl-view:' + PL.KEY, ready = false, ro = function(){ return window.RO_MODE || document.documentElement.classList.contains('visitor'); };
+    var _ps = plSet; plSet = function(on){ _ps.apply(this, arguments); if (ready && !ro()) try { localStorage.setItem(KE, on ? '1' : '0'); } catch(e){} };
+    var _sh = show; show = function(v){ _sh.apply(this, arguments); if (ready && !ro() && (v === 'grill' || v === 'sol')) try { localStorage.setItem(KV, v); } catch(e){} };
+    setTimeout(function(){ if (!ro()){ var v = lsx(KV), e = lsx(KE) === '1';
+        if (e){ if (svgs.sol.hasAttribute('hidden')) show('sol'); if (!PL.on) plSet(true); } else if (lsx(KE) === '0' && PL.on) plSet(false); if (!e && v && svgs[v] && svgs[v].hasAttribute('hidden')) show(v); }
+      ready = true; }, 0); })();
   (function(){ var f = null; try { f = sessionStorage.getItem('so-open'); sessionStorage.removeItem('so-open'); } catch(e){} if (f && window.PAGE_MODE !== 'son'){ show('sol'); if (!PL.on) plSet(true); } })();
   var _sh2 = show; show = function(v){ _sh2(v); soBar.style.display = v === 'sol' ? '' : 'none'; };
   // onglet Sol : avec une soirée (ou un plan modifié), on montre directement l'implantation du groupe, pas le plan de la salle

@@ -202,8 +202,36 @@ body.sh:has(#sc) #shRail{display:none}
 @media(max-width:760px){
   .sh-ri{flex:1 1 0;width:auto;min-width:50px;font-size:9.5px;letter-spacing:-.2px}
   #shRail{gap:0}
-  .so-bar>label,.sh-mb>label{display:flex!important;align-items:center;gap:6px}
+  .so-bar>label:not([hidden]),.sh-mb>label{display:flex;align-items:center;gap:6px}
   .so-bar>label input[type=checkbox],.sh-mb>label input[type=checkbox]{width:auto;margin:0;flex:0 0 auto}
 }
 .sh-modal label:has(>input[type=checkbox]),.sh-modal label:has(>input[type=radio]){display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left}
 .sh-modal label>input[type=checkbox],.sh-modal label>input[type=radio]{width:auto;flex:0 0 auto;margin:0}
+/* cases à cocher de la soirée : toujours à côté de leur texte */
+.so-bar>label:not([hidden]){display:flex;align-items:center;gap:6px}
+.so-bar>label>input[type=checkbox]{width:auto;margin:0;flex:0 0 auto}
+/* téléphone (ou petite tablette) en paysage : peu de hauteur, on compacte l'en-tête et la soirée */
+@media(max-height:520px) and (orientation:landscape){
+  .sh header .title-block{flex-direction:row!important;flex-wrap:nowrap;align-items:center;padding:4px 12px;gap:8px}
+  .sh .title-main{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sh .title-sub,.sh .title-meta{display:none}
+  .sh-top{flex-wrap:nowrap;gap:6px;margin-left:auto}
+  .sh-k{min-width:0;width:38px;height:34px;padding:0;justify-content:center;flex:0 0 auto}
+  .sh-k span,.sh-k kbd{display:none}
+  .sh-top .sh-b,.sh-top summary{padding-top:5px;padding-bottom:5px}
+  .sh-net:not(:empty){font-size:0;padding:0;width:12px;height:12px;flex:0 0 12px;border-radius:50%}
+  .sh-net.ok{background:#2E8B2E}.sh-net.wa{background:#E0A030}.sh-net.ko{background:#C62828}
+  #soiree.so-bar{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-top:6px;padding-bottom:6px}
+  #soiree .sh-cards{flex:1 1 auto;margin:0}
+  #soiree .sh-card{padding-top:4px;padding-bottom:4px}
+  #shRail .sh-ri{min-height:40px;padding:3px 2px;gap:1px;font-size:8.5px}
+  #shRail .sh-ri svg{width:17px;height:17px}
+  #shRail .sh-brand{display:none}
+}
+/* écran en portrait (PC pivoté, grande tablette) : le plan prend toute la largeur, le panneau passe dessous */
+@media(orientation:portrait) and (min-width:901px){
+  .plot-wrap{flex-direction:column;align-items:stretch;gap:10px}
+  .plot-wrap>.plot-area,.plot-wrap>.inspector{width:auto;max-width:100%;box-sizing:border-box}
+  .sh-side{position:static;width:auto;flex:1 1 auto;max-height:none}
+}
+@media(max-width:900px),(orientation:portrait) and (min-width:901px){.plot-wrap>.sh-side{align-self:stretch;width:auto;flex:0 0 auto;position:static;max-height:none}}
