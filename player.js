@@ -181,10 +181,13 @@
       pl = el('button', { type: 'button', 'class': 'pl', title: 'Lecture / pause (touche P)' }, bar, '▶'), fw = el('button', { type: 'button', title: '+10 s' }, bar, '+10'), st = el('span', null, bar);
     ctx.hd.parentNode.insertBefore(bar, ctx.hd.nextSibling); C.bar = bar; C.st = st; C.pl = pl;
     var wv = el('div', { 'class': 'slp-wv', title: 'Toucher pour aller à ce moment du morceau' }), cv = el('canvas', null, wv); bar.parentNode.insertBefore(wv, bar.nextSibling); C.wv = wv; C.cv = cv; wv.style.display = 'none';
-    function seek(ev){ if (!C.has || !a.duration) return; var r = wv.getBoundingClientRect(); a.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * a.duration; jumped(); sync(); ctx.send(); draw(); }
+    function seek(ev){ var r0 = wv.getBoundingClientRect(), f0 = Math.max(0, Math.min(1, (ev.clientX - r0.left) / r0.width));
+      if (C.lv && LV.ws && LV.ws.readyState === 1 && C.lpk && !(C.has && !a.paused)){ var sec = f0 * (C.lpk.d || (LV.m && LV.m.len) || 0); if (!sec) return;   // Live joue : on déplace Live
+        if (!(LV.m && LV.m.play)){ ctx.flash('Lance la lecture dans Live pour te déplacer dans le morceau'); return; } liveSend({ cmd: 'seek', sec: sec }); if (ctx.seek) ctx.seek(sec); ctx.setClock(Date.now() - sec * 1000); C.lpos = sec; C.lpt = Date.now(); return; }
+      if (!C.has || !a.duration) return; var r = wv.getBoundingClientRect(); a.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * a.duration; jumped(); sync(); ctx.send(); draw(); }
     wv.addEventListener('pointerdown', function(ev){ ev.preventDefault(); seek(ev); });
     function draw(){ var PKX = C && ((C.has && C.pk) || C.lpk); if (!PKX || !wv.isConnected) return; var W = wv.clientWidth, H = wv.clientHeight, dpr = window.devicePixelRatio || 1; if (cv.width !== W * dpr){ cv.width = W * dpr; cv.height = H * dpr; }
-      var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); var P = PKX.p, n = P.length, d = (C.has && a.duration) || PKX.d || 1, s0 = ctx.clock(), pos = Math.min(1, (C.ext && a.paused && s0 ? (Date.now() - s0) / 1000 : a.currentTime || 0) / d), mid = H / 2;
+      var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); var P = PKX.p, n = P.length, d = (C.has && a.duration) || PKX.d || 1, s0 = ctx.clock(), pos = Math.min(1, (C.lv && C.lfrozen ? C.lpos : C.ext && a.paused && s0 ? (Date.now() - s0) / 1000 : a.currentTime || 0) / d), mid = H / 2;
       for (var x = 0; x < W; x++){ var v = P[Math.min(n - 1, Math.floor(x / W * n))], h = Math.max(1, v * (H / 2 - 4)); g.fillStyle = x / W < pos ? '#E8B84A' : '#555'; g.fillRect(x, mid - h, 1, h * 2); }
       (ctx.ev ? ctx.ev(ctx.sl[ctx.idx()] || []) : []).forEach(function(e){ var ex = Math.min(W - 2, e[0] / d * W); g.fillStyle = ctx.col ? ctx.col(e[1]) : '#E02DB5'; g.fillRect(ex, 0, 2, H); g.beginPath(); g.moveTo(ex - 5, 0); g.lineTo(ex + 7, 0); g.lineTo(ex + 1, 7); g.fill(); });
       g.fillStyle = '#fff'; g.fillRect(Math.round(pos * W), 0, 2, H); }
@@ -205,7 +208,7 @@
     rw.onclick = function(){ C.el = 0; if (C.lk && ctx.started()) ctx.setClock(Date.now()); a.currentTime = 0; jumped(); sync(); ctx.send(); }; bk.onclick = function(){ a.currentTime = Math.max(0, a.currentTime - 10); jumped(); sync(); ctx.send(); }; fw.onclick = function(){ a.currentTime = Math.min(a.duration || 1e9, a.currentTime + 10); jumped(); sync(); ctx.send(); };
     // saut dans le morceau : les repères déjà passés ne se déclenchent pas tous d'un coup
     function jumped(){ if (ctx.seek) ctx.seek(a.currentTime); }
-    a.onplay = a.onpause = upd;
+    a.onplay = a.onpause = function(){ upd(); if (C && C.has && ctx.seek && ctx.started()) ctx.seek(a.currentTime + 0.01); };
     a.onended = function(){ var i = ctx.idx(), r = ctx.sl[i]; if (i < ctx.sl.length - 1){ C.auto = r && r[6] === 'enchaîné'; ctx.go(i + 1); } };
     // Ableton maître (C.ext) : le chrono vient du MIDI, la piste locale ne le pilote que si on la lance ici
     function sync(){ if (!C || !ctx.started()) return; if (C.has && !(C.ext && a.paused)){ ctx.setClock(Date.now() - a.currentTime * 1000); return; } if (C.ext && !C.lk && C.xseen && !C.xrun) ctx.setClock(Date.now() - C.el); }
@@ -241,10 +244,11 @@
       var nm = nrm(m.clip + ' ' + m.track);
       if (m.clip && nm !== C.lname){ C.lname = nm; var best = -1, bl = 0; ctx.sl.forEach(function(r, i){ var t = nrm(r[0]); if (t && nm.indexOf(t) >= 0 && t.length > bl){ best = i; bl = t.length; } });
         if (best >= 0 && best !== ctx.idx()){ ctx.go(best); ctx.flash('🎚 ' + (ctx.sl[best][0] || ''), true); } }
-      if (m.pos != null && m.play){ if (C.lpos == null || Math.abs(m.pos - (C.lpos + (now - (C.lpt || now)) / 1000)) > 1.5){ if (ctx.seek) ctx.seek(m.pos); } C.lpos = m.pos; C.lpt = now; ctx.setClock(now - m.pos * 1000); }
+      if (m.pos != null && m.play){ if (C.lpos == null || Math.abs(m.pos - (C.lpos + (now - (C.lpt || now)) / 1000)) > 1.5){ if (ctx.seek) ctx.seek(m.pos); } C.lpos = m.pos; C.lpt = now; var s0n = now - m.pos * 1000, s0c = ctx.clock(); if (!ctx.started() || !s0c || Math.abs(s0n - s0c) > 80) ctx.setClock(s0n); }
       else if (!m.play && C.lpos != null && ctx.started()){ ctx.setClock(now - C.lpos * 1000); C.lpt = now; }
+      C.lfrozen = !m.play && C.lpos != null;
       C.lpk = m.path ? LV.pk[m.path] || null : null;
-      if (C.lplay !== m.play){ C.lplay = m.play; if (C.upd) C.upd(); } };
+      if (C.lplay !== m.play){ C.lplay = m.play; if (C.upd) C.upd(); if (ctx.seek && C.lpos != null) ctx.seek(C.lpos + 0.01); } };
     if (liveOn()){ C.lv = true; liveConnect(); }
     onGo(ctx.idx(), true); }
   function show(){ if (!C) return; C.bar.style.display = C.has || C.midi || C.lk || C.lv ? '' : 'none'; C.wv.style.display = (C.has && C.pk) || C.lpk ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b, k){ b.style.display = C.has || ((C.lk || C.midi) && (k === 0 || k === 2)) || (C.lv && k === 2) ? '' : 'none'; }); if (C.upd) C.upd();

@@ -236,10 +236,10 @@ def _layout(f, path):
                 return (f.tell() + off, size - 8 - off, nch, bits, rate, not little, flt)
             else:
                 f.seek(size + (size % 2), 1)
-    return 'format non lu (MP3, FLAC… : seulement WAV / AIFF)'
+    return 'format non lu (FLAC, OGG… : WAV, AIFF ou MP3)'
 
 
-def peaks_of(path, n=NPEAKS):
+def peaks_pcm(path, n=NPEAKS):
     """Pics de n tranches du fichier : on lit un court extrait au début de chaque tranche (rapide, sans décodage complet)."""
     with open(path, 'rb') as f:
         lay = _layout(f, path)
@@ -253,11 +253,13 @@ def peaks_of(path, n=NPEAKS):
         total = size // fsz
         if not total:
             return 'fichier sans échantillons'
-        win, stride = 2048, 4                      # 2048 images par tranche, une sur 4
+        win, stride, nwin = 512, 4, 6              # 6 extraits de 512 images répartis dans chaque tranche, une image sur 4
         e = '>' if big else '<'
         out = []
-        for i in range(n):
-            f.seek(start + (total * i // n) * fsz)
+        for i in range(n * nwin):
+            if i % nwin == 0:
+                out.append(0.0)
+            f.seek(start + (total * i // (n * nwin)) * fsz)
             b = f.read(win * fsz)
             m = 0.0
             if bps == 2:
@@ -278,9 +280,84 @@ def peaks_of(path, n=NPEAKS):
                 m /= 8388608.0
             else:
                 m = max([abs(x - 128) for x in b[::stride * nch]] or [0]) / 128.0
-            out.append(m)
+            if m > out[-1]:
+                out[-1] = m
         top = max(out) or 1.0
         return {'p': [round(v / top, 3) for v in out], 'd': round(total / float(rate), 3)}
+
+
+# MP3 sans décodeur : chaque trame donne un « gain global » par granule (échelle de quantification),
+# qui suit le niveau du son. On en tire l'enveloppe, largement suffisante pour une forme d'onde de repérage.
+_BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
+_BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
+_SR = {3: (44100, 48000, 32000), 2: (22050, 24000, 16000), 0: (11025, 12000, 8000)}
+
+
+def _bits(b, pos, n):
+    v = 0
+    for k in range(n):
+        i = pos + k
+        v = (v << 1) | ((b[i >> 3] >> (7 - (i & 7))) & 1)
+    return v
+
+
+def peaks_mp3(path, n=NPEAKS):
+    with open(path, 'rb') as f:
+        data = f.read()
+    i = 0
+    if data[:3] == b'ID3' and len(data) > 10:
+        i = 10 + ((data[6] & 0x7F) << 21 | (data[7] & 0x7F) << 14 | (data[8] & 0x7F) << 7 | (data[9] & 0x7F))
+        if data[5] & 0x10:
+            i += 10
+    L = len(data)
+    amps, spf, rate = [], 1152, 0
+    while i + 4 <= L:
+        if data[i] != 0xFF or (data[i + 1] & 0xE0) != 0xE0:
+            i += 1
+            continue
+        h = struct.unpack('>I', data[i:i + 4])[0]
+        ver, lay, prot = (h >> 19) & 3, (h >> 17) & 3, (h >> 16) & 1
+        bri, sri, pad, mode = (h >> 12) & 15, (h >> 10) & 3, (h >> 9) & 1, (h >> 6) & 3
+        if ver == 1 or lay != 1 or bri in (0, 15) or sri == 3:
+            i += 1
+            continue
+        sr = _SR[ver][sri]
+        if ver == 3:
+            size, spf = 144000 * _BR1[bri] // sr + pad, 1152
+        else:
+            size, spf = 72000 * _BR2[bri] // sr + pad, 576
+        if size < 21 or i + size > L:
+            break
+        rate = sr
+        nch = 1 if mode == 3 else 2
+        side = data[i + 4 + (0 if prot else 2): i + 4 + (0 if prot else 2) + 32]
+        best = 0
+        if ver == 3:
+            base = 9 + (5 if nch == 1 else 3) + (4 if nch == 1 else 8)
+            for g in range(2 * nch):
+                off = base + g * 59
+                if _bits(side, off + 12, 9):                    # big_values : 0 = granule silencieux
+                    best = max(best, _bits(side, off + 21, 8))
+        else:
+            base = 8 + (1 if nch == 1 else 2)
+            for c in range(nch):
+                off = base + c * 63
+                if _bits(side, off + 12, 9):
+                    best = max(best, _bits(side, off + 21, 8))
+        amps.append(2.0 ** ((best - 210) / 12.0) if best else 0.0)   # racine cubique de l'échelle : plus proche du niveau perçu
+        i += size
+    if not amps or not rate:
+        return 'MP3 illisible'
+    N = len(amps)
+    out = [max(amps[N * k // n: max(N * k // n + 1, N * (k + 1) // n)] or [0.0]) for k in range(n)]
+    top = max(out) or 1.0
+    return {'p': [round(v / top, 3) for v in out], 'd': round(N * spf / float(rate), 3)}
+
+
+def peaks_of(path, n=NPEAKS):
+    if os.path.splitext(path)[1].lower() == '.mp3':
+        return peaks_mp3(path, n)
+    return peaks_pcm(path, n)
 
 
 class PlanFeu(object):
@@ -423,10 +500,28 @@ class PlanFeu(object):
             song.stop_playing()
         elif c == 'continue':
             song.continue_playing()
+        elif c == 'seek' and isinstance(m.get('sec'), (int, float)):
+            self._seek(song, float(m['sec']))
         elif c == 'peaks' and isinstance(m.get('path'), str):
             p = self._peaks.get(m['path'])
             if isinstance(p, dict):
                 cl.send_text(json.dumps({'k': 'peaks', 'path': m['path'], 'p': p['p'], 'd': p['d']}))
+
+    def _seek(self, song, sec):
+        """Aller à « sec » secondes dans le clip audio en cours (clic sur la forme d'onde de la page)."""
+        t, clip = self._playing_clip(song)
+        if clip is None:
+            self._msg('PlanFeu : lance le clip avant de te déplacer dedans')
+            return
+        sec = max(0.0, sec)
+        try:
+            if clip.warping:
+                target = clip.sample_to_beat_time(sec * float(clip.sample_rate))
+            else:
+                target = sec
+            clip.move_playing_pos(target - clip.playing_position)
+        except Exception as e:
+            self._msg('PlanFeu : déplacement impossible (%s)' % e)
 
     # ── état de Live ──
     def _playing_clip(self, song):
