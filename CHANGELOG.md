@@ -11,6 +11,7 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 - « Lumière : régie Toï Toï » (ou Jack Jack) au lieu de « régie maison ».
 - Depuis la page son, le dossier reprend aussi les consignes et la setlist du groupe.
 - Plan du plateau toujours rempli : il reprend le plateau son du groupe (batterie, amplis, musiciens, micros, retours), même si rien n'est posé sur le plan lumière et même si le fantôme 👻 plateau son est décoché.
+- Feuille de route refaite façon « day sheet » de tournée : date en toutes lettres et groupes en tête, puis un seul déroulé dans l'ordre de l'heure (après minuit compris). Il mêle les horaires de la feuille de route, les balances, les sets numérotés avec leur heure de fin et les changements de plateau. Contacts et électricité sont à droite. Les lignes sans heure (déchargement, installation…) sont regroupées dans « Horaire à caler ». Un set qui commence après la fin des concerts est signalé.
 
 ### Plan
 - Implantation sol et plateau son verrouillés par défaut : la palette (projecteurs, musicien, prato, aimant, lier) n'apparaît qu'avec « ✎ Modifier l'implantation ». Le choix est retenu pour chaque page.

@@ -990,14 +990,38 @@
   rRender();
   window.FICHE_ROUTE = function(){
     var so = window.SOIREE && SOIREE.load(), groups = so ? so.groups : [];
-    function tb(cols, rows){ rows = rows.filter(function(r){ return r.some(function(v){ return v; }); }); if (!rows.length) return ''; return '<table><thead><tr>' + cols.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r){ return '<tr>' + r.map(function(v){ return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }
-    var h = '', hs = tb(['Début', 'Fin', 'Durée', 'Quoi'], R.h), cs = tb(['Rôle', 'Nom', 'Téléphone / mail'], R.c), es = tb(['Zone', 'Besoin', 'Remarque'], R.e);
+    function tb(cols, rows, cls){ rows = rows.filter(function(r){ return r.some(function(v){ return v; }); }); if (!rows.length) return ''; return '<table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' + cols.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r){ return '<tr>' + r.map(function(v){ return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }
+    function k(v){ v = tmin(v); return v == null ? null : (v < 360 ? v + 1440 : v); }   // après minuit : à la suite de la soirée
+    function slDur(g){ var L = (g.lt && g.lt.sl) || [], s = 0; L.forEach(function(r){ var m = /^(\d+)\s*[:'’]\s*(\d{1,2})/.exec(String(r[1] || '')); if (m) s += (+m[1]) * 60 + (+m[2]); }); return s ? Math.round(s / 60) : null; }
+    /* déroulé : lignes de la feuille de route + balances / sets / changements de plateau des groupes, en une seule chronologie (comme une day sheet de tournée) */
+    var ev = [], todo = [], gn = {};
+    groups.forEach(function(g){ if (g.name) gn[g.name.trim().toLowerCase()] = 1; });
+    var hasBal = groups.some(function(g){ return g.bal; }), hasSet = groups.some(function(g){ return g.set; });
+    (R.h || []).forEach(function(r){ var q = (r[3] || '').trim(), a = k(r[0]), z = k(r[1]); if (!q && a == null && z == null) return;
+      var m = /^(balance|set)\s*[·:-]\s*(.+)$/i.exec(q); if (m && gn[m[2].trim().toLowerCase()]) return;   // déjà repris depuis les groupes
+      if (a == null && z == null){ if (!(/^balances?$/i.test(q) && hasBal) && !(/^(concerts?|sets?)$/i.test(q) && hasSet)) todo.push(q); return; }
+      var d = dmin(r[2]); if (a != null && z != null && d == null){ d = z - a; if (d < 0) d += 1440; }
+      ev.push({ t: a != null ? a : z, a: r[0] || '', z: r[1] || '', d: d, q: q, r: 1, c: a == null ? (/concert|set|musique/i.test(q) ? 'lim' : 'end') : /ouverture|portes|doors/i.test(q) ? 'pub' : /changement|changeover/i.test(q) ? 'chg' : '' }); });
+    var sets = groups.map(function(g, i){ return { g: g, i: i, t: k(g.set) }; }).filter(function(x){ return x.t != null; }).sort(function(x, y){ return x.t - y.t; });
+    groups.forEach(function(g, i){ if (g.bal) ev.push({ t: k(g.bal), a: g.bal, z: '', d: null, q: 'Balance · ' + (g.name || 'Groupe ' + (i + 1)), c: 'bal' }); });
+    var lim = ev.filter(function(e){ return e.c === 'lim'; }).map(function(e){ return e.t; })[0];
+    sets.forEach(function(x, j){ var g = x.g, nx = sets[j + 1], d = slDur(g), end = d != null ? x.t + d : (nx ? nx.t : (lim != null && lim > x.t ? lim : null));
+      if (end != null && nx && end > nx.t) end = nx.t;
+      ev.push({ t: x.t, a: g.set, z: end != null ? tfmt(end) : '', d: end != null ? end - x.t : null, q: (g.name || 'Groupe ' + (x.i + 1)), c: 'set', n: j + 1, w: lim != null && x.t >= lim });
+      if (nx && end != null && nx.t - end > 0 && !ev.some(function(e){ return e.r && e.c === 'chg' && e.t >= end && e.t < nx.t; })) ev.push({ t: end, a: tfmt(end), z: nx.g.set, d: nx.t - end, q: 'Changement de plateau → ' + (nx.g.name || ''), c: 'chg' }); });
+    ev.sort(function(x, y){ return x.t - y.t || (x.c === 'chg') - (y.c === 'chg'); });
+    var ds = ev.length ? '<table class="fr-tl"><thead><tr><th>Début</th><th>Fin</th><th>Durée</th><th>Quoi</th></tr></thead><tbody>' + ev.map(function(e){
+      return '<tr class="fr-' + (e.c || 'x') + '"><td class="fr-t">' + esc(e.a || '') + '</td><td class="fr-t">' + esc(e.z || '') + '</td><td>' + (e.d != null ? esc(dfmt(e.d)) : '') + '</td><td>' + (e.c === 'set' ? '<b>Set ' + e.n + ' · ' + esc(e.q) + '</b>' + (e.w ? ' <span class="fr-w">⚠ après la fin des concerts</span>' : '') : e.c === 'lim' || e.c === 'end' ? '<b>' + esc(e.q) + '</b>' : esc(e.q)) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
+    if (todo.length) ds += '<p class="fr-todo"><b>Horaire à caler :</b> ' + todo.map(esc).join(' · ') + '</p>';
+    var cs = tb(['Rôle', 'Nom', 'Téléphone / mail'], R.c || []), es = tb(['Zone', 'Besoin', 'Remarque'], R.e || []);
     var all = [], items = groups.length ? groups.map(function(g){ return g.impl && g.impl.items || []; }) : [PL.items];
-    items.forEach(function(a){ all = all.concat(a); });
+    items.forEach(function(a){ all = all.concat(a || []); });
     var z = powerAuto(all), zk = Object.keys(z), zs = zk.length ? tb(['Zone (implantations)', 'Puissance', 'Sources'], zk.map(function(k){ return [k, z[k].w ? z[k].w + ' W' : '', z[k].n.join(', ')]; })) : '';
-    if (!hs && !cs && !es && !zs) return '';
-    if (R.d) h += '<h2>' + esc(R.d.split('-').reverse().join('/')) + '</h2>';
-    if (hs) h += '<h2>Horaires</h2>' + hs; if (cs) h += '<h2>Contacts</h2>' + cs; if (es || zs) h += '<h2>Électricité</h2>' + es + zs;
+    if (!ds && !cs && !es && !zs) return '';
+    var dd = R.d || rDate() || (so && so.date) || '', dt = dd ? new Date(dd + 'T12:00:00') : null, dl = dt && !isNaN(dt) ? dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    var gl = groups.map(function(g, i){ return esc(g.name || 'Groupe ' + (i + 1)); });
+    var h = '<div class="fr-hd"><b>' + esc(dl || 'Date à définir') + '</b><span>' + esc(SHORT) + (so && so.name ? ' · ' + esc(so.name) : '') + '</span>' + (gl.length ? '<span>' + groups.length + ' groupe' + (groups.length > 1 ? 's' : '') + ' : ' + gl.join(', ') + '</span>' : '') + '</div>';
+    h += '<div class="fr-g"><div>' + (ds ? '<h2>Déroulé</h2>' + ds : '') + '</div><div>' + (cs ? '<h2>Contacts</h2>' + cs : '') + (es || zs ? '<h2>Électricité</h2>' + es + zs : '') + '</div></div>';
     return h;
   };
 
@@ -1148,6 +1172,11 @@
     '.chg-c b{display:block;margin-bottom:3px}.chg-c ul{margin:0;padding-left:16px}',
     '.chg-tb tr.keep td{color:#1A6B1A}.chg-tb tr.wait td:first-child{color:#B26A00}',
     '.chg-tb{border-collapse:collapse;width:100%;font:11px var(--fn,monospace);margin-top:6px}.chg-tb th{text-align:left;background:var(--paper-dark);padding:3px 5px}.chg-tb td{padding:2px 5px;border-bottom:1px dotted var(--rule)}',
+    '#fiche .fr-hd{display:flex;flex-wrap:wrap;gap:2mm 6mm;align-items:baseline;border-bottom:1.5px solid #222;padding:1mm 0 2mm;margin-bottom:3mm;font-size:11px}#fiche .fr-hd b{font-size:15px}#fiche .fr-hd b::first-letter{text-transform:uppercase}#fiche .fr-hd span{color:#555}',
+    '#fiche .fr-g{display:grid;grid-template-columns:1.35fr 1fr;gap:6mm;align-items:start}#fiche .fr-g h2:first-child{margin-top:0}',
+    '#fiche .fr-g table{font-size:10px}#fiche .fr-tl{font-size:10.5px}#fiche .fr-tl td{padding:1.4mm 2mm}#fiche .fr-w{color:#C00;font-weight:600;font-size:.9em}#fiche .fr-tl td.fr-t{font-variant-numeric:tabular-nums;white-space:nowrap;width:13mm}#fiche .fr-tl td:nth-child(3){white-space:nowrap;width:15mm;color:#555}',
+    '#fiche .fr-set td{background:#F3EBD3}#fiche .fr-chg td{color:#777;font-style:italic;font-size:.92em}#fiche .fr-bal td:last-child{color:#2F5E8F}#fiche .fr-pub td{background:#E5F0E0;font-weight:600}#fiche .fr-lim td{color:#A33}#fiche .fr-lim span{font-weight:normal;font-size:.9em}',
+    '#fiche .fr-todo{font-size:9px;color:#555;margin:2mm 0 0;padding:1.5mm 2mm;border:.5px dashed #bbb}',
     '#fiche .chg-g{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}#fiche .chg-c{border:.5px solid #C8B888;padding:2mm;font-size:8px}#fiche .chg-c ul{margin:0;padding-left:4mm}'
   ].join('\n');
   function chgRender(){

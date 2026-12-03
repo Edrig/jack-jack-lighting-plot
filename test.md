@@ -76,6 +76,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.10 | Historique : deux fiches reçues pour un groupe **(auto)** | Deux versions, différences listées, restauration |
 | 4.11 | Groupe déjà venu ajouté vide à une nouvelle soirée **(auto)** | Proposition « Reprendre » |
 | 4.12 | 📘 Dossier technique **(auto)** | Page de garde + feuille de route + plans + son + patch |
+| 4.12b | 📘 Dossier : page Feuille de route | Un seul déroulé chronologique (balances, sets numérotés avec fin, changements, ouverture, fin) ; lignes sans heure dans « Horaire à caler » ; contacts et électricité à droite |
 | 4.17 | ☁ : supprimer une soirée de la Freebox, de GitHub, ou d'un seul des deux quand elle est aux deux endroits **(auto)** | Seule la copie choisie disparaît de la liste ; confirmation demandée |
 | 4.18 | Soirée ☁ ouverte avec son mot de passe, puis Lumière → Son → Lumière **(auto)** | Même soirée et même groupe des deux côtés, mot de passe jamais redemandé |
 | 4.19 | 💾 Fichier puis 📂 Ouvrir un fichier sur un autre appareil sans réseau **(auto)** | Fichier chiffré avec les deux parties ; soirée retrouvée avec le mot de passe |
