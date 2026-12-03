@@ -235,3 +235,6 @@ body.sh:has(#sc) #shRail{display:none}
   .sh-side{position:static;width:auto;flex:1 1 auto;max-height:none}
 }
 @media(max-width:900px),(orientation:portrait) and (min-width:901px){.plot-wrap>.sh-side{align-self:stretch;width:auto;flex:0 0 auto;position:static;max-height:none}}
+
+/* soirée en direct (Freebox) */
+.live-st{align-self:center;font:12px var(--fn,monospace);padding:4px 9px;border-radius:12px;border:1px solid var(--rule,#C8B888);white-space:nowrap;cursor:default}.live-st.ok{color:#2e7d32}.live-st.busy{color:#b26a00}.live-st.ko{color:#c62828}

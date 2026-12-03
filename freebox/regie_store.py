@@ -12,6 +12,10 @@ Deux usages :
       GET    /soirees/<nom>             → une soirée (fichier chiffré par son mot de passe, illisible ici)
       PUT    /soirees/<nom>             → enregistre (en-tête If-Match pour éviter d'écraser une version plus récente)
       DELETE /soirees/<nom>
+      GET    /soirees/<nom>/wait?e=<etag> → attend (20 s max) qu'une autre personne enregistre la soirée : synchro en direct
+      GET    /users  POST /users  DELETE /users/<id> → accès invités (régie seulement)
+  · invités, avec leur jeton (même en-tête) : accès limité dans le temps, à certaines soirées,
+      lecture ou modification de la partie lumière et/ou son (GET /me → leurs droits)
   GET /ping → {"ok": true} (test de connexion)
 
 Réglages par variables d'environnement :
@@ -58,6 +62,54 @@ C_RE = re.compile(r'^[A-Za-z0-9_-]{1,400000}$')
 
 _lock = threading.Lock()
 _hits, _bad = {}, {}
+_changed = threading.Condition()   # réveille les appareils qui attendent une nouvelle version d'une soirée
+MAX_USERS = 100
+RIGHTS = ('w', 'r', '-')
+UID_RE = re.compile(r'^[0-9a-f]{8}$')
+
+
+def users_path():
+    return os.path.join(DATA, 'users.json')
+
+
+def users_load():
+    try:
+        with open(users_path(), encoding='utf-8') as f:
+            u = json.load(f)
+        assert isinstance(u, dict)
+    except Exception:
+        return {}
+    t = now()
+    # invités expirés : gardés 7 jours (pour afficher « accès expiré »), puis oubliés
+    return {h: x for h, x in u.items() if isinstance(x, dict) and x.get('exp', 0) > t - 7 * 86400}
+
+
+def users_save(u):
+    tmp = users_path() + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as fh:
+        json.dump(u, fh)
+    os.replace(tmp, users_path())
+
+
+def tok_hash(t):
+    import hashlib
+    return hashlib.sha256(t.encode()).hexdigest()
+
+
+def pub(x):
+    return {k: x.get(k) for k in ('id', 'name', 'exp', 'soirees', 'lum', 'son', 'at')}
+
+
+def can(u, slug, write=False):
+    # u : 'admin' ou un invité
+    if u == 'admin':
+        return True
+    if not isinstance(u, dict) or not slug:
+        return False
+    if '*' not in u.get('soirees', []) and slug not in u.get('soirees', []):
+        return False
+    rs = (u.get('lum'), u.get('son'))
+    return 'w' in rs if write else any(r in ('w', 'r') for r in rs)
 
 
 def now():
@@ -179,6 +231,11 @@ class H(BaseHTTPRequestHandler):
         return self.rfile.read(n)
 
     def authed(self):
+        self.u = self.who()
+        return self.u == 'admin'
+
+    def who(self):
+        # 'admin' (clé régie), un invité (dict) ou None
         ip = self.ip()
         self.locked = False
         with _lock:
@@ -187,19 +244,36 @@ class H(BaseHTTPRequestHandler):
                 return False
         h = self.headers.get('Authorization', '')
         ok = h.startswith('Bearer ') and hmac.compare_digest(h[7:].encode(), KEY.encode())
-        if ok:
+        u = 'admin' if ok else None
+        self.expired = False
+        if not ok and h.startswith('Bearer ') and 20 <= len(h[7:]) <= 100:
+            with _lock:
+                allu = users_load()
+            g = allu.get(tok_hash(h[7:]))
+            if g and g.get('exp', 0) > now():
+                u = g
+            elif g:
+                self.expired = True   # jeton connu mais expiré : message clair, sans compter une erreur
+        if u:
             with _lock:
                 _bad.pop(ip, None)   # bonne clé : on efface les erreurs précédentes de cette adresse
-        if not ok:
+        elif not self.expired:
             self.log_message('clé refusée (%d caractères reçus)', len(h[7:]) if h.startswith('Bearer ') else 0)
             with _lock:
                 _bad.setdefault(ip, []).append(now())
-        return ok
+        return u
 
     def refuse(self):
         if getattr(self, 'locked', False):
             return self.js(429, {'error': 'trop de clés fausses depuis cette adresse : réessaie dans 15 minutes'})
+        if getattr(self, 'expired', False):
+            return self.js(401, {'error': 'accès invité expiré', 'expired': True})
+        if isinstance(getattr(self, 'u', None), dict):
+            return self.js(403, {'error': 'réservé à la régie'})
         return self.js(401, {'error': 'clé régie refusée'})
+
+    def forbid(self):
+        return self.js(403, {'error': 'accès invité : pas le droit pour cette soirée'})
 
     def log_message(self, fmt, *a):
         sys.stderr.write('%s %s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), self.ip(), fmt % a))
@@ -231,8 +305,20 @@ class H(BaseHTTPRequestHandler):
         p = self.route()
         if p == '/ping':
             return self.js(200, {'ok': True})
-        if not self.authed():
+        u = self.who()
+        if not u:
             return self.refuse()
+        if p == '/me':
+            return self.js(200, {'role': 'admin'} if u == 'admin' else dict(pub(u), role='guest'))
+        if u != 'admin':
+            return self.guest_get(p, u)
+        if p == '/users':
+            with _lock:
+                lst = sorted((pub(x) for x in users_load().values() if x.get('exp', 0) > now()), key=lambda x: x.get('at') or 0, reverse=True)
+            return self.js(200, lst)
+        m = re.match(r'^/soirees/([a-z0-9-]+)/wait$', p)
+        if m and SLUG_RE.match(m.group(1)):
+            return self.wait(m.group(1))
         if p == '/inbox':
             out = []
             d = os.path.join(DATA, 'inbox')
@@ -276,7 +362,77 @@ class H(BaseHTTPRequestHandler):
             return self.js(200, obj, {'ETag': '"%d"' % os.stat(fp).st_mtime_ns})
         return self.js(404, {'error': 'route inconnue'})
 
+    def etag(self, slug):
+        fp = os.path.join(DATA, 'soirees', slug + '.json')
+        return '"%d"' % os.stat(fp).st_mtime_ns if os.path.isfile(fp) else ''
+
+    def wait(self, slug):
+        # attente longue : rend la main dès qu'une nouvelle version est enregistrée (ou au bout de 18 s)
+        q = self.path.split('?', 1)[1] if '?' in self.path else ''
+        e0 = unquote(dict(x.split('=', 1) for x in q.split('&') if '=' in x).get('e', ''))
+        end = now() + 18
+        with _changed:
+            while self.etag(slug).strip('"') == e0.strip('"') and now() < end:
+                _changed.wait(max(0.1, end - now()))
+        e = self.etag(slug)
+        return self.js(200, {'etag': e, 'changed': e.strip('"') != e0.strip('"')})
+
+    def guest_get(self, p, u):
+        if p == '/soirees':
+            d = os.path.join(DATA, 'soirees'); out = []
+            for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+                if n.endswith('.json') and SLUG_RE.match(n[:-5]) and can(u, n[:-5]):
+                    st = os.stat(os.path.join(d, n))
+                    out.append({'name': n[:-5], 'size': st.st_size, 'at': int(st.st_mtime)})
+            return self.js(200, out)
+        m = re.match(r'^/soirees/([a-z0-9-]+)(/wait)?$', p)
+        if not (m and SLUG_RE.match(m.group(1))):
+            return self.js(403, {'error': 'réservé à la régie'})
+        if not can(u, m.group(1)):
+            return self.forbid()
+        if m.group(2):
+            return self.wait(m.group(1))
+        fp = os.path.join(DATA, 'soirees', m.group(1) + '.json')
+        if not os.path.isfile(fp):
+            return self.js(404, {'error': 'introuvable'})
+        with open(fp, encoding='utf-8') as f:
+            obj = json.load(f)
+        return self.js(200, obj, {'ETag': self.etag(m.group(1))})
+
+    def post_user(self):
+        raw = self.body(4096)
+        try:
+            d = json.loads(raw or b'')
+            assert isinstance(d, dict)
+        except Exception:
+            return self.js(400, {'error': 'format invalide'})
+        try:
+            hours = float(d.get('hours') or 12)
+        except (TypeError, ValueError):
+            hours = 12
+        hours = max(0.5, min(24 * 14, hours))
+        so = d.get('soirees') or []
+        if not isinstance(so, list) or not so or len(so) > 20 or not all(x == '*' or (isinstance(x, str) and SLUG_RE.match(x)) for x in so):
+            return self.js(400, {'error': 'soirée(s) invalide(s)'})
+        lum, son = d.get('lum'), d.get('son')
+        if lum not in RIGHTS or son not in RIGHTS or (lum == '-' and son == '-'):
+            return self.js(400, {'error': 'droits invalides'})
+        t = secrets.token_urlsafe(24)
+        x = {'id': secrets.token_hex(4), 'name': clip(d.get('name') or 'Invité', 60), 'exp': int(now() + hours * 3600),
+             'soirees': so, 'lum': lum, 'son': son, 'at': int(now())}
+        with _lock:
+            u = users_load()
+            if sum(1 for x in u.values() if x.get('exp', 0) > now()) >= MAX_USERS:
+                return self.js(507, {'error': 'trop d\'invités : supprime les anciens'})
+            u[tok_hash(t)] = x
+            users_save(u)
+        return self.js(201, dict(pub(x), token=t))
+
     def do_POST(self):
+        if self.route() == '/users':
+            if not self.authed():
+                return self.refuse()
+            return self.post_user()
         if self.route() != '/inbox':
             return self.js(404, {'error': 'route inconnue'})
         ip = self.ip()
@@ -345,8 +501,11 @@ class H(BaseHTTPRequestHandler):
         m = re.match(r'^/soirees/([a-z0-9-]+)$', self.route())
         if not (m and SLUG_RE.match(m.group(1))):
             return self.js(404, {'error': 'route inconnue'})
-        if not self.authed():
+        u = self.who()
+        if not u:
             return self.refuse()
+        if u != 'admin' and (not can(u, m.group(1), True) or not os.path.isfile(os.path.join(DATA, 'soirees', m.group(1) + '.json'))):
+            return self.forbid()   # un invité ne crée pas de soirée et n'écrit que là où il a un droit de modification
         raw = self.body(MAX_SOIREE)
         if raw is None:
             return self.js(413, {'error': 'soirée trop grosse'})
@@ -367,12 +526,23 @@ class H(BaseHTTPRequestHandler):
             with open(tmp, 'w', encoding='utf-8') as fh:
                 json.dump(obj, fh)
             os.replace(tmp, fp)
+        with _changed:
+            _changed.notify_all()
         return self.js(200, {'ok': True}, {'ETag': '"%d"' % os.stat(fp).st_mtime_ns})
 
     def do_DELETE(self):
         p = self.route()
         if not self.authed():
             return self.refuse()
+        m = re.match(r'^/users/([0-9a-f]+)$', p)
+        if m and UID_RE.match(m.group(1)):
+            with _lock:
+                u = users_load()
+                k = [h for h, x in u.items() if x.get('id') == m.group(1)]
+                for h in k:
+                    del u[h]
+                users_save(u)
+            return self.js(200 if k else 404, {'ok': bool(k)})
         m = re.match(r'^/inbox/([^/]+)$', p)
         if m and ID_RE.match(m.group(1)) and os.path.isdir(os.path.join(DATA, 'inbox', m.group(1))):
             shutil.rmtree(os.path.join(DATA, 'inbox', m.group(1)))

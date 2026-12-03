@@ -2118,15 +2118,46 @@
   function fbx(path, opt){ opt = opt || {}; var h = { Authorization: 'Bearer ' + lsx('fbx-key') }; if (opt.body) h['Content-Type'] = 'application/json'; if (opt.etag) h['If-Match'] = opt.etag;
     return fetch(fbxU() + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' })
       .then(function(r){ if (r.status === 404 && !opt.method) return null; if (opt.raw && r.ok) return r;
-        return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(r.status === 401 ? 'clé Freebox refusée' : r.status === 409 ? 'conflit, réessaie' : (j && j.error) || ('Freebox : erreur ' + r.status)); return { j: j, etag: r.headers.get('ETag') }; }); }); }
+        return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(r.status === 401 ? (j && j.expired ? 'accès invité expiré' : 'clé Freebox refusée') : r.status === 403 && j && j.error ? j.error : r.status === 409 ? 'conflit, réessaie' : (j && j.error) || ('Freebox : erreur ' + r.status)); return { j: j, etag: r.headers.get('ETag') }; }); }); }
   var _gfGH = getFile, _pfGH = putFile;
   getFile = function(slug){ if (!fbxOn()) return _gfGH(slug);
-    return fbx('/soirees/' + slug).then(function(r){ return r ? { sha: 'fbx:' + (r.etag || ''), f: r.j, src: 'fbx' } : _gfGH(slug); },
+    return fbx('/soirees/' + slug).then(function(r){ return r ? { sha: 'fbx:' + (r.etag || ''), f: r.j, src: 'fbx' } : Promise.race([_gfGH(slug), new Promise(function(ok){ setTimeout(function(){ ok(null); }, 4000); })]).catch(function(){ return null; }); },   // pas sur la Freebox : éventuelle ancienne copie GitHub (sans bloquer si GitHub ne répond pas)
+     
       function(e){ if (/clé/.test(e.message)) throw e; return _gfGH(slug); }); };   // Freebox injoignable : copie GitHub s'il y en a une
   putFile = function(slug, obj, sha, msg){ if (!fbxOn()) return _pfGH(slug, obj, sha, msg);
     return fbx('/soirees/' + slug, { method: 'PUT', body: obj, etag: sha && sha.indexOf('fbx:') === 0 ? (sha.slice(4) || undefined) : undefined }).then(function(r){
       if (lsx('fbx-gh') === '1' && lsx('gh-token')) _gfGH(slug).then(function(g){ return _pfGH(slug, obj, g && g.sha, msg); }).catch(function(){});   // copie de secours sur GitHub (option)
       return r; }); };
+  /* ── accès invités (jeton temporaire donné par la régie via un QR code) ──
+     #u=<jeton>&fx=<adresse Freebox> dans le lien : le jeton remplace la clé régie sur cet appareil, avec des droits limités
+     (lumière / son : modifier, lire ou rien) jusqu'à son expiration. */
+  function guestMe(){ try { return JSON.parse(lsx('fbx-me') || 'null'); } catch(e){ return null; } }
+  function isGuest(){ var m = guestMe(); return !!(m && m.role === 'guest'); }
+  function gRight(part){ var m = guestMe(); return m && m.role === 'guest' ? (m[part] || '-') : 'w'; }
+  function partName(pt){ return pt === 'son' ? 'son' : 'lumière'; }
+  function otherPage(){ var son = /\/son\.html$/.test(location.pathname); if (son) return location.pathname.replace(/son\.html$/, ''); return /toitoi\/?(index\.html)?$/.test(location.pathname) ? location.pathname.replace(/(index\.html)?$/, 'son.html') : null; }
+  (function(){ var h = location.hash, u = /[#&]u=([A-Za-z0-9_-]{20,100})/.exec(h), fx = /[#&]fx=([^&]+)/.exec(h); if (!u) return;
+    var url = ''; try { url = decodeURIComponent(fx ? fx[1] : ''); } catch(e){}
+    history.replaceState(null, '', location.pathname + location.search + ('#' + h.slice(1).split('&').filter(function(x){ return !/^(u|fx)=/.test(x); }).join('&')).replace(/^#$/, ''));
+    if (!/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[A-Za-z0-9_\/-]*)?$/i.test(url)) return;
+    lsx('fbx-url', url.replace(/\/+$/, '')); lsx('fbx-key', u[1]); lsx('fbx-me', JSON.stringify({ role: 'guest', name: 'Invité' }));
+    if (window.REGIE_GRANT) REGIE_GRANT();
+    // droits de l'invité d'abord, puis la page est rechargée avec la soirée (#s=…) : lecture seule ou non dès l'ouverture
+    window.GUEST_PENDING = true; toast('👤 Connexion de l\'accès invité…', [], 0);
+    fbx('/me').then(function(r){ if (!r || !r.j || !r.j.role) throw new Error('réponse vide'); lsx('fbx-me', JSON.stringify(r.j)); location.reload(); },
+      function(e){ toast('🔒 Accès invité refusé : ' + esc(e.message || 'erreur') + '. Demande un nouveau QR code à la régie.', [], 0); lsx('fbx-key', null); lsx('fbx-me', null); }); })();
+  function guestWipe(){ // invité expiré ou retiré : on efface ce que cet appareil a gardé de la soirée
+    try { Object.keys(localStorage).forEach(function(k){ if (!/^(tour-done:|theme)/.test(k)) localStorage.removeItem(k); }); sessionStorage.clear(); } catch(e){} }
+  if (isGuest() && gRight(PART) === 'r'){ window.RO_MODE = true; window.GUEST_RO = true; document.documentElement.classList.add('ro'); }
+  if (fbxOn() && !window.GUEST_PENDING) fbx('/me').then(function(r){ var m = r && r.j; if (!m || !m.role) return; var old = lsx('fbx-me'); lsx('fbx-me', JSON.stringify(m));
+      if (m.role === 'guest' && old !== JSON.stringify(m)){ var o = {}; try { o = JSON.parse(old || '{}'); } catch(e){} if (o.lum !== m.lum || o.son !== m.son) location.reload(); } },
+    function(e){ if (/expir|refusée/.test(e.message || '') && isGuest()){ guestWipe(); toast('🔒 Ton accès invité ' + (/expir/.test(e.message) ? 'a expiré' : 'a été retiré') + ' : la soirée a été effacée de cet appareil.', [], 0); setTimeout(function(){ location.replace(location.pathname); }, 4000); } });
+  function guestBanner(){ var m = guestMe(); if (!m || m.role !== 'guest' || document.getElementById('guestBar')) return;
+    var b = el('div', { id: 'guestBar', 'class': 'guest-bar', role: 'status' }), pa = $('.plot-area') || document.body.firstChild; (pa && pa.parentNode || document.body).insertBefore(b, pa || null);
+    var r = gRight(PART), left = Math.max(0, Math.round((m.exp * 1000 - Date.now()) / 3600000));
+    b.innerHTML = '<span>👤 <b>' + esc(m.name || 'Invité') + '</b> · partie ' + partName(PART) + ' : ' + (r === 'w' ? 'modification' : r === 'r' ? 'lecture seule' : 'pas d\'accès') + ' · accès encore ' + (left >= 24 ? Math.round(left / 24) + ' j' : left + ' h') + '</span>';
+    var op = otherPage(), o2 = PART === 'son' ? 'lum' : 'son'; if (op && gRight(o2) !== '-'){ var a = el('a', { href: op }, b); a.textContent = 'Partie ' + partName(o2) + ' →'; } }
+  setTimeout(guestBanner, 300);
   // fenêtre mot de passe
   function askPw(title, cb, remember){ var o = el('div', { 'class': 'cl-ov' }, document.body), b = el('div', { 'class': 'cl-box' }, o);
     el('b', null, b).textContent = title; var i = el('input', { type: 'password', placeholder: 'mot de passe de la soirée', autocomplete: 'current-password' }, b);
@@ -2139,13 +2170,15 @@
   function locPut(slug, f){ try { if (f && f.enc && f.data) localStorage.setItem('cloud-loc:' + slug, JSON.stringify(f)); } catch(e){} }
   // ouvrir un document de soirée chiffré (cloud ou fichier) : mot de passe connu de l'onglet → pas de question
   function openDoc(slug, f, kpw){
-    function tryPw(pw, rem){ if (!pw) return; open1(f, pw).then(function(d){ if (window.REGIE_GRANT) REGIE_GRANT(); ssx('cloud-pw:' + slug, pw); lsx(CSK, slug); locPut(slug, f); if (d.salle) salleSet(slug, d.salle);
-        lsx('cloud-st:' + slug + ':' + PART, (d.stamp && d.stamp[PART]) || '');
-        var part = d.parts && d.parts[PART]; if (!part){ try { sessionStorage.removeItem('so-want'); } catch(e){} toast('Cette soirée n\'a pas encore de partie ' + (PART === 'son' ? 'son' : 'lumière') + '. Ouvre-la depuis l\'autre page, ou prépare-la ici puis « ☁ Enregistrer ».', [], 9000); return; }
+    function tryPw(pw, rem){ if (!pw) return; open1(f, pw).then(function(d){ if (window.REGIE_GRANT) REGIE_GRANT();
+        if (isGuest() && gRight(PART) === '-'){ ssx('cloud-pw:' + slug, pw); lsx(CSK, slug); var op = otherPage(); toast('Ton accès invité ne comprend pas la partie ' + partName(PART) + '.', op ? [{ t: 'Ouvrir la partie ' + partName(PART === 'son' ? 'lum' : 'son'), go: true, f: function(){ location.href = op + '#s=' + slug; } }] : [], 0); return; } ssx('cloud-pw:' + slug, pw); lsx(CSK, slug); locPut(slug, f); if (d.salle) salleSet(slug, d.salle);
+        lsx('cloud-st:' + slug + ':' + PART, (d.stamp && d.stamp[PART]) || ''); if (d.parts && d.parts[PART]) lsx('live-base:' + slug + ':' + PART, JSON.stringify(d.parts[PART])); else lsx('live-base:' + slug + ':' + PART, null);
+        var part = d.parts && d.parts[PART]; if (!part){ try { sessionStorage.removeItem('so-want'); } catch(e){} if (window.LIVE && fbxOn()){ LIVE.start(); toast('Cette soirée n\'a pas encore de partie ' + partName(PART) + ' : ce que tu prépares ici y sera enregistré tout seul.', [], 6000); return; } toast('Cette soirée n\'a pas encore de partie ' + (PART === 'son' ? 'son' : 'lumière') + '. Ouvre-la depuis l\'autre page, ou prépare-la ici puis « ☁ Enregistrer ».', [], 9000); return; }
         return encode(part).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); RX_AUTO = true; receive(); }); },
       function(){ askPw('Mot de passe incorrect pour « ' + slug + ' »', tryPw, rem); }); }
     var known = kpw || pwFor(slug); if (known) tryPw(known, false); else askPw('Soirée « ' + slug + ' »', tryPw); }
   function cloudOpen(){
+    if (window.GUEST_PENDING) return;
     var m = /[#&]s=([a-z0-9-]+)/.exec(location.hash); if (!m) return; var slug = m[1], k = /[#&]k=([^&]+)/.exec(location.hash);
     history.replaceState(null, '', location.pathname + location.search);
     toast('☁ Chargement de « ' + slug + ' »…', [], 4000);
@@ -2178,9 +2211,11 @@
           if (!force && theirs && theirs !== mine){ var e = new Error('changed'); e.at = x.d.at; e.by = x.d.by && x.d.by[PART]; throw e; }
           x.d.stamp = x.d.stamp || {}; var ns = Math.random().toString(36).slice(2, 10); x.d.stamp[PART] = ns; x.ns = ns;
           x.d.parts = x.d.parts || {}; x.d.parts[PART] = part; x.d.salle = SHORT; x.d.at = new Date().toISOString(); x0 = x; return seal(x.d, pass).then(function(f2){ f2.salle = SHORT; salleSet(slug, SHORT); locPut(slug, f2); return putFile(slug, f2, x.sha, 'Soirée ' + slug + ' (' + (PART === 'son' ? 'son' : 'lumière') + ')'); }); })
-    .then(function(){ lsx('cloud-st:' + slug + ':' + PART, x0.ns); ssx('cloud-pw:' + slug, pass); lsx(CSK, slug); return slug; }); }
+    .then(function(){ lsx('cloud-st:' + slug + ':' + PART, x0.ns); ssx('cloud-pw:' + slug, pass); lsx(CSK, slug); lsx('live-base:' + slug + ':' + PART, JSON.stringify(part)); if (window.LIVE && fbxOn()) setTimeout(LIVE.start, 0); return slug; }); }
   // Ctrl+F : enregistre tout de suite la soirée ouverte (nom et mot de passe déjà connus dans cet onglet), sinon ouvre le panneau ☁
   function quickSave(){ var slug = lsx(CSK), pass = slug && pwFor(slug), nm = PART === 'son' ? 'son' : 'lumière';
+    if (isGuest() && gRight(PART) !== 'w'){ toast('Accès invité en lecture seule pour la partie ' + nm + '.', [], 3500); return; }
+    if (window.LIVE && LIVE.state().on && !LIVE.state().ro){ LIVE.save(); toast('☁ Enregistrement de « ' + esc(slug) + ' »…', [], 1500); return; }   // soirée en direct : la fusion s'en charge
     if (!slug || !pass || (!fbxOn() && !lsx('gh-token'))){ if (!$('.cl-pan:not(.fx-pan)')) cloudPanel(); var b = $('.cl-pan .go'); if (b) b.focus();
       toast('Ctrl+F : choisis le nom et le mot de passe de la soirée, puis « ☁ Enregistrer » (ensuite Ctrl+F enregistre directement).', [], 6000); return; }
     if (quickSave.busy) return; quickSave.busy = true; toast('☁ Enregistrement de « ' + esc(slug) + ' »…', [], 0);
@@ -2278,13 +2313,52 @@
             if (FIL === '?'){ var c2 = el('button', { type: 'button', title: 'Ancienne soirée sans étiquette : la ranger dans cette salle (sur cet appareil ; elle sera étiquetée au prochain enregistrement)' }, r); c2.textContent = '→ ' + SHORT; c2.onclick = function(){ salleSet(sl, SHORT); draw(fs); }; } }); } })
       .catch(function(e){ lw.textContent = 'Liste indisponible (' + (e.message || 'réseau') + ').'; }); }
     list();
+    if (fbxOn() && !isGuest()) guestAdmin(p, function(){ return slugify(sn.value); }, function(){ return pw.value; });
   }
+  // ── panneau régie : créer / retirer des accès invités ──
+  function pagePath(pt){ return pt === PART ? location.pathname : otherPage(); }
+  function hhmm(t){ return new Date(t * 1000).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  function qrBox(url, cap){ loadQR().then(function(){ var o = el('div', { 'class': 'qr-ov' }, document.body), bx = el('div', { 'class': 'qr-box' }, o);
+      el('div', { 'class': 'qr-img' }, bx, qrSvg(url)); el('p', null, bx).textContent = cap;
+      el('p', { style: 'color:#a0520a' }, bx).textContent = 'Ce QR donne accès à la soirée : ne le montre qu\'à la bonne personne.';
+      var cp = el('button', { type: 'button', 'class': 'go' }, bx); cp.textContent = 'Copier le lien'; cp.onclick = function(){ (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function(){ cp.textContent = 'Copié ✓'; }, function(){ prompt('Lien', url); }); };
+      var cl = el('button', { type: 'button' }, bx); cl.textContent = 'Fermer'; cl.onclick = function(){ o.remove(); }; o.onclick = function(ev){ if (ev.target === o) o.remove(); }; }); }
+  function guestAdmin(p, gs, gp){
+    el('h3', null, p).textContent = '👥 Accès invités (temporaires)';
+    var f = el('div', { 'class': 'cl-f gu-f' }, p);
+    el('label', null, f).textContent = 'Nom de l\'invité (il le verra)'; var nm = el('input', { placeholder: 'Ingé son du groupe, plateau…', maxlength: '60' }, f);
+    var row = el('div', { 'class': 'gu-r' }, f);
+    function sel(lbl, opts, v){ var w = el('label', null, row); w.appendChild(document.createTextNode(lbl + ' ')); var x = el('select', null, w); opts.forEach(function(o){ el('option', { value: o[0] }, x).textContent = o[1]; }); x.value = v; return x; }
+    var RT = [['w', 'modifier'], ['r', 'lire'], ['-', 'aucun']];
+    var du = sel('Durée', [['6', '6 h'], ['14', 'ce soir (14 h)'], ['24', '24 h'], ['72', '3 jours'], ['168', '7 jours']], '14');
+    var rl = sel('Lumière', RT, PART === 'lum' ? 'w' : 'r'), rs = sel('Son', RT, PART === 'son' ? 'w' : (otherPage() ? 'r' : '-'));
+    var kl = el('label', { 'class': 'cl-rm' }, f), kc = el('input', { type: 'checkbox' }, kl); kc.checked = true; kl.appendChild(document.createTextNode(' mettre le mot de passe de la soirée dans le QR (sinon l\'invité devra le taper)'));
+    var go = el('button', { type: 'button', 'class': 'go' }, f); go.textContent = '➕ Créer l\'accès et son QR code';
+    var out = el('div', { 'class': 'cl-st' }, f), lw = el('div', { 'class': 'lib-ls gu-ls' }, p);
+    go.onclick = function(){ var slug = gs(), pass = gp();
+      if (!slug){ out.textContent = 'Indique d\'abord le nom de la soirée (en haut).'; return; }
+      if (kc.checked && pass.length < 12){ out.textContent = 'Tape le mot de passe de la soirée en haut (ou décoche la case).'; return; }
+      if (rl.value === '-' && rs.value === '-'){ out.textContent = 'Donne au moins un droit (lumière ou son).'; return; }
+      var page = pagePath(rl.value !== '-' ? 'lum' : 'son'); if (!page){ out.textContent = 'Pas de page son pour cette salle.'; return; }
+      go.disabled = true; out.textContent = 'Création…';
+      fbx('/users', { method: 'POST', body: { name: nm.value.trim() || 'Invité', hours: +du.value, soirees: [slug], lum: rl.value, son: rs.value } })
+        .then(function(r){ var g = r.j; var url = location.origin + page + '#s=' + slug + (kc.checked ? '&k=' + encodeURIComponent(pass) : '') + '&u=' + g.token + '&fx=' + encodeURIComponent(fbxU());
+          out.textContent = '✓ Accès créé pour « ' + g.name + ' », jusqu\'à ' + hhmm(g.exp) + '.'; nm.value = ''; qrBox(url, g.name + ' · ' + slug + ' · jusqu\'à ' + hhmm(g.exp)); ls(); })
+        .catch(function(e){ out.textContent = '✕ ' + (e.message === 'route inconnue' ? 'mets à jour le serveur de la Freebox (accès invités)' : e.message); })
+        .then(function(){ go.disabled = false; }); };
+    var RN = { w: 'modif', r: 'lecture', '-': '—' };
+    function ls(){ lw.textContent = '…'; fbx('/users').then(function(r){ var L = (r && r.j) || []; lw.innerHTML = ''; if (!L.length){ lw.textContent = 'Aucun invité actif.'; return; }
+        L.forEach(function(g){ var it = el('div', { 'class': 'lib-it gu-it' }, lw); el('b', null, it).textContent = g.name;
+          el('span', null, it).textContent = (g.soirees || []).join(', ').replace('*', 'toutes') + ' · lumière ' + RN[g.lum] + ' · son ' + RN[g.son] + ' · jusqu\'à ' + hhmm(g.exp);
+          var x = el('button', { type: 'button' }, it); x.textContent = 'Retirer'; x.onclick = function(){ x.disabled = true; fbx('/users/' + g.id, { method: 'DELETE' }).then(ls, function(e){ x.disabled = false; out.textContent = '✕ ' + e.message; }); }; }); },
+      function(e){ lw.textContent = /route inconnue|réservé|404/.test(e.message) ? 'Accès invités : mets à jour le serveur de la Freebox (voir freebox/README.md).' : 'Liste indisponible (' + e.message + ').'; }); }
+    ls(); }
   // ── 📥 réponses des formulaires reçues sur la Freebox (fiche + PDF), visibles seulement avec la clé régie ──
   var INB = { n: 0, list: [] };
   function seenIds(){ try { return JSON.parse(lsx('fbx-seen') || '[]'); } catch(e){ return []; } }
   var TT_ONLY = function(){ try { return localStorage.getItem('regie-ok') === 'tt'; } catch(e){ return false; } };   // compte régie « Toï Toï seulement »
   function inbVis(L){ return TT_ONLY() ? (L || []).filter(function(x){ return x.venue !== 'jj'; }) : (L || []); }
-  function inboxPoll(){ if (!fbxOn()) return; fbx('/inbox').then(function(r){ INB.list = inbVis((r && r.j) || []); var sn = seenIds(); INB.n = INB.list.filter(function(x){ return sn.indexOf(x.id) < 0; }).length; var b = $('#fbxIn'); if (b) b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); }, function(){}); }
+  function inboxPoll(){ if (!fbxOn() || isGuest()) return; fbx('/inbox').then(function(r){ INB.list = inbVis((r && r.j) || []); var sn = seenIds(); INB.n = INB.list.filter(function(x){ return sn.indexOf(x.id) < 0; }).length; var b = $('#fbxIn'); if (b) b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); }, function(){}); }
   function openFile(id, name){ fbx('/inbox/' + id + '/' + encodeURIComponent(name), { raw: true }).then(function(r){ if (!r) throw new Error('introuvable'); return r.blob(); })
       .then(function(b){ var u = URL.createObjectURL(b), a = el('a', { href: u, download: name }, document.body); if (/pdf|image/.test(b.type)){ a.removeAttribute('download'); a.target = '_blank'; a.rel = 'noopener'; } a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); })
       .catch(function(e){ toast('📥 ' + esc(e.message || 'Erreur'), [], 5000); }); }
@@ -2308,7 +2382,7 @@
         var dl = el('button', { type: 'button', title: 'Supprimer de la Freebox' }, row); dl.textContent = '🗑';
         dl.onclick = function(){ if (!confirm('Supprimer la fiche de « ' + (it.name || '?') + ' » et ses documents de la Freebox ?')) return; fbx('/inbox/' + it.id, { method: 'DELETE' }).then(function(){ row.remove(); inboxPoll(); }, function(e){ toast('📥 ' + esc(e.message), [], 5000); }); }; }); },
       function(e){ lw.textContent = '✕ ' + (e.message === 'Failed to fetch' ? 'Freebox injoignable' : e.message); }); }
-  var _srF = soRender; soRender = function(){ _srF(); if (!fbxOn()) return; var b = el('button', { type: 'button', id: 'fbxIn', title: 'Fiches et documents envoyés par les groupes (Freebox)' }, null); b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); b.onclick = inboxPanel;
+  var _srF = soRender; soRender = function(){ _srF(); if (!fbxOn() || isGuest()) return; var b = el('button', { type: 'button', id: 'fbxIn', title: 'Fiches et documents envoyés par les groupes (Freebox)' }, null); b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); b.onclick = inboxPanel;
     soBar.insertBefore(b, soBar.firstChild ? soBar.firstChild.nextSibling : null); };
   if (fbxOn()){ inboxPoll(); setInterval(inboxPoll, 120000); }
   var _sr5 = soRender; soRender = function(){ _sr5(); var b = el('button', { type: 'button', title: 'Enregistrer / ouvrir des soirées (chiffrées par mot de passe) — Ctrl+F : enregistrer la soirée ouverte' }, null); b.textContent = '☁'; b.onclick = cloudPanel;
@@ -2415,8 +2489,19 @@
     if (d && Array.isArray(d.sp)){ var m = {}; d.sp.forEach(function(a){ var v = { it: a.it, mc: a.mc || [] }; a.k.forEach(function(k){ m[k] = v; }); }); d.sp = m; }
     return d;
   }
+  /* identifiants stables des éléments (projecteurs…) : indispensables pour fusionner les modifs de plusieurs appareils.
+     Un élément sans uid en reçoit un déduit de son contenu (le même sur tous les appareils), gardé ensuite. */
+  function hsh(t){ var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function fixUids(L, tag){ var ch = false; (L || []).forEach(function(it, i){ if (it && typeof it === 'object' && !it.uid){ it.uid = 'k' + hsh(tag + '|' + i + '|' + it.t + '|' + it.x + '|' + it.y); ch = true; } }); return ch; }
+  function ensureUids(){
+    try { if (PL.items.length && fixUids(PL.items, '') && typeof plSave === 'function') plSave();
+      var o = curImpl(); if (o && fixUids(o.items, '')) localStorage.setItem(PL.KEY, JSON.stringify(o));
+      var so = soLoad(); if (so){ var ch = false; so.groups.forEach(function(g, gi){ if (g.impl && fixUids(g.impl.items, '')) ch = true; }); if (ch) localStorage.setItem(SOK, JSON.stringify(so)); } } catch(e){} }
   function shareData(){
-    var items = (PL.items.length || window.PAGE_MODE === 'son' ? PL.items : plBase()).map(function(it){ var c = {}; for (var k in it){ if (k === 'fid' || it[k] === '' || it[k] == null) continue; c[k] = it[k]; } return c; });
+    if (!PL.on) try { plLoad(); } catch(e){}   // hors mode modif : l'implantation enregistrée (et pas le plan de base)
+    ensureUids();
+    var base0 = PL.items.length || window.PAGE_MODE === 'son' ? null : plBase(); if (base0) fixUids(base0, '');
+    var items = (base0 || PL.items).map(function(it){ var c = {}; for (var k in it){ if (k === 'fid' || it[k] === '' || it[k] == null) continue; c[k] = it[k]; } return c; });
     var fo = loadFO();
     var son = window.SON ? SON.get() : null; if (son && !son.inputs.length && !son.mixes.some(function(x){ return x.who || x.spk; })) son = null;
     var so = window.SOIREE && SOIREE.load(); if (so){ snap(so.groups[so.cur]); }
@@ -2449,6 +2534,8 @@
     }, function(){ toast('QR code indisponible (hors ligne ?).', [], 5000); });
   }
   el('style', null, document.head).textContent = '.qr-ov{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px}'
+    + '.gu-r{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0}.gu-r label{display:flex;align-items:center;gap:5px;font-size:13px}.gu-r select{width:auto}.gu-it{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.gu-it span{flex:1 1 220px;font-size:12px;opacity:.8}'
+    + '.guest-bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 16px;padding:8px 12px;border:1px solid var(--rule,#C8B888);border-radius:8px;background:rgba(232,184,74,.15);font:13px var(--fn,monospace)}.guest-bar a{font-weight:700}'
     + '.qr-box{background:#fff;color:#111;border-radius:10px;padding:16px;max-width:min(92vw,560px);text-align:center;font:12px var(--fn,monospace)}.qr-img svg{width:min(84vw,480px);height:auto;display:block;margin:0 auto}'
     + '.qr-box button{font:12px var(--fn,monospace);margin:6px 4px 0;padding:8px 14px;border:1px solid #111;background:#fff;border-radius:4px;cursor:pointer}.qr-box button.go{background:#111;color:#fff}';
   window.SHOWQR = showQR;
@@ -2474,6 +2561,20 @@
     var exp = $('#plExport'); if (exp) exp.parentNode.insertBefore(sb, exp); else tools.appendChild(sb);
   }
   var RX_AUTO = false;   // soirée ☁ ouverte avec son mot de passe : on l'ouvre directement, sans bandeau « Ouvrir »
+  // écrit une implantation / soirée reçue dans le stockage de la page (bak : garde la version d'avant pour « Restaurer la mienne »)
+  function applyShare(d, bak){
+    var prev = localStorage.getItem(PL.KEY), prevFO = localStorage.getItem(FK);
+    if (bak){ localStorage.setItem(PL.KEY + '-avant-lien', prev || ''); localStorage.setItem(FK + '-avant-lien', prevFO || ''); }
+    localStorage.setItem(PL.KEY, JSON.stringify({ items: d.i, group: d.g || '', date: d.d || '' }));
+    saveFO(d.fo || {});
+    if (d.son && window.SON) SON.put(d.son);
+    if (d.rt && window.ROUTE) ROUTE.put(d.rt);
+    if (d.sp && window.SONREF) SONREF.put(d.sp);
+    if (window.LIGHT && window.PAGE_MODE !== 'son') LIGHT.put(d.lt || (d.so && d.so.groups[d.so.cur] && d.so.groups[d.so.cur].lt) || null);
+    if (window.STAGE_FROM) STAGE_FROM(d.so, d.i, d.g);
+    if (d.so){ if (bak) localStorage.setItem(PL.KEY + '-soiree-avant-lien', localStorage.getItem(PL.KEY + '-soiree') || ''); localStorage.setItem(PL.KEY + '-soiree', JSON.stringify(d.so)); } else localStorage.removeItem(PL.KEY + '-soiree');
+    return !!(prev || prevFO); }
+  var LIVE_RX = false;
   function receive(){
     // lien court vers une soirée rangée dans le dépôt : #demo=nom (fichier demos/nom.txt)
     if (VISITOR() && /[#&](impl|demo)=/.test(location.hash)){ if (window.REGIE_ASK) setTimeout(function(){ REGIE_ASK('Ce lien ouvre une soirée : accès régie nécessaire.'); }, 0); return; }
@@ -2495,20 +2596,8 @@
       function dropHash(){ history.replaceState(null, '', location.pathname + location.search); }
       no.onclick = function(){ bn.remove(); dropHash(); };
       ok.onclick = function(){
-        try {
-          var prev = localStorage.getItem(PL.KEY), prevFO = localStorage.getItem(FK);
-          localStorage.setItem(PL.KEY + '-avant-lien', prev || ''); localStorage.setItem(FK + '-avant-lien', prevFO || '');
-          localStorage.setItem(PL.KEY, JSON.stringify({ items: d.i, group: d.g || '', date: d.d || '' }));
-          saveFO(d.fo || {});
-          if (d.son && window.SON) SON.put(d.son);
-          if (d.rt && window.ROUTE) ROUTE.put(d.rt);
-          if (d.sp && window.SONREF) SONREF.put(d.sp);
-          if (window.LIGHT && window.PAGE_MODE !== 'son') LIGHT.put(d.lt || (d.so && d.so.groups[d.so.cur] && d.so.groups[d.so.cur].lt) || null);
-          if (window.STAGE_FROM) STAGE_FROM(d.so, d.i, d.g);
-          if (d.so){ localStorage.setItem(PL.KEY + '-soiree-avant-lien', localStorage.getItem(PL.KEY + '-soiree') || ''); localStorage.setItem(PL.KEY + '-soiree', JSON.stringify(d.so)); } else localStorage.removeItem(PL.KEY + '-soiree');
-          sessionStorage.setItem('x-opened', JSON.stringify({ g: d.g || '', had: !!(prev || prevFO) }));
-        } catch(e){}
-        location.replace(location.pathname + location.search);
+        try { var had = applyShare(d, true); if (!LIVE_RX) sessionStorage.setItem('x-opened', JSON.stringify({ g: d.g || '', had: had })); } catch(e){}
+        LIVE_RX = false; location.replace(location.pathname + location.search);
       };
       if (RX_AUTO){ RX_AUTO = false; bn.style.display = 'none'; ok.onclick(); }
     }).catch(function(){ toast('Ce lien d\'implantation est incomplet ou abîmé.'); });
@@ -2918,4 +3007,99 @@
     soRender(); }
     grillGhost(); salleFixe();
   }
+
+  /* ════════ 27. SOIRÉE EN DIRECT : enregistrement automatique sur la Freebox + modifications des autres appareils ════════
+     Actif quand une soirée ☁ est ouverte dans l'onglet (nom + mot de passe connus) et que la Freebox est réglée.
+     Chaque modif est enregistrée ~2 s après ; les versions des autres arrivent par attente longue (/wait).
+     Fusion à trois voies (dernière version commune / ici / en ligne) : par projecteur (uid), par groupe, par champ ;
+     seul un même élément modifié des deux côtés garde la modif la plus récente. Le groupe affiché reste propre à chaque appareil. */
+  (function(){
+    if (!window.PL || !PL.KEY || (window.RO_MODE && !window.GUEST_RO)) return;
+    try { if (sessionStorage.getItem('demo-mode') === '1') return; } catch(e){}
+    var LV = { slug: null, pass: null, last: null, etag: '', dirtyAt: 0, saving: false, err: '', at: 0, ro: false, name: '', on: false, wait: true, pend: null };
+    var EQ = function(a, b){ return JSON.stringify(a) === JSON.stringify(b); };
+    function isO(v){ return v !== null && typeof v === 'object' && !Array.isArray(v); }
+    function idKey(arrs){ var ks = ['uid', 'id', 'name'];
+      for (var i = 0; i < ks.length; i++){ var k = ks[i], ok = arrs.every(function(a){ var seen = {}; return a.every(function(x){ if (!isO(x) || typeof x[k] !== 'string' || !x[k] || seen[x[k]]) return false; seen[x[k]] = 1; return true; }); }); if (ok) return k; }
+      return null; }
+    function m3(b, l, r){
+      if (EQ(l, r)) return l; if (EQ(b, l)) return r; if (EQ(b, r)) return l;
+      if (isO(l) && isO(r)){ var o = {}, bb = isO(b) ? b : {}, ks = {}; Object.keys(l).concat(Object.keys(r)).forEach(function(k){ ks[k] = 1; });
+        Object.keys(ks).forEach(function(k){ var v = m3(bb[k], l[k], r[k]); if (v !== undefined) o[k] = v; }); return o; }
+      if (Array.isArray(l) && Array.isArray(r)){ var B = Array.isArray(b) ? b : [], key = idKey([B, l, r]);
+        if (key){ var mb = {}, mr = {}, out = [], done = {}; B.forEach(function(x){ mb[x[key]] = x; }); r.forEach(function(x){ mr[x[key]] = x; });
+          l.forEach(function(x){ var id = x[key]; done[id] = 1; var v = m3(mb[id], x, mr[id]); if (v !== undefined) out.push(v); });
+          r.forEach(function(x, i){ var id = x[key]; if (done[id]) return; var v = m3(mb[id], undefined, x); if (v === undefined) return;
+            var prev = i > 0 ? r[i - 1][key] : null, at = -1; out.forEach(function(y, j){ if (y[key] === prev) at = j; }); if (at >= 0) out.splice(at + 1, 0, v); else if (i === 0) out.unshift(v); else out.push(v); });
+          return out; }
+        if (l.length === r.length && r.length === B.length) return l.map(function(x, i){ return m3(B[i], x, r[i]); }); }
+      return l;   // même élément changé des deux côtés : la modif d'ici (la plus récente) gagne
+    }
+    function merge(base, loc, rem){ if (!base) return loc; var m = m3(base, loc, rem);
+      if (m && m.so && loc && loc.so && m.so.groups){ m.so.cur = Math.min(m.so.groups.length - 1, Math.max(0, loc.so.cur || 0)); }   // groupe affiché : celui d'ici
+      return m; }
+    function local(){ try { return JSON.parse(JSON.stringify(packShare(shareData()))); } catch(e){ return null; } }
+    function bk(){ return 'live-base:' + LV.slug + ':' + PART; }
+    function base(){ try { return JSON.parse(lsx(bk()) || 'null'); } catch(e){ return null; } }
+    function setBase(v){ try { localStorage.setItem(bk(), JSON.stringify(v)); } catch(e){} }
+    // occupé : on applique les modifs reçues seulement quand personne ne tape / ne déplace / n'a un panneau ouvert
+    var lastIn = 0, down = false;
+    ['pointerdown', 'keydown', 'wheel'].forEach(function(t){ document.addEventListener(t, function(){ lastIn = Date.now(); if (t === 'pointerdown') down = true; }, true); });
+    document.addEventListener('pointerup', function(){ down = false; lastIn = Date.now(); }, true);
+    function busy(){ var a = document.activeElement; return down || Date.now() - lastIn < 1500 || (a && (/INPUT|SELECT|TEXTAREA/.test(a.tagName) || a.isContentEditable) && a.type !== 'checkbox') || !!$('.cl-ov,.qr-ov,.sh-modal,.sh-bd,.x-banner'); }
+    // b / r : versions de référence ; la fusion est refaite au moment d'appliquer, avec ce qui a pu être modifié ici entre-temps
+    function applyRemote(b, r, who){ LV.pend = { b: b, r: r, who: who }; st(); tryApply(); }
+    function tryApply(){ if (!LV.pend) return; if (busy()){ clearTimeout(tryApply.t); tryApply.t = setTimeout(tryApply, 700); return; }
+      var p = LV.pend, loc = local(); LV.pend = null; var m = merge(p.b, loc, p.r); p.dirty = !EQ(m, p.r) && !LV.ro; if (EQ(m, loc)){ if (p.dirty) LV.dirtyAt = Date.now(); st(); return; }
+      var d = unpackShare(JSON.parse(JSON.stringify(m))); if (!d || !d.i) return;
+      try { applyShare(d, false); sessionStorage.setItem('live-msg', JSON.stringify({ who: p.who || '', y: scrollY })); if (p.dirty) sessionStorage.setItem('live-dirty', LV.slug); } catch(e){ return; }
+      location.reload(); }
+    (function(){ var o = null; try { o = JSON.parse(sessionStorage.getItem('live-msg') || 'null'); sessionStorage.removeItem('live-msg'); } catch(e){} if (!o) return;
+      setTimeout(function(){ if (o.y) scrollTo(0, o.y); }, 60); toast('🔄 Soirée mise à jour' + (o.who ? ' par ' + esc(o.who) : '') + ' (modifs fusionnées avec les tiennes).', [], 3500); })();
+    // indicateur dans la barre de soirée
+    function st(){ var e = document.getElementById('liveSt'); if (!e) return; var t, c;
+      if (!LV.on){ e.hidden = true; return; } e.hidden = false;
+      if (LV.err){ t = '⚠ hors ligne'; c = 'ko'; } else if (LV.saving || LV.dirtyAt){ t = '● enregistrement…'; c = 'busy'; } else if (LV.pend){ t = '● mise à jour…'; c = 'busy'; } else { t = '● en direct'; c = 'ok'; }
+      if (LV.ro) t += ' · lecture'; e.textContent = t; e.className = 'live-st ' + c;
+      e.title = 'Soirée « ' + LV.slug + ' » en direct sur la Freebox' + (LV.ro ? ' (lecture seule pour toi)' : ' : chaque modif est enregistrée toute seule et partagée avec les autres appareils') + (LV.at ? '\nDernier enregistrement : ' + new Date(LV.at).toLocaleTimeString('fr-FR') : '') + (LV.err ? '\n' + LV.err : ''); }
+    var _sr = soRender; soRender = function(){ _sr(); var bar = $('#soiree'); if (!bar || document.getElementById('liveSt')) return st(); var e = el('span', { id: 'liveSt', 'class': 'live-st', role: 'status' }, bar); e.hidden = true; st(); };
+    // enregistrement (avec fusion si quelqu'un a enregistré entre-temps)
+    function save(tries){ if (LV.ro || LV.saving) return; LV.saving = true; LV.dirtyAt = 0; st(); var loc = local(), x0 = null, merged = null;
+      getFile(LV.slug).then(function(r){ if (!r) throw new Error('soirée introuvable sur la Freebox');
+          return open1(r.f, LV.pass).then(function(d){ return { sha: r.sha, d: d }; }); })
+        .then(function(x){ var mine = lsx('cloud-st:' + LV.slug + ':' + PART), theirs = x.d.stamp && x.d.stamp[PART], rem = x.d.parts && x.d.parts[PART];
+          merged = theirs && theirs !== mine && rem ? merge(base(), loc, rem) : loc;
+          x.d.stamp = x.d.stamp || {}; var ns = Math.random().toString(36).slice(2, 10); x.d.stamp[PART] = ns; x.ns = ns; x.d.parts = x.d.parts || {}; x.d.parts[PART] = merged;
+          x.d.salle = SHORT; x.d.at = new Date().toISOString(); x.d.by = x.d.by || {}; x.pb = x.d.by[PART]; x.d.by[PART] = LV.name || 'Régie'; x0 = x;
+          return seal(x.d, LV.pass).then(function(f2){ f2.salle = SHORT; locPut(LV.slug, f2); return putFile(LV.slug, f2, x.sha, 'Soirée ' + LV.slug + ' (auto)'); }); })
+        .then(function(r){ lsx('cloud-st:' + LV.slug + ':' + PART, x0.ns); setBase(merged); LV.etag = (r && r.etag) || LV.etag; LV.at = Date.now(); LV.err = ''; LV.saving = false;
+          if (!EQ(merged, loc)) applyRemote(loc, merged, x0.pb); else LV.last = JSON.stringify(loc); st(); })
+        .catch(function(e){ LV.saving = false; var m = String(e && e.message || e);
+          if (/conflit/.test(m) && (tries || 0) < 3) return setTimeout(function(){ save((tries || 0) + 1); }, 300 + Math.random() * 500);
+          if (/expir/.test(m)) LV.on = false; LV.err = m; LV.dirtyAt = Date.now(); st(); }); }
+    // modifs des autres
+    function pull(){ return getFile(LV.slug).then(function(r){ if (!r) return; LV.etag = String(r.sha || '').replace(/^fbx:/, '');
+        return open1(r.f, LV.pass).then(function(d){ var mine = lsx('cloud-st:' + LV.slug + ':' + PART), theirs = d.stamp && d.stamp[PART], rem = d.parts && d.parts[PART];
+          LV.err = ''; if (!theirs || theirs === mine || !rem) return st();
+          locPut(LV.slug, r.f); var loc = local(), m = merge(base(), loc, rem);
+          var b0 = base(); lsx('cloud-st:' + LV.slug + ':' + PART, theirs); setBase(rem); if (!EQ(m, loc)) applyRemote(b0, rem, d.by && d.by[PART]); else if (!EQ(m, rem) && !LV.ro) LV.dirtyAt = Date.now(); st(); }); }); }
+    function loop(){ if (!LV.on) return; var u = fbxU() + '/soirees/' + LV.slug + '/wait?e=' + encodeURIComponent(LV.etag.replace(/"/g, ''));
+      (LV.wait ? fetch(u, { headers: { Authorization: 'Bearer ' + lsx('fbx-key') }, cache: 'no-store' }).then(function(r){ if (r.status === 404){ LV.wait = false; return { changed: true }; } if (!r.ok) throw new Error('Freebox : ' + r.status); return r.json(); })
+        : new Promise(function(ok){ setTimeout(function(){ ok({ changed: true }); }, 12000); }))   // ancien serveur sans /wait : simple vérification régulière
+        .then(function(j){ return j && j.changed ? pull() : null; })
+        .then(function(){ setTimeout(loop, 150); }, function(e){ LV.err = String(e.message || e); st(); setTimeout(loop, 5000); }); }
+    // détection des modifs d'ici
+    function tick(){ if (!LV.on || LV.ro || LV.pend) return; var c = JSON.stringify(local());
+      if (LV.last === null){ LV.last = c; return; }
+      if (c !== LV.last){ LV.last = c; LV.dirtyAt = Date.now(); st(); }
+      else if (LV.dirtyAt && !LV.saving && Date.now() - LV.dirtyAt > 1800) save(); }
+    function start(){ if (LV.on) return; var slug = lsx(CSK), pass = slug && pwFor(slug); if (!slug || !pass || !fbxOn() || VISITOR() || window.GUEST_PENDING) return;
+      LV.slug = slug; LV.pass = pass; LV.on = true; if (!base()) setBase(local());
+      try { if (sessionStorage.getItem('live-dirty') === slug){ sessionStorage.removeItem('live-dirty'); LV.dirtyAt = Date.now(); } } catch(e){}   // fusion appliquée ici, pas encore envoyée
+      var g = null; try { g = JSON.parse(lsx('fbx-me') || 'null'); } catch(e){}
+      if (g && g.role === 'guest'){ LV.name = g.name || 'Invité'; LV.ro = g[PART] !== 'w'; } else LV.name = 'Régie';
+      LV.last = JSON.stringify(local()); if (!document.getElementById('liveSt')) try { soRender(); } catch(e){} st(); setInterval(tick, 1000); getFile(slug).then(function(r){ LV.etag = r ? String(r.sha || '').replace(/^fbx:/, '') : ''; }, function(){}).then(function(){ pull().catch(function(){}).then(loop); }); }
+    window.LIVE = { start: start, m3: merge, state: function(){ var o = {}; for (var k in LV) if (k !== 'pass') o[k] = LV[k]; return o; }, dbg: function(){ return { base: base(), local: local() }; }, peek: function(){ return getFile(LV.slug).then(function(r){ return open1(r.f, LV.pass); }).then(function(d){ return { theirs: d.stamp && d.stamp[PART], mine: lsx('cloud-st:' + LV.slug + ':' + PART), rem: d.parts[PART], by: d.by }; }); }, save: function(){ LV.dirtyAt = Date.now() - 5000; tick(); } };
+    setTimeout(start, 50);
+  })();
 })();

@@ -205,6 +205,26 @@ Caddy obtient et renouvelle le certificat Let's Encrypt tout seul.
 2. **Sur chacun de tes appareils**, ouvre la barre Soirée, clique sur **☁**, puis dans « 🏠 Freebox » colle l'adresse et la **clé régie** et clique sur **Connecter**. La clé reste sur l'appareil, jamais dans le dépôt.
 3. Le bouton **📥** apparaît dans la barre Soirée, avec le nombre de fiches non lues.
 
+## Soirée en direct et accès invités
+
+**Soirée en direct.** Dès qu'une soirée ☁ est ouverte avec la Freebox réglée, chaque modification est enregistrée toute seule, environ 2 secondes après. Les autres appareils ouverts sur la même soirée la reçoivent dans la foulée : ils attendent les nouvelles versions par la route `/soirees/<nom>/wait`. L'indicateur « ● en direct » de la barre Soirée montre l'état ; Ctrl+F enregistre tout de suite. Si deux appareils modifient en même temps, les modifs sont fusionnées : par projecteur, par groupe et par champ. Seul un même élément changé des deux côtés garde la modif la plus récente. Chaque appareil garde son groupe affiché.
+
+**Accès invités.** Dans ☁, la section « 👥 Accès invités » crée un accès temporaire. Tu choisis :
+- un nom ;
+- une durée, de 6 h à 7 jours ;
+- les droits lumière et son : modifier, lire ou aucun.
+
+Le QR code donne à l'invité :
+- l'adresse de la Freebox ;
+- son jeton ;
+- en option, le mot de passe de la soirée.
+
+L'invité n'a accès qu'à cette soirée, jamais aux fiches 📥 ni aux autres soirées, et il ne peut ni créer ni supprimer de soirée. « Retirer » coupe l'accès aussitôt. À l'expiration ou au retrait, la soirée est effacée de son appareil.
+
+Le serveur vérifie la soirée et la différence entre lecture et modification. La séparation lumière / son est appliquée par l'appli, pas par le serveur : un invité « son » qui a le mot de passe pourrait techniquement réécrire la partie lumière. Donne le droit de modifier seulement à des personnes de confiance. Les jetons sont gardés hachés dans `users.json`, dans le dossier de données.
+
+**Mise à jour du serveur** : ces deux fonctions demandent la nouvelle version de `regie_store.py`. Avec Portainer, recolle `portainer-stack.yml` puis **Update the stack**. Avec l'ancien serveur, la synchro marche quand même, par vérification toutes les 12 secondes, mais sans accès invités.
+
 ## Sécurité
 
 - **La clé régie** ne doit jamais être dans le dépôt, un mail ou une capture. Pour la changer, modifie `/etc/regie-store.env`, lance `sudo systemctl restart regie-store` et reconnecte tes appareils.

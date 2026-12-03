@@ -81,6 +81,10 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.19 | 💾 Fichier puis 📂 Ouvrir un fichier sur un autre appareil sans réseau **(auto)** | Fichier chiffré avec les deux parties ; soirée retrouvée avec le mot de passe |
 | 4.20 | Ctrl+F sur les pages lumière et son **(auto, Freebox simulée)** | Sans soirée ouverte : panneau ☁ ; ensuite : enregistrement direct, message « enregistrée » |
 | 4.21 | Ctrl+F alors que la partie a été modifiée ailleurs **(auto)** | Avertissement avec « Recharger » / « Écraser quand même », rien n'est écrasé |
+| 4.22 | Serveur Freebox : invités, droits, attente longue **(auto, 19 tests)** | Invité limité à sa soirée, lecture / modif respectées, pas d'accès aux fiches, retrait et expiration, réveil immédiat à chaque enregistrement |
+| 4.23 | Soirée en direct entre deux appareils **(auto, vrai serveur local)** | Modif enregistrée toute seule et reçue ; modifs simultanées fusionnées ; rien appliqué pendant la saisie ; Freebox ne voit que du chiffré ; pas d'enregistrement en boucle |
+| 4.24 | Accès invité par QR **(auto)** | Création + QR ; lumière en lecture seule (rien enregistré) ; son modifiable et reçu par la régie ; retrait → soirée effacée de l'appareil invité |
+| 4.25 | Sur ta vraie Freebox, après mise à jour de la stack | « ● en direct » sur deux appareils, un invité scanné depuis un téléphone |
 | 4.14 | Fiche reçue pour un groupe déjà préparé (lumière) : setlist, consignes, notes différentes **(auto)** | Fenêtre « ce qui change » ; en fusion, mes couleurs et notes restent sur les morceaux en commun ; « ↶ Revenir à ma version » rend la préparation d'avant |
 | 4.15 | Même chose côté son (input list) **(auto)** | En fusion, mes micros et entrées gardés sur les sources en commun, pas d'entrée en double ; retour à ma version possible |
 | 4.16 | « Plus tard » dans la fenêtre **(auto)** | Rien n'est appliqué, la fiche est dans 📚 (🕘) |
