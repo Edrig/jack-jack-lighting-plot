@@ -129,7 +129,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 8.2 | Liens piégés `#impl=`, `#ro=`, `#grp=` avec `<img onerror>` et `javascript:` **(auto)** | Aucun script exécuté |
 | 8.3 | Import bibliothèque / CSV piégés **(auto)** | Aucun script exécuté |
 | 8.4 | Serveur Freebox : sans clé, mauvaise clé, chemins `..`, noms de fichiers piégés, taille, débit **(auto)** | Refusé (401 / 400 / 413 / 429) |
-| 8.5 | Serveur Freebox : dépôt de fiche public, lecture régie, version (If-Match) **(auto)** | Accepté ; conflit de version refusé (412) |
+| 8.5 | Serveur Freebox : dépôt de fiche public, lecture régie, version (If-Match) **(auto)** | Accepté ; conflit de version refusé (409) |
 
 ## 9. Hors ligne
 

@@ -189,14 +189,14 @@
     tip = document.createElement('div'); tip.className = 'tour-tip'; tip.setAttribute('role', 'dialog');
     document.body.appendChild(spot); document.body.appendChild(tip);
     window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
-    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('keydown', onKey, true);
     go(0);
   }
   function end(silent){
     clearInterval(poll); poll = null; cancelAnimationFrame(anim); anim = null;
     if (spot) spot.remove(); if (tip) tip.remove(); spot = tip = null; cur = -1;
     window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true);
-    document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('keydown', onKey, true);
     if (!silent) try { localStorage.setItem(KEY, '1'); } catch(e){}
   }
   function onKey(ev){
