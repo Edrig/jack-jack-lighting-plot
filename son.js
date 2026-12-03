@@ -98,7 +98,7 @@
   el('h2', null, sec, 'Son — input list et retours');
   var wrap = el('div', { style: 'padding:8px 12px' }, sec);
   var bar = el('div', { 'class': 'son-bar' }, wrap);
-  var tblBox = el('div', { style: 'overflow-x:auto' }, wrap);
+  var tblBox = el('div', { 'class': 'son-inbox', style: 'overflow-x:auto' }, wrap);
   var warn = el('div', { 'class': 'son-warn' }, wrap);
   el('h3', { 'class': 'son-h' }, wrap, 'Retours');
   var mixBox = el('div', { style: 'overflow-x:auto' }, wrap);
@@ -117,6 +117,7 @@
     '#son td.x button{border:none;background:none;color:var(--ink-light);cursor:pointer}',
     '#son input[type=checkbox]{width:auto}',
     '.son-warn{font:11px var(--fn,monospace);margin:8px 0;color:#1A6B1A}.son-warn.ko{color:#C62828}',
+    '@media(max-width:760px){#son table{min-width:520px}#son .son-inbox table{min-width:700px}#son div[style*=overflow]{-webkit-overflow-scrolling:touch;margin-right:-4px}}',
     '.son-h{font:600 11px var(--fn,monospace);letter-spacing:.08em;text-transform:uppercase;margin:12px 0 4px;color:var(--gold,#B8860B)}'
   ].join('\n');
 

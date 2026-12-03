@@ -182,6 +182,7 @@
   var STL = { ok: '✓ Fiche', inb: '📥 À importer', wait: '⏳ Relancer' }, STT = { ok: 'Fiche reçue ou remplie : renvoyer le formulaire', inb: 'Fiche reçue sur la Freebox : ouvrir 📥 pour l\'importer', wait: 'Pas encore de fiche : message de relance prêt à envoyer' };
   var OPEN = null;
   function frise(){ if (!bar) return;
+    if ($('.sh-fh', bar) && !Array.prototype.some.call(bar.children, function(k){ return k.classList.contains('so-t'); })) return;   // déjà mis en forme (pas de nouveau rendu de la soirée)
     var o = X ? X.so() : null, kids = Array.prototype.slice.call(bar.children);
     var was = $('details.sh-menu[open]', bar); OPEN = was ? was.dataset.k : null;
     var take = function(f){ var i = kids.findIndex(f); if (i < 0) return null; return kids.splice(i, 1)[0]; };
@@ -189,7 +190,7 @@
     var tabs = kids.filter(function(k){ return k.classList.contains('so-t'); }); kids = kids.filter(function(k){ return tabs.indexOf(k) < 0; });
     var bOff = bt(/^📴$/), gh = kids.filter(function(k){ return k.tagName === 'LABEL' && k.querySelector('input[type=checkbox]'); }); kids = kids.filter(function(k){ return gh.indexOf(k) < 0; });
     var bAdd = bt(/^\+ Groupe/), bDup = bt(/Dupliquer/), bAll = bt(/Implantation à tous/), bNew = bt(/Nouvelle/), bDel = bt(/Retirer/), bPrev = bt(/^◀$/), bNext = bt(/^▶$/);
-    var ins = kids.filter(function(k){ return k.tagName === 'INPUT'; }); kids = kids.filter(function(k){ return ins.indexOf(k) < 0 && !(k.classList.contains('so-l')); });
+    var ins = kids.filter(function(k){ return k.tagName === 'INPUT'; }); kids = kids.filter(function(k){ return ins.indexOf(k) < 0 && !k.classList.contains('so-l'); });
     bar.innerHTML = '';
     var fh = el('div', { 'class': 'sh-fh' }, bar); el('span', { 'class': 'so-l' }, fh, 'Soirée');
     if (GH){ GH.innerHTML = ''; gh.forEach(function(l){ l.style.display = 'flex'; l.style.gap = '6px'; GH.appendChild(l); }); GH.parentNode.style.display = gh.length ? '' : 'none'; }

@@ -189,3 +189,21 @@ body.sh:has(#sc) #shRail{display:none}
 }
 
 .sh-net{font:11px var(--fn,monospace);padding:3px 8px;border-radius:10px;white-space:nowrap}.sh-net:empty{display:none}.sh-net.ok{color:#1A6B1A;background:rgba(26,107,26,.08)}.sh-net.wa{color:#8A5A00;background:rgba(240,180,76,.25)}.sh-net.ko{color:#fff;background:#C62828;font-weight:600}
+
+/* mobile : barre du haut sur une ligne (loupe seule, pastille réseau en point) */
+@media(max-width:760px){
+  .sh-top{flex-wrap:nowrap;gap:6px;min-width:0}
+  .sh-k{flex:0 0 auto;min-width:0;width:40px;height:38px;padding:0;justify-content:center}
+  .sh-k span,.sh-k kbd{display:none}
+  .sh-top>.sh-b,.sh-top>details>summary{white-space:nowrap}
+  .sh-net:not(:empty){font-size:0;padding:0;width:12px;height:12px;flex:0 0 12px;border-radius:50%}
+  .sh-net.ok{background:#2E8B2E}.sh-net.wa{background:#E0A030}.sh-net.ko{background:#C62828}
+}
+@media(max-width:760px){
+  .sh-ri{flex:1 1 0;width:auto;min-width:50px;font-size:9.5px;letter-spacing:-.2px}
+  #shRail{gap:0}
+  .so-bar>label,.sh-mb>label{display:flex!important;align-items:center;gap:6px}
+  .so-bar>label input[type=checkbox],.sh-mb>label input[type=checkbox]{width:auto;margin:0;flex:0 0 auto}
+}
+.sh-modal label:has(>input[type=checkbox]),.sh-modal label:has(>input[type=radio]){display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left}
+.sh-modal label>input[type=checkbox],.sh-modal label>input[type=radio]{width:auto;flex:0 0 auto;margin:0}
