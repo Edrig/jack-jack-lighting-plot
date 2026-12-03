@@ -100,7 +100,7 @@
       pl = el('button', { type: 'button', 'class': 'pl', title: 'Lecture / pause (touche P)' }, bar, '▶'), fw = el('button', { type: 'button', title: '+10 s' }, bar, '+10'), st = el('span', null, bar);
     ctx.hd.parentNode.insertBefore(bar, ctx.hd.nextSibling); C.bar = bar; C.st = st; C.pl = pl;
     var wv = el('div', { 'class': 'slp-wv', title: 'Toucher pour aller à ce moment du morceau' }), cv = el('canvas', null, wv); bar.parentNode.insertBefore(wv, bar.nextSibling); C.wv = wv; C.cv = cv; wv.style.display = 'none';
-    function seek(ev){ if (!C.has || !a.duration) return; var r = wv.getBoundingClientRect(); a.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * a.duration; sync(); ctx.send(); draw(); }
+    function seek(ev){ if (!C.has || !a.duration) return; var r = wv.getBoundingClientRect(); a.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * a.duration; jumped(); sync(); ctx.send(); draw(); }
     wv.addEventListener('pointerdown', function(ev){ ev.preventDefault(); seek(ev); });
     function draw(){ if (!C || !C.pk || !wv.isConnected) return; var W = wv.clientWidth, H = wv.clientHeight, dpr = window.devicePixelRatio || 1; if (cv.width !== W * dpr){ cv.width = W * dpr; cv.height = H * dpr; }
       var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); var P = C.pk.p, n = P.length, d = a.duration || C.pk.d || 1, s0 = ctx.clock(), pos = Math.min(1, (C.ext && a.paused && s0 ? (Date.now() - s0) / 1000 : a.currentTime || 0) / d), mid = H / 2;
@@ -110,7 +110,9 @@
     C.draw = draw; C.raf = 0; (function loop(){ if (!C || C.a !== a) return; draw(); C.raf = requestAnimationFrame(loop); })();
     function upd(){ pl.textContent = a.paused ? '▶' : '⏸'; }
     pl.onclick = function(){ if (!C.has) return; if (a.paused){ C.ext = false; if (!ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); a.play().then(function(){ sync(); ctx.send(); }, function(){}); } else { a.pause(); ctx.send(); } };
-    rw.onclick = function(){ a.currentTime = 0; sync(); ctx.send(); }; bk.onclick = function(){ a.currentTime = Math.max(0, a.currentTime - 10); sync(); ctx.send(); }; fw.onclick = function(){ a.currentTime = Math.min(a.duration || 1e9, a.currentTime + 10); sync(); ctx.send(); };
+    rw.onclick = function(){ a.currentTime = 0; jumped(); sync(); ctx.send(); }; bk.onclick = function(){ a.currentTime = Math.max(0, a.currentTime - 10); jumped(); sync(); ctx.send(); }; fw.onclick = function(){ a.currentTime = Math.min(a.duration || 1e9, a.currentTime + 10); jumped(); sync(); ctx.send(); };
+    // saut dans le morceau : les repères déjà passés ne se déclenchent pas tous d'un coup
+    function jumped(){ if (ctx.seek) ctx.seek(a.currentTime); }
     a.onplay = a.onpause = upd;
     a.onended = function(){ var i = ctx.idx(), r = ctx.sl[i]; if (i < ctx.sl.length - 1){ C.auto = r && r[6] === 'enchaîné'; ctx.go(i + 1); } };
     // Ableton maître (C.ext) : le chrono vient du MIDI, la piste locale ne le pilote que si on la lance ici
