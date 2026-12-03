@@ -82,18 +82,21 @@
   function linkTxt(){ var m = LK.m; if (!LK.ws) return 'passerelle non joignable (lance link-bridge.py)'; if (!m) return 'connexion…'; return m.t.toFixed(1) + ' BPM · ' + (m.p ? '▶ lecture' : '⏸ arrêt') + ' · ' + m.n + ' pair' + (m.n > 1 ? 's' : '') + (m.n ? '' : ' (Ableton pas vu : Link activé ?)'); }
 
   /* ── Ableton Live direct : script de surface de contrôle « PlanFeu » (tools/live-remote), ws://127.0.0.1:20810 ── */
-  var LV = { ws: null, m: null, h: null, st: null, retry: null, pk: {}, req: {} };
+  var LV = { ws: null, m: null, h: null, st: null, retry: null, pk: {}, req: {}, raw: '', log: [] };
+  function lvLog(t){ LV.log.push(new Date().toTimeString().slice(0, 8) + ' · ' + t); if (LV.log.length > 12) LV.log.shift(); }
   function liveOn(){ return lsx('slp-live') === '1'; }
   function liveSend(o){ if (LV.ws && LV.ws.readyState === 1){ try { LV.ws.send(JSON.stringify(o)); return true; } catch(e){} } return false; }
   function liveConnect(){ if (LV.ws || !liveOn()) return; var ws; try { ws = new WebSocket('ws://127.0.0.1:20810'); } catch(e){ return; } LV.ws = ws;
-    ws.onmessage = function(ev){ var m; try { m = JSON.parse(ev.data); } catch(e){ return; } if (!m || typeof m !== 'object') return;
+    ws.onmessage = function(ev){ var m; try { m = JSON.parse(ev.data); } catch(e){ lvLog('message illisible'); return; } if (!m || typeof m !== 'object') return;
+      if (m.k === 'peaks') lvLog('forme d\'onde reçue : ' + (Array.isArray(m.p) ? m.p.length + ' points, ' + (+m.d || 0).toFixed(1) + ' s' : 'vide') + ' · ' + String(m.path || '').split(/[\\/]/).pop()); else LV.raw = String(ev.data).slice(0, 2000);
       if (m.k === 'peaks' && typeof m.path === 'string' && Array.isArray(m.p)){ LV.pk[m.path] = { p: m.p.slice(0, 2000).map(function(v){ return Math.max(0, Math.min(1, +v || 0)); }), d: +m.d || 0 }; return; }
       if (m.k !== 'live') return;
       m = { play: !!m.play, tempo: +m.tempo || 120, beat: +m.beat || 0, track: String(m.track || '').slice(0, 120), clip: String(m.clip || '').slice(0, 120), warp: !!m.warp,
             pos: m.pos == null ? null : +m.pos || 0, len: +m.len || 0, path: typeof m.path === 'string' ? m.path.slice(0, 600) : '', peaks: !!m.peaks, perr: String(m.perr || '').slice(0, 120) };
-      LV.m = m; if (m.path && m.peaks && !LV.pk[m.path] && !LV.req[m.path]){ LV.req[m.path] = 1; liveSend({ cmd: 'peaks', path: m.path }); }
+      LV.m = m; if (m.path && m.peaks && !LV.pk[m.path] && !LV.req[m.path]){ LV.req[m.path] = 1; lvLog('forme d\'onde demandée : ' + m.path.split(/[\\/]/).pop() + (liveSend({ cmd: 'peaks', path: m.path }) ? '' : ' (envoi impossible)')); }
       if (LV.h) LV.h(m); if (LV.st) LV.st(); };
-    ws.onclose = function(){ LV.ws = null; LV.m = null; LV.req = {}; if (LV.st) LV.st(); if (liveOn()){ clearTimeout(LV.retry); LV.retry = setTimeout(liveConnect, 2000); } };
+    ws.onopen = function(){ lvLog('connecté à Live'); };
+    ws.onclose = function(){ lvLog('déconnecté'); LV.ws = null; LV.m = null; LV.req = {}; if (LV.st) LV.st(); if (liveOn()){ clearTimeout(LV.retry); LV.retry = setTimeout(liveConnect, 2000); } };
     ws.onerror = function(){}; }
   function liveOff(){ lsx('slp-live', null); clearTimeout(LV.retry); if (LV.ws) LV.ws.close(); LV.ws = null; LV.m = null; }
   function liveTxt(){ var m = LV.m; if (!LV.ws) return 'Live non joignable (script PlanFeu choisi en surface de contrôle ?)'; if (!m) return 'connexion…'; return (m.play ? '▶' : '⏸') + ' ' + m.tempo.toFixed(1) + ' BPM' + (m.clip ? ' · ' + (m.track ? m.track + ' — ' : '') + m.clip + (m.pos != null ? ' · ' + mmss(m.pos) + (m.len ? ' / ' + mmss(m.len) : '') : '') + (m.warp ? ' · Warp activé : désactive-le pour un playback' : '') + (m.perr ? ' · forme d\'onde : ' + m.perr : '') : ' · aucun clip audio en lecture'); }
@@ -148,6 +151,15 @@
     function vsd(){ vb.textContent = liveOn() ? 'Déconnecter Live' : 'Connecter Live'; vst.textContent = liveOn() ? liveTxt() : 'Liaison directe non utilisée.'; }
     LV.st = function(){ if (vst.isConnected) vsd(); else if (C && C.lvShow) C.lvShow(); };
     vb.onclick = function(){ if (liveOn()) liveOff(); else { lsx('slp-live', '1'); liveConnect(); } vsd(); }; vsd();
+    // debug : ce que Live envoie (dernier état brut, demandes et réceptions de forme d'onde, aperçu)
+    var dbg = el('details', { style: 'margin-top:6px' }, b); el('summary', { style: 'cursor:pointer;font:12px var(--fn)' }, dbg, '🔍 Debug de la liaison Live');
+    var dpre = el('pre', { 'class': 'slp-log', style: 'white-space:pre-wrap;max-height:220px;overflow:auto' }, dbg), dcv = el('canvas', { width: '600', height: '60', style: 'width:100%;height:60px;background:#111;border-radius:6px;margin-top:6px' }, dbg);
+    var dact = el('div', { style: 'display:flex;gap:8px;margin-top:6px' }, dbg), drq = el('button', { type: 'button' }, dact, 'Redemander la forme d\'onde');
+    drq.onclick = function(){ var m = LV.m; if (!m || !m.path){ lvLog('pas de clip avec fichier en lecture'); return; } delete LV.req[m.path]; delete LV.pk[m.path]; LV.req[m.path] = 1; lvLog('forme d\'onde redemandée' + (liveSend({ cmd: 'peaks', path: m.path }) ? '' : ' (envoi impossible)')); };
+    function ddraw(){ if (!dbg.isConnected) return; if (dbg.open){ var m = LV.m, pk = m && m.path ? LV.pk[m.path] : null;
+        dpre.textContent = 'Connexion : ' + (LV.ws ? (LV.ws.readyState === 1 ? 'ouverte' : 'en cours') : 'fermée') + '\nDernier état reçu :\n' + (LV.raw || '—') + '\n\nFichier du clip : ' + (m && m.path ? m.path : '—') + '\nLive dit forme d\'onde prête : ' + (m ? (m.peaks ? 'oui' : 'non') : '—') + (m && m.perr ? '\nRaison donnée par Live : ' + m.perr : '') + '\nForme d\'onde dans la page : ' + (pk ? pk.p.length + ' points, ' + pk.d.toFixed(1) + ' s' : 'non') + '\n\nJournal :\n' + (LV.log.join('\n') || '—');
+        var g = dcv.getContext('2d'); g.clearRect(0, 0, 600, 60); if (pk){ g.fillStyle = '#E8B84A'; for (var x = 0; x < 600; x++){ var v = pk.p[Math.floor(x / 600 * pk.p.length)] || 0; g.fillRect(x, 30 - v * 28, 1, Math.max(1, v * 56)); } } else { g.fillStyle = '#777'; g.font = '12px monospace'; g.fillText('aucune forme d\'onde reçue', 10, 34); } }
+      setTimeout(ddraw, 500); } ddraw();
     el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🔗 Ableton Link (start / stop / pause / timing)');
     el('p', null, b, 'Le chrono du morceau suit Ableton : Start = le chrono tourne, calé sur les temps de Link ; Stop = pause ; ⏮ = retour à 0:00. Le morceau se choisit dans la page (Suivant). Sur le PC régie : pip install aalink websockets, puis lancer link-bridge.py (dossier tools du site). Dans Ableton : Préférences ▸ Link, Tempo & MIDI ▸ Link et Start Stop Sync activés.');
     var lr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), lb = el('button', { type: 'button' }, lr), ls = el('select', null, lr);
