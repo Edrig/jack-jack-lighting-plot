@@ -88,13 +88,13 @@
       if (m.k === 'peaks' && typeof m.path === 'string' && Array.isArray(m.p)){ LV.pk[m.path] = { p: m.p.slice(0, 2000).map(function(v){ return Math.max(0, Math.min(1, +v || 0)); }), d: +m.d || 0 }; return; }
       if (m.k !== 'live') return;
       m = { play: !!m.play, tempo: +m.tempo || 120, beat: +m.beat || 0, track: String(m.track || '').slice(0, 120), clip: String(m.clip || '').slice(0, 120), warp: !!m.warp,
-            pos: m.pos == null ? null : +m.pos || 0, len: +m.len || 0, path: typeof m.path === 'string' ? m.path.slice(0, 600) : '', peaks: !!m.peaks };
+            pos: m.pos == null ? null : +m.pos || 0, len: +m.len || 0, path: typeof m.path === 'string' ? m.path.slice(0, 600) : '', peaks: !!m.peaks, perr: String(m.perr || '').slice(0, 120) };
       LV.m = m; if (m.path && m.peaks && !LV.pk[m.path] && !LV.req[m.path]){ LV.req[m.path] = 1; liveSend({ cmd: 'peaks', path: m.path }); }
       if (LV.h) LV.h(m); if (LV.st) LV.st(); };
     ws.onclose = function(){ LV.ws = null; LV.m = null; LV.req = {}; if (LV.st) LV.st(); if (liveOn()){ clearTimeout(LV.retry); LV.retry = setTimeout(liveConnect, 2000); } };
     ws.onerror = function(){}; }
   function liveOff(){ lsx('slp-live', null); clearTimeout(LV.retry); if (LV.ws) LV.ws.close(); LV.ws = null; LV.m = null; }
-  function liveTxt(){ var m = LV.m; if (!LV.ws) return 'Live non joignable (script PlanFeu choisi en surface de contrôle ?)'; if (!m) return 'connexion…'; return (m.play ? '▶' : '⏸') + ' ' + m.tempo.toFixed(1) + ' BPM' + (m.clip ? ' · ' + (m.track ? m.track + ' — ' : '') + m.clip + (m.pos != null ? ' · ' + mmss(m.pos) + (m.len ? ' / ' + mmss(m.len) : '') : '') + (m.warp ? ' · Warp activé : désactive-le pour un playback' : '') : ' · aucun clip audio en lecture'); }
+  function liveTxt(){ var m = LV.m; if (!LV.ws) return 'Live non joignable (script PlanFeu choisi en surface de contrôle ?)'; if (!m) return 'connexion…'; return (m.play ? '▶' : '⏸') + ' ' + m.tempo.toFixed(1) + ' BPM' + (m.clip ? ' · ' + (m.track ? m.track + ' — ' : '') + m.clip + (m.pos != null ? ' · ' + mmss(m.pos) + (m.len ? ' / ' + mmss(m.len) : '') : '') + (m.warp ? ' · Warp activé : désactive-le pour un playback' : '') + (m.perr ? ' · forme d\'onde : ' + m.perr : '') : ' · aucun clip audio en lecture'); }
 
   /* ── panneau « Audio & Ableton » de l'éditeur ── */
   function panel(){ var X = window.SLX; if (!X) return; var grp = X.group(), K = X.K;

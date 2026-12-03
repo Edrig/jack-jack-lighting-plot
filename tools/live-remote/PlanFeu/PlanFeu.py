@@ -175,43 +175,112 @@ def frames(cl):
     return out
 
 
-# ── forme d'onde d'un fichier WAV / AIFF ──
+# ── forme d'onde d'un fichier WAV / AIFF, en Python pur (le Python de Live n'a pas forcément audioop / wave) ──
+def _ext80(b):
+    """Flottant 80 bits (fréquence d'échantillonnage AIFF)."""
+    e = ((b[0] & 0x7F) << 8) | b[1]
+    m = int.from_bytes(b[2:10], 'big')
+    return m * 2.0 ** (e - 16383 - 63) if m else 0.0
+
+
+def _layout(f, path):
+    """(début des données, octets, canaux, bits, fréquence, gros-boutiste, flottant) ou message d'erreur."""
+    head = f.read(12)
+    if len(head) < 12:
+        return 'fichier vide'
+    if head[:4] == b'RIFF' and head[8:12] == b'WAVE':
+        fmt = None
+        while True:
+            ch = f.read(8)
+            if len(ch) < 8:
+                return 'WAV sans données'
+            cid, size = ch[:4], struct.unpack('<I', ch[4:])[0]
+            if cid == b'fmt ':
+                d = f.read(size)
+                tag, nch, rate, _, _, bits = struct.unpack('<HHIIHH', d[:16])
+                if tag == 0xFFFE and len(d) >= 26:
+                    tag = struct.unpack('<H', d[24:26])[0]
+                fmt = (tag, nch, rate, bits)
+                if size % 2:
+                    f.read(1)
+            elif cid == b'data':
+                if not fmt:
+                    return 'WAV sans format'
+                tag, nch, rate, bits = fmt
+                if tag not in (1, 3):
+                    return 'WAV compressé'
+                return (f.tell(), size, nch, bits, rate, False, tag == 3)
+            else:
+                f.seek(size + (size % 2), 1)
+    if head[:4] == b'FORM' and head[8:12] in (b'AIFF', b'AIFC'):
+        comm = None
+        while True:
+            ch = f.read(8)
+            if len(ch) < 8:
+                return 'AIFF sans données'
+            cid, size = ch[:4], struct.unpack('>I', ch[4:])[0]
+            if cid == b'COMM':
+                d = f.read(size)
+                nch, _, bits = struct.unpack('>hIh', d[:8])
+                comp = d[18:22] if head[8:12] == b'AIFC' and len(d) >= 22 else b'NONE'
+                if comp not in (b'NONE', b'sowt', b'fl32', b'FL32'):
+                    return 'AIFF compressé'
+                comm = (nch, bits, _ext80(d[8:18]), comp == b'sowt', comp in (b'fl32', b'FL32'))
+                if size % 2:
+                    f.read(1)
+            elif cid == b'SSND':
+                off = struct.unpack('>I', f.read(8)[:4])[0]
+                if not comm:
+                    return 'AIFF sans format'
+                nch, bits, rate, little, flt = comm
+                return (f.tell() + off, size - 8 - off, nch, bits, rate, not little, flt)
+            else:
+                f.seek(size + (size % 2), 1)
+    return 'format non lu (MP3, FLAC… : seulement WAV / AIFF)'
+
+
 def peaks_of(path, n=NPEAKS):
-    try:
-        import audioop
-        import wave
-    except Exception:
-        return None        # modules absents du Python de Live : pas de forme d'onde, le reste marche
-    ext = os.path.splitext(path)[1].lower()
-    if ext in ('.wav', '.wave'):
-        f = wave.open(path, 'rb')
-        big = False
-    elif ext in ('.aif', '.aiff'):
-        try:
-            import aifc
-        except ImportError:
-            return None
-        f = aifc.open(path, 'rb')
-        big = True
-    else:
-        return None        # MP3 / FLAC… : pas de décodeur dans la bibliothèque standard
-    try:
-        width, nch, total, sr = f.getsampwidth(), f.getnchannels(), f.getnframes(), f.getframerate()
-        if not total or width not in (1, 2, 3, 4):
-            return None
-        per = max(1, total // n)
+    """Pics de n tranches du fichier : on lit un court extrait au début de chaque tranche (rapide, sans décodage complet)."""
+    with open(path, 'rb') as f:
+        lay = _layout(f, path)
+        if isinstance(lay, str):
+            return lay
+        start, size, nch, bits, rate, big, flt = lay
+        bps = bits // 8
+        if bps not in (1, 2, 3, 4) or not nch or not rate:
+            return 'format audio inattendu'
+        fsz = bps * nch
+        total = size // fsz
+        if not total:
+            return 'fichier sans échantillons'
+        win, stride = 2048, 4                      # 2048 images par tranche, une sur 4
+        e = '>' if big else '<'
         out = []
-        for _ in range(n):
-            chunk = f.readframes(per)
-            if not chunk:
-                break
-            if big:
-                chunk = audioop.byteswap(chunk, width) if hasattr(audioop, 'byteswap') else chunk
-            out.append(audioop.max(chunk, width))
-        top = float(max(out) or 1)
-        return {'p': [round(v / top, 3) for v in out], 'd': round(total / float(sr), 3)}
-    finally:
-        f.close()
+        for i in range(n):
+            f.seek(start + (total * i // n) * fsz)
+            b = f.read(win * fsz)
+            m = 0.0
+            if bps == 2:
+                v = struct.unpack(e + '%dh' % (len(b) // 2), b[:len(b) // 2 * 2])
+                m = max([abs(x) for x in v[::stride * nch]] or [0]) / 32768.0
+            elif bps == 4 and flt:
+                v = struct.unpack(e + '%df' % (len(b) // 4), b[:len(b) // 4 * 4])
+                m = max([abs(x) for x in v[::stride * nch]] or [0])
+            elif bps == 4:
+                v = struct.unpack(e + '%di' % (len(b) // 4), b[:len(b) // 4 * 4])
+                m = max([abs(x) for x in v[::stride * nch]] or [0]) / 2147483648.0
+            elif bps == 3:
+                order = 'big' if big else 'little'
+                for k in range(0, len(b) - 2, 3 * stride * nch):
+                    x = abs(int.from_bytes(b[k:k + 3], order, signed=True))
+                    if x > m:
+                        m = x
+                m /= 8388608.0
+            else:
+                m = max([abs(x - 128) for x in b[::stride * nch]] or [0]) / 128.0
+            out.append(m)
+        top = max(out) or 1.0
+        return {'p': [round(v / top, 3) for v in out], 'd': round(total / float(rate), 3)}
 
 
 class PlanFeu(object):
@@ -341,7 +410,7 @@ class PlanFeu(object):
             song.continue_playing()
         elif c == 'peaks' and isinstance(m.get('path'), str):
             p = self._peaks.get(m['path'])
-            if p:
+            if isinstance(p, dict):
                 cl.send_text(json.dumps({'k': 'peaks', 'path': m['path'], 'p': p['p'], 'd': p['d']}))
 
     # ── état de Live ──
@@ -377,19 +446,24 @@ class PlanFeu(object):
             if path and path not in self._peaks and path not in self._busy:
                 self._busy.add(path)
                 if threading is None:
-                    self._peaks[path] = None
+                    self._compute(path)       # pas de fil d'exécution : calcul direct (une fois par fichier)
                 else:
                     th = threading.Thread(target=self._compute, args=(path,))
                     th.daemon = True
                     th.start()
-            st['peaks'] = bool(self._peaks.get(path))
+            pk = self._peaks.get(path)
+            st['peaks'] = isinstance(pk, dict)
+            if isinstance(pk, str):
+                st['perr'] = pk
+            elif not path:
+                st['perr'] = 'clip sans fichier'
         return st
 
     def _compute(self, path):
         try:
             self._peaks[path] = peaks_of(path)
-        except Exception:
-            self._peaks[path] = None
+        except Exception as e:
+            self._peaks[path] = 'lecture impossible : %s' % e
         self._busy.discard(path)
 
     def _msg(self, txt):
