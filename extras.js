@@ -1383,7 +1383,7 @@
       if (k) return +k; var any = F.find(function(f){ return typeof f.uni === 'number' && UC[f.uni]; }); return any ? any.uni : 6; }
     function autoAddr(it){ if (!it || it.t === 'ext' || it.addr || (T[it.t] && T[it.t].deco)) return; if (!isGrad(it) && (typeof it.uni !== 'number' || !UC[it.uni])) it.uni = uniFor(it.t); it.addr = freeAddr(it); var m = /^(\d+)\./.exec(it.addr); if (m && !isGrad(it)) it.uni = +m[1]; }
     window.PL_AUTOADDR = autoAddr;
-    var addB = $('#plAdd'), _add = addB.onclick; addB.onclick = function(e){ var pd = plDraw; plDraw = function(){}; try { _add.call(this, e); } finally { plDraw = pd; } autoAddr(PL.items[PL.items.length - 1]); plSave(); plDraw(); };
+    var addB = $('#plAdd'), _add = addB.onclick; addB.onclick = function(e){ var pd = plDraw, n0 = PL.items.length; plDraw = function(){}; try { _add.call(this, e); } finally { plDraw = pd; } if (PL.items.length > n0) autoAddr(PL.items[PL.items.length - 1]); plSave(); plDraw(); };
     var dupB = $('#plDup'); if (dupB) dupB.addEventListener('click', function(){ autoAddr(PL.items[PL.sel]); plSave(); plDraw(); });
     // inspecteur : adresse libre proposée + alerte de chevauchement
     var _pi = plInspector; plInspector = function(){ _pi(); var it = PL.items[PL.sel]; if (!PL.on || !it || it.t === 'ext' || (T[it.t] && T[it.t].deco)) return;

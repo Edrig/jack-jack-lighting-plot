@@ -27,7 +27,7 @@
     s_micp: { n: 'Pied de micro petit', sym: 's_mic', st: 'pied_p' },
     s_di: { n: 'DI', sym: 's_di' },
     s_pwr: { n: 'Prise 16 A', sym: 's_pwr' },
-    s_multi: { n: 'Multi analogique ' + ((C.multi || {}).pairs || 8) + ' paires', sym: 's_multi', st: 'multi' }
+    s_multi: { n: 'Multi analogique ' + ((C.multi || {}).pairs || 8) + ' voies', sym: 's_multi', st: 'multi' }
   };
   Object.keys(SONT).forEach(function(k){ T[k] = { n: SONT[k].n, mode: 'Son', sym: SONT[k].sym, son: true }; if (C.rack && SONT[k].sym === 's_box') return; if (PLTYPES.indexOf(k) < 0) PLTYPES.splice(PLTYPES.indexOf('ext'), 0, k); });
   // stage boxes fixes : rack dessiné sur le plan
@@ -80,7 +80,11 @@
       if (it.mix){ var n = D.mixes.filter(function(m){ return m.n === it.mix; })[0]; }
     }
   };
-  var addBtn = $('#plAdd'); if (addBtn){ var _add = addBtn.onclick; addBtn.onclick = function(){ _add.apply(this, arguments); var it = PL.items[PL.items.length - 1]; if (it && T[it.t] && T[it.t].son){ it.uni = 'S'; it.addr = ''; if (T[it.t].sym === 's_wedge') it.rot = 180; if (it.t === 's_multi' && !it.lbl){ var used = PL.items.filter(function(x){ return x.t === 's_multi' && x !== it; }).map(function(x){ return x.lbl; }); for (var c = 65; c < 91; c++){ if (used.indexOf('Multi ' + String.fromCharCode(c)) < 0){ it.lbl = 'Multi ' + String.fromCharCode(c); break; } } } plSave(); plDraw(); } }; }
+  // nom du multi posé : d'abord ceux du stock (C.multi.names), puis Multi A, B…
+  function multiName0(used){ var N = ((C.multi || {}).names || []).filter(function(n){ return used.indexOf(n) < 0; }); if (N.length) return N[0];
+    for (var c = 65; c < 91; c++) if (used.indexOf('Multi ' + String.fromCharCode(c)) < 0) return 'Multi ' + String.fromCharCode(c); return 'Multi'; }
+  var _psM = plSave; plSave = function(){ PL.items.forEach(function(it){ if (it.t === 's_multi' && !it.lbl) it.lbl = multiName0(PL.items.filter(function(x){ return x.t === 's_multi' && x !== it; }).map(function(x){ return x.lbl; })); }); return _psM.apply(this, arguments); };
+  var addBtn = $('#plAdd'); if (addBtn){ var _add = addBtn.onclick; addBtn.onclick = function(){ var n0 = PL.items.length; _add.apply(this, arguments); if (PL.items.length === n0) return; var it = PL.items[PL.items.length - 1]; if (it && T[it.t] && T[it.t].son){ it.uni = 'S'; it.addr = ''; if (T[it.t].sym === 's_wedge') it.rot = 180; if (it.t === 's_multi' && !it.lbl){ var used = PL.items.filter(function(x){ return x.t === 's_multi' && x !== it; }).map(function(x){ return x.lbl; }); it.lbl = multiName0(used); } plSave(); plDraw(); } }; }
   var _pal = plPalette; plPalette = function(){ _pal(); Array.prototype.forEach.call(document.querySelectorAll('#plType option'), function(o){ o.textContent = o.textContent.replace(' (Infinity dispo)', ''); }); };
   plPalette();
 
@@ -139,7 +143,7 @@
   function render(){
     tblBox.innerHTML = '';
     var t = el('table', null, tblBox);
-    t.innerHTML = '<thead><tr><th>#</th><th>Source</th><th>Micro / DI</th><th>Pied</th><th>48 V</th><th>Stage box</th><th>Entrée</th><th>Multi</th><th>Paire</th><th>Remarque</th><th></th></tr></thead>';
+    t.innerHTML = '<thead><tr><th>#</th><th>Source</th><th>Micro / DI</th><th>Pied</th><th>48 V</th><th>Stage box</th><th>Entrée</th><th>Multi</th><th>Voie</th><th>Remarque</th><th></th></tr></thead>';
     var tb = el('tbody', null, t);
     D.inputs.forEach(function(r, i){
       var tr = el('tr', null, tb);
@@ -196,9 +200,9 @@
     var wd = {}; D.mixes.forEach(function(x){ var m = /^(?:(\d+)\s*×\s*)?(\w+)(?:\s*\+\s*(\w+))?/.exec(x.spk || ''); if (!m) return; wd[m[2]] = (wd[m[2]] || 0) + (+m[1] || 1); if (m[3]) wd[m[3]] = (wd[m[3]] || 0) + 1; });
     Object.keys(wd).forEach(function(k){ var st = SC[k.toLowerCase()]; if (st != null && wd[k] > st) ko.push('retours ' + k + ' : ' + wd[k] + ' / ' + st); });
     multis().forEach(function(m){ var rs = D.inputs.filter(function(r){ return r.mu === m.uid; }), ps = rs.map(function(r){ return +r.pa; }).filter(Boolean);
-      if (rs.length > PAIRS) ko.push((m.lbl || 'Multi') + ' : ' + rs.length + ' lignes pour ' + PAIRS + ' paires');
-      var dp = ps.filter(function(v, i){ return ps.indexOf(v) !== i; }); if (dp.length) ko.push((m.lbl || 'Multi') + ' : paire ' + dp[0] + ' utilisée deux fois');
-      if (ps.some(function(v){ return v > PAIRS; })) ko.push((m.lbl || 'Multi') + ' : paire inexistante'); });
+      if (rs.length > PAIRS) ko.push((m.lbl || 'Multi') + ' : ' + rs.length + ' lignes pour ' + PAIRS + ' voies');
+      var dp = ps.filter(function(v, i){ return ps.indexOf(v) !== i; }); if (dp.length) ko.push((m.lbl || 'Multi') + ' : voie ' + dp[0] + ' utilisée deux fois');
+      if (ps.some(function(v){ return v > PAIRS; })) ko.push((m.lbl || 'Multi') + ' : voie inexistante'); });
     D.inputs.forEach(function(r){ if (r.mu && !multiName(r.mu)) ko.push('« ' + (r.src || 'entrée') + ' » : multi absent du plateau'); });
     if (D.inputs.length > C.console[1]) ko.push(C.console[0] + ' : ' + D.inputs.length + ' entrées pour ' + C.console[1]);
     info.push(D.inputs.length + ' entrée' + (D.inputs.length > 1 ? 's' : '') + ' / ' + C.console[1] + ' (' + C.console[0] + ')');
@@ -298,7 +302,7 @@
     lab('Entrée'); var iin = el('select', null, g); inOpts(iin, r); iin.onchange = function(){ r['in'] = iin.value === '' ? '' : +iin.value; save(); render(); micInspector(i); };
     lab('Multi'); var xm = el('select', null, g); var ml = multis(); xm.innerHTML = '<option value="">— (direct au rack)</option>' + ml.map(function(m){ return '<option value="' + esc(m.uid) + '">' + esc(m.lbl || 'Multi') + '</option>'; }).join(''); xm.value = r.mu || '';
     xm.onchange = function(){ setMulti(r, xm.value); save(); render(); micInspector(i); };
-    if (r.mu){ lab('Paire'); var ipa = el('select', null, g); pairOpts(ipa, r); ipa.onchange = function(){ r.pa = ipa.value === '' ? '' : +ipa.value; save(); render(); micInspector(i); }; }
+    if (r.mu){ lab('Voie'); var ipa = el('select', null, g); pairOpts(ipa, r); ipa.onchange = function(){ r.pa = ipa.value === '' ? '' : +ipa.value; save(); render(); micInspector(i); }; }
     inp('Remarque', 'note');
     var bt = el('div', { 'class': 'plbtns' }, box);
     var b1 = el('button', { type: 'button' }, bt); b1.textContent = r.x != null ? 'Remettre en attente' : 'Placer au centre';
