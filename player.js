@@ -235,9 +235,9 @@
       fb.classList.add('on'); ctx.flash('🔉 Fade out ' + d + ' s', true); }
     fb.onclick = function(){ if (C.fd){ fadeStop(); ctx.flash('Fade annulé'); return; } fade(+fs.value || 5); };
     C.foLoad = function(){ C.fo = null; C.foDone = false; var r = ctx.sl[ctx.idx()] || []; if (r[0] && window.SLX) C.fo = foGet(key(SLX.K, SLX.group(), r[0])); };
-    a.ontimeupdate = function(){ if (C.fo && !C.foDone && !a.paused && !C.fd && a.currentTime >= C.fo.at && a.currentTime < C.fo.at + C.fo.d){ C.foDone = true; fade(Math.max(0.5, C.fo.d - (a.currentTime - C.fo.at)), true); } };
+    a.ontimeupdate = function(){ if (C && C.fo && !C.foDone && !a.paused && !C.fd && a.currentTime >= C.fo.at && a.currentTime < C.fo.at + C.fo.d){ C.foDone = true; fade(Math.max(0.5, C.fo.d - (a.currentTime - C.fo.at)), true); } };
     C.fadeStop = fadeStop; C.gain = gain;
-    a.onplay = a.onpause = function(ev){ if (ev && ev.type === 'pause' && C.fd) fadeStop(); upd(); if (C && C.has && ctx.seek && ctx.started()) ctx.seek(a.currentTime + 0.01); };
+    a.onplay = a.onpause = function(ev){ if (!C) return; if (ev && ev.type === 'pause' && C.fd) fadeStop(); upd(); if (C && C.has && ctx.seek && ctx.started()) ctx.seek(a.currentTime + 0.01); };
     a.onended = function(){ var i = ctx.idx(), r = ctx.sl[i]; if (i < ctx.sl.length - 1){ C.auto = r && r[6] === 'enchaîné'; ctx.go(i + 1); } };
     // Ableton maître (C.ext) : le chrono vient du MIDI, la piste locale ne le pilote que si on la lance ici
     function sync(){ if (!C || !ctx.started()) return; if (C.has && !(C.ext && a.paused)){ ctx.setClock(Date.now() - a.currentTime * 1000); return; } if (C.ext && !C.lk && C.xseen && !C.xrun) ctx.setClock(Date.now() - C.el); }
