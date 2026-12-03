@@ -338,18 +338,35 @@
       for (var n = a; n <= b; n++){ var j = out.indexOf(n); if (sign > 0){ if (j < 0) out.push(n); } else if (j >= 0) out.splice(j, 1); }
       if (sign < 0 || out.length > 1) ok = true; sign = 1; }
     return ok && out.length ? out : null; }
-  function thruCmd(q){ var ids = thruIds(q); if (!ids || SON) return null; var Fx = window.F || [], ix = [], ks = [], lbl = q.trim();
-    Fx.forEach(function(f, i){ if (f.fid && ids.indexOf(+f.fid) >= 0 && !(window.PL && PL.on && f.v === 'sol')) ix.push(i); });
-    if (window.PL && PL.on) PL.items.forEach(function(it, k){ if (it.fid && ids.indexOf(+it.fid) >= 0) ks.push(k); });
-    var n = ks.length && window.PL && PL.on ? ks.length : ix.length; if (!n) return { t: 'Sélection ' + lbl + ' : aucun projecteur avec ces ID', k: 'thru', f: function(){} };
-    return { t: 'Sélectionner ' + lbl + ' · ' + n + ' projecteur' + (n > 1 ? 's' : ''), k: 'thru', f: function(){
-      if (ks.length && window.PL && PL.on){ setView('plan', true); show('sol'); PL.msel = ks.length > 1 ? ks : []; PL.sel = ks[ks.length - 1]; plDraw(); seeIt($('#pl-layer .plitem.sel')); }
+  // sélection combinée : « mac 250 & hd120 », « 101 thru 104 & contre », « par 64, blinder »
+  // chaque morceau = des ID (thru, +, -) ou un nom (type, mode, position, étiquette) ; lettres et chiffres comparés à part (hd120 = 120HD)
+  function chunks(t){ return (norm(t).match(/[a-z]+|\d+/g) || []).filter(function(c){ return c !== 'thru'; }); }
+  function fxText(f){ var ty = (window.T || {})[f.t] || {}; return norm([ty.n, ty.mode, f.pos, f.note, f.lbl, f.t].join(' ')).replace(/[^a-z0-9]+/g, ' '); }
+  function partTest(p){ var ids = thruIds(p); if (!ids && /^\s*#?\d+\s*$/.test(p)) ids = [+p.replace(/\D/g, '')];
+    if (ids) return { ids: ids, f: function(f){ return f.fid && ids.indexOf(+f.fid) >= 0; } };
+    var cs = chunks(p); if (!cs.length) return null;
+    return { f: function(f){ var t = fxText(f), sq = t.replace(/ /g, ''); return cs.every(function(c){ return /^\d+$/.test(c) ? new RegExp('(^|\\D)' + c + '(\\D|$)').test(t) : sq.indexOf(c) >= 0; }); } }; }
+  function selCmd(q){ if (SON) return null; var parts = q.split(/\s*(?:&|,|;|\bet\b)\s*/i).filter(function(x){ return x.trim(); }); if (!parts.length) return null;
+    var multi = parts.length > 1, P = parts.map(partTest); if (P.some(function(x){ return !x; })) return null;
+    if (!multi && P[0].ids && !thruIds(parts[0])) return null;   // un seul numéro : les résultats normaux suffisent
+    var Fx = window.F || [], edit = window.PL && PL.on, ix = [], ks = [], per = parts.map(function(){ return 0; }), isDeco = function(f){ var ty = (window.T || {})[f.t] || {}; return ty.deco || f.t === 'ext'; };
+    Fx.forEach(function(f, i){ if (isDeco(f) || (edit && f.v !== 'grill')) return; var hitP = -1; P.forEach(function(t, j){ if (hitP < 0 && t.f(f)) hitP = j; }); if (hitP >= 0){ ix.push(i); per[hitP]++; } });
+    var perK = parts.map(function(){ return 0; });
+    if (edit) PL.items.forEach(function(it, k){ if (isDeco(it)) return; var hitP = -1; P.forEach(function(t, j){ if (hitP < 0 && t.f(it)) hitP = j; }); if (hitP >= 0){ ks.push(k); perK[hitP]++; } });
+    var useK = edit && ks.length, n = ix.length + (edit ? ks.length : 0), cnt = per.map(function(c, j){ return c + (edit ? perK[j] : 0); });
+    if (!multi && !P[0].ids && n < 2) return null;   // un nom qui ne donne qu'un projecteur : déjà dans la liste
+    var lbl = parts.map(function(x, j){ return x.trim() + (multi ? ' (' + cnt[j] + ')' : ''); }).join(' + ');
+    if (!n) return { t: 'Sélection ' + lbl + ' : aucun projecteur', k: 'sélection', f: function(){} };
+    return { t: 'Sélectionner ' + lbl + ' · ' + n + ' projecteur' + (n > 1 ? 's' : '') , k: 'sélection', f: function(){
+      if (useK){ setView('plan', true); show('sol'); PL.msel = ks.length > 1 ? ks : []; PL.sel = ks[ks.length - 1]; plDraw(); seeIt($('#pl-layer .plitem.sel'));
+        if (ix.length) toast(ks.length + ' sélectionné' + (ks.length > 1 ? 's' : '') + ' au sol ; ' + ix.length + ' autre' + (ix.length > 1 ? 's' : '') + ' au grill (vue grill pour les voir).', 4500); }
       else selSet(ix, lbl); } }; }
+  window.UI_SEL = function(q){ var c = selCmd(q); return c ? c.t : null; };
   window.UI_THRU = thruIds;
   function palette(){ var bd = modal('Chercher', 'sh-pal'); bd.style.padding = '0'; bd.style.gap = '0';
-    var i = el('input', { type: 'search', placeholder: 'Vue, action, groupe, projecteur (ID, nom, adresse, 101 thru 108)…', 'aria-label': 'Chercher' }, bd), ul = el('ul', { 'class': 'sh-pl', role: 'listbox' }, bd), L = cmds(), hit = [], sel = 0;
+    var i = el('input', { type: 'search', placeholder: 'Vue, action, projecteur… « 101 thru 108 », « mac 250 & hd120 »', 'aria-label': 'Chercher' }, bd), ul = el('ul', { 'class': 'sh-pl', role: 'listbox' }, bd), L = cmds(), hit = [], sel = 0;
     function draw(){ var q = norm(i.value).split(/\s+/).filter(Boolean); hit = L.filter(function(c){ var t = norm(c.t + ' ' + c.k); return q.every(function(w){ return t.indexOf(w) >= 0; }); }).slice(0, 40); sel = 0; ul.innerHTML = '';
-      var th = thruCmd(i.value); if (th) hit.unshift(th);
+      var th = selCmd(i.value); if (th) hit.unshift(th);
       hit.forEach(function(c, k){ var li = el('li', { role: 'option', 'aria-selected': k === sel ? 'true' : 'false' }, ul); el('span', null, li, c.t); el('small', null, li, c.k); li.onclick = function(){ run(k); }; });
       if (!hit.length) el('li', null, ul, 'Rien trouvé.'); }
     function run(k){ var c = hit[k]; if (!c) return; closeAll(); c.f(); }
