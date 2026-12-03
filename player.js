@@ -44,7 +44,8 @@
     return navigator.requestMIDIAccess().then(function(a){ MIDI.acc = a; return a; }); }
   // télécommande d'Ableton : canal 16, CC 118 = Play, CC 119 = Stop (à apprendre une fois en mode MIDI Map dans Live)
   function midiOut(){ var n = lsx('slp-midi-out'), o = null; if (!n || !MIDI.acc) return null; MIDI.acc.outputs.forEach(function(x){ if (x.name === n) o = x; }); return o; }
-  function remote(play){ var o = midiOut(); if (!o) return false; try { o.send([0xBF, play ? 118 : 119, 127]); setTimeout(function(){ try { o.send([0xBF, play ? 118 : 119, 0]); } catch(e){} }, 60); } catch(e){ return false; } return true; }
+  // un seul message, valeur 127 (un « relâché » à 0 peut être lu par Live comme un second appui)
+  function remote(play){ var o = midiOut(); if (!o) return false; try { o.send([0xBF, play ? 118 : 119, 127]); } catch(e){ return false; } if (MIDI.log) MIDI.log((play ? 'Play' : 'Stop') + ' envoyé à Live (' + o.name + ', canal 16, CC ' + (play ? 118 : 119) + ')'); return true; }
   function midiInputs(){ var L = []; if (MIDI.acc) MIDI.acc.inputs.forEach(function(i){ L.push(i); }); return L; }
   function midiListen(name){ if (MIDI.inp){ MIDI.inp.onmidimessage = null; MIDI.inp = null; } if (!name || !MIDI.acc) return false;
     var i = midiInputs().filter(function(x){ return x.name === name; })[0]; if (!i) return false; MIDI.inp = i;
@@ -61,8 +62,8 @@
   // tempo d'après l'horloge MIDI (moyenne glissante sur une noire)
   var CK = { ts: [], bpm: 0 };
   function clockTick(t){ var a = CK.ts; a.push(t); if (a.length > 25) a.shift(); if (a.length >= 13){ var per = (a[a.length - 1] - a[0]) / (a.length - 1); if (per > 0) CK.bpm = 60000 / (per * 24); } CK.last = t; }
-  function midiAuto(){ var n = lsx('slp-midi'); if (!n || !navigator.requestMIDIAccess) return Promise.resolve(false);
-    return midiAccess().then(function(){ return midiListen(n); }, function(){ return false; }); }
+  function midiAuto(){ var n = lsx('slp-midi'); if ((!n && !lsx('slp-midi-out')) || !navigator.requestMIDIAccess) return Promise.resolve(false);
+    return midiAccess().then(function(){ return (n && midiListen(n)) || !!midiOut(); }, function(){ return false; }); }
 
   /* ── Ableton Link, via la passerelle tools/link-bridge.py (ws://127.0.0.1:20809) ── */
   var LK = { ws: null, m: null, h: null, st: null, retry: null };
@@ -113,7 +114,7 @@
     el('p', { style: 'margin-top:10px' }, b, 'Télécommande (le ▶ / ⏸ de la page pilote Live) : choisis une sortie vers Ableton, de préférence un 2e port virtuel (ex. « loopMIDI Port 2 », entrée Remote = On dans Live). Puis dans Live : MIDI Map (Ctrl+M), clique Play, clique « Envoyer Play » ici ; clique Stop, clique « Envoyer Stop » ; Ctrl+M pour sortir.');
     var orow = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), osel = el('select', null, orow), tp = el('button', { type: 'button' }, orow, 'Envoyer Play'), ts = el('button', { type: 'button' }, orow, 'Envoyer Stop');
     function fillOut(){ osel.innerHTML = ''; el('option', { value: '' }, osel, '— pas de télécommande —'); if (MIDI.acc) MIDI.acc.outputs.forEach(function(x){ var op = el('option', { value: x.name }, osel, x.name); if (x.name === lsx('slp-midi-out')) op.selected = true; }); }
-    fillOut(); osel.onchange = function(){ lsx('slp-midi-out', osel.value || null); };
+    fillOut(); if (!MIDI.acc && (lsx('slp-midi') || lsx('slp-midi-out'))) midiAccess().then(function(){ fillOut(); fillSel(); }, function(){}); osel.onchange = function(){ lsx('slp-midi-out', osel.value || null); };
     var _fs = fillSel; fillSel = function(){ _fs(); fillOut(); };
     tp.onclick = function(){ log.textContent = remote(true) ? 'Play envoyé (canal 16, CC 118).' : 'Choisis d\'abord une sortie (et active le MIDI).'; };
     ts.onclick = function(){ log.textContent = remote(false) ? 'Stop envoyé (canal 16, CC 119).' : 'Choisis d\'abord une sortie (et active le MIDI).'; };
@@ -145,11 +146,12 @@
     function upd(){ pl.textContent = extOn() ? ((C.lk && LK.m ? LK.m.p : C.xrun) ? '⏸' : '▶') : (a.paused ? '▶' : '⏸'); }
     C.upd = upd;
     // Ableton prioritaire : s'il pilote (transport MIDI ou Link avec un pair), le ▶ / ⏸ le commande au lieu de jouer la piste locale
-    function extOn(){ return !!(C && ((C.xseen && Date.now() - (C.xlast || 0) < 600000) || (C.lk && LK.m && LK.m.n > 0))); }
+    // Live aux commandes dès qu'une télécommande est réglée (même avant le premier Play), ou s'il envoie sa synchro, ou via Link
+    function extOn(){ return !!(C && ((lsx('slp-midi-out') && midiOut()) || (C.xseen && Date.now() - (C.xlast || 0) < 600000) || (C.lk && LK.m && LK.m.n > 0))); }
     C.extOn = extOn;
     pl.onclick = function(){ if (extOn()){ var playing = C.lk && LK.m ? LK.m.p : C.xrun, ok = false;
         if (C.lk && LK.ws && LK.ws.readyState === 1){ try { LK.ws.send(JSON.stringify({ k: 'cmd', play: !playing })); ok = true; } catch(e){} }
-        if (!ok) ok = remote(!playing); if (!ok) ctx.flash('Télécommande non réglée : 🎵 Audio / Ableton ▸ sortie MIDI'); return; }
+        if (!ok) ok = remote(!playing); ctx.flash(ok ? (playing ? '⏹ Stop envoyé à Live' : '▶ Play envoyé à Live') : 'Télécommande non réglée : 🎵 Audio / Ableton ▸ sortie MIDI'); return; }
       if (!C.has) return; if (a.paused){ C.ext = false; if (!ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); a.play().then(function(){ sync(); ctx.send(); }, function(){}); } else { a.pause(); ctx.send(); } };
     rw.onclick = function(){ C.el = 0; if (C.lk && ctx.started()) ctx.setClock(Date.now()); a.currentTime = 0; jumped(); sync(); ctx.send(); }; bk.onclick = function(){ a.currentTime = Math.max(0, a.currentTime - 10); jumped(); sync(); ctx.send(); }; fw.onclick = function(){ a.currentTime = Math.min(a.duration || 1e9, a.currentTime + 10); jumped(); sync(); ctx.send(); };
     // saut dans le morceau : les repères déjà passés ne se déclenchent pas tous d'un coup
