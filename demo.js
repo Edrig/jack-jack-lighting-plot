@@ -16,7 +16,11 @@
     try { var x = new XMLHttpRequest(); x.open('GET', base + 'demos/toitoi-visite.json', false); x.send(); if (x.status === 200){ var o = JSON.parse(x.responseText); Object.keys(o).forEach(function(k){ fake.setItem(k, o[k]); }); } } catch(e){}
     history.replaceState(null, '', location.pathname + location.search.replace(/[?&]visite\b/, '').replace(/^&/, '?') + location.hash);
   }
-  window.DEMO_QUIT = function(){ fake.clear(); ss.removeItem('demo-mode'); ss.removeItem('demo-tour'); location.href = base + 'toitoi/index.html'; };
+  // pistes audio de synthèse créées par la démo (fichiers « demo-N.wav » dans la base audio de la setlist)
+  function audioClear(){ return new Promise(function(ok){ try { var r = indexedDB.open('setlist-audio', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('t'); };
+    r.onsuccess = function(){ try { var t = r.result.transaction('t', 'readwrite'), c = t.objectStore('t').openCursor(); c.onsuccess = function(){ var x = c.result; if (!x) return; if (x.value && /^demo-\d+\.wav$/.test(x.value.name || '')) x.delete(); x.continue(); }; t.oncomplete = t.onerror = function(){ ok(); }; } catch(e){ ok(); } };
+    r.onerror = function(){ ok(); }; } catch(e){ ok(); } }); }
+  window.DEMO_QUIT = function(){ fake.clear(); audioClear().then(function(){ ss.removeItem('demo-mode'); ss.removeItem('demo-tour'); location.href = base + 'toitoi/index.html'; }); };
   document.addEventListener('DOMContentLoaded', function(){
     var b = document.createElement('div'); b.id = 'demoPill';
     b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:8999;display:flex;gap:6px;align-items:center;background:#1C1A2B;color:#F3D77A;border:1px solid #C9A227;border-radius:18px;padding:5px 6px 5px 12px;font:600 12px/1 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)';

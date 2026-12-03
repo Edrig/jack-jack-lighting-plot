@@ -265,7 +265,26 @@
     var off = !navigator.onLine; n.hidden = !off; n.textContent = off ? '● Hors ligne : setlist, pistes et chrono marchent, la synchro entre appareils reprendra avec le réseau' : ''; }
   css.textContent += '#slp-net{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:400;background:#C62828;color:#fff;font:600 12px var(--fn,monospace);padding:6px 12px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.4)}';
   window.addEventListener('online', netPill); window.addEventListener('offline', netPill); document.addEventListener('DOMContentLoaded', netPill);
-  window.SLP = { mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
+  /* ── démo (lien « ?visite ») : pistes de synthèse pour montrer la lecture et la forme d'onde sans vrais fichiers ── */
+  function synthWav(sec, bpm, seed){ var SR = 8000, n = Math.round(sec * SR), b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
+    var w = function(o, t){ for (var i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+    w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, SR, true); dv.setUint32(28, SR, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
+    var beat = 60 / (bpm || 110), notes = [55, 65.4, 73.4, 49], r = seed * 9301 % 233280;
+    for (var i = 0; i < n; i++){ var t = i / SR, p = t / sec, bt = t % beat, bar = Math.floor(t / (beat * 4));
+      // forme du morceau : intro douce, montée, refrains forts, pont calme, final
+      var sect = p < .12 ? .25 : p < .35 ? .55 : p < .5 ? 1 : p < .62 ? .35 : p < .9 ? 1 : .5 * (1 - (p - .9) / .1);
+      var kick = Math.sin(2 * Math.PI * 52 * bt) * Math.exp(-bt * 18) * (sect > .3 ? 1 : 0);
+      var bass = Math.sin(2 * Math.PI * notes[(bar + seed) % 4] * t) * .35;
+      r = (r * 9301 + 49297) % 233280; var hat = ((bt % (beat / 2)) < .03 ? (r / 233280 - .5) * .5 : 0) * (sect > .5 ? 1 : 0);
+      var v = (kick * .8 + bass + hat) * sect * .9; b[44 + i] = Math.max(0, Math.min(255, Math.round(128 + v * 110))); }
+    return new Blob([b], { type: 'audio/wav' }); }
+  function secOf(d){ var m = /^(\d+):(\d\d)$/.exec(d || ''); return m ? +m[1] * 60 + +m[2] : 0; }
+  // remplit les morceaux du groupe en cours qui n'ont pas de fichier (démo seulement)
+  function demoFill(){ var X = window.SLX; if (!X || !window.DEMO) return Promise.resolve(0); var grp = X.group(), K = X.K, n = 0;
+    return X.songs().filter(function(r){ return r[0]; }).reduce(function(pr, r, i){ return pr.then(function(){ var k = key(K, grp, r[0]);
+      return get(k).then(function(v){ if (v) return; var sec = secOf(r[1]) || 200, f = synthWav(Math.min(sec, 330), +r[4] || 110, i + 1); try { f = new File([f], 'demo-' + (i + 1) + '.wav', { type: 'audio/wav' }); } catch(e){ f.name = 'demo-' + (i + 1) + '.wav'; }
+        n++; return put(k, f); }); }); }, Promise.resolve()).then(function(){ return n; }); }
+  window.SLP = { demoFill: demoFill, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
   document.addEventListener('DOMContentLoaded', function(){ var d = document.getElementById('d-play'); if (!d) return;
     var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio (lecture en mode concert) et synchro Ableton Live' }); b.textContent = '🎵 Audio / Ableton'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
 })();

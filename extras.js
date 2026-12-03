@@ -834,6 +834,17 @@
   // la soirée suit chaque enregistrement
   var _ps = plSave; plSave = function(){ _ps(); var o = soLoad(); if (o) soSync(o); };
   soRender();
+  // téléphone en paysage : la palette et les outils d'implantation se replient derrière un bouton
+  (function(){ var b = null, K = 'tools-open';
+    function put(){ var pal = $('.son-pal') || $('.lp-pal'), tl = $('#pltools'), first = pal || tl; if (!first || !first.parentNode) return;
+      if (!b){ b = el('button', { type: 'button', 'class': 'tools-tg' }, null); b.onclick = function(){ var on = !document.body.classList.contains('tools-open'); document.body.classList.toggle('tools-open', on); lsx(K, on ? '1' : null); txt(); }; }
+      if (b.nextSibling !== first) first.parentNode.insertBefore(b, first); txt(); }
+    function txt(){ if (b) b.textContent = document.body.classList.contains('tools-open') ? '🧰 Outils ▴ replier' : '🧰 Outils ▾'; }
+    if (lsx(K) === '1' || window.DEMO) document.body.classList.add('tools-open');
+    el('style', null, document.head).textContent = '.tools-tg{display:none}'
+      + '@media(max-height:520px) and (orientation:landscape){.tools-tg{display:inline-block;margin:4px 0;font:12px var(--fn,monospace);padding:5px 10px;border:1px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer}'
+      + 'body:not(.tools-open) .son-pal,body:not(.tools-open) .lp-pal,body:not(.tools-open) #pltools.edit{display:none!important}}';
+    setTimeout(put, 0); window.addEventListener('load', function(){ setTimeout(put, 50); }); })();
   // garder la vue (grill / sol) et le mode implantation d'un rechargement à l'autre
   (function(){ var KE = 'pl-edit:' + PL.KEY, KV = 'pl-view:' + PL.KEY, ready = false, ro = function(){ return window.RO_MODE || document.documentElement.classList.contains('visitor'); };
     var _ps = plSet; plSet = function(on){ _ps.apply(this, arguments); if (ready && !ro()) try { localStorage.setItem(KE, on ? '1' : '0'); } catch(e){} };
