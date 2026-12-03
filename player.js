@@ -48,10 +48,16 @@
     i.onmidimessage = function(ev){ var d = ev.data, s = d[0] & 0xF0, m = null;
       if (s === 0xC0) m = { song: d[1], txt: 'Program Change ' + d[1] + ' → morceau ' + (d[1] + 1) };
       else if (s === 0x90 && d[2] > 0 && d[1] >= 36) m = { song: d[1] - 36, txt: 'Note ' + d[1] + ' → morceau ' + (d[1] - 35) };
+      else if (d[0] === 0xF8){ clockTick(ev.timeStamp || performance.now()); return; }   // horloge MIDI : 24 par noire → tempo
       else if (d[0] === 0xFA) m = { start: true, txt: 'Start' };
+      else if (d[0] === 0xFB) m = { cont: true, txt: 'Continue' };
       else if (d[0] === 0xFC) m = { stop: true, txt: 'Stop' };
+      else if (d[0] === 0xF2) m = { spp: (d[1] | (d[2] << 7)), txt: 'Position ' + ((d[1] | (d[2] << 7)) / 4).toFixed(2) + ' temps' };   // Song Position Pointer, en doubles-croches
       if (!m) return; MIDI.last = m.txt; if (MIDI.h) MIDI.h(m); if (MIDI.log) MIDI.log(m.txt); };
     return true; }
+  // tempo d'après l'horloge MIDI (moyenne glissante sur une noire)
+  var CK = { ts: [], bpm: 0 };
+  function clockTick(t){ var a = CK.ts; a.push(t); if (a.length > 25) a.shift(); if (a.length >= 13){ var per = (a[a.length - 1] - a[0]) / (a.length - 1); if (per > 0) CK.bpm = 60000 / (per * 24); } CK.last = t; }
   function midiAuto(){ var n = lsx('slp-midi'); if (!n || !navigator.requestMIDIAccess) return Promise.resolve(false);
     return midiAccess().then(function(){ return midiListen(n); }, function(){ return false; }); }
 
@@ -94,7 +100,7 @@
     draw();
     // Ableton
     el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🎛 Ableton Live (MIDI)');
-    el('p', null, b, 'Ableton reste le maître : à chaque morceau, un clip MIDI envoie un Program Change (n → morceau n+1) ou une note (C1 = morceau 1, C#1 = 2…) vers un port virtuel (loopMIDI sous Windows, IAC sous Mac). La page passe au morceau et relance son chrono. Le Start MIDI relance aussi le chrono. Chrome ou Edge uniquement.');
+    el('p', null, b, 'Sans rien installer d\'autre qu\'un port MIDI virtuel (IAC sur Mac, loopMIDI ou les ports virtuels de Windows MIDI Services sur PC) : dans Ableton, Préférences ▸ Link, Tempo & MIDI, sur ce port, activer « Sync » (et « Track » pour les numéros). Ableton envoie alors Start, Stop, Continue, la position et l\'horloge : la page suit lecture, pause, reprise et sauts, et affiche le tempo. Pour changer de numéro automatiquement, un clip MIDI par numéro envoie une note (C1 = numéro 1, C#1 = 2…) ou un Program Change. Chrome ou Edge uniquement.');
     var mr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), mb = el('button', { type: 'button' }, mr, 'Activer le MIDI'), sel = el('select', null, mr); sel.hidden = true;
     var log = el('div', { 'class': 'slp-log' }, b, lsx('slp-midi') ? 'Entrée enregistrée : ' + lsx('slp-midi') : 'MIDI non activé.');
     function fillSel(){ sel.innerHTML = ''; el('option', { value: '' }, sel, '— aucune entrée —'); midiInputs().forEach(function(i){ var op = el('option', { value: i.name }, sel, i.name); if (i.name === lsx('slp-midi')) op.selected = true; }); sel.hidden = false; }
@@ -134,11 +140,19 @@
     a.onplay = a.onpause = upd;
     a.onended = function(){ var i = ctx.idx(), r = ctx.sl[i]; if (i < ctx.sl.length - 1){ C.auto = r && r[6] === 'enchaîné'; ctx.go(i + 1); } };
     // Ableton maître (C.ext) : le chrono vient du MIDI, la piste locale ne le pilote que si on la lance ici
-    function sync(){ if (C && C.has && ctx.started() && !(C.ext && a.paused)) ctx.setClock(Date.now() - a.currentTime * 1000); }
+    function sync(){ if (!C || !ctx.started()) return; if (C.has && !(C.ext && a.paused)){ ctx.setClock(Date.now() - a.currentTime * 1000); return; } if (C.ext && !C.lk && C.xseen && !C.xrun) ctx.setClock(Date.now() - C.el); }
     C.tm = setInterval(sync, 200);
     C.key = function(ev){ if ((ev.key === 'p' || ev.key === 'P') && !ev.ctrlKey && !ev.metaKey){ ev.preventDefault(); pl.click(); } }; document.addEventListener('keydown', C.key, true);
     // Ableton : la page suit les scènes
-    MIDI.h = function(m){ if (!C) return; C.ext = true; if (m.song != null){ if (m.song < ctx.sl.length){ ctx.go(m.song); ctx.flash('🎛 ' + (ctx.sl[m.song][0] || 'morceau ' + (m.song + 1)), true); } } else if (m.start){ ctx.setClock(Date.now()); ctx.send(); } };
+    /* transport MIDI d'Ableton (Préférences ▸ Link, Tempo & MIDI ▸ sortie « Sync ») : Start = 0:00, Continue = reprise,
+       Stop = pause, Song Position = saut ; le chrono tourne en temps réel entre deux messages */
+    C.xrun = false;
+    MIDI.h = function(m){ if (!C) return; C.ext = true; var now = Date.now();
+      if (m.song != null){ if (m.song < ctx.sl.length){ ctx.go(m.song); ctx.flash('🎛 ' + (ctx.sl[m.song][0] || 'morceau ' + (m.song + 1)), true); if (C.xrun) ctx.setClock(now); } return; }
+      C.xseen = true;
+      if (m.spp != null){ var r = ctx.sl[ctx.idx()] || [], bpm = CK.bpm || +r[4] || 120; C.el = m.spp / 4 * 60000 / bpm; if (ctx.seek) ctx.seek(C.el / 1000); if (ctx.started()) ctx.setClock(now - C.el); return; }
+      if (m.start || m.cont){ if (m.start){ C.el = 0; if (ctx.seek) ctx.seek(0); } C.xrun = true; ctx.setClock(now - C.el); ctx.send(); return; }
+      if (m.stop){ if (C.xrun && ctx.started()) C.el = now - ctx.clock(); C.xrun = false; ctx.flash('⏸ Ableton : arrêt'); ctx.send(); } };
     midiAuto().then(function(ok){ if (C) C.midi = ok; show(); });
     // Ableton Link : start / stop / pause, chrono avancé au rythme des temps de Link
     C.el = 0; C.lp = null; C.lb = 0;
@@ -152,7 +166,7 @@
     if (linkOn()){ C.lk = true; linkConnect(); }
     onGo(ctx.idx(), true); }
   function show(){ if (!C) return; C.bar.style.display = C.has || C.midi || C.lk ? '' : 'none'; C.wv.style.display = C.has && C.pk ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b, k){ b.style.display = C.has || (C.lk && k === 0) ? '' : 'none'; });
-    C.st.innerHTML = ''; if (C.has) el('span', null, C.st, '🎵 ' + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi')); if (C.lk) el('span', { 'class': 'm' }, C.st, ' · 🔗 Link ' + linkTxt()); }
+    C.st.innerHTML = ''; if (C.has) el('span', null, C.st, '🎵 ' + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi') + (CK.bpm ? ' · ' + CK.bpm.toFixed(1) + ' BPM' : '')); if (C.lk) el('span', { 'class': 'm' }, C.st, ' · 🔗 Link ' + linkTxt()); }
   function onGo(i, force){ if (!C || (C.i === i && !force)) return; C.i = i; C.el = 0; var a = C.a, ctx = C.ctx, r = ctx.sl[i] || [], auto = C.auto; C.auto = false; a.pause(); if (C.url){ URL.revokeObjectURL(C.url); C.url = null; } C.has = false; C.name = ''; C.pk = null; show();
     if (!r[0] || !window.SLX) return; var want = i;
     get(key(SLX.K, SLX.group(), r[0])).then(function(v){ if (!C || ctx.idx() !== want || !v) return; C.url = URL.createObjectURL(v.blob); a.src = C.url; a.currentTime = 0; C.has = true; C.name = v.name; show(); var kk = key(SLX.K, SLX.group(), r[0]) + '|' + v.at; peaks(kk, v.blob).then(function(pk){ if (C && ctx.idx() === want){ C.pk = pk; show(); } }, function(){});

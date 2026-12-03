@@ -87,5 +87,5 @@ Fork de [DaveHomeAssist/lansdowne-lighting-plot](https://github.com/DaveHomeAssi
 ## Setlist : audio, Ableton (MIDI) et Ableton Link
 
 - 🎵 Audio / Ableton (page setlist) : pistes audio par morceau, gardées sur l'appareil ; en mode concert le chrono suit la lecture, avec la forme d'onde.
-- MIDI : Program Change n ou note C1+n → morceau n+1 (Chrome / Edge, port virtuel loopMIDI ou IAC).
+- MIDI (sans script) : sortie « Sync » d'Ableton vers un port virtuel (IAC, loopMIDI, Windows MIDI Services) → Start / Stop / Continue / position / horloge pilotent le chrono ; Program Change n ou note C1+n → morceau n+1. Chrome / Edge.
 - Ableton Link : `tools/link-bridge.py` (`pip install aalink websockets`), à lancer sur le PC régie ; la page s'y connecte en local (ws://127.0.0.1:20809). Start = chrono, Stop = pause, avance calée sur les temps de Link.
