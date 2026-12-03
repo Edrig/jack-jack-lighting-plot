@@ -47,6 +47,9 @@
   // un seul message, valeur 127 (un « relâché » à 0 peut être lu par Live comme un second appui)
   // le bouton Play de Live, mappé sur un CC, est un interrupteur : 127 = lecture, 0 = arrêt (un seul mapping suffit)
   function remote(play){ var o = midiOut(); if (!o) return false; try { o.send([0xBF, 118, play ? 127 : 0]); } catch(e){ return false; } if (MIDI.log) MIDI.log((play ? 'Play' : 'Stop') + ' envoyé à Live (' + o.name + ', canal 16, CC 118 = ' + (play ? 127 : 0) + ')'); return true; }
+  // fermer proprement les ports à la fermeture / au rechargement de la page (certains pilotes MIDI virtuels supportent mal l'inverse)
+  function midiClose(){ if (!MIDI.acc) return; try { MIDI.acc.inputs.forEach(function(i){ i.onmidimessage = null; if (i.close) i.close(); }); MIDI.acc.outputs.forEach(function(o){ if (o.close) o.close(); }); } catch(e){} MIDI.inp = null; }
+  window.addEventListener('pagehide', midiClose);
   function midiInputs(){ var L = []; if (MIDI.acc) MIDI.acc.inputs.forEach(function(i){ L.push(i); }); return L; }
   function midiListen(name){ if (MIDI.inp){ MIDI.inp.onmidimessage = null; MIDI.inp = null; } if (!name || !MIDI.acc) return false;
     var i = midiInputs().filter(function(x){ return x.name === name; })[0]; if (!i) return false; MIDI.inp = i;
@@ -124,6 +127,7 @@
     el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🎛 Ableton Live (MIDI)');
     el('p', null, b, 'Sans rien installer d\'autre qu\'un port MIDI virtuel (IAC sur Mac, loopMIDI ou les ports virtuels de Windows MIDI Services sur PC) : dans Ableton, Préférences ▸ Link, Tempo & MIDI, sur ce port, activer « Sync » (et « Track » pour les numéros). Ableton envoie alors Start, Stop, Continue, la position et l\'horloge : la page suit lecture, pause, reprise et sauts, et affiche le tempo. Pour changer de numéro automatiquement, un clip MIDI par numéro envoie une note (C1 = numéro 1, C#1 = 2…) ou un Program Change. Chrome ou Edge uniquement.');
     var mr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), mb = el('button', { type: 'button' }, mr, 'Activer le MIDI'), sel = el('select', null, mr); sel.hidden = true;
+    var mo = el('button', { type: 'button', title: 'Oublier les ports MIDI : la page ne les ouvrira plus' }, mr, 'Couper le MIDI'); mo.onclick = function(){ lsx('slp-midi', null); lsx('slp-midi-out', null); midiClose(); sel.hidden = true; log.textContent = 'MIDI coupé : la page n\'ouvre plus aucun port.'; };
     var log = el('div', { 'class': 'slp-log' }, b, lsx('slp-midi') ? 'Entrée enregistrée : ' + lsx('slp-midi') : 'MIDI non activé.');
     function fillSel(){ sel.innerHTML = ''; el('option', { value: '' }, sel, '— aucune entrée —'); midiInputs().forEach(function(i){ var op = el('option', { value: i.name }, sel, i.name); if (i.name === lsx('slp-midi')) op.selected = true; }); sel.hidden = false; }
     mb.onclick = function(){ midiAccess().then(function(a){ fillSel(); a.onstatechange = fillSel; log.textContent = midiInputs().length ? 'Choisis l\'entrée qui reçoit Ableton. Les messages reçus s\'affichent ici.' : 'Aucune entrée MIDI : lance loopMIDI (ou IAC) puis réessaie.'; if (lsx('slp-midi')) midiListen(lsx('slp-midi')); }, function(e){ log.textContent = e.message || 'MIDI refusé.'; }); };
