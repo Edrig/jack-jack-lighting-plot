@@ -2152,7 +2152,8 @@
     return partSeal(val, by, pw).then(function(o){
       return fbx('/soirees/' + slug + '/' + PART, { method: 'PUT', body: o, etag: ifSt || undefined }).then(function(x){
         var f2 = r && r.f && r.f.v === 2 ? JSON.parse(JSON.stringify(r.f)) : { v: 2, salle: SHORT, parts: {} }; f2.parts[PART] = o; f2.salle = SHORT; locPut(slug, f2);
-        if (lsx('fbx-gh') === '1' && lsx('gh-token')) _gfGH(slug).then(function(g){ return _pfGH(slug, f2, g && g.sha, msg); }).catch(function(){});   // copie de secours GitHub (option)
+        // copie de secours GitHub (option) : à chaque enregistrement à la main, au plus toutes les 10 min pour l'enregistrement automatique (pas une version par modif dans le dépôt public)
+        var auto = / \(auto\)$/.test(msg || ''), gk = 'fbx-gh-at:' + slug; if (lsx('fbx-gh') === '1' && lsx('gh-token') && (!auto || Date.now() - (+lsx(gk) || 0) > 600000)){ lsx(gk, String(Date.now())); _gfGH(slug).then(function(g){ return _pfGH(slug, f2, g && g.sha, msg.replace(' (auto)', ' (copie de secours)')); }).catch(function(){}); }
         return { st: o.st, etag: x && x.etag }; }); }); }
   function api(path, opt){ opt = opt || {}; var h = { Accept: 'application/vnd.github+json' }, t = lsx('gh-token'); if (t) h.Authorization = 'Bearer ' + t; if (opt.body) h['Content-Type'] = 'application/json';
     return fetch('https://api.github.com/repos/' + GH + '/contents/' + path + (opt.method ? '' : (path.indexOf('?') < 0 ? '?' : '&') + 'ref=' + GHB), { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' })

@@ -1,0 +1,87 @@
+# Changelog
+
+Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
+
+## 2026-12-04
+
+### Dossier de soirée (PDF)
+- Une page par groupe : nom du groupe en grand, plan du plateau agrandi à gauche, input list et retours à droite, consignes, notes et setlist en bas.
+- Plan du plateau de chaque groupe : musiciens, instruments, pratos et retours. Les projecteurs n'y sont que si le groupe vient avec son lighteux.
+- Setlist longue : sur une page à part, juste après celle du groupe.
+- « Lumière : régie Toï Toï » (ou Jack Jack) au lieu de « régie maison ».
+- Depuis la page son, le dossier reprend aussi les consignes et la setlist du groupe.
+
+### Plan
+- Implantation sol et plateau son verrouillés par défaut : la palette (projecteurs, musicien, prato, aimant, lier) n'apparaît qu'avec « ✎ Modifier l'implantation ». Le choix est retenu pour chaque page.
+- Oops couvre toutes les données de la soirée : plan, son, setlist et consignes, horaires, focus, feuille de route. Revenir à un point s'ajoute lui-même à l'historique.
+- Plus de page « Consignes » sur le plan lumière : consignes, notes et setlist se font dans la Setlist.
+- Changements de plateau : les musiciens n'y apparaissent plus, seulement le matériel et le son.
+
+### Menus
+- Setlist : 💡 Lumière / 🎚 Son en haut du menu. Pages Toï Toï : bascule Lumière ↔ Son en bas du menu principal.
+
+### Démo
+- Musiciens, instruments, micros et retours replacés sur scène pour les 4 groupes (plus rien dans le public).
+- La visite guidée déverrouille le plan quand elle montre les outils de modification.
+
+### Ableton Live
+- Script PlanFeu en zip, avec tuto d'installation : [tools/live-remote](tools/live-remote/README.md). Lien de téléchargement aussi dans 🎵 Audio / Ableton.
+
+### Freebox
+- Copie de secours GitHub des soirées : à chaque enregistrement à la main, et au plus toutes les 10 min pour l'enregistrement automatique.
+
+## 2026-12-03
+
+### Soirée en direct et accès invités (Freebox)
+- Enregistrement automatique sur la Freebox environ 2 s après chaque modif ; les autres appareils ouverts sur la soirée la reçoivent tout de suite. Indicateur « ● en direct ».
+- Fusion fine des modifs faites en même temps sur plusieurs appareils (par projecteur, par groupe, par champ) ; une mise à jour reçue attend que tu aies fini de taper.
+- Accès invités temporaires par QR code : nom, durée (6 h à 7 jours), droits lumière et son (modifier, lire, aucun). Retrait immédiat ; à l'expiration, la soirée est effacée de l'appareil de l'invité.
+- Lumière et son chiffrés séparément sur la Freebox : le serveur n'envoie à un invité que ce qu'il peut voir et refuse ce qu'il ne peut pas modifier. Anciennes soirées converties à leur première ouverture par la régie.
+- Ctrl+F enregistre la soirée ouverte.
+
+### Mode concert
+- Widget toujours au premier plan (Chrome / Edge, Mac et Windows), puis widget détaché : fenêtre à part qui continue quand tu changes de page, 📌 premier plan, « Reprendre ici ».
+- Fade out du lecteur : bouton minuté (2 à 15 s, touche F) et fade programmé par morceau ; marche aussi sur iPhone / iPad.
+- 🍹 Punch : « On boit un punch ? » à tout le monde, avec une notification arc-en-ciel.
+- Changer de vue son ↔ lumière ne relance plus le concert.
+
+### Setlist
+- Modifications partagées en direct entre les appareils du salon de synchro (titres, consignes, repères, fades).
+- L'état de Live (piste, lecture, position, forme d'onde) s'affiche sur les autres appareils synchronisés.
+- Le tchat accepte P, Espace et les flèches.
+- Liaison directe avec Ableton Live (script PlanFeu) : numéro du morceau, position exacte même avec Warp, lecture / arrêt, forme d'onde (WAV, AIFF, MP3), clic sur la forme d'onde pour se déplacer dans Live.
+- Bloc consignes EN COURS / SUIVANTE avec compte à rebours, STANDBY à 10 s, GO à 3 s.
+
+### Son
+- 🧩 Patch soirée : une même source garde sa ligne d'un groupe à l'autre, les nouvelles prennent des entrées libres ; un maximum de lignes reste branché entre les groupes.
+- Cases 🎛 Lighteux et 🎚 Sondier par groupe ; 🖨 PDF du patch son pour le sondier. Le formulaire demande aux groupes s'ils viennent avec leur technicien.
+- Lecture des vraies fiches techniques : PATCH OUT en retours, DI et sortie ligne XLR, 48 V des statiques, texte illisible ignoré.
+- Toï Toï : 3 SM57 (SM58 sans grille en remplacement), 3 multis analogiques 8 voies.
+
+### Soirées et fiches
+- Passer de la lumière au son sans redemander le mot de passe ; fichier de soirée chiffré à garder sur l'appareil ; copie locale hors ligne ; suppression d'une soirée.
+- Fiche reçue : choix partie par partie (garder, prendre, fusionner), retour à ma version possible.
+- Recherche : sélection par ID façon console (101 thru 108, + et -) et combinée par nom (mac 250 & hd120).
+- Démo Toï Toï complète ; affichage revu pour téléphone et tablette, en portrait et en paysage.
+
+## 2026-12-02
+- Stockage régie sur la Freebox : soirées chiffrées, fiches et documents envoyés par les groupes (📥), notification ntfy à chaque fiche, stack Portainer.
+- Interface : rail des vues, frise de soirée, panneau Inspecteur / Oops / Calques, recherche Ctrl+K, lien plateau en lecture seule.
+- Recherche : groupings et familles grandMA3 ; un projecteur trouvé s'affiche sélectionné sur son plan.
+- Accès régie « Toï Toï seulement » ; chaque salle ne voit que ses soirées.
+- Sécurité : audit (échappements, validation des liens et fiches, mots de passe en session seulement, serveur Freebox durci, CSP partout).
+
+## 2026-12-01
+- Soirées : import de fiche, bibliothèque de groupes, formulaire groupe, conflits, mode concert, export console.
+- Accès régie : sans mot de passe, seulement le plan de base, les groupings et le patch.
+- Soirée vierge (🆕 Nouvelle), onglet Sol qui ouvre directement l'implantation du groupe.
+
+## 2026-11-30
+- Toï Toï : page plateau son séparée (input list, retours, stock, multis, stage boxes) ; changements de plateau (lignes laissées branchées, pré-câblées ou pré-installées).
+- Soirée multi-groupes, feuille de route, éléments permanents 📌.
+- Lumière : consignes et setlist par groupe, palette au doigt, adresse DMX libre proposée ; mode concert.
+- Lien partageable de l'implantation, QR code, fiche technique PDF, focus éditable, mode hors ligne.
+- Éditeur du grill, CSV patch + focus, export MVR grandMA3 (décor 3D de la salle), groupings console.
+
+## 2026-09
+- Première version du plan de feux interactif du Jack Jack.

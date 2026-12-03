@@ -21,6 +21,7 @@ Site statique (GitHub Pages, dépôt **public**) : plans feu et outils de régie
 2. Régénérer le formulaire Jack Jack : `python3 tools/build-groupe-jj.py`. **Ne jamais modifier `groupe.html` à la main**, seulement `toitoi/groupe.html`.
 3. Incrémenter la version du cache dans `sw.js` (`plans-vNN`). Ajouter dans `CORE` tout nouveau fichier nécessaire hors ligne.
 4. Tester avant de pousser (voir plus bas).
+5. Mettre à jour `CHANGELOG.md` : une ligne par changement visible, sous la date du jour (la plus récente en haut), en français simple.
 
 ## Architecture
 

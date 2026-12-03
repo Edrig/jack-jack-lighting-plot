@@ -1,5 +1,7 @@
 # Plans feu — Jack Jack et Toï Toï Le Zinc
 
+Nouveautés : voir le [changelog](CHANGELOG.md).
+
 Plans feu interactifs (grill + sol, patch DMX) et outils de régie pour les soirées concerts du **Jack Jack** et du **Toï Toï Le Zinc**. Le site est statique, hébergé sur GitHub Pages, installable sur téléphone et utilisable sans réseau.
 
 | Page | Adresse |
