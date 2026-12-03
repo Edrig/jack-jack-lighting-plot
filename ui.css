@@ -187,3 +187,5 @@ body.sh:has(#sc) #shRail{display:none}
   .sh .title-main{font-size:18px}
   .sh .title-sub,.sh .title-meta,.sh-k kbd{display:none}
 }
+
+.sh-net{font:11px var(--fn,monospace);padding:3px 8px;border-radius:10px;white-space:nowrap}.sh-net:empty{display:none}.sh-net.ok{color:#1A6B1A;background:rgba(26,107,26,.08)}.sh-net.wa{color:#8A5A00;background:rgba(240,180,76,.25)}.sh-net.ko{color:#fff;background:#C62828;font-weight:600}

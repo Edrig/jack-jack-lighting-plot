@@ -86,7 +86,9 @@
 
   /* ── 2. input list et retours ── */
   var D = load();
-  function blank(){ return { inputs: [], mixes: (C.mixes || []).map(function(m, i){ return { n: i + 1, who: '', spk: '' }; }) }; }
+  function blank(){ return { inputs: [], mixes: (C.mixes || []).map(function(m, i){ return { n: i + 1, who: '', spk: '', want: '', out: '' }; }), outs: outsDef() }; }
+  // sorties console par défaut (façade, subs) ; les retours y sont ajoutés automatiquement
+  function outsDef(){ return (C.outs || [['Façade G / D', 'Main L / R'], ['Subs', 'Matrix 1']]).map(function(o){ return { n: o[0], dest: o[1] }; }); }
   function load(){ try { var d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.inputs) return d; } catch(e){} return blank(); }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){} check(); }
   window.SON = { get: function(){ return D; }, put: function(v){ try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch(e){} } };
@@ -100,6 +102,8 @@
   var warn = el('div', { 'class': 'son-warn' }, wrap);
   el('h3', { 'class': 'son-h' }, wrap, 'Retours');
   var mixBox = el('div', { style: 'overflow-x:auto' }, wrap);
+  el('h3', { 'class': 'son-h' }, wrap, 'Sorties console');
+  var outBox = el('div', { style: 'overflow-x:auto' }, wrap);
   var nav = $('.nav'); if (nav){ var a = el('a', { href: '#son' }); a.textContent = 'Son'; var pa = nav.querySelector('a[href="#patch"]'); nav.insertBefore(a, pa); }
   el('style', null, document.head).textContent = [
     '.son-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}',
@@ -155,15 +159,28 @@
       var tx = el('td', { 'class': 'x' }, tr), bx = el('button', { type: 'button', title: 'Supprimer la ligne' }, tx); bx.textContent = '✕'; bx.onclick = function(){ D.inputs.splice(i, 1); save(); render(); };
     });
     mixBox.innerHTML = '';
-    var m = el('table', null, mixBox); m.innerHTML = '<thead><tr><th>Ligne</th><th>Pour</th><th>Enceinte(s)</th></tr></thead>';
+    var m = el('table', null, mixBox); m.innerHTML = '<thead><tr><th>Ligne</th><th>Pour</th><th>Enceinte(s)</th><th>Ce qu\'il veut entendre</th><th>Sortie console</th></tr></thead>';
     var mb = el('tbody', null, m);
     D.mixes.forEach(function(x){
       var tr = el('tr', null, mb); el('td', { 'class': 'n' }, tr).textContent = x.n;
       var a = el('input', { placeholder: 'ex. chant lead' }, el('td', null, tr)); a.value = x.who || ''; a.oninput = function(){ x.who = a.value; save(); if (PL.items.some(function(it){ return it.mix === x.n; })) plDraw(); };
-      var s = el('select', null, el('td', null, tr)); opt(s, [''].concat(C.wedgeOpts), x.spk); s.onchange = function(){ x.spk = s.value; save(); };
+      var s = el('select', null, el('td', null, tr)); opt(s, [''].concat(C.wedgeOpts, ['In-ear (IEM)', 'Side fill']), x.spk); s.onchange = function(){ x.spk = s.value; save(); renderOuts(); };
+      var wnt = el('input', { placeholder: 'ex. sa voix, un peu de guitare, kick' }, el('td', null, tr)); wnt.value = x.want || ''; wnt.oninput = function(){ x.want = wnt.value; save(); };
+      var ou = el('input', { placeholder: 'Aux ' + x.n }, el('td', null, tr)); ou.value = x.out || ''; ou.oninput = function(){ x.out = ou.value; save(); renderOuts(); };
     });
+    renderOuts();
     check();
   }
+  // sorties : façade, subs, puis une par retour utilisé (sortie console = celle choisie, sinon Aux n)
+  function outsAll(){ if (!D.outs) D.outs = outsDef(); return D.outs.map(function(o){ return { n: o.n, dest: o.dest, own: o }; })
+      .concat(D.mixes.filter(function(x){ return x.who || x.spk || x.want; }).map(function(x){ return { n: 'Retour ' + x.n + (x.who ? ' · ' + x.who : ''), dest: x.out || 'Aux ' + x.n, spk: x.spk }; })); }
+  function renderOuts(){ outBox.innerHTML = ''; var t = el('table', null, outBox); t.innerHTML = '<thead><tr><th>#</th><th>Sortie</th><th>Sortie console</th><th>Enceinte(s)</th><th></th></tr></thead>'; var tb = el('tbody', null, t);
+    outsAll().forEach(function(o, i){ var tr = el('tr', null, tb); el('td', { 'class': 'n' }, tr).textContent = i + 1;
+      if (o.own){ var a = el('input', null, el('td', null, tr)); a.value = o.n; a.oninput = function(){ o.own.n = a.value; save(); }; var b = el('input', null, el('td', null, tr)); b.value = o.dest || ''; b.oninput = function(){ o.own.dest = b.value; save(); }; el('td', null, tr);
+        var tx = el('td', { 'class': 'x' }, tr), bx = el('button', { type: 'button', title: 'Supprimer la sortie' }, tx); bx.textContent = '✕'; bx.onclick = function(){ D.outs.splice(D.outs.indexOf(o.own), 1); save(); renderOuts(); }; }
+      else { el('td', null, tr).textContent = o.n; el('td', null, tr).textContent = o.dest; el('td', null, tr).textContent = o.spk || ''; el('td', null, tr); } });
+    var add = el('button', { type: 'button', style: 'margin-top:6px;font:11px var(--fn,monospace);border:1px solid var(--ink);background:var(--paper);padding:3px 8px;cursor:pointer' }, outBox, '+ Sortie');
+    add.onclick = function(){ D.outs.push({ n: '', dest: '' }); save(); renderOuts(); var ins = outBox.querySelectorAll('tbody tr input'); var last = ins[ins.length - 2]; if (last) last.focus(); }; }
   function check(){
     var used = {}, ko = [], info = [];
     D.inputs.forEach(function(r){ if (r.mic) used[r.mic] = (used[r.mic] || 0) + 1; });
@@ -193,8 +210,27 @@
   btn('+ Ligne', function(){ var f = freeDL(null) || [C.boxes[0][0], '']; D.inputs.push({ src: '', mic: '', pied: '', ph: false, sb: f[0], 'in': f[1], note: '' }); save(); render(); var ins = tblBox.querySelectorAll('tbody tr:last-child input'); if (ins[0]) ins[0].focus(); });
   function nextIn(sb){ var u = D.inputs.filter(function(r){ return r.sb === sb; }).map(function(r){ return +r['in']; }); for (var i = 1; i < 99; i++) if (u.indexOf(i) < 0) return i; return ''; }
   btn('Modèle groupe rock', function(){ if (D.inputs.length) return; D.inputs = C.template.map(function(r, i){ return { src: r[0], mic: r[1], pied: r[2], ph: !!r[3], sb: C.boxes[0][0], 'in': i + 1, note: '' }; }); save(); render(); }, 'Remplit une input list type (seulement si la liste est vide)');
+  // modèles d'instruments : ajoutent leurs lignes à l'input list (micros de la salle quand ils existent)
+  var PRESETS = [
+    ['Batterie 4 micros', [['Grosse caisse', 'Shure Beta 52', 'Batterie'], ['Caisse claire', 'Shure SM57', 'Petit'], ['OH jardin', 'Audio-Technica AE3000', 'Grand', 1], ['OH cour', 'Audio-Technica AE3000', 'Grand', 1]]],
+    ['Batterie 5 micros', [['Grosse caisse', 'Shure Beta 52', 'Batterie'], ['Caisse claire', 'Shure SM57', 'Petit'], ['Tom basse', 'Sennheiser E604', 'Pince'], ['OH jardin', 'Audio-Technica AE3000', 'Grand', 1], ['OH cour', 'Audio-Technica AE3000', 'Grand', 1]]],
+    ['Batterie 7 micros', [['Grosse caisse', 'Shure Beta 52', 'Batterie'], ['Caisse claire', 'Shure SM57', 'Petit'], ['Charleston', 'Shure SM81', 'Petit', 1], ['Tom', 'Sennheiser E604', 'Pince'], ['Tom basse', 'Sennheiser E604', 'Pince'], ['OH jardin', 'Audio-Technica AE3000', 'Grand', 1], ['OH cour', 'Audio-Technica AE3000', 'Grand', 1]]],
+    ['Basse (DI + ampli)', [['Basse DI', 'DI Radial J48 mono', 'Sans', 1], ['Basse ampli', 'Sennheiser E906', 'Petit']]],
+    ['Guitare électrique', [['Guitare', 'Sennheiser E906', 'Petit']]],
+    ['Guitare acoustique', [['Guitare acoustique', 'DI Radial J48 mono', 'Sans', 1]]],
+    ['Claviers stéréo', [['Clavier G', 'DI Radial J48 stéréo', 'Sans', 1], ['Clavier D', 'DI Radial J48 stéréo', 'Sans', 1]]],
+    ['DJ / platines', [['DJ G', 'DI Radial ProD2 stéréo', 'Sans'], ['DJ D', 'DI Radial ProD2 stéréo', 'Sans']]],
+    ['Ordinateur / pistes', [['Pistes G', 'DI Radial ProD2 stéréo', 'Sans'], ['Pistes D', 'DI Radial ProD2 stéréo', 'Sans']]],
+    ['Voix', [['Chant', 'Shure SM58', 'Grand']]],
+    ['Voix (chœur)', [['Chœur', 'Shure SM58', 'Grand']]]
+  ].concat(C.presets || []);
+  var ps = el('select', { title: 'Ajouter les lignes d\'un instrument à l\'input list', style: 'font:11px var(--fn,monospace);border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:3px 4px' }, bar);
+  ps.innerHTML = '<option value="">+ Instrument…</option>' + PRESETS.map(function(p, i){ return '<option value="' + i + '">' + esc(p[0]) + '</option>'; }).join('');
+  ps.onchange = function(){ var p = PRESETS[+ps.value]; ps.value = ''; if (!p) return;
+    p[1].forEach(function(q){ var f = freeDL(null) || [C.boxes[0][0], ''], has = MICS.indexOf(q[1]) >= 0; D.inputs.push({ src: q[0], mic: has ? q[1] : '', pied: q[2] || '', ph: !!q[3], sb: f[0], 'in': f[1], note: has ? '' : q[1] }); });
+    save(); render(); if (window.toast) window.toast('« ' + p[0] + ' » : ' + p[1].length + ' ligne' + (p[1].length > 1 ? 's' : '') + ' ajoutée' + (p[1].length > 1 ? 's' : '') + '.'); };
   var COLS = ['n', 'source', 'micro_di', 'pied', 'phantom_48v', 'stage_box', 'entree', 'multi', 'paire', 'remarque'];
-  btn('⬇ CSV', function(){ var L = [csvLine(COLS)].concat(D.inputs.map(function(r, i){ return csvLine([i + 1, r.src, r.mic, r.pied, r.ph ? 'oui' : '', r.sb, r['in'], r.mu ? multiName(r.mu) : '', r.mu ? r.pa : '', r.note]); }), ['', csvLine(['ligne_retour', 'pour', 'enceinte'])], D.mixes.map(function(x){ return csvLine([x.n, x.who, x.spk]); }));
+  btn('⬇ CSV', function(){ var L = [csvLine(COLS)].concat(D.inputs.map(function(r, i){ return csvLine([i + 1, r.src, r.mic, r.pied, r.ph ? 'oui' : '', r.sb, r['in'], r.mu ? multiName(r.mu) : '', r.mu ? r.pa : '', r.note]); }), ['', csvLine(['ligne_retour', 'pour', 'enceinte', 'contenu', 'sortie'])], D.mixes.map(function(x){ return csvLine([x.n, x.who, x.spk, x.want || '', x.out || '']); }));
     csvDownload((C.file || 'input_list') + '.csv', L); }, 'Input list + retours en CSV');
   var fi = el('input', { type: 'file', accept: '.csv,text/csv', style: 'display:none' }, document.body);
   btn('⬆ CSV', function(){ fi.click(); }, 'Charger une input list (colonnes source, micro_di, pied, phantom_48v, stage_box, entree, remarque)');
@@ -203,7 +239,7 @@
     var ix = {}; COLS.forEach(function(c){ ix[c] = h.indexOf(c); }); if (ix.source < 0) ix.source = h.findIndex(function(x){ return /source|instrument/.test(x); });
     if (ix.source < 0) return;
     var out = [], mix = false;
-    rows.slice(1).forEach(function(r){ if (/^ligne_retour/i.test(r[0] || '')){ mix = true; return; } if (mix){ var m = D.mixes.find(function(x){ return String(x.n) === String(r[0]); }); if (m){ m.who = r[1] || ''; m.spk = r[2] || ''; } return; }
+    rows.slice(1).forEach(function(r){ if (/^ligne_retour/i.test(r[0] || '')){ mix = true; return; } if (mix){ var m = D.mixes.find(function(x){ return String(x.n) === String(r[0]); }); if (m){ m.who = r[1] || ''; m.spk = r[2] || ''; m.want = r[3] || ''; m.out = r[4] || ''; } return; }
       function g(c){ return ix[c] >= 0 ? (r[ix[c]] || '').trim() : ''; } if (!g('source') && !g('micro_di')) return;
       var o = { src: g('source'), mic: g('micro_di'), pied: g('pied'), ph: /^(oui|x|1|yes|48)/i.test(g('phantom_48v')), sb: g('stage_box'), 'in': g('entree') ? +g('entree') : '', note: g('remarque') }; var mm = multis().filter(function(m){ return (m.lbl || '').toLowerCase() === g('multi').toLowerCase(); })[0]; if (mm){ o.mu = mm.uid; o.pa = +g('paire') || ''; } out.push(o); });
     D.inputs = out; save(); render(); }; rd.readAsText(f, 'utf-8'); fi.value = ''; };
@@ -365,7 +401,7 @@
   var MICRE = /\b(sm ?5[78]|beta ?(52|56|57|58|91a?|98)|e ?6\d\d|e ?9\d\d|md ?421|md ?441|c ?414|km ?18\d|sm ?81|sm ?94|ae ?3000|atm ?350|m ?88|d ?112|d ?6|i ?5|di(\b| ?box| ?stéréo| ?stereo| ?mono)|j48|prod2|ksm\w*|neumann \w+|akg \w+|audix \w+)\b/i;
   var STANDRE = /\b(grand|petit|court|long|tall|short|boom|perche|pince|clip|sans|none)\b/i;
   function riderParse(txt){
-    var ins = [], wedges = 0, seen = {}, mus = [], pwr = 0;
+    var ins = [], wedges = 0, seen = {}, mus = [], pwr = 0, mixc = [];
     String(txt || '').split(/\r?\n/).forEach(function(l){ var raw = l.trim(); if (!raw) return;
       // « - Prénom : Chant lead + Guitare 2 (ampli…) » : un musicien et ses instruments
       var mm = /^[-–•*]\s*([^:]{2,40}?)\s*:\s*(.+)$/.exec(raw);
@@ -374,10 +410,14 @@
       if (!mm && ma && !musIns(ma[1]) && !/\b(son|sondier|régie|lumière|technique)\b/i.test(ma[2]) && ma[2].length < 60){ var it3 = musIns(ma[2]); if (it3){ mus.push([ma[1], it3, false]); return; } }
       if (mm && !musIns(mm[1])){ var it2 = musIns(mm[2]); if (it2){ mus.push([mm[1].replace(/\s*[«"“][^»"”]*[»"”]\s*/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24), it2, /simulat|modél|kemper|helix|quad ?cortex|axe ?fx/i.test(mm[2])]); return; } }
       var pw = raw.match(/\b16 ?a\b/gi); if (pw && raw.replace(/\b16 ?a\b/gi, '').trim().length < 3){ pwr += pw.length; return; }
+      // « Retour 2 (guitare) : sa voix + guitare », « Mix 1 : chant lead, kick » : contenu d'un retour
+      var mc = /^(?:retours?|wedges?|mix|monitors?|ears?|iem|in[- ]?ears?)\s*(?:n°|#)?\s*(\d{1,2})\s*(?:\(([^)]{1,40})\))?\s*[:\-–]\s*(.{2,140})$/i.exec(raw);
+      if (mc){ mixc.push({ n: +mc[1], who: (mc[2] || '').trim(), want: mc[3].trim() }); wedges = Math.max(wedges, +mc[1]); return; }
       var w = /(\d+)\s*[x×]?\s*(retours?|wedges?|monitors?|mix(es)?\s*retour|ears?|iem)/i.exec(raw) || /(retours?|wedges?|monitors?)\s*[:x×]?\s*(\d+)/i.exec(raw);
       if (w && !/^\s*(\d+)\s*[\.\)\-–:|\t]/.test(raw)){ wedges = Math.max(wedges, +(w[1] && /^\d+$/.test(w[1]) ? w[1] : w[2])); return; }
       var m = /^\s*(?:ch\.?|in(?:put)?|n°|#)?\s*(\d{1,2})\s*[\.\)\-–:|\t ]\s*(.+)$/i.exec(raw); if (!m) return;   // une entrée = une ligne numérotée
       var rest = m[2]; if (/^[x×]\s/i.test(rest)) return;   // « 3 x Pieds de micro » : une quantité, pas une entrée
+      if (/\b\d{1,2}\s*[:'’]\s*\d{2}\b/.test(rest) && !MICRE.test(rest) && !EN.some(function(x){ return x[0].test(rest); })) return;   // « 2. Titre 4:10 » : un morceau de setlist
       var cols0 = rest; if (!EN.some(function(x){ return x[0].test(cols0); }) && !MICRE.test(cols0) && /\b(façade|table|pieds?|câbles?|musicien\w*|multipaire|retours?|console|loge|catering|repas|entrées)\b/i.test(cols0)) return;
       var cols = rest.split(/\t|\s+[-–|;]\s+|;|\|| {2,}/).map(function(c){ return c.trim(); }).filter(Boolean), src = cols[0] || rest;
       var tr = EN.filter(function(x){ return x[0].test(src); })[0], name = tr ? tr[1] : src.replace(/\s+/g, ' ').slice(0, 30);
@@ -393,7 +433,7 @@
     var sing = mus.filter(function(m){ return /Chant/.test(m[1]); }), gen = ins.filter(function(r){ return /^Chant( \d)?$/.test(r.src); });
     if (sing.length && gen.length === sing.length) gen.forEach(function(r, k){ var m = sing[k], o = m[1].replace(/\s*\+?\s*Chant\s*\+?\s*/, '').split(' + ')[0];
       r.src = (o ? 'Chœur ' + o.toLowerCase() : (k ? 'Chœur' : 'Chant lead')) + ' (' + m[0] + ')'; });
-    return { inputs: ins, wedges: wedges, mus: mus, pwr: pwr };
+    return { inputs: ins, wedges: wedges, mus: mus, pwr: pwr, mixc: mixc };
   }
   // instruments d'un musicien, avec les noms des icônes du plan (Chant, Guitare, Basse, Batterie, Clavier…)
   function musIns(t){ var L = [[/chant|voix|vocal|lead|mc\b/i, 'Chant'], [/contrebasse/i, 'Contrebasse'], [/basse|bass/i, 'Basse'], [/guitare|guitar|gtr/i, 'Guitare'], [/batterie|drums?|fûts/i, 'Batterie'], [/clavier|piano|synth|keys/i, 'Clavier'], [/machines?|dj|sampler|ordi/i, 'Machines'], [/trompette|sax|cuivre|trombone/i, 'Cuivres'], [/violon/i, 'Violon'], [/percu/i, 'Percussions'], [/banjo/i, 'Banjo']];
@@ -410,6 +450,7 @@
   function riderApply(p, replace){
     var SG = window.STAGE_GEOM || {}, cx = VB.x + VB.width / 2, up = SG.up || VB.y + VB.height * .29, mid = SG.mid || VB.y + VB.height * .52, front = SG.front || VB.y + VB.height * .8;
     if (replace){ PL.items = PL.items.filter(function(it){ return it.perm; }); D.inputs = []; }
+    (p.mixc || []).forEach(function(q){ var x = D.mixes.filter(function(m){ return m.n === q.n; })[0]; if (!x) return; if (q.who) x.who = q.who; x.want = q.want; });
     var has = function(t){ return PL.items.some(function(it){ return it.t === t; }); }, any = function(re){ return p.inputs.some(function(r){ return re.test(r.src); }); };
     if (any(/Grosse caisse|Caisse claire|Charleston|Tom|OH/) && !has('s_drum')) addEl('s_drum', cx, up);
     if (any(/^Basse/) && !has('s_bass')) addEl('s_bass', cx - 170, up + 30);   // plateau serré : les subs sont en avant-scène jardin et cour
@@ -443,8 +484,8 @@
   rp.innerHTML = '<textarea placeholder="Colle ici l\'input list de la fiche technique ou du rider du groupe (une ligne par entrée, numérotée).&#10;1 Kick - Beta 52&#10;2 Snare - SM57&#10;3 Bass DI&#10;…&#10;4 retours"></textarea><div class="rp-out"></div>';
   var rta = rp.querySelector('textarea'), rout = rp.querySelector('.rp-out');
   // fiche en PDF : le texte est lu sur l'appareil (pdf.js), rien n'est envoyé
-  var pdfRow = el('div', { style: 'display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap' }), pdfIn = el('input', { type: 'file', accept: 'application/pdf,.pdf', style: 'display:none' }, pdfRow), pdfB = el('button', { type: 'button' }, pdfRow), pdfS = el('span', { style: 'font:11px var(--fn,monospace);color:var(--ink-light)' }, pdfRow);
-  pdfB.textContent = '📎 Choisir le PDF de la fiche'; pdfS.textContent = 'ou glisse le PDF ici, ou colle le texte dessous'; rp.insertBefore(pdfRow, rta);
+  var pdfRow = el('div', { style: 'display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap' }), pdfIn = el('input', { type: 'file', accept: 'application/pdf,.pdf,image/*', style: 'display:none' }, pdfRow), pdfB = el('button', { type: 'button' }, pdfRow), pdfS = el('span', { style: 'font:11px var(--fn,monospace);color:var(--ink-light)' }, pdfRow);
+  pdfB.textContent = '📎 Choisir la fiche (PDF ou photo)'; pdfS.textContent = 'ou glisse le fichier ici, ou colle le texte dessous'; rp.insertBefore(pdfRow, rta);
   var ROOTJS = ((document.querySelector('script[src*="son.js"]') || {}).src || '').replace(/son\.js[^/]*$/, ''), PDFJS = null;
   function pdfjs(){ if (PDFJS) return PDFJS; var v = ROOTJS + 'vendor/pdfjs/'; PDFJS = import(v + 'pdf.min.mjs').then(function(m){ m.GlobalWorkerOptions.workerSrc = v + 'pdf.worker.min.mjs'; return m; }); return PDFJS; }
   function pdfText(file){ return file.arrayBuffer().then(function(buf){ return pdfjs().then(function(m){ return m.getDocument({ data: new Uint8Array(buf) }).promise; }); }).then(function(doc){
@@ -453,8 +494,17 @@
       return Object.keys(rows).sort(function(a, b){ return b - a; }).map(function(y){ var r = rows[y].sort(function(a, b){ return a.transform[4] - b.transform[4]; }), out = '', end = null;
         r.forEach(function(it){ var x = it.transform[4]; if (end != null) out += x - end > 12 ? '  ' : (x - end > 1 ? ' ' : ''); out += it.str; end = x + (it.width || 0); }); return out.replace(/\s+$/, ''); }).join('\n'); }));
     return Promise.all(pages).then(function(t){ return t.join('\n'); }); }); }
-  function pdfLoad(f){ if (!f || !/pdf/i.test(f.type + f.name)) return; if (f.size > 25e6){ pdfS.textContent = 'PDF trop lourd (25 Mo max).'; return; } pdfS.textContent = 'Lecture de « ' + f.name + ' »…';
-    pdfText(f).then(function(t){ rta.value = t; rta.oninput(); pdfS.textContent = '« ' + f.name + ' » lu : vérifie le résumé, puis importe.'; }, function(){ pdfS.textContent = 'PDF illisible (scanné ?) : copie l\'input list à la main.'; }); }
+  // fiche scannée ou photo : lecture de l'image (OCR, sur l'appareil)
+  var OCRP = null;
+  function ocrLib(){ if (OCRP) return OCRP; OCRP = new Promise(function(ok, ko){ if (window.OCR) return ok(window.OCR); var sc = document.createElement('script'); sc.src = ROOTJS + 'ocr.js'; sc.onload = function(){ ok(window.OCR); }; sc.onerror = function(){ OCRP = null; ko(); }; document.head.appendChild(sc); }); return OCRP; }
+  function ocrLoad(f){ pdfS.textContent = '« ' + f.name + ' » : texte dessiné ou scanné, lecture de l\'image (OCR)… la première fois, ça peut prendre 30 s.';
+    return ocrLib().then(function(O){ return O.read(f, { pdfjs: pdfjs, progress: function(t){ pdfS.textContent = '« ' + f.name + ' » : OCR, ' + t; } }); }).then(function(t){
+      if (!t || t.length < 20){ pdfS.textContent = 'Rien de lisible dans « ' + f.name + ' » : copie l\'input list à la main.'; return; }
+      rta.value = t; rta.oninput(); pdfS.textContent = '« ' + f.name + ' » lu par OCR : relis bien le texte (erreurs de lecture possibles), puis importe.'; }, function(){ pdfS.textContent = 'OCR impossible sur cet appareil : copie l\'input list à la main.'; }); }
+  function pdfLoad(f){ if (!f) return; if (f.size > 25e6){ pdfS.textContent = 'Fichier trop lourd (25 Mo max).'; return; }
+    if (/^image\//.test(f.type)) return ocrLoad(f);
+    if (!/pdf/i.test(f.type + f.name)) return; pdfS.textContent = 'Lecture de « ' + f.name + ' »…';
+    pdfText(f).then(function(t){ if (t.replace(/\s+/g, '').length < 40) return ocrLoad(f); rta.value = t; rta.oninput(); pdfS.textContent = '« ' + f.name + ' » lu : vérifie le résumé, puis importe.'; }, function(){ ocrLoad(f); }); }
   pdfB.onclick = function(){ pdfIn.click(); }; pdfIn.onchange = function(){ pdfLoad(pdfIn.files[0]); pdfIn.value = ''; };
   rp.addEventListener('dragover', function(e){ e.preventDefault(); }); rp.addEventListener('drop', function(e){ e.preventDefault(); pdfLoad(e.dataTransfer && e.dataTransfer.files[0]); });
   rb.onclick = function(){ rp.classList.toggle('open'); if (rp.classList.contains('open')) rta.focus(); };
@@ -512,8 +562,10 @@
     if (!D.inputs.length && !D.mixes.some(function(x){ return x.who || x.spk; })) return '';
     var h = '<h2>Input list</h2><table><thead><tr><th>#</th><th>Source</th><th>Micro / DI</th><th>Pied</th><th>48 V</th><th>Stage box</th><th>Entrée</th><th>Multi</th><th>Remarque</th></tr></thead><tbody>';
     D.inputs.forEach(function(r, i){ h += '<tr><td>' + (i + 1) + '</td><td>' + esc(r.src) + '</td><td>' + esc(r.mic) + '</td><td>' + esc(r.pied) + '</td><td>' + (r.ph ? '48 V' : '') + '</td><td>' + esc(r.sb) + '</td><td>' + esc(r['in']) + '</td><td>' + (r.mu ? esc(r.mun || multiName(r.mu) || 'multi') + ' · ' + esc(r.pa) : '') + '</td><td>' + esc(r.note) + '</td></tr>'; });
-    h += '</tbody></table><h2>Retours</h2><table><thead><tr><th>Ligne</th><th>Pour</th><th>Enceinte(s)</th></tr></thead><tbody>';
-    D.mixes.forEach(function(x){ h += '<tr><td>' + x.n + '</td><td>' + esc(x.who) + '</td><td>' + esc(x.spk) + '</td></tr>'; });
+    h += '</tbody></table><h2>Retours</h2><table><thead><tr><th>Ligne</th><th>Pour</th><th>Enceinte(s)</th><th>Ce qu\'il veut entendre</th><th>Sortie console</th></tr></thead><tbody>';
+    D.mixes.forEach(function(x){ if (!(x.who || x.spk || x.want)) return; h += '<tr><td>' + x.n + '</td><td>' + esc(x.who) + '</td><td>' + esc(x.spk) + '</td><td>' + esc(x.want || '') + '</td><td>' + esc(x.out || 'Aux ' + x.n) + '</td></tr>'; });
+    h += '</tbody></table><h2>Sorties console</h2><table><thead><tr><th>Sortie</th><th>Sortie console</th></tr></thead><tbody>';
+    (D.outs || outsDef()).forEach(function(o){ h += '<tr><td>' + esc(o.n) + '</td><td>' + esc(o.dest) + '</td></tr>'; });
     return h + '</tbody></table>' + (d0 ? '' : '<div class="note">' + esc(warn.textContent) + '</div>');
   };
 })();

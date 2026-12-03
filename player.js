@@ -259,6 +259,12 @@
       if (auto && !(C.extOn && C.extOn())){ a.play().then(function(){ ctx.setClock(Date.now() - a.currentTime * 1000); ctx.send(); }, function(){}); } }); }
   function unmount(){ if (!C) return; cancelAnimationFrame(C.raf); if (C.wv) C.wv.remove(); clearInterval(C.tm); C.a.pause(); if (C.url) URL.revokeObjectURL(C.url); document.removeEventListener('keydown', C.key, true); if (C.bar) C.bar.remove(); MIDI.h = null; LK.h = null; LV.h = null; C = null; }
 
+  // setlist : site gardé hors ligne aussi depuis cette page, et état du réseau visible en permanence
+  try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register(location.pathname.replace(/[^\/]*$/, '') + 'sw.js').catch(function(){}); } catch(e){}
+  function netPill(){ var n = document.getElementById('slp-net'); if (!n){ n = el('div', { id: 'slp-net', role: 'status' }, document.body); }
+    var off = !navigator.onLine; n.hidden = !off; n.textContent = off ? '● Hors ligne : setlist, pistes et chrono marchent, la synchro entre appareils reprendra avec le réseau' : ''; }
+  css.textContent += '#slp-net{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:400;background:#C62828;color:#fff;font:600 12px var(--fn,monospace);padding:6px 12px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.4)}';
+  window.addEventListener('online', netPill); window.addEventListener('offline', netPill); document.addEventListener('DOMContentLoaded', netPill);
   window.SLP = { mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
   document.addEventListener('DOMContentLoaded', function(){ var d = document.getElementById('d-play'); if (!d) return;
     var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio (lecture en mode concert) et synchro Ableton Live' }); b.textContent = '🎵 Audio / Ableton'; b.onclick = panel; d.parentNode.insertBefore(b, d); });

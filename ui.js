@@ -125,6 +125,13 @@
     var top = el('div', { 'class': 'sh-top' }), meta = $('.title-meta', tb); tb.insertBefore(top, meta || null);
     var kb = el('button', { type: 'button', 'class': 'sh-k', title: 'Chercher une vue, une action, un groupe, un projecteur (Ctrl+K)' }, top); kb.innerHTML = svg('find') + '<span>Chercher…</span><kbd>Ctrl K</kbd>'; kb.onclick = palette;
     if (!VIS() && X && !SON){ var pb = el('button', { type: 'button', 'class': 'sh-b', title: 'Lien en lecture seule pour l\'équipe plateau : implantation de chaque groupe, sans rien pouvoir modifier' }, top, 'Lien plateau'); pb.onclick = roLink; }
+    // état du réseau et de la Freebox, toujours visible (les modifications restent sur l'appareil hors ligne)
+    var np = el('span', { 'class': 'sh-net', role: 'status' }, top);
+    var netUpd = function(){ var off = !navigator.onLine; if (off){ np.className = 'sh-net ko'; np.textContent = '● Hors ligne'; np.title = 'Pas de réseau : tout reste consultable, les modifications restent sur cet appareil. ☁, liens et synchro reprendront avec le réseau.'; return; }
+      if (!X || !X.fbxPing || VIS()){ np.className = 'sh-net'; np.textContent = ''; return; }
+      X.fbxPing().then(function(ok){ if (ok === null){ np.className = 'sh-net'; np.textContent = ''; return; }
+        np.className = 'sh-net ' + (ok ? 'ok' : 'wa'); np.textContent = ok ? '☁ Freebox' : '☁ Freebox injoignable'; np.title = ok ? 'Freebox joignable : soirées ☁ et boîte de réception à jour.' : 'La Freebox ne répond pas : les soirées ☁ ne se mettent pas à jour, le travail reste sur cet appareil.'; }); };
+    window.addEventListener('online', netUpd); window.addEventListener('offline', netUpd); setInterval(netUpd, 60000); setTimeout(netUpd, 1500);
     if (!VIS()){
       var sm = menu('Partager ▾'); sm.s.className = 'sh-b go'; top.appendChild(sm.d);
       [['share', '🔗 Lien du plan (régie)'], ['fiche', '📄 Fiche technique PDF'], ['form', '✉ Formulaire à envoyer au groupe']].forEach(function(x){ var b = el('button', { type: 'button' }, sm.b, x[1]); b.onclick = function(){ sm.d.removeAttribute('open'); fire(x[0]); }; });
@@ -140,6 +147,13 @@
     var r = el('div', { 'class': 'sh-row' }, bd), c = el('button', { type: 'button', 'class': 'sh-b go' }, r, 'Copier le lien'); c.onclick = function(){ copy(f.url, 'Lien du formulaire de la soirée copié.'); };
     var op = el('a', { 'class': 'sh-b', href: f.url, target: '_blank', rel: 'noopener' }, r, 'Ouvrir');
     if (navigator.share){ var s = el('button', { type: 'button', 'class': 'sh-b' }, r, 'Partager…'); s.onclick = function(){ navigator.share({ url: f.url }).catch(function(){}); }; } }
+  function shiftDlg(){ var bd = modal('Décaler la soirée');
+    el('p', null, bd, 'Tous les horaires bougent du même écart : balances, sets et feuille de route. Les heures qui passent minuit sont gérées.');
+    var r = el('div', { 'class': 'sh-row', style: 'align-items:center;flex-wrap:wrap' }, bd), mi = el('input', { type: 'number', value: '15', step: '5', style: 'width:90px' }, r); el('span', null, r, 'minutes (négatif = avancer)');
+    var q = el('div', { 'class': 'sh-row', style: 'flex-wrap:wrap' }, bd); [-30, -15, -5, 5, 15, 30, 60].forEach(function(v){ var b = el('button', { type: 'button', 'class': 'sh-b' }, q, (v > 0 ? '+' : '') + v); b.onclick = function(){ mi.value = v; }; });
+    var opt = {}; [['bal', 'Balances'], ['set', 'Sets'], ['route', 'Feuille de route']].forEach(function(x){ var l = el('label', { style: 'display:flex;gap:6px;align-items:center' }, bd), c = el('input', { type: 'checkbox', checked: '' }, l); el('span', null, l, x[1]); opt[x[0]] = c; });
+    var go = el('button', { type: 'button', 'class': 'sh-b go', style: 'margin-top:10px' }, bd, 'Décaler');
+    go.onclick = function(){ var v = +mi.value || 0; if (!v) return; var n = X.shift(v, { bal: opt.bal.checked, set: opt.set.checked, route: opt.route.checked }); closeAll(); X.toast(n + ' horaire' + (n > 1 ? 's' : '') + ' décalé' + (n > 1 ? 's' : '') + ' de ' + (v > 0 ? '+' : '') + v + ' min.' + (SON ? ' Pense à faire pareil côté lumière.' : ' Pense à faire pareil côté son.')); }; }
   function roLink(){ if (!X) return; X.roLink().then(function(u){ var bd = modal('Lien plateau — lecture seule');
     el('p', null, bd, 'À envoyer à l\'équipe plateau : elle voit l\'implantation de chaque groupe de la soirée, sans pouvoir rien modifier ni enregistrer. Le lien est une photo du plan : renvoie-le si tu changes quelque chose.');
     var i = el('input', { readonly: '', value: u }, bd); i.onfocus = function(){ i.select(); };
@@ -181,7 +195,9 @@
     if (GH){ GH.innerHTML = ''; gh.forEach(function(l){ l.style.display = 'flex'; l.style.gap = '6px'; GH.appendChild(l); }); GH.parentNode.style.display = gh.length ? '' : 'none'; }
     if (bNew || bAll || bOff || (!GH && gh.length)){ var ms = menu('⋯', '', true); ms.d.dataset.k = 'so'; ms.s.setAttribute('aria-label', 'Actions de la soirée'); fh.appendChild(ms.d); el('div', { 'class': 'sh-mh' }, ms.b, 'Soirée');
       if (bAll){ bAll.className = ''; ms.b.appendChild(bAll); } if (bNew){ bNew.className = ''; ms.b.appendChild(bNew); } if (bOff){ bOff.className = ''; bOff.textContent = '📴 Préparer pour ce soir (hors ligne)'; ms.b.appendChild(bOff); } if (!GH) gh.forEach(function(l){ ms.b.appendChild(l); });
-      var rl = el('button', { type: 'button' }, ms.b, '🎭 Lien plateau (lecture seule)'); rl.onclick = roLink; if (SON) rl.remove(); }
+      var rl = el('button', { type: 'button' }, ms.b, '🎭 Lien plateau (lecture seule)'); rl.onclick = roLink; if (SON) rl.remove();
+      if (X && X.shift){ var sf = el('button', { type: 'button' }, ms.b, '⏱ Décaler la soirée…'); sf.onclick = function(){ ms.d.removeAttribute('open'); shiftDlg(); }; }
+      if (X && X.dossier){ var dz = el('button', { type: 'button', title: 'Un seul PDF : horaires, feuille de route, plans, consignes et setlists, son, patch' }, ms.b, '📘 Dossier technique de la soirée'); dz.onclick = function(){ ms.d.removeAttribute('open'); X.dossier(); }; } }
     var cards = el('div', { 'class': 'sh-cards' }, bar);
     tabs.forEach(function(t, i){ var g = o ? o.groups[i] : { name: ($('#plGroup') || {}).value || 'Groupe 1' }, on = t.classList.contains('on') || tabs.length === 1;
       if (i > 0 && o){ var ch = el('button', { type: 'button', 'class': 'sh-chg', title: 'Ce qui bouge sur le plateau entre « ' + (o.groups[i - 1].name || '') + ' » et « ' + (g.name || '') + ' »' }, cards, '⇄ Changement'); (function(k){ ch.onclick = function(){ changeover(k); }; })(i - 1); }

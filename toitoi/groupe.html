@@ -138,8 +138,8 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="../config.js?v=2612030254"></script>
-<script src="../consignes.js?v=2612030254"></script>
+<script src="../config.js?v=2612031223"></script>
+<script src="../consignes.js?v=2612031223"></script>
 <script>
 (function(){
   var IN_TT = /\/toitoi\/[^/]*$/.test(location.pathname);
@@ -248,20 +248,29 @@ textarea{min-height:110px;font:13px var(--fn)}
     var st = c.querySelector('.st'), acts = c.querySelector('.acts');
     function act(lbl, fn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = lbl; b.onclick = fn; acts.appendChild(b); return b; }
     if (d.state === 'lecture') st.textContent = 'Lecture du PDF…';
+    else if (d.state === 'ocr') st.textContent = 'Fiche scannée : lecture de l\'image' + (d.p ? ' (' + d.p + ')' : '…') + ' La première fois, ça peut prendre 30 s.';
     else if (d.state === 'erreur') st.textContent = 'Texte illisible (PDF scanné ?) : le fichier sera simplement joint.';
-    else if (d.g){ var g = d.g; st.textContent = (g.rid.length ? g.rid.length + ' lignes d\'input list repérées · ' : '') + (g.sl.length ? g.sl.length + ' morceaux possibles · ' : '') + g.lines.length + ' lignes de texte';
+    else if (d.g){ var g = d.g; st.textContent = (g.ocr ? 'Lu par OCR, relis bien · ' : '') + (g.rid.length ? g.rid.length + ' lignes d\'input list repérées · ' : '') + (g.sl.length ? g.sl.length + ' morceaux possibles · ' : '') + g.lines.length + ' lignes de texte';
       if (g.rid.length && !NOSON) act('→ Input list (' + g.rid.length + ')', function(){ fill('in', g.rid, 'Input list'); });
       if (g.sl.length) act('→ Setlist (' + g.sl.length + ')', function(){ fill('sl', slNorm(g.sl), 'Setlist'); });
       act('Voir le texte', function(){ var pre = c.querySelector('pre'); if (pre){ pre.remove(); return; } pre = document.createElement('pre'); pre.textContent = g.lines.join('\n'); c.appendChild(pre); }); }
     else if (/^image\//.test(d.f.type)) st.textContent = 'Photo : jointe telle quelle.';
     act('✕ Retirer', function(){ DOCS.splice(i, 1); drawDocs(); }).className = 'x'; }); }
+  // fiche scannée ou photo : OCR sur l'appareil (ocr.js chargé à la demande)
+  var OCRP = null;
+  function ocrLib(){ if (OCRP) return OCRP; OCRP = new Promise(function(ok, ko){ if (window.OCR) return ok(window.OCR); var sc = document.createElement('script'); sc.src = ROOT + 'ocr.js'; sc.onload = function(){ ok(window.OCR); }; sc.onerror = function(){ OCRP = null; ko(); }; document.head.appendChild(sc); }); return OCRP; }
+  function ocrDoc(d){ d.state = 'ocr'; drawDocs();
+    return ocrLib().then(function(O){ return O.read(d.f, { pdfjs: pdfjs, progress: function(t){ d.p = t; var st = document.querySelectorAll('#f-docs .doc .st')[DOCS.indexOf(d)]; if (st) st.textContent = 'Fiche scannée : ' + t + '…'; } }); })
+      .then(function(t){ if (!t || t.length < 20){ d.state = /^image\//.test(d.f.type) ? null : 'erreur'; drawDocs(); return; } d.state = 'ok'; d.g = guess(t); d.g.ocr = true;
+        if (d.g.sl.length >= 3 && (NOSON || d.g.rid.length < 4) && !$('#f-sl').value.trim()) fill('sl', slNorm(d.g.sl), 'Setlist'); drawDocs(); }, function(){ d.state = /^image\//.test(d.f.type) ? null : 'erreur'; drawDocs(); }); }
   $('#f-files').onchange = function(){ Array.prototype.forEach.call(this.files, function(f){ if (f.size > 25e6) { alert(f.name + ' : fichier trop lourd (25 Mo max).'); return; }
       var d = { f: f }; DOCS.push(d);
-      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)){ d.state = 'lecture'; pdfText(f).then(function(t){ d.state = 'ok'; d.g = guess(t);
+      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)){ d.state = 'lecture'; pdfText(f).then(function(t){ if (t.replace(/\s+/g, '').length < 40) return ocrDoc(d); d.state = 'ok'; d.g = guess(t);
           // champ vide + contenu clair : on remplit tout de suite
           if (!NOSON && d.g.rid.length >= 4 && !$('#f-in').value.trim()) fill('in', d.g.rid, 'Input list');
-          if (d.g.sl.length >= 3 && d.g.rid.length < 4 && !$('#f-sl').value.trim()) fill('sl', slNorm(d.g.sl), 'Setlist');
-          drawDocs(); }, function(){ d.state = 'erreur'; drawDocs(); }); } });
+          if (d.g.sl.length >= 3 && (NOSON || d.g.rid.length < 4) && !$('#f-sl').value.trim()) fill('sl', slNorm(d.g.sl), 'Setlist');
+          drawDocs(); }, function(){ d.state = 'erreur'; drawDocs(); }); }
+      else if (/^image\//.test(f.type)) ocrDoc(d); });
     this.value = ''; drawDocs(); };
   // ── placement sur scène : musiciens + positions glissées sur un plan de scène ──
   var PL = [], OB = [], SEL = null;
