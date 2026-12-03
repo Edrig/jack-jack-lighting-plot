@@ -76,6 +76,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.10 | Historique : deux fiches reçues pour un groupe **(auto)** | Deux versions, différences listées, restauration |
 | 4.11 | Groupe déjà venu ajouté vide à une nouvelle soirée **(auto)** | Proposition « Reprendre » |
 | 4.12 | 📘 Dossier technique **(auto)** | Page de garde + feuille de route + plans + son + patch |
+| 4.17 | ☁ : supprimer une soirée de la Freebox, de GitHub, ou d'un seul des deux quand elle est aux deux endroits **(auto)** | Seule la copie choisie disparaît de la liste ; confirmation demandée |
 | 4.14 | Fiche reçue pour un groupe déjà préparé (lumière) : setlist, consignes, notes différentes **(auto)** | Fenêtre « ce qui change » ; en fusion, mes couleurs et notes restent sur les morceaux en commun ; « ↶ Revenir à ma version » rend la préparation d'avant |
 | 4.15 | Même chose côté son (input list) **(auto)** | En fusion, mes micros et entrées gardés sur les sources en commun, pas d'entrée en double ; retour à ma version possible |
 | 4.16 | « Plus tard » dans la fenêtre **(auto)** | Rien n'est appliqué, la fiche est dans 📚 (🕘) |

@@ -2225,6 +2225,14 @@
           L.forEach(function(sl){ var r = el('div', { 'class': 'lib-r' }, lw); el('span', { 'class': 'n' }, r).innerHTML = '<b>' + esc(sl) + '</b> <small>' + esc(src[sl] || '') + '</small>' + (sl === lsx(CSK) ? ' <i>(en cours)</i>' : '');
             var o2 = el('button', { type: 'button' }, r); o2.textContent = 'Ouvrir'; o2.onclick = function(){ location.hash = 's=' + sl; cloudOpen(); p.remove(); };
             if (FIL === SHORT){ var u2 = el('button', { type: 'button' }, r); u2.textContent = 'Reprendre ce nom'; u2.title = 'Enregistrer la soirée affichée sous ce nom'; u2.onclick = function(){ sn.value = sl; sn.oninput(); }; }
+            // supprimer : Freebox (mise de côté par le serveur) et / ou copie GitHub (jeton nécessaire)
+            var where = src[sl] || '', onF = /🏠/.test(where), onG = /GitHub/.test(where);
+            [[onF, '🏠', 'de la Freebox'], [onG, 'GitHub', 'de GitHub']].forEach(function(w){ if (!w[0]) return; var d2 = el('button', { type: 'button', title: 'Supprimer « ' + sl + ' » ' + w[2] }, r); d2.textContent = '✕' + (onF && onG ? ' ' + w[1] : '');
+              d2.onclick = function(){ if (!confirm('Supprimer la soirée « ' + sl + ' » ' + w[2] + ' ?' + (onF && onG ? '\nL\'autre copie est gardée.' : '\nC\'est la seule copie.'))) return; d2.disabled = true;
+                var job = w[1] === '🏠' ? fbx('/soirees/' + sl, { method: 'DELETE' })
+                  : (lsx('gh-token') ? _gfGH(sl).then(function(g){ if (!g) return; return api(GHDIR + '/' + sl + '.json', { method: 'DELETE', body: { message: 'Soirée ' + sl + ' : supprimée', sha: g.sha, branch: GHB } }); }) : Promise.reject(new Error('jeton GitHub nécessaire (plus bas)')));
+                job.then(function(){ if (!(onF && onG) && lsx(CSK) === sl) lsx(CSK, null); toast('Soirée « ' + esc(sl) + ' » supprimée ' + esc(w[2]) + '.', [], 4000); list(); },
+                  function(e){ d2.disabled = false; toast('✕ ' + esc(e.message || 'Suppression impossible'), [], 6000); }); }; });
             if (FIL === '?'){ var c2 = el('button', { type: 'button', title: 'Ancienne soirée sans étiquette : la ranger dans cette salle (sur cet appareil ; elle sera étiquetée au prochain enregistrement)' }, r); c2.textContent = '→ ' + SHORT; c2.onclick = function(){ salleSet(sl, SHORT); draw(fs); }; } }); } })
       .catch(function(e){ lw.textContent = 'Liste indisponible (' + (e.message || 'réseau') + ').'; }); }
     list();
