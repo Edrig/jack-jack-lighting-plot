@@ -122,6 +122,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 5.28 | L'onglet principal change de page **(auto)** | Le widget continue (piste et chrono) |
 | 5.29 | 📌 dans la fenêtre widget **(auto)** | Petite fenêtre au premier plan (Chrome / Edge) |
 | 5.30 | Retour sur la setlist : « Reprendre ici » **(auto)** | Le concert revient dans l'onglet, la fenêtre widget se ferme, rien n'est coupé |
+| 5.31 | Lien de synchro ?play=1, puis 💡 / 🎚 et rechargement **(auto)** | Concert ouvert une seule fois ; changer de vue ou recharger ne relance pas le concert |
 | 5.26 | Bouton 🍹 Punch (ou message rapide « 🍹 On boit un punch ? ») **(auto)** | Notification arc-en-ciel plein écran sur tous les appareils du salon (et dans le widget), ~4 s, vibration sur téléphone ; un clic la ferme |
 | 5.25 | Widget par-dessus Live / la console, page de la setlist cachée derrière | Le chrono et le compte à rebours continuent ; P, F, flèches et Espace marchent dans le widget ; taille retenue |
 

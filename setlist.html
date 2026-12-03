@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr ws://127.0.0.1:20809 ws://127.0.0.1:20810 data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
-<script src="demo.js?v=2612032309"></script>
+<script src="demo.js?v=2612032312"></script>
 <script>try{if(!(sessionStorage.getItem('demo-mode')==='1'||/[?&]visite\b/.test(location.search)||(localStorage.getItem('regie-ok')==='1'||(localStorage.getItem('regie-ok')==='tt'&&/[?&]k=ttz/.test(location.search)))))document.documentElement.classList.add('visitor');}catch(e){}</script><style>.visitor #stock,.visitor #carte,.visitor #liste,.visitor #types,.visitor #consignes,.visitor #route,.visitor #changements,.visitor #soiree,.visitor .lp-pal,.visitor #pltools,.visitor #plToggle,.visitor #ficheBtn,.visitor #plShare,.visitor #shareBtn,.visitor #geBtn,.visitor .cl-pan,.visitor .lib-pan,.visitor .son-tg,.visitor .nav a[href="#stock"],.visitor .nav a[href="#carte"],.visitor .nav a[href="#liste"],.visitor .nav a[href="#types"],.visitor .nav a[href="#consignes"],.visitor .nav a[href="#route"],.visitor .nav a[href="#changements"],.visitor .nav a[href="#son"],.visitor footer a[href="son.html"]{display:none!important}</style>
-<script src="regie.js?v=2612032309"></script>
+<script src="regie.js?v=2612032312"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -187,7 +187,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   #print .tags{font:9pt var(--fn);margin:0 0 3mm}#print .tr{font:8pt var(--fn);color:#555}
 }
 </style>
-<link rel="stylesheet" href="ui.css?v=2612032309">
+<link rel="stylesheet" href="ui.css?v=2612032312">
 </head>
 <body>
 <header>
@@ -222,7 +222,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612032309"></script>
+<script src="consignes.js?v=2612032312"></script>
 <script>
 (function(){
   'use strict';
@@ -235,7 +235,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   function routeJ(){ var im = J(K), d = im && im.date; return (d && J(KR0 + ':' + d)) || J(KR0); }
   document.getElementById('back').href = (/^ttz/.test(K) ? 'toitoi/index.html' : 'index.html') + '#consignes';
   document.getElementById('ttl').innerHTML = 'Setlist <em>' + (VIEW === 'son' ? 'son' : 'lumière') + '</em> — ' + SALLE;
-  (function(){ var h = document.querySelector('header'), w = document.createElement('div'); w.className = 'vsw'; [['lum', '💡 Lumière'], ['son', '🎚 Son']].forEach(function(x){ var a = document.createElement('a'); a.textContent = x[1]; a.className = x[0] === VIEW ? 'on' : ''; var q = new URLSearchParams(location.search); if (x[0] === 'son') q.set('v', 'son'); else q.delete('v'); a.href = location.pathname + '?' + q.toString(); w.appendChild(a); }); h.insertBefore(w, h.lastElementChild); })();
+  (function(){ var h = document.querySelector('header'), w = document.createElement('div'); w.className = 'vsw'; [['lum', '💡 Lumière'], ['son', '🎚 Son']].forEach(function(x){ var a = document.createElement('a'); a.textContent = x[1]; a.className = x[0] === VIEW ? 'on' : ''; var q = new URLSearchParams(location.search); q.delete('play'); q.delete('wg'); if (x[0] === 'son') q.set('v', 'son'); else q.delete('v'); a.href = location.pathname + '?' + q.toString(); w.appendChild(a); }); h.insertBefore(w, h.lastElementChild); })();
   if (VIEW === 'son'){ document.querySelector('#cons summary h3').textContent = 'Notes son du groupe'; document.getElementById('tags').style.display = 'none'; document.querySelector('#cons h3[style]').style.display = 'none'; document.getElementById('notes').placeholder = 'backline, effets récurrents, demandes en retours, playback…'; document.getElementById('b-cons').style.display = 'none'; document.getElementById('back').href = (/^ttz/.test(K) ? 'toitoi/son.html' : 'index.html'); document.getElementById('back').textContent = '← plateau son'; }
   document.title = 'Setlist ' + (VIEW === 'son' ? 'son' : 'lumière') + ' — ' + SALLE;
   var TAGS = ['Strobe OK', 'Pas de strobe', 'Fumée OK', 'Pas de fumée', 'Blinders OK', 'Pas de blinders', 'Noir entre les morceaux', 'Pas de noir', 'Face douce', 'Pas de face sur le chant', 'Contres très présents', 'Ambiance chaude', 'Ambiance froide', 'Pas de rouge', 'Suivre le chant', 'Batteur éclairé', 'Ambiance salle pendant le set', 'Gros final'];
@@ -756,11 +756,12 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   window.SLX = { K: K, group: function(){ return grpName(); }, songs: function(){ return LT.sl; }, save: function(){ save(); }, render: function(){ render(); } };
   if (WG_WIN) setTimeout(function(){ var h = handGet(); $('#d-play').click(); if (h) setTimeout(function(){ if (SC.take) SC.take(h); }, 120); }, 200);
   $('#d-chat').onclick = chatPanel; chatBadge(); if (SY.code){ syConnect(); setTimeout(function(){ if (!document.getElementById('sc')) sySend({ k: 'hello' }); }, 1500); }
-  if (Q.get('play') === '1') setTimeout(function(){ $('#d-play').click(); }, 100);
+  if (Q.get('play') === '1' && !WG_WIN){ setTimeout(function(){ $('#d-play').click(); }, 100);   // lien de synchro : concert direct, une seule fois (pas au rechargement ni au changement de vue)
+    try { var q0 = new URLSearchParams(location.search); q0.delete('play'); history.replaceState(null, '', location.pathname + (q0.toString() ? '?' + q0 : '') + location.hash); } catch(e){} }
 })();
 </script>
-<script src="player.js?v=2612032309"></script>
-<script src="ui.js?v=2612032309"></script>
-<script src="tour.js?v=2612032309"></script>
+<script src="player.js?v=2612032312"></script>
+<script src="ui.js?v=2612032312"></script>
+<script src="tour.js?v=2612032312"></script>
 </body>
 </html>
