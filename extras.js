@@ -2779,16 +2779,18 @@
     var keepItems = PL.items, keepG = $('#plGroup').value, keepD = $('#plDate').value;
     (many ? SO.groups : [null]).forEach(function(g, gi){
       var im = g ? g.impl : impl, nm = g ? (g.name || '') : grp;
-      if (DOS && g){ el('div', { 'class': 'fp' }, fiche, header((gi + 1) + ' · ' + (nm || 'Groupe')) + groupPage(g, gi)); if (!g.tl) return; }
+      // dossier : sans lighteux, le plan du groupe montre seulement le plateau (musiciens, instruments, pratos), sans les projecteurs
+      var stageOnly = false; if (DOS && g){ el('div', { 'class': 'fp' }, fiche, header((gi + 1) + ' · ' + (nm || 'Groupe')) + groupPage(g, gi)); stageOnly = !g.tl && !SONP; }
       var p2 = el('div', { 'class': 'fp pl' }, fiche);
       if (im || g){
         if (!PL.on){ show('sol'); plSet(true); }
         if (g){ PL.items = im && im.items ? JSON.parse(JSON.stringify(im.items)) : (SONP ? [] : plBase()); }
+        if (stageOnly) PL.items = PL.items.filter(function(it){ return T[it.t] && T[it.t].deco; });
         window.SON_FOR = g ? { n: g.name || '', i: SO.groups.indexOf(g) } : null;
         PL.sel = -1; PL.msel = []; plDraw(); window.SON_FOR = null;
-        p2.innerHTML = header((SONP ? 'Plateau son' : 'Implantation sol') + (nm ? ' · ' + nm : '') + (g && (g.bal || g.set) ? ' · ' + [g.bal ? 'balance ' + g.bal : '', g.set ? 'set ' + g.set : ''].filter(Boolean).join(' · ') : (im && im.date ? ' · ' + im.date.split('-').reverse().join('/') : '')));
+        p2.innerHTML = header((SONP ? 'Plateau son' : stageOnly ? 'Plateau · musiciens et instruments' : 'Implantation sol') + (nm ? ' · ' + nm : '') + (g && (g.bal || g.set) ? ' · ' + [g.bal ? 'balance ' + g.bal : '', g.set ? 'set ' + g.set : ''].filter(Boolean).join(' · ') : (im && im.date ? ' · ' + im.date.split('-').reverse().join('/') : '')));
         p2.appendChild(cloneSvg(svgs.sol));
-        var nh = needsHTML(PL.items), ph = parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
+        var nh = stageOnly ? '' : needsHTML(PL.items), ph = stageOnly ? '' : parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
       } else {
         p2.innerHTML = header('Plan sol (encodage de base)');
         p2.appendChild(cloneSvg(svgs.sol));

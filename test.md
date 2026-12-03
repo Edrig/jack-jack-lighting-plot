@@ -86,7 +86,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.24 | Accès invité par QR **(auto)** | Création + QR ; lumière en lecture seule (rien enregistré) ; son modifiable et reçu par la régie ; retrait → soirée effacée de l'appareil invité |
 | 4.25 | Sur ta vraie Freebox, après mise à jour de la stack | « ● en direct » sur deux appareils, un invité scanné depuis un téléphone |
 | 4.26 | Séparation lumière / son côté serveur **(auto)** | Invité « son » : partie lumière refusée par le serveur ; invité sans droit son : partie son pas envoyée ; ancienne soirée convertie à l'ouverture par la régie |
-| 4.27 | Dossier de soirée **(auto)** | Une page par groupe (horaires, contact, besoins, son, lumière, setlist) ; plan de feux, implantation et patch seulement pour les groupes cochés 🎛 Lighteux |
+| 4.27 | Dossier de soirée **(auto)** | Une page par groupe (horaires, contact, besoins, son, lumière, setlist) + son plateau (musiciens, instruments, pratos) ; projecteurs, plan de feux et patch seulement pour les groupes cochés 🎛 Lighteux |
 | 4.28 | Groupe coché 🎚 Sondier → 🖨 PDF sondier **(auto)** | PDF « Patch son » du groupe : input list, retours (+ plateau son depuis la page son) |
 | 4.29 | Formulaire du groupe : « Vous venez avec votre technicien ? » | À l'import de la fiche, les cases 🎛 / 🎚 du groupe se cochent |
 | 4.30 | Page son, soirée de plusieurs groupes : 🧩 Patch soirée **(auto)** | Même source + même micro = même ligne d'un groupe à l'autre (batterie partagée), nouvelles sources sur des entrées libres ; aperçu avant d'appliquer ; ↶ Patch d'avant |
