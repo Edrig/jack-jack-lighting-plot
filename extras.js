@@ -1967,7 +1967,13 @@
     o2.groups.push({ name: d.name || 'Groupe', bal: '', set: '', impl: { items: (window.PAGE_MODE === 'son' ? [] : plBase()).concat(JSON.parse(JSON.stringify(pm))), group: d.name || '', date: d.date || '' }, son: null, lt: null });
     soSave(o2); try { sessionStorage.setItem('grp-pend', JSON.stringify(d)); } catch(e){} soGo(o2, o2.groups.length - 1); }
   // fiche en attente après rechargement (nouveau groupe, ou chargé depuis la bibliothèque)
-  (function(){ var pd = null; try { pd = JSON.parse(sessionStorage.getItem('grp-pend') || 'null'); sessionStorage.removeItem('grp-pend'); } catch(e){} if (pd) setTimeout(function(){ ficheLive(pd); }, 50); })();
+  // appliquée dès que le bon groupe est affiché (après rechargement, ou changement de groupe sans rechargement)
+  function pendFlush(){ var pd = null; try { pd = JSON.parse(sessionStorage.getItem('grp-pend') || 'null'); } catch(e){} if (!pd) return;
+    var o = soLoad(), cur = o ? (o.groups[o.cur].name || '') : (($('#plGroup') || {}).value || '');
+    if (o && cur.trim().toLowerCase() !== String(pd.name || '').trim().toLowerCase()) return;   // pas encore sur le groupe de la fiche
+    try { sessionStorage.removeItem('grp-pend'); } catch(e){} ficheLive(pd); }
+  setTimeout(pendFlush, 50);
+  var _srP = soRender; soRender = function(){ _srP.apply(this, arguments); setTimeout(pendFlush, 30); };
   // une entrée de la bibliothèque qui n'a que la fiche reçue : on l'applique à l'ouverture
   var _la = libApply; libApply = function(pp, asNew){ var l = libLoad(), e2 = l[(pp.name || '').toLowerCase()];
     if (e2 && e2.fiche && !e2[PART]){ if (asNew) return ficheNewGroup(e2.fiche); try { sessionStorage.setItem('grp-pend', JSON.stringify(e2.fiche)); } catch(e){} }
