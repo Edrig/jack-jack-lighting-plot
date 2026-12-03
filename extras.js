@@ -1055,7 +1055,9 @@
   /* ════════ 10. CHANGEMENTS DE PLATEAU (entre deux groupes de la soirée) ════════ */
   function nm(it){ return (it.perm ? '📌 ' : '') + (it.t === 'ext' ? (it.lbl || 'Source') : T[it.t] ? T[it.t].n : it.t) + (it.lbl && it.t !== 'ext' ? ' « ' + it.lbl + ' »' : ''); }
   function itemDiff(A, B){
-    var A0 = (A || []).slice(); A = (A || []).slice(); B = (B || []).slice(); var stay = [], move = [], add = [], rem = [];
+    // les musiciens ne sont pas du matériel : ils n'apparaissent pas dans les changements (ni retirés, ni déplacés)
+    var noMus = function(L){ return (L || []).filter(function(it){ return it.t !== 'mus'; }); };
+    var A0 = noMus(A); A = noMus(A); B = noMus(B); var stay = [], move = [], add = [], rem = [];
     var key = function(it){ return it.t === 'ext' ? 'ext:' + (it.lbl || '') : it.t; };
     B.slice().forEach(function(b){
       if (!b.uid) return; var i = A.findIndex(function(a){ return a.uid && a.uid === b.uid; }); if (i < 0) return;
