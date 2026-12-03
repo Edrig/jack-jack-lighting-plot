@@ -213,7 +213,8 @@
     // Ableton maître (C.ext) : le chrono vient du MIDI, la piste locale ne le pilote que si on la lance ici
     function sync(){ if (!C || !ctx.started()) return; if (C.has && !(C.ext && a.paused)){ ctx.setClock(Date.now() - a.currentTime * 1000); return; } if (C.ext && !C.lk && C.xseen && !C.xrun) ctx.setClock(Date.now() - C.el); }
     C.tm = setInterval(sync, 200);
-    C.key = function(ev){ if ((ev.key === 'p' || ev.key === 'P') && !ev.ctrlKey && !ev.metaKey){ ev.preventDefault(); pl.click(); } }; document.addEventListener('keydown', C.key, true);
+    C.key = function(ev){ var tg = ev.target; if (tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable)) return;   // on écrit (tchat, nom…) : la touche P reste une lettre
+      if ((ev.key === 'p' || ev.key === 'P') && !ev.ctrlKey && !ev.metaKey){ ev.preventDefault(); pl.click(); } }; document.addEventListener('keydown', C.key, true);
     // Ableton : la page suit les scènes
     /* transport MIDI d'Ableton (Préférences ▸ Link, Tempo & MIDI ▸ sortie « Sync ») : Start = 0:00, Continue = reprise,
        Stop = pause, Song Position = saut ; le chrono tourne en temps réel entre deux messages */

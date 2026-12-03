@@ -99,6 +99,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 5.9 | 🔔 / 🔕 **(auto)** | Bips coupés et réglage gardé |
 | 5.10 | Audio local : piste attachée, lecture, clic sur la forme d'onde **(auto)** | Position suit, saut au clic |
 | 5.11 | Live 11 + script PlanFeu : play / stop depuis la page, piste et forme d'onde | Live suit ; priorité à Live |
+| 5.13 | Tchat ouvert en mode concert : taper « p », Espace, flèches dans le message ; bouton 💥 Punch **(auto)** | Le texte s'écrit, ni lecture ni changement de morceau ; « 💥 Punch ! » envoyé |
 | 5.12 | Synchro et tchat entre deux appareils (ntfy) | Morceau suivant sur les deux, messages reçus |
 
 ## 6. Plateau son
