@@ -1836,11 +1836,11 @@
     return o; }
   // appliquer une fiche : groupe en cours, groupe de la soirée du même nom, ou nouveau groupe
   function ficheTo(d){ var o = soLoad(), cur = o ? o.groups[o.cur].name : (($('#plGroup') || {}).value || ''), nm = (d.name || '').toLowerCase();
-    if (!o || (cur || '').toLowerCase() === nm){ ficheLive(d); toast('Fiche de « ' + esc(d.name) + ' » appliquée.', [], 4000); return; }
+    if (!o || (cur || '').toLowerCase() === nm){ ficheLive(d); return; }
     var oi = o.groups.findIndex(function(g){ return (g.name || '').toLowerCase() === nm; });
     if (oi >= 0){ try { sessionStorage.setItem('grp-pend', JSON.stringify(d)); } catch(e){} soGo(o, oi); } else ficheNewGroup(d); }
   var fmtAt = function(s){ var m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d:\d\d))?/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1].slice(2) + (m[4] ? ' ' + m[4] : '') : s || ''; };
-  function libRowX(r, e2, k, redraw){ var h = e2.hist || [], ds = e2.dates || []; if (!h.length && !ds.length) return;
+  function libRowX(r, e2, k, redraw){ var h = e2.hist || [], ds = e2.dates || []; if (!h.length && !ds.length && !(window.FICHE_MERGE && FICHE_MERGE.backup(e2.name))) return;
     var b = el('button', { type: 'button', title: 'Versions de la fiche reçues et dates de venue' }, r); b.textContent = '🕘 ' + (h.length || ds.length);
     b.onclick = function(){ var nx = r.nextSibling; if (nx && nx.classList && nx.classList.contains('lib-h')){ nx.remove(); return; }
       var box = el('div', { 'class': 'lib-h' }, null); r.parentNode.insertBefore(box, r.nextSibling);
@@ -1852,7 +1852,9 @@
         ap.onclick = function(){ var d = JSON.parse(JSON.stringify(v.d)); if (j < h.length - 1 && !confirm('Revenir à la fiche du ' + fmtAt(v.at) + ' pour « ' + e2.name + ' » ?')) return; var pp = $('.lib-pan'); if (pp) pp.remove(); ficheTo(d); };
         var dl = el('button', { type: 'button', title: 'Oublier cette version' }, row); dl.textContent = '✕';
         dl.onclick = function(){ var l = libLoad(), cur = l[k]; if (!cur || !cur.hist) return; cur.hist.splice(j, 1); if (!cur.hist.length) delete cur.hist; libSave(l); redraw(); }; });
-      if (!h.length) el('div', { 'class': 'lib-hd' }, box).textContent = 'Aucune fiche reçue par le formulaire : seulement enregistré à la main.'; }; }
+      if (!h.length) el('div', { 'class': 'lib-hd' }, box).textContent = 'Aucune fiche reçue par le formulaire : seulement enregistré à la main.';
+      var bk = window.FICHE_MERGE && FICHE_MERGE.backup(e2.name); if (bk){ var br = el('div', { 'class': 'lib-hr' }, box); el('span', null, br).innerHTML = '<b>Ta version</b> · avant la fiche appliquée le ' + esc(fmtAt(bk.at)) + '<br><i>Ce que tu avais préparé (' + (window.PAGE_MODE === 'son' ? 'input list, plateau, retours' : 'consignes, notes, setlist') + ')</i>';
+        var rb = el('button', { type: 'button' }, br); rb.textContent = '↶ Restaurer'; rb.onclick = function(){ if (!confirm('Revenir à ta version d\'avant la fiche pour « ' + e2.name + ' » ?')) return; var pp = $('.lib-pan'); if (pp) pp.remove(); FICHE_MERGE.restore(e2.name); }; } }; }
   // un groupe déjà venu ajouté à une nouvelle soirée : proposer de reprendre sa fiche (une fois par groupe et par soirée)
   var _srH = soRender, libAskT = 0; soRender = function(){ _srH(); clearTimeout(libAskT); libAskT = setTimeout(libAsk, 1500); };
   function libAsk(){ var o = soLoad(); if (!o) return; var g = o.groups[o.cur], nm = ((g && g.name) || '').trim(); if (!nm) return;
@@ -1870,16 +1872,30 @@
     + '.lib-h{margin:0 0 6px 14px;padding:4px 8px;border-left:2px solid var(--rule);font-size:12px}.lib-hd{opacity:.75;margin:2px 0}.lib-hr{display:flex;gap:6px;align-items:center;padding:3px 0}.lib-hr span{flex:1}.lib-hr i{color:var(--ink-light);font-style:normal}.lib-r{display:flex;gap:6px;align-items:center;padding:5px 0;border-top:1px dashed var(--rule)}.lib-r .n{flex:1}.lib-r i{color:var(--ink-light);font-style:normal;font-size:11px}.lib-pan input{font:12px var(--fn,monospace);padding:5px}';
 
   /* ════════ 15. FICHE ENVOYÉE PAR LE GROUPE (formulaire groupe.html) ════════ */
-  function ficheLive(d){
+  function ficheApply(d, ch){ ch = ch || {};
     var nm = d.name || 'Groupe', gi = $('#plGroup'); if (gi && gi.value !== nm){ gi.value = nm; gi.dispatchEvent(new Event('input')); }
     var di = $('#plDate'); if (di && d.date && !di.value){ di.value = d.date; di.dispatchEvent(new Event('change')); }
     if (window.PAGE_MODE === 'son'){
-      if (window.RIDER){ var p = RIDER.parse(d.rider || ''); p.wedges = Math.max(p.wedges, +d.w || 0); if (!(RIDER.place && RIDER.place(d, p))) RIDER.apply(p, true); }
-      if (d.bl || d.pw){ var sd = SON.get(); sd.note = [d.bl ? 'Backline apporté : ' + d.bl : '', d.pw ? 'Électricité : ' + d.pw : ''].filter(Boolean).join('\n'); SON.put(sd); }
+      var D0 = JSON.parse(JSON.stringify(SON.get())), it0 = JSON.parse(JSON.stringify(PL.items));
+      if (window.RIDER){ var p = RIDER.parse(d.rider || ''); p.wedges = Math.max(p.wedges, +d.w || 0);
+        if (ch.inp !== 'mine'){ if (!(RIDER.place && RIDER.place(d, p))) RIDER.apply(p, true); }
+        else (p.mixc || []).forEach(function(q){ var x = SON.get().mixes.filter(function(m){ return m.n === q.n; })[0]; if (x){ if (q.who) x.who = q.who; x.want = q.want; } }); }
+      var D1 = SON.get();
+      if (ch.inp === 'merge'){ PL.items = it0; D1.inputs = mergeRows(D0.inputs, D1.inputs, 0, ['mic', 'pied', 'ph', 'sb', 'in', 'note', 'x', 'y', 'mu', 'pa', 'mun']);
+        // entrée de stage box prise deux fois après fusion : la ligne arrivée en dernier prend la suivante libre
+        var us = {}; D1.inputs.forEach(function(r){ if (!r.sb || !r['in']) return; var k = r.sb + '|' + r['in']; if (us[k]){ var n = 1; while (us[r.sb + '|' + n]) n++; r['in'] = n; k = r.sb + '|' + n; } us[k] = 1; }); }
+      if (ch.ret === 'mine') D1.mixes = D0.mixes;
+      if (d.bl || d.pw){ var nt = [d.bl ? 'Backline apporté : ' + d.bl : '', d.pw ? 'Électricité : ' + d.pw : ''].filter(Boolean).join('\n');
+        if (ch.note === 'merge' && D0.note && D0.note.indexOf(nt) < 0) D1.note = D0.note + '\n' + nt; else if (ch.note !== 'mine') D1.note = nt; else D1.note = D0.note || ''; }
+      SON.put(D1); if (SON.reload) SON.reload();
     } else if (window.LIGHT && LIGHT.set){
       // on garde ce que le groupe n'a pas rempli (setlist modèle, réglages des pauses…)
       var lt0 = (LIGHT.get && LIGHT.get()) || {}, nsl = window.PARSE_SL ? PARSE_SL(d.sl || '') : [];
-      var lt1 = Object.assign({}, lt0, { tags: (d.tags || []).length ? d.tags.slice() : (lt0.tags || []), n: d.n || lt0.n || '', sl: nsl.length ? nsl : (lt0.sl || []) }); if (d.pl && d.pl.length){ lt1.pl = d.pl; lt1.plt = d.plt || ''; lt1.ob = d.ob || []; lt1.plMig = 1; if (window.MUS_FROM_PL) setTimeout(function(){ MUS_FROM_PL(d.pl); }, 0); } LIGHT.set(lt1);
+      var tg = (d.tags || []).length ? d.tags.slice() : (lt0.tags || []), nn = d.n || lt0.n || '', sl = nsl.length ? nsl : (lt0.sl || []);
+      if (ch.tags === 'mine') tg = lt0.tags || []; else if (ch.tags === 'merge') tg = (lt0.tags || []).concat((d.tags || []).filter(function(t){ return (lt0.tags || []).indexOf(t) < 0; }));
+      if (ch.n === 'mine') nn = lt0.n || ''; else if (ch.n === 'merge') nn = lt0.n && d.n && lt0.n.indexOf(d.n) < 0 ? lt0.n + '\n— Fiche du groupe —\n' + d.n : nn;
+      if (ch.sl === 'mine') sl = lt0.sl || []; else if (ch.sl === 'merge') sl = mergeSl(lt0.sl || [], nsl);
+      var lt1 = Object.assign({}, lt0, { tags: tg, n: nn, sl: sl }); if (d.pl && d.pl.length && ch.pl !== 'mine'){ lt1.pl = d.pl; lt1.plt = d.plt || ''; lt1.ob = d.ob || []; lt1.plMig = 1; if (window.MUS_FROM_PL) setTimeout(function(){ MUS_FROM_PL(d.pl); }, 0); } LIGHT.set(lt1);
       var cfl = window.SL_CONFLICTS ? SL_CONFLICTS(lt1) : []; if (cfl.length) setTimeout(function(){ toast('⚠ ' + esc(nm) + ' : ' + cfl.length + ' contradiction' + (cfl.length > 1 ? 's' : '') + ' entre consignes et setlist (ex. ' + esc(cfl[0].txt) + '). À vérifier avec le groupe.', [], 12000); }, 900);
     }
     if (window.ROUTE && (d.ct || d.tel || d.mail)) ROUTE.contact(nm, d.ct || 'Contact groupe', [d.tel, d.mail].filter(Boolean).join(' · '));
@@ -1887,11 +1903,71 @@
     plSave && plSave();
     var g = snap({ name: nm }); if (window.PAGE_MODE !== 'son' && window.LIGHT) g.lt = LIGHT.get(); libPut(nm, g); var l = libLoad(), k = nm.toLowerCase(); if (l[k]){ l[k].fiche = d; histAdd(l[k], d); libSave(l); }
   }
+  /* fusion « ma préparation » + « fiche reçue » : fenêtre partie par partie, sauvegarde de ma version avant */
+  var nrm2 = function(x){ return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^[\s\d.)\-–]+/, '').replace(/[^a-z0-9]+/g, ' ').trim(); };
+  // lignes reçues dans l'ordre du groupe ; pour une même source / un même titre, on garde mes réglages
+  function mergeRows(mine, theirs, key, keep){ var used = [];
+    return (theirs || []).map(function(t){ var kt = nrm2(Array.isArray(t) ? t[key] : t.src), j = (mine || []).findIndex(function(m, i){ return used.indexOf(i) < 0 && nrm2(Array.isArray(m) ? m[key] : m.src) === kt; });
+      if (j < 0) return t; used.push(j); var m = mine[j], r = JSON.parse(JSON.stringify(t)); keep.forEach(function(f){ var v = m[f]; if (v !== undefined && v !== '' && v !== null) r[f] = v; }); return r; }); }
+  function mergeSl(mine, theirs){ var used = [];
+    return (theirs || []).map(function(t){ var j = (mine || []).findIndex(function(m, i){ return used.indexOf(i) < 0 && nrm2(m[0]) === nrm2(t[0]); }); if (j < 0) return t; used.push(j);
+      var m = mine[j], r = t.slice(); r[2] = m[2] || t[2];
+      r[3] = !t[3] || (m[3] || '').indexOf(t[3]) >= 0 ? (m[3] || t[3] || '') : !m[3] ? t[3] : m[3] + ' · ' + t[3];
+      r[4] = t[4] || m[4]; r[5] = (m[5] || []).concat((t[5] || []).filter(function(x){ return (m[5] || []).indexOf(x) < 0; })); r[6] = t[6] || m[6] || ''; r[7] = m[7] || t[7] || '';
+      for (var i = 8; i < m.length; i++) if (r[i] === undefined || r[i] === '') r[i] = m[i]; return r; }); }
+  function slSum(a){ return a.length + ' morceau' + (a.length > 1 ? 'x' : ''); }
+  var plur = function(n, w){ return n + ' ' + w + (n > 1 ? 's' : ''); };
+  // parties où ma préparation et la fiche du groupe sont toutes deux remplies et différentes
+  function ficheConf(d){ var o = [];
+    if (window.PAGE_MODE === 'son'){ if (!window.SON || !window.RIDER) return o; var D = SON.get(), p = RIDER.parse(d.rider || '');
+      if (D.inputs.length && p.inputs.length){ var a = D.inputs.map(function(r){ return nrm2(r.src); }), b = p.inputs.map(function(r){ return nrm2(r.src); }), same = b.filter(function(x){ return a.indexOf(x) >= 0; }).length;
+        if (a.join('|') !== b.join('|') || D.inputs.some(function(r){ return r.mic || r.sb; })) o.push({ k: 'inp', l: 'Input list et plateau', m: plur(D.inputs.length, 'entrée') + ', plateau placé à la main', t: plur(p.inputs.length, 'entrée') + (same ? ' (' + plur(same, 'source') + ' en commun : tes micros, pieds et entrées y sont gardés en fusion)' : ''), mg: true, def: 'merge' }); }
+      if ((p.mixc || []).length && D.mixes.some(function(m){ return m.who || m.want; })) o.push({ k: 'ret', l: 'Retours', m: plur(D.mixes.filter(function(m){ return m.who || m.want; }).length, 'retour') + ' rempli' + (D.mixes.filter(function(m){ return m.who || m.want; }).length > 1 ? 's' : ''), t: plur(p.mixc.length, 'retour') + ' décrit' + (p.mixc.length > 1 ? 's' : ''), mg: false, def: 'theirs' });
+      if ((d.bl || d.pw) && (D.note || '').trim()) o.push({ k: 'note', l: 'Note (backline, électricité)', m: D.note.slice(0, 60), t: [d.bl, d.pw].filter(Boolean).join(' · ').slice(0, 60), mg: true, def: 'merge' });
+      return o; }
+    if (!window.LIGHT) return o; var lt0 = (LIGHT.get && LIGHT.get()) || {}, nsl = window.PARSE_SL ? PARSE_SL(d.sl || '') : [], m0 = lt0.sl || [];
+    if (m0.length && nsl.length && JSON.stringify(m0) !== JSON.stringify(nsl)){ var tm = m0.map(function(x){ return nrm2(x[0]); }), tt = nsl.map(function(x){ return nrm2(x[0]); }), cm = tt.filter(function(x){ return tm.indexOf(x) >= 0; }).length, add = tt.length - cm, rm = tm.filter(function(x){ return tt.indexOf(x) < 0; }).length;
+      o.push({ k: 'sl', l: 'Setlist', m: slSum(m0), t: slSum(nsl) + [add ? ' · ' + add + ' nouveau' + (add > 1 ? 'x' : '') : '', rm ? ' · ' + rm + ' retiré' + (rm > 1 ? 's' : '') : ''].join('') + (cm ? ' — en fusion, tes couleurs et notes restent sur ' + (cm > 1 ? 'les ' + cm + ' morceaux' : 'le morceau') + ' en commun' : ''), mg: cm > 0, def: cm ? 'merge' : 'theirs' }); }
+    var ta = lt0.tags || [], tb = d.tags || []; if (ta.length && tb.length && ta.slice().sort().join() !== tb.slice().sort().join()) o.push({ k: 'tags', l: 'Consignes', m: ta.join(', '), t: tb.join(', '), mg: true, def: 'theirs' });
+    if ((lt0.n || '').trim() && (d.n || '').trim() && lt0.n.indexOf(d.n) < 0) o.push({ k: 'n', l: 'Notes', m: lt0.n.slice(0, 70), t: d.n.slice(0, 70), mg: true, def: 'merge' });
+    if ((lt0.pl || []).length && (d.pl || []).length && JSON.stringify(lt0.pl) !== JSON.stringify(d.pl)) o.push({ k: 'pl', l: 'Placement des musiciens', m: plur(lt0.pl.length, 'musicien') + ' placé' + (lt0.pl.length > 1 ? 's' : ''), t: plur(d.pl.length, 'musicien'), mg: false, def: 'theirs' });
+    return o; }
+  var BAKK = function(nm){ return 'fiche-bak:' + PL.KEY + ':' + (nm || '').trim().toLowerCase(); };
+  function ficheBackup(nm){ var b = { at: new Date().toISOString().slice(0, 16), name: nm, items: JSON.parse(JSON.stringify(PL.items || [])) };
+    if (window.PAGE_MODE === 'son'){ if (window.SON) b.son = JSON.parse(JSON.stringify(SON.get())); } else if (window.LIGHT) b.lt = LIGHT.get();
+    try { localStorage.setItem(BAKK(nm), JSON.stringify(b)); } catch(e){} }
+  function ficheBak(nm){ try { return JSON.parse(localStorage.getItem(BAKK(nm)) || 'null'); } catch(e){ return null; } }
+  function curName(){ var o = soLoad(); return o ? (o.groups[o.cur].name || '') : (($('#plGroup') || {}).value || ''); }
+  function ficheRestore(nm){ var b = ficheBak(nm); if (!b) return false; if (curName().trim().toLowerCase() !== (nm || '').trim().toLowerCase()){ toast('Ouvre d\'abord le groupe « ' + esc(nm) + ' » dans la soirée.', [], 5000); return false; }
+    PL.items = b.items || PL.items;
+    if (window.PAGE_MODE === 'son'){ if (b.son && window.SON){ SON.put(b.son); if (SON.reload) SON.reload(); } } else if (window.LIGHT && LIGHT.set) LIGHT.set(b.lt || null);
+    plSave && plSave(); plDraw && plDraw(); toast('↶ Ta version d\'avant la fiche (' + esc(b.at.replace('T', ' ')) + ') est revenue.', [], 6000); return true; }
+  window.FICHE_MERGE = { conf: ficheConf, mergeSl: mergeSl, mergeRows: mergeRows, restore: ficheRestore, backup: ficheBak };
+  // point d'entrée : fiche reçue → fenêtre de choix si elle écrase quelque chose, sinon appliquée directement
+  function ficheLive(d){ var nm = d.name || 'Groupe', cf = ficheConf(d);
+    function go(ch){ ficheBackup(nm); ficheApply(d, ch);
+      var t = toast('Fiche de « ' + esc(nm) + ' » appliquée.', [], 12000), b = el('button', null); b.textContent = '↶ Revenir à ma version'; b.onclick = function(){ t.remove(); ficheRestore(nm); }; t.insertBefore(b, t.lastChild); }
+    if (!cf.length){ go({}); return; }
+    var old = $('.fm-mod'); if (old) old.remove();
+    var m = el('div', { 'class': 'sh-modal fm-mod', role: 'dialog', 'aria-modal': 'true' }, document.body), hd = el('div', { 'class': 'sh-mh2' }, m); el('b', null, hd).textContent = '📨 Fiche de « ' + nm + ' » : ce qui change';
+    var bd = el('div', { 'class': 'sh-mbd fm-w' }, m); el('p', null, bd).textContent = 'Le groupe a rempli des parties que tu avais déjà préparées. Pour chacune, choisis ce que tu gardes. Le reste de la fiche (contact, horaires, parties vides chez toi) est ajouté tel quel. Ta version actuelle est sauvegardée avant.';
+    var ch = {};
+    cf.forEach(function(c){ ch[c.k] = c.def; var r = el('div', { 'class': 'fm-r' }, bd); el('b', null, r).textContent = c.l;
+      el('div', { 'class': 'fm-s' }, r).innerHTML = '<span>Toi : ' + esc(c.m) + '</span><span>Groupe : ' + esc(c.t) + '</span>';
+      var opts = [['mine', 'Garder la mienne'], ['theirs', 'Prendre la leur']].concat(c.mg ? [['merge', 'Fusionner']] : []), sw = el('div', { 'class': 'fm-o' }, r);
+      opts.forEach(function(o){ var lb = el('label', null, sw), ip = el('input', { type: 'radio', name: 'fm-' + c.k, value: o[0] }, lb); ip.checked = o[0] === c.def; ip.onchange = function(){ ch[c.k] = o[0]; }; lb.appendChild(document.createTextNode(' ' + o[1])); }); });
+    var row = el('div', { 'class': 'fm-b' }, bd), ok = el('button', { type: 'button', 'class': 'go' }, row), no = el('button', { type: 'button' }, row);
+    ok.textContent = 'Appliquer'; no.textContent = 'Plus tard (rangée dans 📚)';
+    ok.onclick = function(){ m.remove(); go(ch); };
+    no.onclick = function(){ m.remove(); var l = libLoad(), k2 = nm.toLowerCase(); l[k2] = l[k2] || { name: nm, at: new Date().toISOString().slice(0, 10) }; l[k2].fiche = d; histAdd(l[k2], d); libSave(l); toast('Fiche rangée dans la bibliothèque 📚 : 🕘 puis « Appliquer » quand tu veux.', [], 6000); };
+    var x = el('button', { type: 'button', 'aria-label': 'Fermer' }, hd); x.textContent = '✕'; x.onclick = no.onclick; }
+  el('style', null, document.head).textContent = '.fm-w p{font-size:13px;margin:0 0 8px}.fm-r{border-top:1px dashed var(--rule);padding:8px 0}.fm-r b{font-size:14px}.fm-s{display:flex;flex-direction:column;gap:2px;font:12px var(--fn,monospace);color:var(--ink-mid);margin:4px 0}'
+    + '.fm-o{display:flex;gap:6px 14px;flex-wrap:wrap}.fm-o label{display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}.fm-o input{width:auto;margin:0}.fm-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.fm-b button{font:13px var(--fb,sans-serif);padding:8px 12px;border:1px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer}.fm-b button.go{background:var(--ink);color:var(--paper)}';
   function ficheNewGroup(d){ var o2 = soLoad() || soInit(); soSync(o2); var pm = ((o2.groups[o2.cur].impl && o2.groups[o2.cur].impl.items) || []).filter(function(it){ return it.perm; });
     o2.groups.push({ name: d.name || 'Groupe', bal: '', set: '', impl: { items: (window.PAGE_MODE === 'son' ? [] : plBase()).concat(JSON.parse(JSON.stringify(pm))), group: d.name || '', date: d.date || '' }, son: null, lt: null });
     soSave(o2); try { sessionStorage.setItem('grp-pend', JSON.stringify(d)); } catch(e){} soGo(o2, o2.groups.length - 1); }
   // fiche en attente après rechargement (nouveau groupe, ou chargé depuis la bibliothèque)
-  (function(){ var pd = null; try { pd = JSON.parse(sessionStorage.getItem('grp-pend') || 'null'); sessionStorage.removeItem('grp-pend'); } catch(e){} if (pd) setTimeout(function(){ ficheLive(pd); toast('Fiche de « ' + esc(pd.name || 'groupe') + ' » importée.', [], 6000); }, 50); })();
+  (function(){ var pd = null; try { pd = JSON.parse(sessionStorage.getItem('grp-pend') || 'null'); sessionStorage.removeItem('grp-pend'); } catch(e){} if (pd) setTimeout(function(){ ficheLive(pd); }, 50); })();
   // une entrée de la bibliothèque qui n'a que la fiche reçue : on l'applique à l'ouverture
   var _la = libApply; libApply = function(pp, asNew){ var l = libLoad(), e2 = l[(pp.name || '').toLowerCase()];
     if (e2 && e2.fiche && !e2[PART]){ if (asNew) return ficheNewGroup(e2.fiche); try { sessionStorage.setItem('grp-pend', JSON.stringify(e2.fiche)); } catch(e){} }
@@ -1902,16 +1978,16 @@
     decode(m[1]).then(function(d){ d = cleanDeep(d, 0); if (!d || typeof d !== 'object' || typeof d.name !== 'string' || !d.name) return; if (d.pl && !Array.isArray(d.pl)) delete d.pl; if (d.ob && !Array.isArray(d.ob)) delete d.ob; if (d.w != null) d.w = +d.w || 0;
       var o = soLoad(), cur = o ? o.groups[o.cur].name : (($('#plGroup') || {}).value || ''), same = cur && cur.toLowerCase() === d.name.toLowerCase();
       var oi = (!same && o) ? o.groups.findIndex(function(g){ return (g.name || '').toLowerCase() === d.name.toLowerCase(); }) : -1;
-      if (AUTO){ if (same){ ficheLive(d); toast('📥 Fiche de « ' + esc(d.name) + ' » importée (groupe mis à jour).', [], 5000); }
+      if (AUTO){ if (same){ ficheLive(d); }
         else if (oi >= 0){ try { sessionStorage.setItem('grp-pend', JSON.stringify(d)); } catch(e){} soGo(o, oi); }
         else ficheNewGroup(d);
         return; }
       var t = toast('📨 Fiche de <b>' + esc(d.name) + '</b>' + (d.date ? ' (' + esc(d.date) + ')' : '') + ' reçue.', [], 0);
       function btn(lbl, go, f){ var b = el('button', go ? { 'class': 'go' } : null); b.textContent = lbl; b.onclick = function(){ t.remove(); f(); }; t.insertBefore(b, t.lastChild); }
-      if (same) btn('Mettre à jour « ' + cur + ' »', true, function(){ ficheLive(d); toast('Fiche importée.', [], 4000); });
+      if (same) btn('Mettre à jour « ' + cur + ' »', true, function(){ ficheLive(d); });
       else if (oi >= 0) btn('Mettre à jour « ' + o.groups[oi].name + ' » (groupe ' + (oi + 1) + ')', true, function(){ try { sessionStorage.setItem('grp-pend', JSON.stringify(d)); } catch(e){} soGo(o, oi); });
       else btn('+ Nouveau groupe dans la soirée', true, function(){ ficheNewGroup(d); });
-      if (!same && oi < 0) btn('Remplacer « ' + (cur || 'le groupe en cours') + ' »', false, function(){ ficheLive(d); toast('Fiche importée.', [], 4000); });
+      if (!same && oi < 0) btn('Remplacer « ' + (cur || 'le groupe en cours') + ' »', false, function(){ ficheLive(d); });
       btn('📚 Bibliothèque seulement', false, function(){ var l = libLoad(), k = d.name.toLowerCase(); l[k] = l[k] || { name: d.name, at: new Date().toISOString().slice(0, 10) }; l[k].fiche = d; histAdd(l[k], d); libSave(l); toast('Rangée dans la bibliothèque 📚.', [], 4000); });
     }, function(){ toast('Lien de fiche abîmé.', [], 5000); });
   }
