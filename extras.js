@@ -90,6 +90,8 @@
     '  #fiche .gp-b{display:inline-block;border:.4mm solid #1C1408;border-radius:2mm;padding:0 2mm;font-weight:700}',
     '  #fiche .gp-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 7mm;align-items:start}#fiche .gp-cols h2{margin-top:3mm}',
     '  #fiche .gp-x{font-size:8.5px;margin:1mm 0}#fiche .gp-x b{font-weight:700}',
+    '  #fiche .gp2-w{display:grid;grid-template-columns:1.15fr 1fr;gap:0 6mm;align-items:start}#fiche .gp2-l svg{max-height:172mm}#fiche .gp2-t{font:700 9px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.06em;margin-bottom:1mm}',
+    '  #fiche .gp2-r .gp-cols{display:block}#fiche .gp2-r h2{margin-top:2.5mm}#fiche .gp2-r table{font-size:7.5px}',
     '  @page{size:A4 landscape;margin:9mm}',
     '}'
   ].join('\n');
@@ -2781,8 +2783,10 @@
     (many ? SO.groups : [null]).forEach(function(g, gi){
       var im = g ? g.impl : impl, nm = g ? (g.name || '') : grp;
       // dossier : sans lighteux, le plan du groupe montre seulement le plateau (musiciens, instruments, pratos), sans les projecteurs
-      var stageOnly = false; if (DOS && g){ el('div', { 'class': 'fp' }, fiche, header((gi + 1) + ' · ' + (nm || 'Groupe')) + groupPage(g, gi)); stageOnly = !g.tl && !SONP; }
-      var p2 = el('div', { 'class': 'fp pl' }, fiche);
+      // dossier : une seule page par groupe, plan du plateau à gauche (sans projecteurs si pas de lighteux), tout le reste à droite
+      var stageOnly = DOS && g && !g.tl && !SONP, p2, gR = null;
+      if (DOS && g){ p2 = el('div', { 'class': 'fp gp2' }, fiche); }
+      else p2 = el('div', { 'class': 'fp pl' }, fiche);
       if (im || g){
         if (!PL.on){ show('sol'); plSet(true); }
         if (g){ PL.items = im && im.items ? JSON.parse(JSON.stringify(im.items)) : (SONP ? [] : plBase()); }
@@ -2790,8 +2794,10 @@
         window.SON_FOR = g ? { n: g.name || '', i: SO.groups.indexOf(g) } : null;
         PL.sel = -1; PL.msel = []; plDraw(); window.SON_FOR = null;
         p2.innerHTML = header((SONP ? 'Plateau son' : stageOnly ? 'Plateau · musiciens et instruments' : 'Implantation sol') + (nm ? ' · ' + nm : '') + (g && (g.bal || g.set) ? ' · ' + [g.bal ? 'balance ' + g.bal : '', g.set ? 'set ' + g.set : ''].filter(Boolean).join(' · ') : (im && im.date ? ' · ' + im.date.split('-').reverse().join('/') : '')));
-        p2.appendChild(cloneSvg(svgs.sol));
-        var nh = stageOnly ? '' : needsHTML(PL.items), ph = stageOnly ? '' : parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
+        if (DOS && g){ p2.innerHTML = header((gi + 1) + ' · ' + (nm || 'Groupe')); var w2 = el('div', { 'class': 'gp2-w' }, p2), lc = el('div', { 'class': 'gp2-l' }, w2); gR = el('div', { 'class': 'gp2-r' }, w2);
+          el('div', { 'class': 'gp2-t' }, lc).textContent = SONP ? 'Plateau son' : stageOnly ? 'Plateau · musiciens et instruments' : 'Implantation sol (avec projecteurs)'; lc.appendChild(cloneSvg(svgs.sol)); gR.innerHTML = groupPage(g, gi); }
+        else p2.appendChild(cloneSvg(svgs.sol));
+        var nh = stageOnly || gR ? '' : needsHTML(PL.items), ph = stageOnly || gR ? '' : parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
       } else {
         p2.innerHTML = header('Plan sol (encodage de base)');
         p2.appendChild(cloneSvg(svgs.sol));
