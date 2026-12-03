@@ -859,7 +859,7 @@
   var PLT0 = ($('#plToggle') || {}).textContent || '✎ Mode implantation sol';
   function plLocked(){ return document.documentElement.classList.contains('pl-lock'); }
   function plLock(on){ document.documentElement.classList.toggle('pl-lock', !!(on && PL.on)); var tb = $('#pltools'), t = $('#plToggle');
-    if (tb) tb.classList.toggle('edit', PL.on && !on); if (t){ t.classList.toggle('on', PL.on && !on); t.textContent = !PL.on ? PLT0 : on ? '✎ Modifier l\'implantation' : '✓ Terminer les modifs'; } }
+    if (tb) tb.classList.toggle('edit', PL.on && !on); if (window.LP_RENDER) LP_RENDER(); if (t){ t.classList.toggle('on', PL.on && !on); t.textContent = !PL.on ? PLT0 : on ? '✎ Modifier l\'implantation' : '✓ Terminer les modifs'; } }
   (function(){ var _ps0 = plSet; plSet = function(on, lock){ _ps0(on); plLock(on ? !!lock : false); }; })();
   el('style', null, document.head).textContent = '.pl-lock #pl-layer{pointer-events:none}.chg-0{font:12px var(--fn,monospace);color:var(--ink-light);margin:6px 0 10px}';
   (function(){ var KE = 'pl-edit:' + PL.KEY, KV = 'pl-view:' + PL.KEY, ready = false, ro = function(){ return window.RO_MODE || document.documentElement.classList.contains('visitor'); };
@@ -1418,12 +1418,13 @@
     function lpPlace(){ var sob = $('#soiree'); if (sob && sob.parentNode === lpa) lpa.insertBefore(lpal, sob.nextSibling); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lpPlace); else setTimeout(lpPlace, 0);
     function shortN(k){ return k === 'ext' ? 'Source groupe' : T[k].n.replace(/^(Robe|Chauvet|Martin|OXO|Briteq|DTS|Look Solutions|Ayrton|Elation|Cameo|Showtec|ETC|Robert Juliat|Prolights|Clay Paky|Contest|ADJ|Starway) /i, ''); }
+    window.LP_RENDER = function(){ if (plLocked() && ARM){ ARM = null; document.body.classList.remove('armed'); } lpRender(); };
     function lpRender(){ lpal.innerHTML = '';
       PLTYPES.forEach(function(k){ var left = k === 'ext' ? Infinity : plCap(k) - PL.items.filter(function(it){ return it.t === k; }).length;
         var b = el('button', { type: 'button', 'data-t': k, 'class': (ARM === k ? 'on' : '') + (left <= 0 ? ' out' : '') }, lpal); b.innerHTML = esc(shortN(k)) + (k === 'ext' ? '' : ' <i>' + Math.max(left, 0) + '</i>');
         if (left <= 0) b.title = 'Plus rien en stock (tout est déjà posé) : dépassement signalé';
         b.onclick = function(){ ARM = ARM === k ? null : k; document.body.classList.toggle('armed', !!ARM); lpRender(); }; });
-      lpal.style.display = PL.on && !svgs.sol.hasAttribute('hidden') ? '' : 'none'; }
+      lpal.style.display = PL.on && !plLocked() && !svgs.sol.hasAttribute('hidden') ? '' : 'none'; }
     svgs.sol.addEventListener('pointerdown', function(ev){ if (!ARM || !PL.on) return; ev.stopPropagation(); ev.preventDefault();
       var pt = svgs.sol.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; var p = pt.matrixTransform(svgs.sol.getScreenCTM().inverse());
       var sel = $('#plType'), t = ARM; if (!Array.prototype.some.call(sel.options, function(o){ return o.value === t; })){ var o = el('option', { value: t }, sel); o.textContent = T[t].n; } sel.value = t;

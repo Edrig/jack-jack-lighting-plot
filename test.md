@@ -90,7 +90,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.28 | Groupe coché 🎚 Sondier → 🖨 PDF sondier **(auto)** | PDF « Patch son » du groupe : input list, retours (+ plateau son depuis la page son) |
 | 4.29 | Formulaire du groupe : « Vous venez avec votre technicien ? » | À l'import de la fiche, les cases 🎛 / 🎚 du groupe se cochent |
 | 4.30 | Page son, soirée de plusieurs groupes : 🧩 Patch soirée **(auto)** | Même source + même micro = même ligne d'un groupe à l'autre (batterie partagée), nouvelles sources sur des entrées libres ; aperçu avant d'appliquer ; ↶ Patch d'avant |
-| 2.30 | Onglet Sol avec une soirée **(auto)** | Implantation du groupe affichée verrouillée ; « ✎ Modifier l'implantation » déverrouille ; choix retenu |
+| 2.30 | Onglet Sol avec une soirée **(auto)** | Implantation du groupe affichée verrouillée, sans palette (projecteurs, musicien, prato, aimant, lier) ; « ✎ Modifier l'implantation » déverrouille ; choix retenu |
 | 2.31 | Oops après des modifs du plan, de la feuille de route, du son ou de la setlist **(auto)** | Une ligne par modif, avec ce qui a changé et le groupe |
 | 2.32 | Clic sur une ligne de Oops **(auto)** | La soirée revient comme avant cette action ; le retour s'ajoute à Oops (on peut y revenir) |
 | 2.33 | Page lumière : rail | Plus de page « Consignes » : consignes, notes et setlist se font dans Setlist |
