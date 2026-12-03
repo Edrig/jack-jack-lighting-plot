@@ -65,11 +65,13 @@
   /* ── vues ── */
   var V = SL ? [] : [
     { id: 'plan', lbl: 'Plan', ic: 'plan', els: ['#plan', '.plot-wrap'] },
-    { id: 'cons', lbl: SON ? 'Input list' : 'Consignes', ic: SON ? 'son' : 'cons', els: SON ? ['#son'] : ['#consignes'] },
+    // page lumière : les consignes et la setlist se font dans l'éditeur de setlist (rail « Setlist »), plus de page Consignes en double
+    { id: 'cons', lbl: 'Input list', ic: 'son', els: SON ? ['#son'] : [] },
     { id: 'route', lbl: 'Route', ic: 'route', els: ['#route', '#changements'] },
     { id: 'patch', lbl: 'Patch', ic: 'patch', els: ['#patch', '#groupings'] },
     { id: 'mat', lbl: 'Matériel', ic: 'mat', els: ['#carte', '#liste', '#stock', '#types', '#modes'] }
   ];
+  if (!SL && !SON){ var cs0 = $('#consignes'); if (cs0) cs0.classList.add('sh-gone'); }
   V.forEach(function(v){ v.nodes = v.els.map(function(s){ return $(s); }).filter(Boolean); v.vis = v.nodes.filter(function(n){ return getComputedStyle(n).display !== 'none' && n.id !== 'changements'; }); });
   V = V.filter(function(v){ return v.vis.length && (v.id !== 'mat' || v.vis.some(function(n){ return n.id !== 'modes'; })); });
   if (V.length && !V.some(function(v){ return v.id === 'mat'; })){ var md = $('#modes'); if (md) V[0].nodes.push(md); }

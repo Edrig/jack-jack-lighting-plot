@@ -91,6 +91,9 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.29 | Formulaire du groupe : « Vous venez avec votre technicien ? » | À l'import de la fiche, les cases 🎛 / 🎚 du groupe se cochent |
 | 4.30 | Page son, soirée de plusieurs groupes : 🧩 Patch soirée **(auto)** | Même source + même micro = même ligne d'un groupe à l'autre (batterie partagée), nouvelles sources sur des entrées libres ; aperçu avant d'appliquer ; ↶ Patch d'avant |
 | 2.30 | Onglet Sol avec une soirée **(auto)** | Implantation du groupe affichée verrouillée ; « ✎ Modifier l'implantation » déverrouille ; choix retenu |
+| 2.31 | Oops après des modifs du plan, de la feuille de route, du son ou de la setlist **(auto)** | Une ligne par modif, avec ce qui a changé et le groupe |
+| 2.32 | Clic sur une ligne de Oops **(auto)** | La soirée revient comme avant cette action ; le retour s'ajoute à Oops (on peut y revenir) |
+| 2.33 | Page lumière : rail | Plus de page « Consignes » : consignes, notes et setlist se font dans Setlist |
 | 4.14 | Fiche reçue pour un groupe déjà préparé (lumière) : setlist, consignes, notes différentes **(auto)** | Fenêtre « ce qui change » ; en fusion, mes couleurs et notes restent sur les morceaux en commun ; « ↶ Revenir à ma version » rend la préparation d'avant |
 | 4.15 | Même chose côté son (input list) **(auto)** | En fusion, mes micros et entrées gardés sur les sources en commun, pas d'entrée en double ; retour à ma version possible |
 | 4.16 | « Plus tard » dans la fenêtre **(auto)** | Rien n'est appliqué, la fiche est dans 📚 (🕘) |

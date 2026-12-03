@@ -1199,7 +1199,7 @@
     var lanchor = $('#route') || $('#types') || $('#patch'); if (lanchor) lanchor.parentNode.insertBefore(ls, lanchor);
     el('h2', null, ls, 'Consignes lumière & setlist');
     var lb = el('div', { 'class': 'rt lt', style: 'padding:8px 12px' }, ls);
-    var nav3 = $('.nav'); if (nav3){ var la = el('a', { href: '#consignes' }); la.textContent = 'Consignes'; nav3.insertBefore(la, nav3.querySelector('a[href="#route"]') || null); }
+    // (plus de lien « Consignes » : tout se fait dans la setlist)
     el('style', null, document.head).textContent = [
       '.lt .chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}',
       '.lt .chips button{font:11px var(--fn,monospace);border:1px solid var(--rule);background:var(--paper);color:var(--ink-mid);padding:5px 9px;border-radius:14px;cursor:pointer}',
@@ -2928,6 +2928,7 @@
       var p = el('div', { 'class': 'oops-pan', style: 'position:fixed;right:12px;bottom:12px;z-index:9000;width:min(380px,92vw);max-height:60vh;overflow:auto;background:var(--paper,#F5EFE2);color:var(--ink,#1C1408);border:1.5px solid #1C1A2B;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:13px/1.35 system-ui,sans-serif' }, document.body);
       window.OOPS_REFRESH = function(){ oopsDraw(p, oopsPanel); }; OOPS_REFRESH(); }
     window.OOPS_INTO = function(c){ window.OOPS_REFRESH = function(){ oopsDraw(c, null); }; OOPS_REFRESH(); };
+    window.OOPS_DIFF = oDiff;
     function oopsDraw(p, close){ p.innerHTML = '';
         var h = el('div', { 'class': 'oops-h', style: 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(0,0,0,.15);position:sticky;top:0;background:inherit' }, p);
         el('b', null, h).textContent = '🕘 Oops · ' + ((function(){ try { var o = soLoad(); return o ? o.groups[o.cur].name : ''; } catch(e){ return ''; } })() || 'plan'); if (close){ var x = el('button', { type: 'button', style: 'margin-left:auto' }, h); x.textContent = '✕'; x.onclick = close; }
@@ -3184,5 +3185,67 @@
       LV.last = JSON.stringify(local()); if (!document.getElementById('liveSt')) try { soRender(); } catch(e){} st(); setInterval(tick, 1000); getFile(slug).then(function(r){ LV.etag = r ? String(r.sha || '').replace(/^fbx:/, '') : ''; }, function(){}).then(function(){ pull().catch(function(){}).then(loop); }); }
     window.LIVE = { start: start, m3: merge, state: function(){ var o = {}; for (var k in LV) if (k !== 'pass') o[k] = LV[k]; return o; }, dbg: function(){ return { base: base(), local: local() }; }, peek: function(){ return getFile(LV.slug).then(function(r){ return docOpen(r.f, LV.pass); }).then(function(d){ return { theirs: d.stamp && d.stamp[PART], mine: lsx('cloud-st:' + LV.slug + ':' + PART), rem: d.parts[PART], by: d.by }; }); }, save: function(){ LV.dirtyAt = Date.now() - 5000; tick(); } };
     setTimeout(start, 50);
+  })();
+
+  /* ════════ 28. OOPS POUR TOUTES LES DONNÉES : plan, son, setlist et consignes, horaires, groupes, focus, feuille de route ════════
+     L'état de la soirée est relevé toutes les 1,5 s ; chaque changement devient une ligne de l'historique (gardé dans l'onglet).
+     Cliquer une ligne remet la soirée comme avant cette action ; le retour lui-même s'ajoute à l'historique (on peut donc revenir). */
+  (function(){
+    if (!window.PL || !PL.KEY || window.RO_MODE || typeof shareData !== 'function') return;
+    try { if (sessionStorage.getItem('demo-mode') === '1') return; } catch(e){}
+    var OK = 'oops:' + PL.KEY, H = { list: [], last: null, on: false, box: null, t: null };
+    function st(){ try { return JSON.parse(JSON.stringify(packShare(shareData()))); } catch(e){ return null; } }
+    function cmpK(s){ try { var o = JSON.parse(s); if (o && o.so) delete o.so.cur; return JSON.stringify(o); } catch(e){ return s; } }   // changer de groupe affiché n'est pas une modif
+    function gs(o){ return o && o.so && o.so.groups ? o.so.groups : [{ name: o && o.g || '', impl: { items: o && o.i || [] }, son: o && o.son, lt: o && o.lt }]; }
+    function J(x){ return JSON.stringify(x == null ? null : x); }
+    function label(a, b){ var A, B; try { A = JSON.parse(a); B = JSON.parse(b); } catch(e){ return 'Modification'; }
+      var ga = gs(A), gb = gs(B), out = [];
+      if (ga.length !== gb.length) out.push(gb.length > ga.length ? 'Groupe ajouté' : 'Groupe retiré');
+      else ga.forEach(function(g, i){ if ((g.name || '') !== (gb[i].name || '')) out.push('Groupe renommé : ' + (gb[i].name || '?')); });
+      gb.forEach(function(g, i){ var a = ga.filter(function(x){ return (x.name || '') === (g.name || ''); })[0] || ga[i]; if (!a) return; var n = g.name || ('groupe ' + (i + 1));
+        var ia = a.impl && a.impl.items || [], ib = g.impl && g.impl.items || [];
+        if (J(ia) !== J(ib)) out.push((window.OOPS_DIFF ? OOPS_DIFF(J(ia), J(ib)) : 'Plan modifié') + ' · ' + n);
+        if (J(a.son && a.son.inputs) !== J(g.son && g.son.inputs)) out.push('Input list · ' + n);
+        if (J(a.son && a.son.mixes) !== J(g.son && g.son.mixes)) out.push('Retours · ' + n);
+        if (J(a.lt) !== J(g.lt)) out.push('Setlist / consignes · ' + n);
+        if ((a.bal || '') !== (g.bal || '') || (a.set || '') !== (g.set || '')) out.push('Horaires · ' + n);
+        if (!!a.tl !== !!g.tl || !!a.ts !== !!g.ts) out.push('Lighteux / sondier · ' + n); });
+      if (J(A.fo) !== J(B.fo)) out.push('Focus / réglages des projecteurs');
+      if (J(A.rt) !== J(B.rt)) out.push('Feuille de route');
+      if (J(A.sp) !== J(B.sp)) out.push('Plateau son');
+      return out.length ? out.slice(0, 3).join(' · ') + (out.length > 3 ? ' (+' + (out.length - 3) + ')' : '') : 'Modification'; }
+    // historique gardé dans l'onglet, compressé
+    function zip(t){ if (!window.CompressionStream) return Promise.resolve('0' + t);
+      return new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(b){ var u = new Uint8Array(b), s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return '1' + btoa(s); }); }
+    function unzip(z){ if (!z) return Promise.resolve(null); if (z[0] === '0') return Promise.resolve(z.slice(1));
+      var b = atob(z.slice(1)), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+    function persist(){ clearTimeout(H.t); H.t = setTimeout(function(){ zip(JSON.stringify({ list: H.list, last: H.last })).then(function(z){ try { sessionStorage.setItem(OK, z); } catch(e){ H.list = H.list.slice(-10); } }); }, 400); }
+    function push(before, after, lbl){ var t = Date.now(), p = H.list[H.list.length - 1];
+      if (p && t - p.t < 2500 && p.l === lbl) { p.t = t; }   // rafale sur la même chose : une seule ligne
+      else { H.list.push({ t: t, l: lbl, s: before }); if (H.list.length > 40) H.list.shift(); }
+      persist(); draw(); }
+    function tick(){ var c = st(); if (!c) return; var s = JSON.stringify(c); if (H.last == null){ H.last = s; persist(); return; }
+      if (cmpK(s) !== cmpK(H.last)){ push(H.last, s, label(H.last, s)); } H.last = s; }
+    function restore(e){ var cur = H.last, o; try { o = JSON.parse(e.s); var now = JSON.parse(cur); if (o.so && now.so) o.so.cur = Math.min(o.so.groups.length - 1, now.so.cur || 0); } catch(er){ return; }
+      H.list.push({ t: Date.now(), l: '↶ Retour avant « ' + e.l + ' »', s: cur }); H.last = null;
+      zip(JSON.stringify({ list: H.list, last: null })).then(function(z){ try { sessionStorage.setItem(OK, z); sessionStorage.setItem('oops-msg', e.l); var lv = window.LIVE && LIVE.state(); if (lv && lv.on && !lv.ro) sessionStorage.setItem('live-dirty', lv.slug); } catch(er){}
+        var d = unpackShare(o); if (!d || !d.i) return; try { applyShare(d, false); } catch(er){ return; } location.reload(); }); }
+    function draw(){ var p = H.box; if (!p) return; p.innerHTML = '';
+      var h = el('div', { 'class': 'oops-h', style: 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(0,0,0,.15);position:sticky;top:0;background:inherit' }, p);
+      el('b', null, h).textContent = '🕘 Oops · toute la soirée';
+      if (!H.list.length){ el('div', { style: 'padding:10px;opacity:.7' }, p).textContent = 'Aucune modification depuis l\'ouverture de cet onglet (plan, son, setlist, horaires, focus, feuille de route).'; return; }
+      var r0 = el('div', { style: 'padding:5px 10px;background:rgba(217,130,43,.18);font-weight:600' }, p); r0.textContent = '▶ État actuel';
+      H.list.slice().reverse().forEach(function(e){ var r = el('div', { style: 'display:flex;gap:8px;align-items:baseline;padding:5px 10px;border-bottom:1px solid rgba(0,0,0,.06);cursor:pointer', title: 'Remettre la soirée comme avant cette action (le retour s\'ajoute à l\'historique : on peut y revenir)' }, p);
+        el('span', { style: 'font:11px var(--fn,monospace);opacity:.7;flex:0 0 auto' }, r).textContent = new Date(e.t).toLocaleTimeString('fr-FR');
+        el('span', { style: 'flex:1' }, r).textContent = e.l;
+        r.onclick = function(){ restore(e); }; }); }
+    window.OOPS_INTO = function(c){ H.box = c; window.OOPS_REFRESH = draw; draw(); };
+    window.OOPS_ALL = { state: function(){ return H; }, tick: tick };
+    var msg = null; try { msg = sessionStorage.getItem('oops-msg'); sessionStorage.removeItem('oops-msg'); } catch(e){}
+    if (msg) setTimeout(function(){ toast('↶ Soirée remise comme avant « ' + esc(msg) + ' ». Le retour est dans Oops : tu peux y revenir.', [], 5000); }, 400);
+    var z0 = null; try { z0 = sessionStorage.getItem(OK); } catch(e){}
+    unzip(z0).then(function(t){ try { var o = JSON.parse(t || 'null'); if (o){ H.list = o.list || []; H.last = o.last; } } catch(e){} }, function(){})
+      .then(function(){ setTimeout(function(){ tick(); setInterval(tick, 1500); draw(); }, 300); });
   })();
 })();
