@@ -143,15 +143,17 @@
       (ctx.ev ? ctx.ev(ctx.sl[ctx.idx()] || []) : []).forEach(function(e){ var ex = Math.min(W - 2, e[0] / d * W); g.fillStyle = ctx.col ? ctx.col(e[1]) : '#E02DB5'; g.fillRect(ex, 0, 2, H); g.beginPath(); g.moveTo(ex - 5, 0); g.lineTo(ex + 7, 0); g.lineTo(ex + 1, 7); g.fill(); });
       g.fillStyle = '#fff'; g.fillRect(Math.round(pos * W), 0, 2, H); }
     C.draw = draw; C.raf = 0; (function loop(){ if (!C || C.a !== a) return; draw(); C.raf = requestAnimationFrame(loop); })();
-    function upd(){ pl.textContent = extOn() ? ((C.lk && LK.m ? LK.m.p : C.xrun) ? '⏸' : '▶') : (a.paused ? '▶' : '⏸'); }
+    function upd(){ pl.textContent = extOn() ? (livePlaying() ? '⏸' : '▶') : (a.paused ? '▶' : '⏸'); }
     C.upd = upd;
     // Ableton prioritaire : s'il pilote (transport MIDI ou Link avec un pair), le ▶ / ⏸ le commande au lieu de jouer la piste locale
     // Live aux commandes dès qu'une télécommande est réglée (même avant le premier Play), ou s'il envoie sa synchro, ou via Link
     function extOn(){ return !!(C && ((lsx('slp-midi-out') && midiOut()) || (C.xseen && Date.now() - (C.xlast || 0) < 600000) || (C.lk && LK.m && LK.m.n > 0))); }
     C.extOn = extOn;
-    pl.onclick = function(){ if (extOn()){ var playing = C.lk && LK.m ? LK.m.p : C.xrun, ok = false;
+    // état de Live : ce qu'il renvoie (synchro MIDI ou Link) ; sans retour, la dernière commande envoyée
+    function livePlaying(){ if (C.lk && LK.m) return LK.m.p; if (C.xseen && Date.now() - (C.xlast || 0) < 600000) return C.xrun; return !!C.rp; }
+    pl.onclick = function(){ if (extOn()){ var playing = livePlaying(), ok = false;
         if (C.lk && LK.ws && LK.ws.readyState === 1){ try { LK.ws.send(JSON.stringify({ k: 'cmd', play: !playing })); ok = true; } catch(e){} }
-        if (!ok) ok = remote(!playing); ctx.flash(ok ? (playing ? '⏹ Stop envoyé à Live' : '▶ Play envoyé à Live') : 'Télécommande non réglée : 🎵 Audio / Ableton ▸ sortie MIDI'); return; }
+        if (!ok) ok = remote(!playing); if (ok){ C.rp = !playing; upd(); } ctx.flash(ok ? (playing ? '⏹ Stop envoyé à Live' : '▶ Play envoyé à Live') : 'Télécommande non réglée : 🎵 Audio / Ableton ▸ sortie MIDI'); return; }
       if (!C.has) return; if (a.paused){ C.ext = false; if (!ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); a.play().then(function(){ sync(); ctx.send(); }, function(){}); } else { a.pause(); ctx.send(); } };
     rw.onclick = function(){ C.el = 0; if (C.lk && ctx.started()) ctx.setClock(Date.now()); a.currentTime = 0; jumped(); sync(); ctx.send(); }; bk.onclick = function(){ a.currentTime = Math.max(0, a.currentTime - 10); jumped(); sync(); ctx.send(); }; fw.onclick = function(){ a.currentTime = Math.min(a.duration || 1e9, a.currentTime + 10); jumped(); sync(); ctx.send(); };
     // saut dans le morceau : les repères déjà passés ne se déclenchent pas tous d'un coup
@@ -171,6 +173,7 @@
       C.xseen = true; C.xlast = now;
       if (m.spp != null){ var r = ctx.sl[ctx.idx()] || [], bpm = CK.bpm || +r[4] || 120; C.el = m.spp / 4 * 60000 / bpm; if (ctx.seek) ctx.seek(C.el / 1000); if (ctx.started()) ctx.setClock(now - C.el); return; }
       if ((m.start || m.cont) && !C.a.paused) C.a.pause();   // Ableton prioritaire
+      if (m.start || m.cont) C.rp = true; if (m.stop) C.rp = false;
       if (m.start || m.cont){ if (m.start){ C.el = 0; if (ctx.seek) ctx.seek(0); } C.xrun = true; ctx.setClock(now - C.el); ctx.send(); return; }
       if (m.stop){ if (C.xrun && ctx.started()) C.el = now - ctx.clock(); C.xrun = false; ctx.flash('⏸ Ableton : arrêt'); ctx.send(); } if (C.upd) C.upd(); };
     midiAuto().then(function(ok){ if (C) C.midi = ok; show(); });
