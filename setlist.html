@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr ws://127.0.0.1:20809 ws://127.0.0.1:20810 data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
-<script src="demo.js?v=2612031822"></script>
+<script src="demo.js?v=2612032114"></script>
 <script>try{if(!(sessionStorage.getItem('demo-mode')==='1'||/[?&]visite\b/.test(location.search)||(localStorage.getItem('regie-ok')==='1'||(localStorage.getItem('regie-ok')==='tt'&&/[?&]k=ttz/.test(location.search)))))document.documentElement.classList.add('visitor');}catch(e){}</script><style>.visitor #stock,.visitor #carte,.visitor #liste,.visitor #types,.visitor #consignes,.visitor #route,.visitor #changements,.visitor #soiree,.visitor .lp-pal,.visitor #pltools,.visitor #plToggle,.visitor #ficheBtn,.visitor #plShare,.visitor #shareBtn,.visitor #geBtn,.visitor .cl-pan,.visitor .lib-pan,.visitor .son-tg,.visitor .nav a[href="#stock"],.visitor .nav a[href="#carte"],.visitor .nav a[href="#liste"],.visitor .nav a[href="#types"],.visitor .nav a[href="#consignes"],.visitor .nav a[href="#route"],.visitor .nav a[href="#changements"],.visitor .nav a[href="#son"],.visitor footer a[href="son.html"]{display:none!important}</style>
-<script src="regie.js?v=2612031822"></script>
+<script src="regie.js?v=2612032114"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -87,7 +87,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 .vsw{display:flex;gap:4px}.vsw a{font:12px var(--fn);padding:5px 10px;border:1px solid var(--ink);border-radius:14px;text-decoration:none;color:var(--ink)}.vsw a.on{background:var(--ink);color:var(--paper)}
 .lum-ro{grid-column:2;font:11px var(--fn);color:var(--ink-light)}
 .chb{position:relative}.chb .chn{position:absolute;top:-4px;right:-4px;background:#E0262B;color:#fff;font:700 11px var(--fn);font-style:normal;border-radius:9px;padding:1px 5px}
-.punch{font-weight:700}@media(max-width:520px){.punch .pt{display:none}}.punch.sent{background:#E0262B!important;color:#fff!important;transition:background .1s}
+.punch{font-weight:700}@media(max-width:520px){.punch .pt{display:none}}.punch.sent{background:#E8862B!important;color:#fff!important;transition:background .1s}
 .chp>div{display:flex;flex-direction:column;max-height:86vh}.chl{flex:1;overflow:auto;min-height:180px;max-height:52vh;background:#fff;border:1px solid var(--rule);border-radius:6px;padding:6px;margin-top:8px}
 .chm{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;padding:5px 6px;border-radius:6px;margin:3px 0;background:var(--paper-dark);font:14px var(--fb)}.chm b{font:600 12px var(--fn);color:var(--ink-mid)}.chm i{font:11px var(--fn);color:var(--ink-light);font-style:normal}
 .chm.me{background:#e6f2e6}.chp .chips button{font-size:13px}
@@ -186,7 +186,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   #print .tags{font:9pt var(--fn);margin:0 0 3mm}#print .tr{font:8pt var(--fn);color:#555}
 }
 </style>
-<link rel="stylesheet" href="ui.css?v=2612031822">
+<link rel="stylesheet" href="ui.css?v=2612032114">
 </head>
 <body>
 <header>
@@ -221,7 +221,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="consignes.js?v=2612031822"></script>
+<script src="consignes.js?v=2612032114"></script>
 <script>
 (function(){
   'use strict';
@@ -513,7 +513,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   document.addEventListener('focusout', function(){ setTimeout(function(){ if (!DS.pend) return; var ae = document.activeElement; if (ae && ae.matches && ae.matches('#songs input,#songs textarea,#songs select')) return; var p = DS.pend; DS.pend = null; dsApply(p[0], p[1]); }, 50); });
   /* ── tchat de la régie (même salon que la synchro) ── */
   var CH = { name: (function(){ try { return localStorage.getItem('sync-name') || ''; } catch(e){ return ''; } })() || (VIEW === 'son' ? 'Son' : 'Lumière'), unread: 0, open: null };
-  var QUICK = ['💥 Punch !', 'Prêt ?', 'Go !', 'OK 👍', 'On attend 2 min', 'Changement de morceau', 'Plus fort dans les retours', 'Problème micro', 'Coupe la fumée', 'Noir', 'Rappel !'];
+  var QUICK = ['🍹 On boit un punch ?', 'Prêt ?', 'Go !', 'OK 👍', 'On attend 2 min', 'Changement de morceau', 'Plus fort dans les retours', 'Problème micro', 'Coupe la fumée', 'Noir', 'Rappel !'];
   function chKey(){ return 'sync-chat:' + SY.code; }
   function chLoad(){ try { return JSON.parse(localStorage.getItem(chKey()) || '[]'); } catch(e){ return []; } }
   function chSave(l){ try { localStorage.setItem(chKey(), JSON.stringify(l.slice(-150))); } catch(e){} }
@@ -526,9 +526,21 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     if (document.hidden){ if (!PG.tt){ var on = 0; PG.tt = setInterval(function(){ document.title = (on = !on) ? msg.slice(0, 44) : PG.t0; }, 900); }
       if (notif && window.Notification && Notification.permission === 'granted'){ try { var nt = new Notification('Tchat régie', { body: msg, tag: 'regie', renotify: true }); nt.onclick = function(){ window.focus(); nt.close(); }; } catch(e){} } } }
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && PG.tt){ clearInterval(PG.tt); PG.tt = null; document.title = PG.t0; } });
+  /* 🍹 pause punch : notification spéciale arc-en-ciel, sur la page et dans le widget s'il est ouvert */
+  var PUNCH_CSS = '.pfx{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(120deg,rgba(255,0,0,.35),rgba(255,154,0,.35),rgba(208,222,33,.35),rgba(79,220,74,.35),rgba(63,218,216,.35),rgba(47,201,226,.35),rgba(28,127,238,.35),rgba(95,21,242,.35),rgba(186,12,248,.35),rgba(251,7,217,.35),rgba(255,0,0,.35));background-size:400% 400%;animation:pfxbg 1.2s linear infinite,pfxout .6s ease-in 3.4s forwards}'
+    + '.pfx b{pointer-events:auto;cursor:pointer;max-width:90vw;text-align:center;font:800 clamp(22px,7vw,64px)/1.15 var(--fb,sans-serif);padding:.4em .7em;border-radius:.5em;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);background:linear-gradient(90deg,#ff0000,#ff9a00,#d0de21,#4fdc4a,#3fdad8,#2fc9e2,#1c7fee,#5f15f2,#ba0cf8,#fb07d9,#ff0000);background-size:300% 100%;animation:pfxbg 1.5s linear infinite,pfxpop .5s cubic-bezier(.2,1.6,.4,1)}'
+    + '.pfx b small{display:block;font-size:.45em;font-weight:600;opacity:.9}'
+    + '@keyframes pfxbg{to{background-position:400% 0}}@keyframes pfxpop{from{transform:scale(.3) rotate(-8deg);opacity:0}}@keyframes pfxout{to{opacity:0}}'
+    + '@media (prefers-reduced-motion:reduce){.pfx,.pfx b{animation:pfxout .6s ease-in 3.4s forwards}}';
+  function punchFx(who){ var docs = [document], pw = SC && SC.wg && SC.wg(); if (pw && pw.document) docs.push(pw.document);
+    docs.forEach(function(d){ if (!d.getElementById('pfx-css')){ var st = d.createElement('style'); st.id = 'pfx-css'; st.textContent = PUNCH_CSS; d.head.appendChild(st); }
+      var o = d.createElement('div'); o.className = 'pfx'; o.setAttribute('role', 'status'); var b = d.createElement('b'); b.textContent = '🍹 On boit un punch ?'; var sm = d.createElement('small'); sm.textContent = who ? who : ''; b.appendChild(sm); o.appendChild(b);
+      (d.getElementById('sc') && d !== document ? d.body : d.body).appendChild(o); b.onclick = function(){ o.remove(); }; setTimeout(function(){ o.remove(); }, 4100); });
+    try { if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 160]); } catch(e){} }
   function chatRecv(d, old){ var l = chLoad(); if (l.some(function(m){ return m.id === d.id; })) return; l.push({ id: d.id, n: d.n || '?', t: d.t, ts: d.ts }); l.sort(function(a, b){ return a.ts - b.ts; }); chSave(l);
+    if (!old && /^🍹/.test(d.t || '')) punchFx(d.n || '');
     if (CH.open){ CH.open(); if (!old) ping('💬 ' + (d.n || '?') + ' : ' + d.t, 1); } else if (!old){ CH.unread++; chatBadge(); var tx = '💬 ' + (d.n || '?') + ' : ' + d.t; if (SY.cf) SY.cf(tx, 1); else { toast(tx); ping(tx, 1); } } }
-  function chatSend(t){ t = String(t || '').trim(); if (!t || !SY.code) return; var m = { k: 'chat', id: Math.random().toString(36).slice(2, 11), n: CH.name, t: t.slice(0, 300) }; sySend(m);
+  function chatSend(t){ t = String(t || '').trim(); if (!t || !SY.code) return; var m = { k: 'chat', id: Math.random().toString(36).slice(2, 11), n: CH.name, t: t.slice(0, 300) }; sySend(m); if (/^🍹/.test(t)) punchFx('envoyé à tout le monde');
     var l = chLoad(); l.push({ id: m.id, n: CH.name, t: m.t, ts: Date.now(), me: 1 }); chSave(l); if (CH.open) CH.open(); }
   function chatBadge(){ document.querySelectorAll('.chb').forEach(function(b){ b.innerHTML = '💬' + (CH.unread ? '<i class="chn">' + CH.unread + '</i>' : '') + (b.classList.contains('lbl') ? ' Tchat' : ''); b.classList.toggle('off', !SY.code); }); }
   function chatPanel(){ CH.unread = 0; chatBadge();
@@ -575,7 +587,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     var GN = VIEW === 'son' ? (LT.ns || '') : LT.n; if (GN){ var nb = el('button', { type: 'button' }, hd); nb.innerHTML = '📝<span class="lb"> Notes</span>'; nb.title = 'Notes générales'; nb.onclick = function(){ np.hidden = !np.hidden; }; }
     var syb = el('button', { type: 'button', title: 'Synchro avec un autre appareil (son / lumière)' }, hd); function syShow(){ syb.innerHTML = (SY.code ? (SY.ok ? '🔗' : '⛓') + (SY.mode === 'follow' ? '👁' : SY.mode === 'lead' ? '★' : '') + '<span class="lb"> ' + SY.code + '</span>' : '🔗'); syb.style.borderColor = SY.code ? (SY.ok ? '#2FA84F' : '#A12A1F') : ''; } SY.st = syShow; syShow(); syb.onclick = function(){ syPanel(syShow); };
     var chb = el('button', { type: 'button', 'class': 'chb', title: 'Tchat régie' }, hd); chb.onclick = chatPanel; chatBadge();
-    var pun = el('button', { type: 'button', 'class': 'punch', title: 'Punch : envoie « 💥 Punch ! » tout de suite à la régie (tchat)' }, hd); pun.innerHTML = '💥<span class="pt"> Punch</span>'; pun.onclick = function(){ if (!SY.code){ chatPanel(); return; } chatSend('💥 Punch !'); pun.classList.add('sent'); setTimeout(function(){ pun.classList.remove('sent'); }, 600); };
+    var pun = el('button', { type: 'button', 'class': 'punch', title: 'Pause punch : propose « 🍹 On boit un punch ? » à tout le monde (tchat)' }, hd); pun.innerHTML = '🍹<span class="pt"> Punch</span>'; pun.onclick = function(){ if (!SY.code){ chatPanel(); return; } chatSend('🍹 On boit un punch ?'); pun.classList.add('sent'); setTimeout(function(){ pun.classList.remove('sent'); }, 600); };
     var bpb = el('button', { type: 'button', title: 'Bip des alertes (repères, tchat) : activer / couper' }, hd); function bpT(){ bpb.textContent = PG.snd ? '🔔' : '🔕'; } bpT();
     bpb.onclick = function(){ PG.snd = !PG.snd; try { localStorage.setItem('sync-snd', PG.snd ? '1' : '0'); } catch(e){} bpT(); acUnlock(); beep(); };
     var mk = el('button', { type: 'button', title: 'Ajouter un repère au temps actuel du morceau (pendant les balances, par exemple)' }, hd); mk.innerHTML = '⏱<span class="lb"> Repère</span>';
@@ -682,7 +694,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
         function sbtn(sel){ return document.querySelector('#sc .slp-bar ' + sel); }
         function vis(b){ return !!(b && b.style.display !== 'none' && b.parentNode && b.parentNode.style.display !== 'none'); }
         var bpv = mb('◀', 'Morceau précédent', function(){ pv.click(); }), bpl = mb('▶', 'Lecture / pause (P)', function(){ var b = sbtn('.pl'); if (b) b.click(); }, 'pl'),
-          bfd = mb('🔉', 'Fade out (F)', function(){ var b = sbtn('.fd'); if (b) b.click(); }), bpu = mb('💥', 'Punch : « 💥 Punch ! » dans le tchat', function(){ pun.click(); }), bnx = mb('Suivant ▶', 'Morceau suivant (→, Espace)', function(){ nx.click(); }, 'go');
+          bfd = mb('🔉', 'Fade out (F)', function(){ var b = sbtn('.fd'); if (b) b.click(); }), bpu = mb('🍹', 'Pause punch : « 🍹 On boit un punch ? » dans le tchat', function(){ pun.click(); }), bnx = mb('Suivant ▶', 'Morceau suivant (→, Espace)', function(){ nx.click(); }, 'go');
         var last = {};
         function put(k, node, v, html){ if (last[k] === v) return; last[k] = v; if (html) node.innerHTML = v; else node.textContent = v; }
         function upd(){ if (!o.isConnected){ try { w.close(); } catch(e){} return; } tick(); var r = sl[SCI], n2 = sl[SCI + 1];
@@ -707,8 +719,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   if (Q.get('play') === '1') setTimeout(function(){ $('#d-play').click(); }, 100);
 })();
 </script>
-<script src="player.js?v=2612031822"></script>
-<script src="ui.js?v=2612031822"></script>
-<script src="tour.js?v=2612031822"></script>
+<script src="player.js?v=2612032114"></script>
+<script src="ui.js?v=2612032114"></script>
+<script src="tour.js?v=2612032114"></script>
 </body>
 </html>
