@@ -28,7 +28,7 @@
       h: 'La colonne de gauche passe d’une vue à l’autre : plan, feuille de route, patch, matériel, setlist (carte DMX, liste, types et GDTF). <kbd>Ctrl</kbd>+<kbd>K</kbd> cherche une vue, une action, un groupe ou un projecteur.' },
     { el: '#carte', t: 'Carte DMX',
       h: 'Occupation de chaque univers, adresse par adresse : pratique pour trouver un trou pour un guest.' },
-    { el: '.lp-pal', pre: function(){ if (window.PL && !PL.on && window.plSet) plSet(true); }, t: 'Poser au doigt',
+    { el: '.lp-pal', pre: function(){ if (window.PL && !PL.on && window.plSet) plSet(true); else if (window.PL_LOCK) PL_LOCK(false); }, t: 'Poser au doigt',
       h: 'En mode implantation : touchez un projecteur (le chiffre = ce qu’il reste en stock), puis touchez le plan. Il arrive à cet endroit avec la <b>première adresse libre</b> déjà remplie ; l’inspecteur propose une adresse libre et signale les chevauchements.' },
     { el: function(){ return Array.prototype.filter.call(document.querySelectorAll('#shRail .sh-ri'), function(b){ return /Setlist/.test(b.textContent); })[0]; }, t: 'Consignes lumière & setlist',
       h: 'Dans la <b>Setlist</b>, pour chaque groupe : consignes rapides en un toucher (strobe, fumée, noirs…), notes, et la setlist (📋 coller celle envoyée par le groupe) et <b>▶ Mode concert</b> : morceau en cours, suivant, gros boutons. Elles suivent le groupe dans la soirée, le lien et la fiche PDF.' },
@@ -206,7 +206,9 @@
     if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || (ev.key === ' ' && tg && tg.tagName !== 'BUTTON')){ ev.preventDefault(); ev.stopPropagation(); var a = tip && tip.querySelector('a'); if (cur === steps.length - 1 && a) a.click(); else go(cur + 1); }
     else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp'){ ev.preventDefault(); ev.stopPropagation(); if (cur > 0) go(cur - 1); }
   }
-  function target(s){ var n = !s.el ? null : typeof s.el === 'function' ? s.el() : document.querySelector(s.el); if (n && window.UI_REVEAL) UI_REVEAL(n); return n; }
+  // plan verrouillé (lecture) : la visite déverrouille pour montrer les outils de modification
+  function unlockFor(n){ if (n && document.documentElement.classList.contains('pl-lock') && window.PL_LOCK && n.closest && n.closest('.lp-pal,.son-pal,#pltools,.lp-mus')) PL_LOCK(false); }
+  function target(s){ var n = !s.el ? null : typeof s.el === 'function' ? s.el() : document.querySelector(s.el); unlockFor(n); if (n && window.UI_REVEAL) UI_REVEAL(n); return n; }
 
   function go(i){
     clearInterval(poll); poll = null;

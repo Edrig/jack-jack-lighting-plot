@@ -543,7 +543,7 @@
     stageClamp(); autoPlace(rows); PL.sel = -1; plSave(); plDraw(); save(); render();
     if (window.toast) window.toast(rows.length + ' entrée' + (rows.length > 1 ? 's' : '') + (p.wedges ? ', ' + p.wedges + ' retours' : '') + ' importés : vérifie micros, pieds et placement.', [], 7000);
   }
-  var rb = el('button', { type: 'button' }, pal); rb.textContent = '📄 Importer une fiche';
+  var rb = el('button', { type: 'button', 'class': 'son-imp' }, pal); rb.textContent = '📄 Importer une fiche';
   var rp = el('div', { 'class': 'son-qs son-rider' }, pal);
   rp.innerHTML = '<textarea placeholder="Colle ici l\'input list de la fiche technique ou du rider du groupe (une ligne par entrée, numérotée).&#10;1 Kick - Beta 52&#10;2 Snare - SM57&#10;3 Bass DI&#10;…&#10;4 retours"></textarea><div class="rp-out"></div>';
   var rta = rp.querySelector('textarea'), rout = rp.querySelector('.rp-out');

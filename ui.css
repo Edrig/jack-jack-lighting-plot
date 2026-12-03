@@ -239,4 +239,4 @@ body.sh:has(#sc) #shRail{display:none}
 /* soirée en direct (Freebox) */
 .live-st{align-self:center;font:12px var(--fn,monospace);padding:4px 9px;border-radius:12px;border:1px solid var(--rule,#C8B888);white-space:nowrap;cursor:default}.live-st.ok{color:#2e7d32}.live-st.busy{color:#b26a00}.live-st.ko{color:#c62828}
 .sh-gone{display:none!important}
-.pl-lock .lp-pal,.pl-lock .son-pal,.pl-lock .lp-mus{display:none!important}
+.pl-lock .lp-pal,.pl-lock .lp-mus{display:none!important}.pl-lock .son-pal>*:not(.son-imp):not(.son-rider){display:none!important}.pl-lock .son-pal{border-bottom:0}

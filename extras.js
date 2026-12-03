@@ -90,7 +90,8 @@
     '  #fiche .gp-b{display:inline-block;border:.4mm solid #1C1408;border-radius:2mm;padding:0 2mm;font-weight:700}',
     '  #fiche .gp-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 7mm;align-items:start}#fiche .gp-cols h2{margin-top:3mm}',
     '  #fiche .gp-x{font-size:8.5px;margin:1mm 0}#fiche .gp-x b{font-weight:700}',
-    '  #fiche .gp2-w{display:grid;grid-template-columns:1.15fr 1fr;gap:0 6mm;align-items:start}#fiche .gp2-l svg{max-height:172mm}#fiche .gp2-t{font:700 9px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.06em;margin-bottom:1mm}',
+    '  #fiche .gp2-n{font:700 20px "Playfair Display",Georgia,serif;margin:0 0 1.5mm}#fiche .gp2-b{columns:2;column-gap:8mm;margin-top:2mm;border-top:.4mm solid #C8B888;padding-top:1mm}#fiche .gp2-b h2{break-after:avoid}#fiche .gp2-b table{break-inside:auto}',
+    '  #fiche .gp2-w{display:grid;grid-template-columns:1.6fr 1fr;gap:0 6mm;align-items:start}#fiche .gp2-l svg{width:100%;max-height:140mm}#fiche .gp2-t{font:700 9px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.06em;margin-bottom:1mm}',
     '  #fiche .gp2-r .gp-cols{display:block}#fiche .gp2-r h2{margin-top:2.5mm}#fiche .gp2-r table{font-size:7.5px}',
     '  @page{size:A4 landscape;margin:9mm}',
     '}'
@@ -863,6 +864,7 @@
   function plLock(on){ document.documentElement.classList.toggle('pl-lock', !!(on && PL.on)); var tb = $('#pltools'), t = $('#plToggle');
     if (tb) tb.classList.toggle('edit', PL.on && !on); if (window.LP_RENDER) LP_RENDER(); if (t){ t.classList.toggle('on', PL.on && !on); t.textContent = !PL.on ? PLT0 : on ? '✎ Modifier l\'implantation' : '✓ Terminer les modifs'; } }
   (function(){ var _ps0 = plSet; plSet = function(on, lock){ _ps0(on); plLock(on ? !!lock : false); }; })();
+  window.PL_LOCK = function(on){ plLock(on); };
   el('style', null, document.head).textContent = '.pl-lock #pl-layer{pointer-events:none}.chg-0{font:12px var(--fn,monospace);color:var(--ink-light);margin:6px 0 10px}';
   (function(){ var KE = 'pl-edit:' + PL.KEY, KV = 'pl-view:' + PL.KEY, ready = false, ro = function(){ return window.RO_MODE || document.documentElement.classList.contains('visitor'); };
     var _ps = plSet; plSet = function(on, lock){ _ps.apply(this, arguments); if (ready && !ro()) try { localStorage.setItem(KE, on && !lock ? '1' : '0'); } catch(e){} };
@@ -2709,7 +2711,7 @@
   }
   // son d'un groupe pris dans la soirée de l'autre page (Toï Toï : plateau son), pour le dossier vu depuis la lumière
   function dossierSon(nm, raw){ var pre = PL.KEY.split('-')[0] + '-', n2 = (nm || '').trim().toLowerCase(), D = null;
-    Object.keys(localStorage).forEach(function(k){ if (D || k === SOK || k.indexOf(pre) || !/-soiree$/.test(k)) return; try { var o = JSON.parse(localStorage.getItem(k)); (o.groups || []).forEach(function(g){ if (!D && (g.name || '').trim().toLowerCase() === n2 && g.son && (g.son.inputs || []).length) D = g.son; }); } catch(e){} });
+    lsKeys().forEach(function(k){ if (D || k === SOK || k.indexOf(pre) || !/-soiree$/.test(k)) return; try { var o = JSON.parse(localStorage.getItem(k)); (o.groups || []).forEach(function(g){ if (!D && (g.name || '').trim().toLowerCase() === n2 && g.son && (g.son.inputs || []).length) D = g.son; }); } catch(e){} });
     if (raw || !D) return raw ? D : ''; var h = '<h2>Input list</h2><table><thead><tr><th>#</th><th>Source</th><th>Micro / DI</th><th>Pied</th><th>48 V</th><th>Stage box</th><th>Remarque</th></tr></thead><tbody>';
     D.inputs.forEach(function(r, i){ h += '<tr><td>' + (i + 1) + '</td><td>' + esc(r.src) + '</td><td>' + esc(r.mic) + '</td><td>' + esc(r.pied) + '</td><td>' + (r.ph ? '48 V' : '') + '</td><td>' + esc([r.sb, r['in']].filter(Boolean).join(' ')) + '</td><td>' + esc(r.note || '') + '</td></tr>'; });
     h += '</tbody></table>'; var M = (D.mixes || []).filter(function(x){ return x.who || x.spk || x.want; });
@@ -2732,11 +2734,17 @@
     return h; }
   window.DOSSIER_SON = dossierSon;
   // dossier de soirée : tout ce qu'il faut savoir d'un groupe sur une page (horaires, contact, besoins, son, lumière, setlist)
-  function groupPage(g, i){ var nm = g.name || ('Groupe ' + (i + 1)), lib = libLoad()[(nm || '').trim().toLowerCase()], f = (lib && lib.fiche) || {};
-    var son = window.PAGE_MODE === 'son' ? g.son : (g.son && g.son.inputs && g.son.inputs.length ? g.son : dossierSon(nm, true)), lt = g.lt || {};
+  function lsKeys(){ var o = []; try { for (var i = 0; i < localStorage.length; i++) o.push(localStorage.key(i)); } catch(e){} return o; }   // marche aussi avec le stockage de la démo
+  // consignes / setlist d'un groupe prises dans la soirée de l'autre page (vue depuis la page son)
+  function otherLt(nm){ var pre = PL.KEY.split('-')[0] + '-', n2 = (nm || '').trim().toLowerCase(), r = null;
+    lsKeys().forEach(function(k){ if (r || k === SOK || k.indexOf(pre) || !/-soiree$/.test(k)) return; try { (JSON.parse(localStorage.getItem(k)).groups || []).forEach(function(g){ if (!r && (g.name || '').trim().toLowerCase() === n2 && g.lt) r = g.lt; }); } catch(e){} });
+    return r; }
+  function slLong(lt){ var L = ((lt && lt.sl) || []).filter(function(r){ return r.some(Boolean); }); return L.reduce(function(a, r){ return a + 1 + ((r[3] || '').length > 45 ? .6 : 0); }, 0) > 9; }   // setlist trop longue pour le bas de la page du groupe : page à part   // setlist trop longue pour la page du groupe : page à part
+  function groupPage(g, i, parts){ var nm = g.name || ('Groupe ' + (i + 1)), lib = libLoad()[(nm || '').trim().toLowerCase()], f = (lib && lib.fiche) || {};
+    var son = window.PAGE_MODE === 'son' ? g.son : (g.son && g.son.inputs && g.son.inputs.length ? g.son : dossierSon(nm, true)), lt = g.lt || otherLt(nm) || {};
     var h = '<div class="gp-top"><span><b>' + (g.bal ? 'Balance ' + esc(g.bal) : 'Balance ?') + '</b></span><span><b>' + (g.set ? 'Set ' + esc(g.set) : 'Set ?') + '</b></span>'
       + ((f.ct || f.tel || f.mail) ? '<span>Contact : ' + esc([f.ct, f.tel, f.mail].filter(Boolean).join(' · ')) + '</span>' : '')
-      + (g.tl ? '<span class="gp-b">🎛 Lighteux du groupe</span>' : '<span>Lumière : régie maison</span>') + (g.ts ? '<span class="gp-b">🎚 Sondier du groupe</span>' : '<span>Son : régie maison</span>') + '</div>';
+      + (g.tl ? '<span class="gp-b">🎛 Lighteux du groupe</span>' : '<span>Lumière : régie ' + esc(SHORT) + '</span>') + (g.ts ? '<span class="gp-b">🎚 Sondier du groupe</span>' : '<span>Son : régie ' + esc(SHORT) + '</span>') + '</div>';
     var x = [['Backline', f.bl], ['Électricité sur scène', f.pw], ['Placement', f.plt]].filter(function(a){ return a[1]; });
     if (x.length) h += x.map(function(a){ return '<div class="gp-x"><b>' + a[0] + ' :</b> ' + esc(a[1]) + '</div>'; }).join('');
     var L = '', R = '';
@@ -2745,8 +2753,10 @@
       var M = (son.mixes || []).filter(function(m){ return m.who || m.spk || m.want; });
       if (M.length) L += '<h2>Retours</h2><table><thead><tr><th>Ligne</th><th>Pour</th><th>Enceinte(s)</th><th>Il veut entendre</th></tr></thead><tbody>' + M.map(function(m){ return '<tr><td>' + m.n + '</td><td>' + esc(m.who) + '</td><td>' + esc(m.spk) + '</td><td>' + esc(m.want || '') + '</td></tr>'; }).join('') + '</tbody></table>'; }
     else L += '<h2>Son</h2><p class="note">Pas d\'input list.</p>';
-    if (window.FICHE_LT){ R = FICHE_LT(lt) || ''; }
+    if (window.FICHE_LT){ R = FICHE_LT(slLong(lt) ? { tags: lt.tags, n: lt.n } : lt) || ''; if (slLong(lt)) R += '<h2>Setlist</h2><p class="note">' + lt.sl.filter(function(r){ return r.some(Boolean); }).length + ' morceaux : page suivante.</p>'; }
     if (!R) R = '<h2>Lumière</h2><p class="note">Pas de consignes ni de setlist.</p>';
+    if (son && son.note) R += '<h2>Notes son</h2><p style="white-space:pre-wrap">' + esc(son.note) + '</p>';
+    if (parts) return { top: h, son: L, lum: R };
     return h + '<div class="gp-cols"><div>' + L + '</div><div>' + R + '</div></div>'; }
   // PDF pour le sondier d'un groupe : son patch, ses retours (et le plateau son vu de la page son)
   function printSondier(gi){ window.SONDIER = gi; printFiche(); }
@@ -2794,8 +2804,13 @@
         window.SON_FOR = g ? { n: g.name || '', i: SO.groups.indexOf(g) } : null;
         PL.sel = -1; PL.msel = []; plDraw(); window.SON_FOR = null;
         p2.innerHTML = header((SONP ? 'Plateau son' : stageOnly ? 'Plateau · musiciens et instruments' : 'Implantation sol') + (nm ? ' · ' + nm : '') + (g && (g.bal || g.set) ? ' · ' + [g.bal ? 'balance ' + g.bal : '', g.set ? 'set ' + g.set : ''].filter(Boolean).join(' · ') : (im && im.date ? ' · ' + im.date.split('-').reverse().join('/') : '')));
-        if (DOS && g){ p2.innerHTML = header((gi + 1) + ' · ' + (nm || 'Groupe')); var w2 = el('div', { 'class': 'gp2-w' }, p2), lc = el('div', { 'class': 'gp2-l' }, w2); gR = el('div', { 'class': 'gp2-r' }, w2);
-          el('div', { 'class': 'gp2-t' }, lc).textContent = SONP ? 'Plateau son' : stageOnly ? 'Plateau · musiciens et instruments' : 'Implantation sol (avec projecteurs)'; lc.appendChild(cloneSvg(svgs.sol)); gR.innerHTML = groupPage(g, gi); }
+        if (DOS && g){ var gp = groupPage(g, gi, true); p2.innerHTML = header((gi + 1) + ' · ' + (nm || 'Groupe'));
+          // nom du groupe en grand, horaires et contacts ; plan au plus grand à gauche, input list et retours à droite ; consignes, notes et setlist en bas
+          p2.insertAdjacentHTML('beforeend', '<div class="gp2-n">' + (gi + 1) + ' · ' + esc(nm || 'Groupe') + '</div>' + gp.top);
+          var w2 = el('div', { 'class': 'gp2-w' }, p2), lc = el('div', { 'class': 'gp2-l' }, w2); gR = el('div', { 'class': 'gp2-r' }, w2);
+          el('div', { 'class': 'gp2-t' }, lc).textContent = SONP ? 'Plateau son' : stageOnly ? 'Plateau · musiciens et instruments' : 'Implantation sol (avec projecteurs)'; lc.appendChild(cloneSvg(svgs.sol)); gR.innerHTML = gp.son;
+          el('div', { 'class': 'gp2-b' }, p2).innerHTML = gp.lum;
+          var ltx = g.lt || otherLt(nm); if (slLong(ltx) && window.FICHE_LT) el('div', { 'class': 'fp' }, fiche, header('Setlist · ' + (nm || 'Groupe')) + FICHE_LT({ sl: ltx.sl })); }
         else p2.appendChild(cloneSvg(svgs.sol));
         var nh = stageOnly || gR ? '' : needsHTML(PL.items), ph = stageOnly || gR ? '' : parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
       } else {

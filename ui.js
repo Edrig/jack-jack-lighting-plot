@@ -93,12 +93,12 @@
   V.forEach(function(v){ ri(v.ic, v.lbl, function(){ setView(v.id); }, { 'data-v': v.id }); });
   var base = (($('script[src*="ui.js"]') || {}).src || '').replace(/ui\.js[^/]*$/, '');
   if (!SL && window.PL && !VIS()){
-    if (X && X.short === 'Toï Toï') ri(SON ? 'lum' : 'son', SON ? 'Lumière' : 'Son', function(){ if (!fire('swap')) location.href = SON ? 'index.html' : 'son.html'; });
+
     ri('setl', 'Setlist', function(){ if (fire('setl')) return; location.href = base + 'setlist.html?k=' + encodeURIComponent(PL.KEY); });
   }
   if (SL){
     var bk = $('#back'); if (bk){ var a1 = ri('plan', 'Plan', null, { href: bk.getAttribute('href') }); bk.classList.add('sh-px'); }
-    // vue lumière / son : en bas du menu (avec thème, régie, aide)
+    $$('.vsw a').forEach(function(a){ ri(/Son/.test(a.textContent) ? 'son' : 'lum', a.textContent.replace(/[^\wÀ-ÿ ]/g, '').trim(), null, a.classList.contains('on') ? { href: a.getAttribute('href'), 'aria-current': 'page' } : { href: a.getAttribute('href') }); });
     var vs = $('.vsw'); if (vs) vs.classList.add('sh-px');
   }
   var RX = {};
@@ -109,8 +109,8 @@
     RX.lib = ri('lib', 'Groupes', function(){ fire('lib'); });
   }
   el('div', { 'class': 'sh-sp' }, R);
-  if (SL){ el('div', { 'class': 'sh-sep' }, R);
-    $$('.vsw a').forEach(function(a){ ri(/Son/.test(a.textContent) ? 'son' : 'lum', a.textContent.replace(/[^\wÀ-ÿ ]/g, '').trim(), null, a.classList.contains('on') ? { href: a.getAttribute('href'), 'aria-current': 'page' } : { href: a.getAttribute('href') }); }); }
+  // bascule lumière / son (Toï Toï) : en bas du menu principal
+  if (!SL && window.PL && !VIS() && X && X.short === 'Toï Toï'){ ri(SON ? 'lum' : 'son', SON ? 'Lumière' : 'Son', function(){ if (!fire('swap')) location.href = SON ? 'index.html' : 'son.html'; }); el('div', { 'class': 'sh-sep' }, R); }
   RX.theme = ri('theme', 'Thème', function(){ fire('theme'); setTimeout(railLabels, 50); });
   RX.lock = ri('lock', 'Régie', function(){ fire('lock'); });
   RX.help = ri('help', 'Aide', function(){ fire('help'); });
