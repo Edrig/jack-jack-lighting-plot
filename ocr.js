@@ -1,6 +1,6 @@
 /* Lecture des fiches scannées (OCR) sur l'appareil : Tesseract (vendor/tesseract), français, rien n'est envoyé.
    OCR.read(fichier, { pdfjs: () => Promise<pdf.js>, progress: (texte) => {} }) → Promise<texte>
-   PDF : les 4 premières pages sont dessinées puis lues ; image (photo d'une fiche) : lue directement. */
+   PDF : les 4 premières pages (ou opt.pages = [n° de pages], 8 maxi) sont dessinées puis lues ; image (photo d'une fiche) : lue directement. */
 (function(){
   'use strict';
   var ROOT = ((document.currentScript || {}).src || '').replace(/ocr\.js[^\/]*$/, ''), V = ROOT + 'vendor/tesseract/';
@@ -12,15 +12,16 @@
       logger: function(m){ if (PROG && m && m.status) PROG(m.status === 'recognizing text' ? 'lecture ' + Math.round((m.progress || 0) * 100) + ' %' : 'préparation…'); } }); });
     W.catch(function(){ W = null; }); return W; }
   function pdfPages(file, pdfjs, max){ return file.arrayBuffer().then(function(buf){ return pdfjs().then(function(m){ return m.getDocument({ data: new Uint8Array(buf) }).promise; }); }).then(function(doc){
-    var n = Math.min(doc.numPages, max || 4), out = [], p = Promise.resolve();
-    for (var i = 1; i <= n; i++) (function(k){ p = p.then(function(){ return doc.getPage(k); }).then(function(pg){ var vp = pg.getViewport({ scale: 2 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
-      return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function(){ out.push(cv); }); }); })(i);
+    var n = Math.min(doc.numPages, max || 4), out = [], p = Promise.resolve(), only = Array.isArray(max) ? max : null;
+    var ks = only ? only.filter(function(k){ return k >= 1 && k <= doc.numPages; }).slice(0, 8) : []; if (!only) for (var j = 1; j <= n; j++) ks.push(j);
+    ks.forEach(function(k){ (function(k){ p = p.then(function(){ return doc.getPage(k); }).then(function(pg){ var vp = pg.getViewport({ scale: 2 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+      return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function(){ out.push(cv); }); }); })(k); });
     return p.then(function(){ return out; }); }); }
   function read(file, opt){ opt = opt || {}; PROG = opt.progress || null;
     var isPdf = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name);
     var srcs = isPdf ? (opt.pdfjs ? pdfPages(file, opt.pdfjs, opt.pages) : Promise.reject(new Error('pdf.js absent'))) : Promise.resolve([file]);
     return Promise.all([srcs, worker()]).then(function(r){ var list = r[0], w = r[1], text = [], p = Promise.resolve();
       list.forEach(function(src, k){ p = p.then(function(){ if (PROG) PROG('page ' + (k + 1) + ' / ' + list.length); return w.recognize(src); }).then(function(res){ text.push((res && res.data && res.data.text) || ''); }); });
-      return p.then(function(){ PROG = null; return text.join('\n').replace(/[ \t]+\n/g, '\n').trim(); }); }); }
+      return p.then(function(){ PROG = null; if (opt.split) return text; return text.join('\n').replace(/[ \t]+\n/g, '\n').trim(); }); }); }
   window.OCR = { read: read };
 })();

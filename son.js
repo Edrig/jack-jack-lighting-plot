@@ -550,25 +550,19 @@
   // fiche en PDF : le texte est lu sur l'appareil (pdf.js), rien n'est envoyé
   var pdfRow = el('div', { style: 'display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap' }), pdfIn = el('input', { type: 'file', accept: 'application/pdf,.pdf,image/*', style: 'display:none' }, pdfRow), pdfB = el('button', { type: 'button' }, pdfRow), pdfS = el('span', { style: 'font:11px var(--fn,monospace);color:var(--ink-light)' }, pdfRow);
   pdfB.textContent = '📎 Choisir la fiche (PDF ou photo)'; pdfS.textContent = 'ou glisse le fichier ici, ou colle le texte dessous'; rp.insertBefore(pdfRow, rta);
-  var ROOTJS = ((document.querySelector('script[src*="son.js"]') || {}).src || '').replace(/son\.js[^/]*$/, ''), PDFJS = null;
-  function pdfjs(){ if (PDFJS) return PDFJS; var v = ROOTJS + 'vendor/pdfjs/'; PDFJS = import(v + 'pdf.min.mjs').then(function(m){ m.GlobalWorkerOptions.workerSrc = v + 'pdf.worker.min.mjs'; return m; }); return PDFJS; }
-  function pdfText(file){ return file.arrayBuffer().then(function(buf){ return pdfjs().then(function(m){ return m.getDocument({ data: new Uint8Array(buf) }).promise; }); }).then(function(doc){
-    var pages = []; for (var i = 1; i <= Math.min(doc.numPages, 12); i++) pages.push(doc.getPage(i).then(function(pg){ return pg.getTextContent(); }).then(function(tc){
-      var rows = {}; tc.items.forEach(function(it){ if (!it.str || !it.str.trim()) return; var y = Math.round(it.transform[5] / 3); (rows[y] = rows[y] || []).push(it); });
-      return Object.keys(rows).sort(function(a, b){ return b - a; }).map(function(y){ var r = rows[y].sort(function(a, b){ return a.transform[4] - b.transform[4]; }), out = '', end = null;
-        r.forEach(function(it){ var x = it.transform[4]; if (end != null) out += x - end > 12 ? '  ' : (x - end > 1 ? ' ' : ''); out += it.str; end = x + (it.width || 0); }); return out.replace(/\s+$/, ''); }).join('\n'); }));
-    return Promise.all(pages).then(function(t){ return t.join('\n'); }); }); }
-  // fiche scannée ou photo : lecture de l'image (OCR, sur l'appareil)
-  var OCRP = null;
-  function ocrLib(){ if (OCRP) return OCRP; OCRP = new Promise(function(ok, ko){ if (window.OCR) return ok(window.OCR); var sc = document.createElement('script'); sc.src = ROOTJS + 'ocr.js'; sc.onload = function(){ ok(window.OCR); }; sc.onerror = function(){ OCRP = null; ko(); }; document.head.appendChild(sc); }); return OCRP; }
-  function ocrLoad(f){ pdfS.textContent = '« ' + f.name + ' » : texte dessiné ou scanné, lecture de l\'image (OCR)… la première fois, ça peut prendre 30 s.';
-    return ocrLib().then(function(O){ return O.read(f, { pdfjs: pdfjs, progress: function(t){ pdfS.textContent = '« ' + f.name + ' » : OCR, ' + t; } }); }).then(function(t){
-      if (!t || t.length < 20){ pdfS.textContent = 'Rien de lisible dans « ' + f.name + ' » : copie l\'input list à la main.'; return; }
-      rta.value = t; rta.oninput(); pdfS.textContent = '« ' + f.name + ' » lu par OCR : relis bien le texte (erreurs de lecture possibles), puis importe.'; }, function(){ pdfS.textContent = 'OCR impossible sur cet appareil : copie l\'input list à la main.'; }); }
-  function pdfLoad(f){ if (!f) return; if (f.size > 25e6){ pdfS.textContent = 'Fichier trop lourd (25 Mo max).'; return; }
-    if (/^image\//.test(f.type)) return ocrLoad(f);
-    if (!/pdf/i.test(f.type + f.name)) return; pdfS.textContent = 'Lecture de « ' + f.name + ' »…';
-    pdfText(f).then(function(t){ if (t.replace(/\s+/g, '').length < 40) return ocrLoad(f); rta.value = t; rta.oninput(); pdfS.textContent = '« ' + f.name + ' » lu : vérifie le résumé, puis importe.'; }, function(){ ocrLoad(f); }); }
+  var ROOTJS = ((document.querySelector('script[src*="son.js"]') || {}).src || '').replace(/son\.js[^/]*$/, ''), FICHEP = null;
+  // lecture commune (fiche.js) : texte du PDF, OCR des pages en image ou des photos
+  function ficheLib(){ if (FICHEP) return FICHEP; FICHEP = new Promise(function(ok, ko){ if (window.FICHE) return ok(window.FICHE); var sc = document.createElement('script'); sc.src = ROOTJS + 'fiche.js'; sc.onload = function(){ ok(window.FICHE); }; sc.onerror = function(){ FICHEP = null; ko(new Error('lecture indisponible')); }; document.head.appendChild(sc); }); return FICHEP; }
+  function pdfLoad(f){ if (!f) return; pdfS.textContent = 'Lecture de « ' + f.name + ' »…';
+    ficheLib().then(function(F){ return F.text(f, { progress: function(t){ pdfS.textContent = '« ' + f.name + ' » : ' + t; } }).then(function(r){
+      if (r.text.replace(/\s+/g, '').length < 20){ pdfS.textContent = 'Rien de lisible dans « ' + f.name + ' »' + (r.ocrFail ? ' (OCR impossible sur cet appareil)' : '') + ' : copie l\'input list à la main.'; return; }
+      rta.value = r.text; rta.oninput(); pdfS.textContent = '« ' + f.name + ' » ' + (r.ocr ? 'lu en partie par OCR : relis bien le texte (erreurs de lecture possibles), puis importe.' : 'lu : vérifie le résumé, puis importe.');
+      slOffer(F.setlist(r.text), f.name); }); }).catch(function(e){ pdfS.textContent = 'Lecture impossible de « ' + f.name + ' » (' + ((e && e.message) || 'erreur') + ') : copie le texte à la main.'; }); }
+  // la fiche contient une setlist : on propose de l'envoyer à la setlist du groupe (elle s'ouvre avec les titres à vérifier)
+  function slOffer(L, nm){ var old = pdfRow.querySelector('.sl-offer'); if (old) old.remove(); if (!L || L.length < 2) return; var so = window.SOIREE && SOIREE.load(), g = so && so.groups[so.cur], gn = g ? g.name : '';
+    var b = el('button', { type: 'button', 'class': 'go sl-offer', style: 'margin-left:6px' }, pdfRow); b.textContent = '🎵 ' + L.length + ' morceaux trouvés : les mettre dans la setlist';
+    b.onclick = function(){ try { localStorage.setItem('sl-import', JSON.stringify({ t: L.join('\n'), g: gn, from: nm, at: Date.now() })); } catch(e){}
+      location.href = ROOTJS + 'setlist.html?k=' + encodeURIComponent(PL.KEY.replace('son-plateau', 'implantation-sol')) + '&v=son'; }; }
   pdfB.onclick = function(){ pdfIn.click(); }; pdfIn.onchange = function(){ pdfLoad(pdfIn.files[0]); pdfIn.value = ''; };
   rp.addEventListener('dragover', function(e){ e.preventDefault(); }); rp.addEventListener('drop', function(e){ e.preventDefault(); pdfLoad(e.dataTransfer && e.dataTransfer.files[0]); });
   rb.onclick = function(){ rp.classList.toggle('open'); if (rp.classList.contains('open')) rta.focus(); };

@@ -4,6 +4,11 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
+### Fiche technique → setlist
+- Setlist ▸ 📋 Coller une setlist ▸ « 📎 Fiche PDF ou photo » : la setlist est cherchée dans la fiche du groupe (partie « Setlist », ou lignes numérotées avec durée) ; l'input list, les contacts, etc. sont laissés de côté. On relit, puis on ajoute.
+- Page son ▸ Importer une fiche : si la fiche contient une setlist, un bouton « 🎵 N morceaux trouvés : les mettre dans la setlist » ouvre la setlist du groupe avec les titres à vérifier.
+- OCR page par page : une page en image dans un PDF par ailleurs en texte (setlist scannée ou collée en image) est maintenant lue. Avant, l'OCR ne se lançait que si tout le PDF était une image.
+
 ### Sécurité : QR code du dossier imprimé
 - Le QR code du dossier PDF est périmé le lendemain de la soirée à 14 h (sans date de soirée : 2 jours après l'impression). Scanné après, le site affiche « Ce QR code est périmé » et ne charge rien. La date limite est écrite sous le QR.
 - Ce QR ne contient plus le wifi ni les contacts privés ; seuls restent les contacts publics de la salle.

@@ -80,6 +80,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.12c | Feuille de route : bloc Pratique + arrivée d'un groupe | Pratique et « Arrivée · groupe » dans le PDF ; ligne sans heure surlignée dans l'éditeur |
 | 4.40 | Feuille de route : lien groupe, checklist, pannes **(auto)** | Lien → page lecture seule (horaires du groupe en tête, contacts régie / accueil seulement) ; case cochée gardée ; panne → pastille rouge + liste + PDF |
 | 4.49 | Téléphone : menu « ⋯ Plus » | Barre du bas sans débordement ; Matériel, Groupes, Thème, Aide dans Plus |
+| 10.1 | Fiche PDF / photo → setlist **(auto)** | PDF texte : seuls les titres de la setlist ; setlist en image dans le PDF : OCR de cette page ; page son : bouton « N morceaux trouvés » → setlist pré-remplie |
 | 9.1 | QR du dossier PDF périmé **(auto)** | Date limite le lendemain 14 h ; contacts publics seuls, pas de wifi ; avant : ouvre le plan ; après : « QR code périmé », rien chargé |
 | 4.50 | Pannes entre appareils **(auto)** | Panne notée → dans la feuille de route ; panne d'un autre appareil reprise ; réparée ailleurs → retirée, ne revient pas |
 | 4.54 | Frise compacte (téléphone, tablette, couché) | Frise sur une ligne, ≈ 55 px, changement de groupe au toucher |

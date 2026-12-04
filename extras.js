@@ -2513,7 +2513,7 @@
   if (window.PAGE_MODE === 'son'){ var _sr7 = soRender; soRender = function(){ _sr7(); var a = el('a', { 'class': 'so-sl', href: BASE + 'setlist.html?k=' + encodeURIComponent(PL.KEY.replace('son-plateau', 'implantation-sol')) + '&v=son', title: 'Setlist du groupe, vue son : notes, effets, mutes, playback, événements minutés' }, soBar); a.textContent = '🎚 Setlist'; }; soRender();
     el('style', null, document.head).textContent = '.so-sl{font:12px var(--fn,monospace);padding:5px 10px;border:1px solid #00695C;color:#00695C;border-radius:3px;text-decoration:none}'; }
   /* ════════ 18. PRÉPARER POUR CE SOIR (HORS LIGNE) ════════ */
-  var OFF_FILES = ['', 'index.html', 'tour.js', 'extras.js', 'ui.js', 'ui.css', 'player.js', 'son.js', 'ocr.js', 'qr.js', 'consignes.js', 'demo.js', 'regie.js', 'config.js', 'regie.json', 'favicon.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+  var OFF_FILES = ['', 'index.html', 'tour.js', 'extras.js', 'ui.js', 'ui.css', 'player.js', 'son.js', 'ocr.js', 'fiche.js', 'qr.js', 'consignes.js', 'demo.js', 'regie.js', 'config.js', 'regie.json', 'favicon.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
     'toitoi/', 'toitoi/index.html', 'toitoi/son.html', 'toitoi/groupe.html', 'setlist.html', 'groupe.html', 'toitoi/manifest.webmanifest'];
   function offPrep(){
     var old = $('.off-pan'); if (old){ old.remove(); return; }
