@@ -4,6 +4,11 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
+### Sécurité : QR code du dossier imprimé
+- Le QR code du dossier PDF est périmé le lendemain de la soirée à 14 h (sans date de soirée : 2 jours après l'impression). Scanné après, le site affiche « Ce QR code est périmé » et ne charge rien. La date limite est écrite sous le QR.
+- Ce QR ne contient plus le wifi ni les contacts privés ; seuls restent les contacts publics de la salle.
+- Limite : le plan reste lisible par quelqu'un qui décoderait le lien à la main ; la date limite empêche l'ouverture normale.
+
 ### Nom plus clair
 - Le bouton « Route » de la barre s'appelle maintenant « Déroulé ».
 

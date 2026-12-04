@@ -2626,11 +2626,17 @@
   function loadQR(){ return new Promise(function(ok, ko){ if (window.qrcode) return ok(); var src = ($('script[src*="extras.js"]') || {}).src || 'extras.js'; var sc = document.createElement('script'); sc.src = src.replace(/extras\.js[^/]*$/, 'qr.js'); sc.onload = function(){ ok(); }; sc.onerror = ko; document.head.appendChild(sc); }); }
   var QRN = 0; function qrSvg(url){ var q = qrcode(0, 'L'); q.addData(url, 'Byte'); q.make(); QRN = q.getModuleCount(); return q.createSvgTag({ cellSize: 4, margin: 4, scalable: true }); }
   // lien complet s'il tient dans un QR, sinon le groupe en cours seul
-  function qrLink(){ var base = location.origin + location.pathname + '#impl=';
-    return encode(packShare(shareData())).then(function(c){ if ((base + c).length <= QR_MAX) return { url: base + c, part: false };
-      var d0 = shareData(); delete d0.rt;   // sans la feuille de route
+  /* QR imprimé (dossier PDF) : sans wifi ni contacts privés (seuls restent les contacts publics de la salle), et périmé le lendemain de la soirée à 14 h (sans date : 2 jours après l'impression) */
+  function qrExp(){ var d = (window.ROUTE && ROUTE.get().d) || rDate() || ($('#plDate') || {}).value || ''; var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+    return m ? new Date(+m[1], +m[2] - 1, +m[3] + 1, 14, 0, 0).getTime() : Date.now() + 2 * 864e5; }
+  function qrSafe(d, pdf){ if (!pdf) return d; if (d.rt){ d.rt = JSON.parse(JSON.stringify(d.rt)); var pub = {}; (RDEF.c || []).forEach(function(r){ String(r[2] || '').split('·').forEach(function(x){ x = x.trim().toLowerCase(); if (x) pub[x] = 1; }); });   // contacts publics de la salle (site, annuaires) : on les garde
+    d.rt.c = (d.rt.c || []).filter(function(r){ var xs = String(r[2] || '').split('·').map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean); return xs.length && xs.every(function(x){ return pub[x]; }); }).map(function(r){ return [r[0], '', r[2]]; });
+    if (d.rt.p) delete d.rt.p.wifi; } d.x = qrExp(); return d; }
+  function qrLink(pdf){ var base = location.origin + location.pathname + '#impl=', SD = function(){ return qrSafe(shareData(), pdf); };
+    return encode(packShare(SD())).then(function(c){ if ((base + c).length <= QR_MAX) return { url: base + c, part: false };
+      var d0 = SD(); delete d0.rt;   // sans la feuille de route
       return encode(packShare(d0)).then(function(c1){ if ((base + c1).length <= QR_MAX) return { url: base + c1, part: false, nort: true };
-      var d = shareData(), so = d.so, nm = so ? so.groups[so.cur].name : d.g; delete d.so;
+      var d = SD(), so = d.so, nm = so ? so.groups[so.cur].name : d.g; delete d.so;
       if (d.sp){ var k = (nm || '').toLowerCase(), v = d.sp[k] || (so ? d.sp['#' + so.cur] : null); d.sp = v ? { '#0': v } : undefined; if (v && k) d.sp[k] = v; }
       return encode(packShare(d)).then(function(c2){ var u = base + c2; return { url: u, part: true, name: nm, fit: u.length <= QR_MAX }; }); }); }); }
   function showQR(){
@@ -2699,6 +2705,8 @@
     if (VISITOR() && /[#&](impl|demo)=/.test(location.hash)){ if (window.REGIE_ASK) setTimeout(function(){ REGIE_ASK('Ce lien ouvre une soirée : accès régie nécessaire.'); }, 0); return; }
     var m = /[#&]impl=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
     decode(m[1]).then(function(d){
+      if (d && +d.x && Date.now() > +d.x){ history.replaceState(null, '', location.pathname + location.search);
+        toast('⏱ Ce QR code est périmé : il ne marchait que jusqu\'au ' + esc(new Date(+d.x).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) + '. Demande un lien à jour à la régie.', [], 0); return; }
       d = unpackShare(d);
       if (!d || !d.i) throw new Error('vide');
       var area = $('.plot-area');
@@ -2891,7 +2899,7 @@
     var st = $('#stock'); if (st && !st.hidden && $('#stockt')){ var s2 = el('div', null, p3, '<h2>Parc LED en stock</h2>'); var sc = $('#stockt').cloneNode(true); sc.removeAttribute('id'); sc.querySelectorAll('[style]').forEach(function(n){ n.removeAttribute('style'); }); s2.appendChild(sc); }
     }
     var fq = window.FICHE_QR; if (fq){ var qmm = Math.max(40, Math.min(110, Math.round((fq.n + 8) * 0.55))), pq = el('div', { 'class': 'fp' }, fiche, header('Plan interactif'));
-      var qd = el('div', { 'class': 'fqr' }, pq, fq.svg + '<p><b>' + esc(fq.cap) + '</b> sur un téléphone ou une tablette : scanner ce QR code avec l\'appareil photo.</p><p>Implantation, focus, patch' + (window.PAGE_MODE === 'son' ? ', input list, micros' : ', consignes, setlist') + ' : tout se retrouve à jour et modifiable.</p>');
+      var qd = el('div', { 'class': 'fqr' }, pq, fq.svg + '<p><b>' + esc(fq.cap) + '</b> sur un téléphone ou une tablette : scanner ce QR code avec l\'appareil photo.</p><p>Implantation, focus, patch' + (window.PAGE_MODE === 'son' ? ', input list, micros' : ', consignes, setlist') + ' : tout se retrouve à jour et modifiable.</p>' + (fq.exp ? '<p>Valable jusqu\'au <b>' + esc(new Date(fq.exp).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) + '</b>, puis périmé. Sans le wifi ni les contacts privés.</p>' : ''));
       qd.querySelector('svg').setAttribute('style', 'width:' + qmm + 'mm;height:' + qmm + 'mm'); }
     show(view);
     return { dark: wasDark, grp: grp, dos: DOS };
@@ -2909,8 +2917,9 @@
   function printFiche(){
     ficheQR().then(function(){ printFiche0(); });
   }
-  function ficheQR(){ return loadQR().then(qrLink).then(function(r){ window.FICHE_QR = r.fit === false ? null : { svg: qrSvg(r.url), n: QRN, cap: r.part ? 'Plan de « ' + (r.name || 'ce groupe') + ' »' : 'Ouvrir ce plan' }; }).catch(function(){ window.FICHE_QR = null; }); }
+  function ficheQR(){ return loadQR().then(function(){ return qrLink(true); }).then(function(r){ window.FICHE_QR = r.fit === false ? null : { svg: qrSvg(r.url), n: QRN, exp: qrExp(), cap: r.part ? 'Plan de « ' + (r.name || 'ce groupe') + ' »' : 'Ouvrir ce plan' }; }).catch(function(){ window.FICHE_QR = null; }); }
   window.FICHE_QR_PREP = ficheQR;
+  window.QR_LINK_PDF = function(){ return qrLink(true); };
   function printFiche0(){
     var info = { dark: window.THEME && THEME.isDark && THEME.isDark() };
     if (info.dark) THEME.set(false);
