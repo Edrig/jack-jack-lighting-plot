@@ -891,14 +891,14 @@
   function rKey(d){ return d ? RK0 + ':' + d : RK0; }
   var RDEF = SHORT === 'Toï Toï'
     ? { h: [['', '', '', 'Déchargement'], ['', '', '', 'Installation'], ['', '', '', 'Balances'], ['17:00', '01:00', '8 h', 'Ouverture public'], ['', '00:30', '', 'Fin des concerts (au plus tard)'], ['', '01:30', '', 'Fermeture']],
-        c: [['Régie', '', '09 51 90 85 04 · regie.toitoilezinc@gmail.com'], ['Accueil', '', 'contact@toitoilezinc.fr']] }
+        c: [['Régie', '', '09 51 90 85 04 · regie.toitoilezinc@gmail.com'], ['Accueil', '', 'contact@toitoilezinc.fr']], p: { log: 'Loge au rez-de-chaussée, derrière la scène' } }
     : { h: [['', '', '', 'Déchargement'], ['', '', '', 'Installation'], ['', '', '', 'Balances'], ['', '', '', 'Ouverture public'], ['', '', '', 'Fin']],
         c: [['Régie générale', '', '+33 (0)4 78 26 87 25 · regie@jackjack.fr']] };
   function rJ(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e){ return null; } }
   function rLoad(){ var d = rDate(); RK = rKey(d); var o = rJ(RK);
     if (!o && d){ var old = rJ(RK0); if (old && old.d === d) o = JSON.parse(JSON.stringify(old)); }
-    if (o){ if (d && !o.d) o.d = d; return o; }
-    return { d: d, h: RDEF.h.map(function(x){ return x.slice(); }), c: RDEF.c.map(function(x){ return x.slice(); }), e: [] }; }
+    if (o){ if (d && !o.d) o.d = d; if (RDEF.p){ o.p = o.p || {}; for (var pk in RDEF.p) if (!o.p[pk]) o.p[pk] = RDEF.p[pk]; } return o; }
+    return { d: d, h: RDEF.h.map(function(x){ return x.slice(); }), c: RDEF.c.map(function(x){ return x.slice(); }), e: [], p: Object.assign({}, RDEF.p || {}) }; }
   var R = rLoad(); R.h = (R.h || []).map(function(r){ return r.length === 2 ? [r[0], '', '', r[1]] : r; });
   function rSave(){ try { localStorage.setItem(RK, JSON.stringify(R)); } catch(e){} }
   window.ROUTE = { get: function(){ return R; }, key: function(){ return RK; }, put: function(v){ try { if (v) localStorage.setItem(v.d ? rKey(v.d) : RK, JSON.stringify(v)); if (v && (!v.d || rKey(v.d) === RK)){ R = v; if (typeof rRender === 'function') rRender(); } } catch(e){} },

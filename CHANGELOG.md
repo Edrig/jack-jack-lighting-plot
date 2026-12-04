@@ -5,7 +5,7 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 ## 2026-12-04
 
 ### Feuille de route
-- Bloc « Pratique » : adresse, accès / déchargement, stationnement, repas, loges, wifi, notes. Il s'affiche dans le PDF, colonne de droite.
+- Bloc « Pratique » : adresse, accès / déchargement, stationnement, repas, loges, wifi, notes. Il s'affiche dans le PDF, colonne de droite. Au Toï Toï, « Loge au rez-de-chaussée, derrière la scène » est pré-rempli.
 - Heure d'arrivée par groupe (menu ⋯ du groupe, à côté de Balance et Set) : elle apparaît dans le déroulé du PDF et suit « Décaler la soirée ».
 - Les lignes sans heure sont surlignées en orange dans l'éditeur.
 - Sur téléphone, le tableau des horaires passe sur deux lignes par horaire : on lit enfin le « Quoi ».
