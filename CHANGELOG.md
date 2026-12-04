@@ -4,6 +4,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
+### Nom plus clair
+- Le bouton « Route » de la barre s'appelle maintenant « Déroulé ».
+
 ### Pannes synchronisées, frise compacte
 - 🔧 Les pannes passent d'un appareil à l'autre avec la soirée en direct (Freebox). Une panne marquée « Réparé » sur un appareil disparaît aussi sur les autres.
 - Téléphone, tablette et téléphone couché : la frise des groupes tient sur une seule ligne qui défile (environ 55 px de haut au lieu de 200 à 300) ; « Changement » devient ⇄.

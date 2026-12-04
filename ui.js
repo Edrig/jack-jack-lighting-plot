@@ -67,7 +67,7 @@
     { id: 'plan', lbl: 'Plan', ic: 'plan', els: ['#plan', '.plot-wrap'] },
     // page lumière : les consignes et la setlist se font dans l'éditeur de setlist (rail « Setlist »), plus de page Consignes en double
     { id: 'cons', lbl: 'Input list', ic: 'son', els: SON ? ['#son'] : [] },
-    { id: 'route', lbl: 'Route', ic: 'route', els: ['#route', '#changements'] },
+    { id: 'route', lbl: 'Déroulé', ic: 'route', els: ['#route', '#changements'] },
     { id: 'patch', lbl: 'Patch', ic: 'patch', els: ['#patch', '#groupings'] },
     { id: 'mat', lbl: 'Matériel', ic: 'mat', els: ['#carte', '#liste', '#stock', '#types', '#modes'] }
   ];
