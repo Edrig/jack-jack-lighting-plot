@@ -210,7 +210,7 @@
       t.innerHTML = '<span class="sh-tm' + (g.set || g.bal ? '' : ' no') + '">' + esc(g.set ? 'Set ' + g.set : (g.bal ? 'Balance ' + g.bal : 'Sans horaire')) + '</span><b>' + (i + 1) + ' · ' + esc(g.name || 'Groupe ' + (i + 1)) + '</b>';
       if (X && o){ var st = X.stat(g), sb = el('button', { type: 'button', 'class': 'sh-st ' + st, title: STT[st] }, c, STL[st]); sb.onclick = function(){ if (st === 'inb') fire('inbox'); else relance(i); }; }
       if (on){ var mg = menu('⋯'); mg.d.dataset.k = 'g'; mg.s.setAttribute('aria-label', 'Options du groupe'); c.appendChild(mg.d); el('div', { 'class': 'sh-mh' }, mg.b, 'Groupe « ' + (g.name || '') + ' »');
-        if (ins.length >= 2){ var l1 = el('label', null, mg.b, 'Balance '); l1.appendChild(ins[0]); var l2 = el('label', null, mg.b, 'Set '); l2.appendChild(ins[1]); }
+        if (ins.length >= 3){ var l0 = el('label', null, mg.b, 'Arrivée '); l0.appendChild(ins[0]); ins = ins.slice(1); } if (ins.length >= 2){ var l1 = el('label', null, mg.b, 'Balance '); l1.appendChild(ins[0]); var l2 = el('label', null, mg.b, 'Set '); l2.appendChild(ins[1]); }
         if (bPrev && bNext){ var rw = el('div', { 'class': 'sh-row' }, mg.b); bPrev.textContent = '◀ Avancer'; bNext.textContent = 'Reculer ▶'; rw.appendChild(bPrev); rw.appendChild(bNext); }
         if (bDup){ bDup.className = ''; mg.b.appendChild(bDup); }
         if (X){ var fb = el('button', { type: 'button' }, mg.b, '✉ Formulaire / relance'); fb.onclick = function(){ relance(i); }; }

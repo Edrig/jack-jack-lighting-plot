@@ -815,6 +815,8 @@
           g2.impl = Object.assign({}, g2.impl || {}, { items: mine.filter(function(x){ return x.t === 'prato'; }).concat(JSON.parse(it), mine.filter(function(x){ return x.t !== 'prato'; })), group: g2.name || '' }); });
         soSave(o2); soRender(); toast('Implantation copiée sur ' + n + ' groupe' + (n > 1 ? 's' : '') + '. ↶ sur chaque groupe ne l\'annule pas : refais la copie depuis un autre groupe au besoin.', [], 6000); };
       var g = o.groups[cur];
+      el('span', { 'class': 'so-l' }, soBar).textContent = 'Arrivée';
+      var ia = el('input', { type: 'time', value: g.arr || '', title: 'Heure d\'arrivée du groupe (feuille de route)' }, soBar); ia.onchange = function(){ if (ia.value) g.arr = ia.value; else delete g.arr; soSave(o); };
       el('span', { 'class': 'so-l' }, soBar).textContent = 'Balance';
       var ib = el('input', { type: 'time', value: g.bal || '' }, soBar); ib.onchange = function(){ g.bal = ib.value; soSave(o); };
       el('span', { 'class': 'so-l' }, soBar).textContent = 'Set';
@@ -940,14 +942,15 @@
   function tkey(r){ var v = tmin(r[0]); if (v == null) v = tmin(r[1]); if (v == null) return -1; if (v < 360) v += 1440; return v; }
   function hTable(){
     el('h3', null, rb).textContent = 'Horaires';
-    var t = el('table', null, rb); t.innerHTML = '<thead><tr><th>Début</th><th>Fin</th><th>Durée</th><th>Quoi</th><th></th></tr></thead>';
+    var t = el('table', { 'class': 'r-h' }, rb); t.innerHTML = '<thead><tr><th>Début</th><th>Fin</th><th>Durée</th><th>Quoi</th><th></th></tr></thead>';
     var tb = el('tbody', null, t);
     R.h.forEach(function(r, i){
       var tr = el('tr', null, tb), ins = [];
+      function nt(){ var v = !r[0] && !r[1] && (r[3] || '').trim(); tr.classList.toggle('r-nt', !!v); tr.title = v ? 'Pas d\'heure : la ligne ira dans « Horaire à caler » du PDF' : ''; }
       [0, 1, 2, 3].forEach(function(k){ var td = el('td', k < 2 ? { style: 'width:92px' } : k === 2 ? { style: 'width:80px' } : null, tr), x = el('input', k < 2 ? { type: 'time' } : k === 2 ? { placeholder: 'ex. 45 min' } : null, td); x.value = r[k] || ''; ins.push(x);
-        x.oninput = function(){ r[k] = x.value; if (k < 2) { solve(r, k); ins.forEach(function(y, j){ if (j !== k && y !== document.activeElement) y.value = r[j] || ''; }); } rSave(); };
+        x.oninput = function(){ r[k] = x.value; nt(); if (k < 2) { solve(r, k); ins.forEach(function(y, j){ if (j !== k && y !== document.activeElement) y.value = r[j] || ''; }); } rSave(); };
         if (k === 2) x.onchange = function(){ r[2] = x.value; solve(r, 2); ins.forEach(function(y, j){ y.value = r[j] || ''; }); rSave(); }; });
-      var tx = el('td', { 'class': 'x' }, tr), bx = el('button', { type: 'button' }, tx); bx.textContent = '✕'; bx.onclick = function(){ R.h.splice(i, 1); rSave(); rRender(); };
+      var tx = el('td', { 'class': 'x' }, tr), bx = el('button', { type: 'button' }, tx); bx.textContent = '✕'; bx.onclick = function(){ R.h.splice(i, 1); rSave(); rRender(); }; nt();
     });
     var bl = el('div', { 'class': 'row', style: 'margin-top:6px' }, rb);
     var b = el('button', { type: 'button' }, bl); b.textContent = '+ horaire'; b.onclick = function(){ R.h.push(['', '', '', '']); rSave(); rRender(); };
@@ -974,13 +977,17 @@
     return z;
   }
   function rRender(){
-    rb.innerHTML = '';
+    rb.innerHTML = ''; if (!R.d){ var d0 = rDate(); if (d0){ R.d = d0; rSave(); } }
     var r1 = el('div', { 'class': 'row' }, rb); el('span', null, r1).textContent = 'Date';
     var di = el('input', { type: 'date', style: 'width:auto;border:1px solid var(--rule)' }, r1); di.value = R.d || ''; di.onchange = function(){ var nk = rKey(di.value), ex = di.value && nk !== RK && rJ(nk); if (ex){ RK = nk; R = ex; R.h = (R.h || []).map(function(r){ return r.length === 2 ? [r[0], '', '', r[1]] : r; }); rRender(); } else { R.d = di.value; RK = nk; rSave(); } var pd = $('#plDate'); if (pd && di.value && pd.value !== di.value){ pd.value = di.value; pd.dispatchEvent(new Event('change')); } };
     var bt = el('button', { type: 'button', title: 'Ajoute les balances et les sets de la soirée' }, r1); bt.textContent = '+ Horaires de la soirée';
-    bt.onclick = function(){ var so = window.SOIREE && SOIREE.load(); if (!so) return; so.groups.slice().reverse().forEach(function(g){ if (g.bal) R.h.push([g.bal, '', '', 'Balance · ' + g.name]); });
-      so.groups.forEach(function(g){ if (g.set) R.h.push([g.set, '', '', 'Set · ' + g.name]); }); function tk(v){ if (!v) return -1; var m = /^(\d+):(\d+)/.exec(v); if (!m) return -1; var h = +m[1]; if (h < 6) h += 24; return h * 60 + (+m[2]); } R.h.sort(function(a, b){ return tkey(a) - tkey(b); }); rSave(); rRender(); };
+    bt.onclick = function(){ var so = window.SOIREE && SOIREE.load(); if (!so) return; so.groups.forEach(function(g){ if (g.arr) R.h.push([g.arr, '', '', 'Arrivée · ' + g.name]); }); so.groups.slice().reverse().forEach(function(g){ if (g.bal) R.h.push([g.bal, '', '', 'Balance · ' + g.name]); });
+      so.groups.forEach(function(g){ if (g.set) R.h.push([g.set, '', '', 'Set · ' + g.name]); }); R.h.sort(function(a, b){ return tkey(a) - tkey(b); }); rSave(); rRender(); };
     hTable();
+    el('h3', null, rb).textContent = 'Pratique';
+    R.p = R.p || {}; var pt = el('table', { 'class': 'r-pr' }, rb), ptb = el('tbody', null, pt);
+    [['adr', 'Adresse', 'rue, ville'], ['acc', 'Accès / déchargement', 'ex. cour arrière, monte-charge'], ['park', 'Stationnement', 'ex. 1 place camion devant'], ['rep', 'Repas', 'ex. repas chaud 19:30 pour 8'], ['log', 'Loges', 'ex. 1 loge, douche'], ['wifi', 'Wifi', 'réseau · mot de passe'], ['note', 'Notes', '']].forEach(function(a){
+      var tr = el('tr', null, ptb); el('th', null, tr).textContent = a[1]; var x = el('input', { placeholder: a[2] }, el('td', null, tr)); x.value = R.p[a[0]] || ''; x.oninput = function(){ if (x.value) R.p[a[0]] = x.value; else delete R.p[a[0]]; rSave(); }; });
     rTable('Contacts', ['Rôle', 'Nom', 'Téléphone / mail'], R.c, ['140px', '180px'], 'contact');
     rTable('Électricité — besoins par zone', ['Zone', 'Besoin', 'Remarque'], R.e, ['140px', '220px'], 'besoin');
     var z = powerAuto(PL.items && PL.items.length ? PL.items : ((curImpl() || {}).items));
@@ -998,11 +1005,12 @@
     groups.forEach(function(g){ if (g.name) gn[g.name.trim().toLowerCase()] = 1; });
     var hasBal = groups.some(function(g){ return g.bal; }), hasSet = groups.some(function(g){ return g.set; });
     (R.h || []).forEach(function(r){ var q = (r[3] || '').trim(), a = k(r[0]), z = k(r[1]); if (!q && a == null && z == null) return;
-      var m = /^(balance|set)\s*[·:-]\s*(.+)$/i.exec(q); if (m && gn[m[2].trim().toLowerCase()]) return;   // déjà repris depuis les groupes
+      var m = /^(balance|set|arrivée)\s*[·:-]\s*(.+)$/i.exec(q); if (m && gn[m[2].trim().toLowerCase()]) return;   // déjà repris depuis les groupes
       if (a == null && z == null){ if (!(/^balances?$/i.test(q) && hasBal) && !(/^(concerts?|sets?)$/i.test(q) && hasSet)) todo.push(q); return; }
       var d = dmin(r[2]); if (a != null && z != null && d == null){ d = z - a; if (d < 0) d += 1440; }
       ev.push({ t: a != null ? a : z, a: r[0] || '', z: r[1] || '', d: d, q: q, r: 1, c: a == null ? (/concert|set|musique/i.test(q) ? 'lim' : 'end') : /ouverture|portes|doors/i.test(q) ? 'pub' : /changement|changeover/i.test(q) ? 'chg' : '' }); });
     var sets = groups.map(function(g, i){ return { g: g, i: i, t: k(g.set) }; }).filter(function(x){ return x.t != null; }).sort(function(x, y){ return x.t - y.t; });
+    groups.forEach(function(g, i){ if (g.arr) ev.push({ t: k(g.arr), a: g.arr, z: '', d: null, q: 'Arrivée · ' + (g.name || 'Groupe ' + (i + 1)), c: 'arr' }); });
     groups.forEach(function(g, i){ if (g.bal) ev.push({ t: k(g.bal), a: g.bal, z: '', d: null, q: 'Balance · ' + (g.name || 'Groupe ' + (i + 1)), c: 'bal' }); });
     sets.forEach(function(x, j){ var g = x.g, nx = sets[j + 1], d = slDur(g), end = d != null ? x.t + d : (nx ? nx.t : ev.filter(function(e){ return (e.c === 'lim' || e.c === 'end') && e.t > x.t; }).map(function(e){ return e.t; }).sort(function(p, q){ return p - q; })[0]);
       if (end === undefined) end = null;
@@ -1013,15 +1021,25 @@
     var ds = ev.length ? '<table class="fr-tl"><thead><tr><th>Début</th><th>Fin</th><th>Durée</th><th>Quoi</th></tr></thead><tbody>' + ev.map(function(e){
       return '<tr class="fr-' + (e.c || 'x') + '"><td class="fr-t">' + esc(e.a || '') + '</td><td class="fr-t">' + esc(e.z || '') + '</td><td>' + (e.d != null ? esc(dfmt(e.d)) : '') + '</td><td>' + (e.c === 'set' ? '<b>Set ' + e.n + ' · ' + esc(e.q) + '</b>' : e.c === 'lim' || e.c === 'end' ? '<b>' + esc(e.q) + '</b>' : esc(e.q)) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
     if (todo.length) ds += '<p class="fr-todo"><b>Horaire à caler :</b> ' + todo.map(esc).join(' · ') + '</p>';
-    var cs = tb(['Rôle', 'Nom', 'Téléphone / mail'], R.c || []), es = tb(['Zone', 'Besoin', 'Remarque'], R.e || []);
+    var CT = (R.c || []).map(function(c){ return c.slice(); }), LB = typeof libLoad === 'function' ? libLoad() : {};
+    groups.forEach(function(g){ var nm = (g.name || '').trim(), f = ((LB[nm.toLowerCase()] || {}).fiche) || {}, tel = [f.tel, f.mail].filter(Boolean).join(' · '), c = CT.filter(function(x){ return (x[0] || '').trim().toLowerCase() === nm.toLowerCase(); })[0];
+      if (!nm) return; if (c){ if ((!c[2] || /compl/i.test(c[2])) && tel) c[2] = tel; if (!c[1] && f.ct) c[1] = f.ct; } else if (tel || f.ct) CT.push([nm, f.ct || 'Contact groupe', tel]); });
+    CT = CT.filter(function(c){ return !/^\(?à compléter\)?$/i.test((c[2] || '').trim()) || c[1] && !/^contact/i.test(c[1]); });
+    var cs = tb(['Rôle', 'Nom', 'Téléphone / mail'], CT);
+    var PR = R.p || {}, pk = [['adr', 'Adresse'], ['acc', 'Accès / déchargement'], ['park', 'Stationnement'], ['rep', 'Repas'], ['log', 'Loges'], ['wifi', 'Wifi'], ['note', 'Notes']].filter(function(a){ return (PR[a[0]] || '').trim(); });
+    var ps = pk.length ? '<table class="fr-pr"><tbody>' + pk.map(function(a){ return '<tr><th>' + a[1] + '</th><td>' + esc(PR[a[0]]) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
     var all = [], items = groups.length ? groups.map(function(g){ return g.impl && g.impl.items || []; }) : [PL.items];
     items.forEach(function(a){ all = all.concat(a || []); });
-    var z = powerAuto(all), zk = Object.keys(z), zs = zk.length ? tb(['Zone (implantations)', 'Puissance', 'Sources'], zk.map(function(k){ return [k, z[k].w ? z[k].w + ' W' : '', z[k].n.join(', ')]; })) : '';
-    if (!ds && !cs && !es && !zs) return '';
-    var dd = R.d || rDate() || (so && so.date) || '', dt = dd ? new Date(dd + 'T12:00:00') : null, dl = dt && !isNaN(dt) ? dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    var z = powerAuto(all), ZN = {}, zo = [];
+    function zf(n){ var k = (n || '').split('·')[0].trim() || 'Autre', kk = k.toLowerCase(); if (!ZN[kk]){ ZN[kk] = { n: k, b: [], w: 0, s: [] }; zo.push(kk); } return ZN[kk]; }
+    (R.e || []).forEach(function(r){ if (!r.some(Boolean)) return; var o = zf(r[0]); o.b.push([r[1], r[2]].filter(Boolean).join(' — ')); });
+    Object.keys(z).forEach(function(k){ var o = zf(k), t = (k.split('·')[1] || '').trim(); o.w += z[k].w || 0; o.s.push((t ? t + ' : ' : '') + z[k].n.join(', ')); });
+    var es = zo.length ? '<table class="fr-el"><thead><tr><th>Zone</th><th>Besoins notés</th><th>Puissance calculée</th><th>Sources (implantations)</th></tr></thead><tbody>' + zo.map(function(kk){ var o = ZN[kk]; return '<tr><td><b>' + esc(o.n) + '</b></td><td>' + esc(o.b.join(' · ')) + '</td><td>' + (o.w ? o.w + ' W' : '') + '</td><td>' + esc(o.s.join(' · ')) + '</td></tr>'; }).join('') + '</tbody></table>' : '', zs = '';
+    if (!ds && !cs && !es && !ps) return '';
+    var dd = R.d || rDate() || (so && so.date) || (groups.map(function(g){ return g.impl && g.impl.date; }).filter(Boolean)[0]) || '', dt = dd ? new Date(dd + 'T12:00:00') : null, dl = dt && !isNaN(dt) ? dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
     var gl = groups.map(function(g, i){ return esc(g.name || 'Groupe ' + (i + 1)); });
     var h = '<div class="fr-hd"><b>' + esc(dl || 'Date à définir') + '</b><span>' + esc(SHORT) + (so && so.name ? ' · ' + esc(so.name) : '') + '</span>' + (gl.length ? '<span>' + groups.length + ' groupe' + (groups.length > 1 ? 's' : '') + ' : ' + gl.join(', ') + '</span>' : '') + '</div>';
-    h += '<div class="fr-g"><div>' + (ds ? '<h2>Déroulé</h2>' + ds : '') + '</div><div>' + (cs ? '<h2>Contacts</h2>' + cs : '') + (es || zs ? '<h2>Électricité</h2>' + es + zs : '') + '</div></div>';
+    h += '<div class="fr-g"><div>' + (ds ? '<h2>Déroulé</h2>' + ds : '') + '</div><div>' + (ps ? '<h2>Pratique</h2>' + ps : '') + (cs ? '<h2>Contacts</h2>' + cs : '') + (es ? '<h2>Électricité</h2>' + es : '') + '</div></div>';
     return h;
   };
 
@@ -1172,10 +1190,13 @@
     '.chg-c b{display:block;margin-bottom:3px}.chg-c ul{margin:0;padding-left:16px}',
     '.chg-tb tr.keep td{color:#1A6B1A}.chg-tb tr.wait td:first-child{color:#B26A00}',
     '.chg-tb{border-collapse:collapse;width:100%;font:11px var(--fn,monospace);margin-top:6px}.chg-tb th{text-align:left;background:var(--paper-dark);padding:3px 5px}.chg-tb td{padding:2px 5px;border-bottom:1px dotted var(--rule)}',
+    '#route tr.r-nt td{background:rgba(217,130,43,.16)}#route tr.r-nt td:first-child{box-shadow:inset 3px 0 #D9822B}',
+    '@media (max-width:640px){#route table.r-h thead{display:none}#route table.r-h tbody tr{display:grid;grid-template-columns:1fr 1fr 74px 30px;border-bottom:1px solid var(--rule,#ccc);padding:2px 0}#route table.r-h td{width:auto!important;border:0}#route table.r-h td:nth-child(4){grid-column:1/4}#route table.r-h td:nth-child(5){grid-row:1;grid-column:4}#route table.r-pr tr{display:block}#route table.r-pr th,#route table.r-pr td{display:block;width:auto}#route table.r-pr th{padding-top:6px;background:none}}',
+    '#route table.r-pr th{text-align:left;font-weight:600;white-space:nowrap;width:1%;padding-right:10px}#route table.r-pr input{width:100%}',
     '#fiche .fr-hd{display:flex;flex-wrap:wrap;gap:2mm 6mm;align-items:baseline;border-bottom:1.5px solid #222;padding:1mm 0 2mm;margin-bottom:3mm;font-size:11px}#fiche .fr-hd b{font-size:15px}#fiche .fr-hd b::first-letter{text-transform:uppercase}#fiche .fr-hd span{color:#555}',
     '#fiche .fr-g{display:grid;grid-template-columns:1.35fr 1fr;gap:6mm;align-items:start}#fiche .fr-g h2:first-child{margin-top:0}',
     '#fiche .fr-g table{font-size:10px}#fiche .fr-tl{font-size:10.5px}#fiche .fr-tl td{padding:1.4mm 2mm}#fiche .fr-w{color:#C00;font-weight:600;font-size:.9em}#fiche .fr-tl td.fr-t{font-variant-numeric:tabular-nums;white-space:nowrap;width:13mm}#fiche .fr-tl td:nth-child(3){white-space:nowrap;width:15mm;color:#555}',
-    '#fiche .fr-set td{background:#F3EBD3}#fiche .fr-chg td{color:#777;font-style:italic;font-size:.92em}#fiche .fr-bal td:last-child{color:#2F5E8F}#fiche .fr-pub td{background:#E5F0E0;font-weight:600}#fiche .fr-lim td{color:#555}#fiche .fr-lim span{font-weight:normal;font-size:.9em}',
+    '#fiche .fr-set td{background:#F3EBD3}#fiche .fr-chg td{color:#777;font-style:italic;font-size:.92em}#fiche .fr-bal td:last-child{color:#2F5E8F}#fiche .fr-pub td{background:#E5F0E0;font-weight:600}#fiche .fr-arr td:last-child{color:#6B4FA0}#fiche .fr-pr th{text-align:left;white-space:nowrap;width:32mm;background:none;font-weight:600}#fiche .fr-el td:first-child{white-space:nowrap}#fiche .fr-lim td{color:#555}#fiche .fr-lim span{font-weight:normal;font-size:.9em}',
     '#fiche .fr-todo{font-size:9px;color:#555;margin:2mm 0 0;padding:1.5mm 2mm;border:.5px dashed #bbb}',
     '#fiche .chg-g{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}#fiche .chg-c{border:.5px solid #C8B888;padding:2mm;font-size:8px}#fiche .chg-c ul{margin:0;padding-left:4mm}'
   ].join('\n');
@@ -1833,8 +1854,8 @@
     var base = window.PAGE_MODE === 'son' ? [] : plBase().filter(function(b){ return !e2.items.some(function(it){ return it.t === b.t && it.addr === b.addr; }); });
     var items = JSON.parse(JSON.stringify(keep.concat(window.PAGE_MODE === 'son' ? e2.items : e2.items.length ? e2.items : base)));
     var g = { name: e2.name, impl: { items: items, group: e2.name, date: ($('#plDate') || {}).value || '' }, son: e2.son ? JSON.parse(JSON.stringify(e2.son)) : null, lt: e2.lt ? JSON.parse(JSON.stringify(e2.lt)) : null };
-    if (asNew){ var o2 = o || soInit(); soSync(o2); g.bal = ''; g.set = ''; o2.groups.push(g); soSave(o2); soGo(o2, o2.groups.length - 1); return; }
-    if (o){ var c = o.groups[o.cur]; g.bal = c.bal; g.set = c.set; o.groups[o.cur] = g; soSave(o); }
+    if (asNew){ var o2 = o || soInit(); soSync(o2); g.bal = ''; g.set = ''; delete g.arr; o2.groups.push(g); soSave(o2); soGo(o2, o2.groups.length - 1); return; }
+    if (o){ var c = o.groups[o.cur]; g.bal = c.bal; g.set = c.set; if (c.arr) g.arr = c.arr; o.groups[o.cur] = g; soSave(o); }
     try { localStorage.setItem(PL.KEY, JSON.stringify(g.impl)); } catch(e){}
     if (window.SON) SON.put(g.son); if (window.LIGHT && window.PAGE_MODE !== 'son') LIGHT.put(g.lt);
     try { sessionStorage.setItem('so-open', '1'); sessionStorage.setItem('x-msg', '« ' + e2.name + ' » chargé depuis la bibliothèque.'); } catch(e){} location.reload();
@@ -2299,7 +2320,9 @@
   // Ctrl+F : enregistre tout de suite la soirée ouverte (nom et mot de passe déjà connus dans cet onglet), sinon ouvre le panneau ☁
   function quickSave(){ var slug = lsx(CSK), pass = slug && pwFor(slug), nm = PART === 'son' ? 'son' : 'lumière';
     if (isGuest() && gRight(PART) !== 'w'){ toast('Accès invité en lecture seule pour la partie ' + nm + '.', [], 3500); return; }
-    if (window.LIVE && LIVE.state().on && !LIVE.state().ro){ LIVE.save(); toast('☁ Enregistrement de « ' + esc(slug) + ' »…', [], 1500); return; }   // soirée en direct : la fusion s'en charge
+    if (window.LIVE && LIVE.state().on && !LIVE.state().ro){ var sl = LIVE.state().slug || slug, t0 = Date.now(); LIVE.save(); toast('☁ Enregistrement de « ' + esc(sl) + ' »…', [], 0);   // soirée en direct : la fusion s'en charge, on attend la fin pour confirmer
+      (function wt(){ setTimeout(function(){ var S = LIVE.state(); if (S.saving || S.dirtyAt && !S.err){ if (Date.now() - t0 < 12000) return wt(); toast('☁ « ' + esc(sl) + ' » : enregistrement toujours en cours, il se finira tout seul.', [], 4000); return; }
+        if (S.err) toast('☁ ✕ ' + esc(S.err), [], 6000); else toast('☁ « ' + esc(sl) + ' » enregistrée (partie ' + nm + ')', [], 2500); }, 300); })(); return; }
     if (!slug || !pass || (!fbxOn() && !lsx('gh-token'))){ if (!$('.cl-pan:not(.fx-pan)')) cloudPanel(); var b = $('.cl-pan .go'); if (b) b.focus();
       toast('Ctrl+F : choisis le nom et le mot de passe de la soirée, puis « ☁ Enregistrer » (ensuite Ctrl+F enregistre directement).', [], 6000); return; }
     if (quickSave.busy) return; quickSave.busy = true; toast('☁ Enregistrement de « ' + esc(slug) + ' »…', [], 0);
@@ -2774,7 +2797,7 @@
   function slLong(lt){ var L = ((lt && lt.sl) || []).filter(function(r){ return r.some(Boolean); }); return L.reduce(function(a, r){ return a + 1 + ((r[3] || '').length > 45 ? .6 : 0); }, 0) > 9; }   // setlist trop longue pour le bas de la page du groupe : page à part   // setlist trop longue pour la page du groupe : page à part
   function groupPage(g, i, parts){ var nm = g.name || ('Groupe ' + (i + 1)), lib = libLoad()[(nm || '').trim().toLowerCase()], f = (lib && lib.fiche) || {};
     var son = window.PAGE_MODE === 'son' ? g.son : (g.son && g.son.inputs && g.son.inputs.length ? g.son : dossierSon(nm, true)), lt = g.lt || otherLt(nm) || {};
-    var h = '<div class="gp-top"><span><b>' + (g.bal ? 'Balance ' + esc(g.bal) : 'Balance ?') + '</b></span><span><b>' + (g.set ? 'Set ' + esc(g.set) : 'Set ?') + '</b></span>'
+    var h = '<div class="gp-top">' + (g.arr ? '<span>Arrivée ' + esc(g.arr) + '</span>' : '') + '<span><b>' + (g.bal ? 'Balance ' + esc(g.bal) : 'Balance ?') + '</b></span><span><b>' + (g.set ? 'Set ' + esc(g.set) : 'Set ?') + '</b></span>'
       + ((f.ct || f.tel || f.mail) ? '<span>Contact : ' + esc([f.ct, f.tel, f.mail].filter(Boolean).join(' · ')) + '</span>' : '')
       + (g.tl ? '<span class="gp-b">🎛 Lighteux du groupe</span>' : '<span>Lumière : régie ' + esc(SHORT) + '</span>') + (g.ts ? '<span class="gp-b">🎚 Sondier du groupe</span>' : '<span>Son : régie ' + esc(SHORT) + '</span>') + '</div>';
     var x = [['Backline', f.bl], ['Électricité sur scène', f.pw], ['Placement', f.plt]].filter(function(a){ return a[1]; });
@@ -3098,7 +3121,7 @@
     // décaler toute la soirée de « min » minutes : balances, sets et feuille de route
     shift: function(min, what){ min = Math.round(+min || 0); if (!min) return 0; what = what || { bal: true, set: true, route: true }; var n = 0;
       var sh = function(t){ var m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); if (!m) return t; var v = ((+m[1] * 60 + +m[2] + min) % 1440 + 1440) % 1440; n++; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
-      var o = soLoad(); if (o){ o.groups.forEach(function(g){ if (what.bal) g.bal = sh(g.bal); if (what.set) g.set = sh(g.set); }); soSave(o); }
+      var o = soLoad(); if (o){ o.groups.forEach(function(g){ if (what.bal){ g.bal = sh(g.bal); if (g.arr) g.arr = sh(g.arr); } if (what.set) g.set = sh(g.set); }); soSave(o); }
       if (what.route && window.ROUTE){ var R0 = ROUTE.get(); if (R0 && R0.h){ R0.h.forEach(function(r){ r[0] = sh(r[0]); r[1] = sh(r[1]); }); ROUTE.put(R0); } }
       soRender(); return n; },
     // Freebox joignable ? (null = pas configurée sur cet appareil)
@@ -3264,7 +3287,7 @@
         if (J(a.son && a.son.inputs) !== J(g.son && g.son.inputs)) out.push('Input list · ' + n);
         if (J(a.son && a.son.mixes) !== J(g.son && g.son.mixes)) out.push('Retours · ' + n);
         if (J(a.lt) !== J(g.lt)) out.push('Setlist / consignes · ' + n);
-        if ((a.bal || '') !== (g.bal || '') || (a.set || '') !== (g.set || '')) out.push('Horaires · ' + n);
+        if ((a.bal || '') !== (g.bal || '') || (a.set || '') !== (g.set || '') || (a.arr || '') !== (g.arr || '')) out.push('Horaires · ' + n);
         if (!!a.tl !== !!g.tl || !!a.ts !== !!g.ts) out.push('Lighteux / sondier · ' + n); });
       if (J(A.fo) !== J(B.fo)) out.push('Focus / réglages des projecteurs');
       if (J(A.rt) !== J(B.rt)) out.push('Feuille de route');
@@ -3276,7 +3299,9 @@
     function unzip(z){ if (!z) return Promise.resolve(null); if (z[0] === '0') return Promise.resolve(z.slice(1));
       var b = atob(z.slice(1)), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
       return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
-    function persist(){ clearTimeout(H.t); H.t = setTimeout(function(){ zip(JSON.stringify({ list: H.list, last: H.last })).then(function(z){ try { sessionStorage.setItem(OK, z); } catch(e){ H.list = H.list.slice(-10); } }); }, 400); }
+    /* copie durable (localStorage) plus courte : 12 retours, 600 Ko maxi, pour ne jamais gêner l'enregistrement des vraies données */
+    function keepLocal(){ var n = 12; (function go(){ var L = H.list.slice(-n); zip(JSON.stringify({ list: L, last: H.last })).then(function(z){ if (z.length > 6e5 && n > 2){ n = Math.floor(n / 2); return go(); } try { localStorage.setItem(OK, z); } catch(e){ try { localStorage.removeItem(OK); } catch(e2){} } }); })(); }
+    function persist(){ clearTimeout(H.t); H.t = setTimeout(function(){ zip(JSON.stringify({ list: H.list, last: H.last })).then(function(z){ try { sessionStorage.setItem(OK, z); } catch(e){ H.list = H.list.slice(-10); } }); keepLocal(); }, 400); }
     function push(before, after, lbl){ var t = Date.now(), p = H.list[H.list.length - 1];
       if (p && t - p.t < 2500 && p.l === lbl) { p.t = t; }   // rafale sur la même chose : une seule ligne
       else { H.list.push({ t: t, l: lbl, s: before }); if (H.list.length > 40) H.list.shift(); }
@@ -3285,23 +3310,23 @@
       if (cmpK(s) !== cmpK(H.last)){ push(H.last, s, label(H.last, s)); } H.last = s; }
     function restore(e){ var cur = H.last, o; try { o = JSON.parse(e.s); var now = JSON.parse(cur); if (o.so && now.so) o.so.cur = Math.min(o.so.groups.length - 1, now.so.cur || 0); } catch(er){ return; }
       H.list.push({ t: Date.now(), l: '↶ Retour avant « ' + e.l + ' »', s: cur }); H.last = null;
-      zip(JSON.stringify({ list: H.list, last: null })).then(function(z){ try { sessionStorage.setItem(OK, z); sessionStorage.setItem('oops-msg', e.l); var lv = window.LIVE && LIVE.state(); if (lv && lv.on && !lv.ro) sessionStorage.setItem('live-dirty', lv.slug); } catch(er){}
+      zip(JSON.stringify({ list: H.list, last: null })).then(function(z){ try { sessionStorage.setItem(OK, z); try { localStorage.removeItem(OK); } catch(e3){} sessionStorage.setItem('oops-msg', e.l); var lv = window.LIVE && LIVE.state(); if (lv && lv.on && !lv.ro) sessionStorage.setItem('live-dirty', lv.slug); } catch(er){}
         var d = unpackShare(o); if (!d || !d.i) return; try { applyShare(d, false); } catch(er){ return; } location.reload(); }); }
     function draw(){ var p = H.box; if (!p) return; p.innerHTML = '';
       var h = el('div', { 'class': 'oops-h', style: 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(0,0,0,.15);position:sticky;top:0;background:inherit' }, p);
       el('b', null, h).textContent = '🕘 Oops · toute la soirée';
-      if (!H.list.length){ el('div', { style: 'padding:10px;opacity:.7' }, p).textContent = 'Aucune modification depuis l\'ouverture de cet onglet (plan, son, setlist, horaires, focus, feuille de route).'; return; }
+      if (!H.list.length){ el('div', { style: 'padding:10px;opacity:.7' }, p).textContent = 'Aucune modification ces 7 derniers jours sur cet appareil (plan, son, setlist, horaires, focus, feuille de route).'; return; }
       var r0 = el('div', { style: 'padding:5px 10px;background:rgba(217,130,43,.18);font-weight:600' }, p); r0.textContent = '▶ État actuel';
       H.list.slice().reverse().forEach(function(e){ var r = el('div', { style: 'display:flex;gap:8px;align-items:baseline;padding:5px 10px;border-bottom:1px solid rgba(0,0,0,.06);cursor:pointer', title: 'Remettre la soirée comme avant cette action (le retour s\'ajoute à l\'historique : on peut y revenir)' }, p);
-        el('span', { style: 'font:11px var(--fn,monospace);opacity:.7;flex:0 0 auto' }, r).textContent = new Date(e.t).toLocaleTimeString('fr-FR');
+        var dT = new Date(e.t); el('span', { style: 'font:11px var(--fn,monospace);opacity:.7;flex:0 0 auto' }, r).textContent = (dT.toDateString() === new Date().toDateString() ? '' : dT.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' ') + dT.toLocaleTimeString('fr-FR');
         el('span', { style: 'flex:1' }, r).textContent = e.l;
         r.onclick = function(){ restore(e); }; }); }
     window.OOPS_INTO = function(c){ H.box = c; window.OOPS_REFRESH = draw; draw(); };
     window.OOPS_ALL = { state: function(){ return H; }, tick: tick };
     var msg = null; try { msg = sessionStorage.getItem('oops-msg'); sessionStorage.removeItem('oops-msg'); } catch(e){}
     if (msg) setTimeout(function(){ toast('↶ Soirée remise comme avant « ' + esc(msg) + ' ». Le retour est dans Oops : tu peux y revenir.', [], 5000); }, 400);
-    var z0 = null; try { z0 = sessionStorage.getItem(OK); } catch(e){}
-    unzip(z0).then(function(t){ try { var o = JSON.parse(t || 'null'); if (o){ H.list = o.list || []; H.last = o.last; } } catch(e){} }, function(){})
+    var z0 = null; try { z0 = sessionStorage.getItem(OK) || localStorage.getItem(OK); } catch(e){}
+    unzip(z0).then(function(t){ try { var o = JSON.parse(t || 'null'); if (o){ var lim = Date.now() - 7 * 864e5; H.list = (o.list || []).filter(function(e){ return e.t > lim; }); H.last = o.last; } } catch(e){} }, function(){})
       .then(function(){ setTimeout(function(){ tick(); setInterval(tick, 1500); draw(); }, 300); });
   })();
 })();

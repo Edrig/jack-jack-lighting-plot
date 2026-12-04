@@ -4,6 +4,21 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
+### Feuille de route
+- Bloc « Pratique » : adresse, accès / déchargement, stationnement, repas, loges, wifi, notes. Il s'affiche dans le PDF, colonne de droite.
+- Heure d'arrivée par groupe (menu ⋯ du groupe, à côté de Balance et Set) : elle apparaît dans le déroulé du PDF et suit « Décaler la soirée ».
+- Les lignes sans heure sont surlignées en orange dans l'éditeur.
+- Sur téléphone, le tableau des horaires passe sur deux lignes par horaire : on lit enfin le « Quoi ».
+- La date se remplit depuis celle de la soirée.
+- PDF : les contacts des groupes sont repris de leur fiche quand ils manquent ; plus de lignes « (à compléter) ».
+- PDF : électricité en un seul tableau par zone (besoins notés + puissance calculée depuis les implantations).
+
+### Oops
+- L'historique est gardé 7 jours sur l'appareil, même après fermeture de l'onglet (12 retours au plus, sans gêner l'enregistrement des données).
+
+### Ctrl+F
+- En soirée en direct, Ctrl+F attend la fin de l'enregistrement et confirme « enregistrée » (ou affiche l'erreur).
+
 ### Dossier de soirée (PDF)
 - Une page par groupe : nom du groupe en grand, plan du plateau agrandi à gauche, input list et retours à droite, consignes, notes et setlist en bas.
 - Plan du plateau de chaque groupe : musiciens, instruments, pratos et retours. Les projecteurs n'y sont que si le groupe vient avec son lighteux.

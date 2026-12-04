@@ -77,6 +77,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.11 | Groupe déjà venu ajouté vide à une nouvelle soirée **(auto)** | Proposition « Reprendre » |
 | 4.12 | 📘 Dossier technique **(auto)** | Page de garde + feuille de route + plans + son + patch |
 | 4.12b | 📘 Dossier : page Feuille de route | Un seul déroulé chronologique (balances, sets numérotés avec fin, changements, ouverture, fin) ; lignes sans heure dans « Horaire à caler » ; contacts et électricité à droite |
+| 4.12c | Feuille de route : bloc Pratique + arrivée d'un groupe | Pratique et « Arrivée · groupe » dans le PDF ; ligne sans heure surlignée dans l'éditeur |
 | 4.17 | ☁ : supprimer une soirée de la Freebox, de GitHub, ou d'un seul des deux quand elle est aux deux endroits **(auto)** | Seule la copie choisie disparaît de la liste ; confirmation demandée |
 | 4.18 | Soirée ☁ ouverte avec son mot de passe, puis Lumière → Son → Lumière **(auto)** | Même soirée et même groupe des deux côtés, mot de passe jamais redemandé |
 | 4.19 | 💾 Fichier puis 📂 Ouvrir un fichier sur un autre appareil sans réseau **(auto)** | Fichier chiffré avec les deux parties ; soirée retrouvée avec le mot de passe |
@@ -95,6 +96,7 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.32 | Démo Toï Toï, plans des 4 groupes | Musiciens, instruments et retours sur scène (rien dans le public) |
 | 2.30 | Onglet Sol avec une soirée **(auto)** | Implantation du groupe affichée verrouillée, sans palette (projecteurs, musicien, prato, aimant, lier) ; « ✎ Modifier l'implantation » déverrouille ; choix retenu |
 | 2.31 | Oops après des modifs du plan, de la feuille de route, du son ou de la setlist **(auto)** | Une ligne par modif, avec ce qui a changé et le groupe |
+| 2.32 | Oops après fermeture de l'onglet **(auto)** | L'historique est toujours là au retour (7 jours) |
 | 2.32 | Clic sur une ligne de Oops **(auto)** | La soirée revient comme avant cette action ; le retour s'ajoute à Oops (on peut y revenir) |
 | 2.33 | Page lumière : rail | Plus de page « Consignes » : consignes, notes et setlist se font dans Setlist |
 | 2.34 | Page son **(auto)** | Plateau verrouillé par défaut, palette masquée (sauf 📄 Importer une fiche) ; ✎ déverrouille ; choix retenu |
