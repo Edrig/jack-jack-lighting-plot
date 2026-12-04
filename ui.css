@@ -246,3 +246,20 @@ body.sh:has(#sc) #shRail{display:none}
 .live-st{align-self:center;font:12px var(--fn,monospace);padding:4px 9px;border-radius:12px;border:1px solid var(--rule,#C8B888);white-space:nowrap;cursor:default}.live-st.ok{color:#2e7d32}.live-st.busy{color:#b26a00}.live-st.ko{color:#c62828}
 .sh-gone{display:none!important}
 .pl-lock .lp-pal,.pl-lock .lp-mus{display:none!important}.pl-lock .son-pal>*:not(.son-imp):not(.son-rider){display:none!important}.pl-lock .son-pal{border-bottom:0}
+/* téléphone et tablette (et téléphone couché) : frise des groupes compacte, sur une seule ligne qui défile (≈ 60 px au lieu de 200 à 300) */
+@media(max-width:1024px),(max-height:500px){
+  html:not(.visitor):not(.ro) body.sh #soiree.so-bar{flex-wrap:nowrap;gap:6px;padding:6px 8px;overflow-x:auto;scrollbar-width:none}
+  html:not(.visitor):not(.ro) body.sh #soiree.so-bar::-webkit-scrollbar{display:none}
+  .sh #soiree .so-l{display:none}
+  .sh #soiree .sh-cards{flex:0 0 auto;overflow:visible;padding-bottom:0;gap:6px}
+  .sh #soiree .sh-card{flex:0 0 auto;flex-direction:row;align-items:center;width:auto;min-width:0;max-width:250px;padding-right:30px}
+  .sh #soiree .sh-card .so-t{padding:5px 6px 5px 8px;border-radius:8px;min-height:0;width:auto}
+  .sh #soiree .sh-card .so-t b{max-width:110px;font-size:12px}
+  .sh #soiree .sh-card .so-t .sh-tm{font-size:10px}
+  .sh #soiree .sh-st{align-self:center;margin:0 4px 0 0;padding:2px 6px;min-height:0;font-size:10px;white-space:nowrap}
+  .sh #soiree .sh-card details.sh-menu{top:50%;transform:translateY(-50%);right:2px}
+  .sh #soiree .sh-chg{font-size:0;padding:5px 8px;min-height:0}
+  .sh #soiree .sh-chg::before{content:'⇄';font-size:13px}
+  .sh #soiree .sh-add{flex:0 0 48px;min-height:40px;font-size:10px}
+  .sh #soiree>label{flex:0 0 auto;font-size:10px;max-width:84px;line-height:1.2}
+}

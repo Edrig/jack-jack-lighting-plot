@@ -3349,9 +3349,24 @@
     ].join('\n');
 
     /* ── carnet de pannes (par salle, gardé sur l'appareil, suit la soirée en direct via l'historique Oops) ── */
+    /* Synchro entre appareils : les pannes voyagent dans la feuille de route de la soirée ouverte (R.pn), qui part sur la Freebox
+       avec la soirée en direct. Une panne réparée devient une « pierre tombale » datée, pour ne pas revenir par un autre appareil. */
     var PNK = 'pannes:' + SHORT;
-    function pnAll(){ try { return JSON.parse(localStorage.getItem(PNK) || '{}') || {}; } catch(e){ return {}; } }
-    function pnPut(o){ try { localStorage.setItem(PNK, JSON.stringify(o)); } catch(e){} pnDraw(); if (RX) rRender(); }
+    function pnRaw(){ try { return JSON.parse(localStorage.getItem(PNK) || '{}') || {}; } catch(e){ return {}; } }
+    function pnAll(){ var o = pnRaw(), r = {}; Object.keys(o).forEach(function(k){ if (o[k] && !o[k].x && o[k].t) r[k] = o[k]; }); return r; }
+    function pnMerge(a, b){ var o = {}, lim = Date.now() - 60 * 864e5; [a || {}, b || {}].forEach(function(m){ Object.keys(m).forEach(function(k){ var v = m[k]; if (!v || typeof v !== 'object') return;
+        var u = +v.u || +v.d || 0; if (v.x && u < lim) return; if (!o[k] || u > (+o[k].u || +o[k].d || 0)) o[k] = { t: String(v.t || '').slice(0, 160), d: +v.d || u, n: String(v.n || '').slice(0, 160), u: u, x: v.x ? 1 : undefined }; }); });
+      Object.keys(o).forEach(function(k){ if (!o[k].x) delete o[k].x; }); return o; }
+    function pnSync(){ if (!window.ROUTE) return; var R = ROUTE.get(), loc = pnRaw(), m = pnMerge(loc, R.pn), J1 = JSON.stringify(m);
+      if (J1 !== JSON.stringify(loc)){ try { localStorage.setItem(PNK, J1); } catch(e){} pnDraw(); }
+      if (J1 !== JSON.stringify(R.pn || {})){ R.pn = m; ROUTE.put(R); return true; } }
+    function pnPut(o){ var raw = pnRaw(), now = Date.now(); Object.keys(raw).forEach(function(k){ if (!o[k] && !raw[k].x) raw[k] = { x: 1, u: now }; });
+      Object.keys(o).forEach(function(k){ var v = o[k]; if (!raw[k] || raw[k].x || raw[k].t !== v.t) raw[k] = { t: v.t, d: v.d || now, n: v.n || '', u: now }; });
+      try { localStorage.setItem(PNK, JSON.stringify(raw)); } catch(e){} pnDraw(); if (!pnSync() && RX) rRender(); }
+    var pnSeen = '';   // une panne arrivée d'un autre appareil (fusion de la soirée en direct) : on la reprend
+    setInterval(function(){ var R = window.ROUTE && ROUTE.get(); if (!R) return; var cur = JSON.stringify(R.pn || {}); if (cur === pnSeen) return; pnSeen = cur;
+      var before = JSON.stringify(pnRaw()); pnSync(); pnSeen = JSON.stringify(ROUTE.get().pn || {});
+      var rt = $('#route'); if (JSON.stringify(pnRaw()) !== before && RX && !(rt && rt.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) rRender(); }, 3000);
     function fKey(i){ var f = window.F && F[i]; return f ? 'F:' + f.v + ':' + f.t + ':' + f.uni + ':' + f.addr : null; }
     function fLab(i){ var f = F[i], tn = (window.T && T[f.t] && T[f.t].n) || f.t; return (f.pos ? f.pos + ' · ' : '') + tn + ' (' + (f.uni === 'G' ? 'gradué ' : 'U' + f.uni + ' · ') + f.addr + ')'; }
     function iKey(it){ return it && (it.uid ? 'I:' + it.uid : null); }
@@ -3376,7 +3391,7 @@
       if (window.PL && PL.on && PL.layer) PL.items.forEach(function(it){ var p = o[iKey(it)]; if (p) badge(PL.layer, it.x, it.y, p.t); }); }
     if (typeof plDraw === 'function'){ var _pdPn = plDraw; plDraw = function(){ var r = _pdPn.apply(this, arguments); pnDraw(); return r; }; }
     setTimeout(pnDraw, 0);
-    window.PANNES = { all: pnAll, draw: pnDraw, put: pnPut };
+    window.PANNES = { all: pnAll, draw: pnDraw, put: pnPut, sync: pnSync, raw: pnRaw };
     window.PANNES_HTML = function(){ var o = pnAll(), k = Object.keys(o); if (!k.length) return '';
       return '<h2>Pannes en cours</h2><table><thead><tr><th>Appareil</th><th>Panne</th><th>Depuis</th></tr></thead><tbody>' + k.map(function(x){ var p = o[x]; return '<tr><td>' + esc(p.n || x) + '</td><td>' + esc(p.t) + '</td><td>' + esc(new Date(p.d).toLocaleDateString('fr-FR')) + '</td></tr>'; }).join('') + '</tbody></table>'; };
 
@@ -3414,7 +3429,7 @@
       /* pannes en cours */
       var o = pnAll(), pk = Object.keys(o);
       el('h3', null, rb, '🔧 Pannes en cours (' + pk.length + ')');
-      if (!pk.length) el('p', { style: 'margin:0;font:11px var(--fn,monospace);color:var(--ink-mid)' }, rb, 'Aucune. Pour en noter une : touche un projecteur sur le plan, puis « 🔧 Panne » dans le détail.');
+      if (!pk.length) el('p', { style: 'margin:0;font:11px var(--fn,monospace);color:var(--ink-mid)' }, rb, 'Aucune. Pour en noter une : touche un projecteur sur le plan, puis « 🔧 Panne » dans le détail. Les pannes passent sur tes autres appareils avec la soirée en direct.');
       else { var pt = el('table', { 'class': 'pn-l' }, rb), tb = el('tbody', null, pt);
         pk.forEach(function(k){ var p = o[k], tr = el('tr', null, tb); el('td', null, tr, p.n || k); el('td', null, tr, p.t); el('td', null, tr, new Date(p.d).toLocaleDateString('fr-FR'));
           var bt = el('button', { type: 'button' }, el('td', { 'class': 'x' }, tr), '✓ Réparé'); bt.onclick = function(){ var o2 = pnAll(); delete o2[k]; pnPut(o2); }; }); }
@@ -3431,6 +3446,6 @@
       var o = { v: 1, s: SHORT, d: R.d || rDate() || '', g: gi != null ? (gs[gi].name || 'Groupe ' + (gi + 1)) : '', ev: ev, todo: RE.todo, p: p, c: c };
       encode(o).then(function(code){ var url = BASE + 'route.html#fr=' + code;
         qrBox(url, 'Feuille de route' + (o.g ? ' pour ' + o.g : ' de la soirée') + ' : le groupe ouvre ce lien sur son téléphone. Si les horaires changent, renvoie un nouveau lien.', c.length ? 'Contacts inclus : ' + c.map(function(x){ return x[0]; }).join(', ') + (wifi ? ' · wifi inclus' : '') + '.' : (wifi ? 'Wifi inclus.' : '')); }); }
-    rRender();
+    setTimeout(pnSync, 500); rRender();
   })();
 })();

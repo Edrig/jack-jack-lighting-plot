@@ -4,6 +4,10 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
+### Pannes synchronisées, frise compacte
+- 🔧 Les pannes passent d'un appareil à l'autre avec la soirée en direct (Freebox). Une panne marquée « Réparé » sur un appareil disparaît aussi sur les autres.
+- Téléphone, tablette et téléphone couché : la frise des groupes tient sur une seule ligne qui défile (environ 55 px de haut au lieu de 200 à 300) ; « Changement » devient ⇄.
+
 ### Feuille de route : lien pour les groupes, checklist, pannes
 - 🔗 Lien pour chaque groupe (ou toute la soirée) : une page en lecture seule, lisible sur téléphone, avec « Vos horaires » (arrivée, balance, concert), le déroulé, le bloc Pratique et les contacts régie / accueil. Jamais les contacts des groupes ; le wifi seulement si tu coches. QR code et bouton Copier. Rien n'est stocké en ligne : tout est dans le lien.
 - Checklist montage / démontage : liste par salle (modifiable), cases cochées par soirée, « Tout décocher » pour la suivante.
