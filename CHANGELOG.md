@@ -4,6 +4,10 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
+### Mode concert : synchro des morceaux
+- Le passage au morceau suivant / précédent est envoyé aux autres appareils même avant « Top départ ».
+- Un appareil en « Mener seulement » signale quand il ignore un changement de morceau venu d'ailleurs ; un appareil en « Suivre seulement » signale que ses changements ne partent pas.
+
 ### Synchro en direct : on voit pourquoi elle ne marche pas
 - Une soirée ☁ ouverte sur un appareil qui n'est pas en direct affiche « ○ pas en direct » dans la barre de soirée, avec la raison (clé Freebox à saisir, mot de passe de la soirée à redonner, accès régie). Un clic ouvre ☁ Soirées pour régler ça.
 
