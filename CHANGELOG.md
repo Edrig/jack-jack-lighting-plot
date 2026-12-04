@@ -8,6 +8,7 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 - Setlist ▸ 📋 Coller une setlist ▸ « 📎 Fiche PDF ou photo » : la setlist est cherchée dans la fiche du groupe (partie « Setlist », ou lignes numérotées avec durée) ; l'input list, les contacts, etc. sont laissés de côté. On relit, puis on ajoute.
 - Page son ▸ Importer une fiche : si la fiche contient une setlist, un bouton « 🎵 N morceaux trouvés : les mettre dans la setlist » ouvre la setlist du groupe avec les titres à vérifier.
 - Conduite lumière en tableau (une ligne par morceau : titre | couleurs | ambiance, transitions écrites entre les lignes) : lue d'après la place des mots sur la page. Couleurs → ambiance, « Strobe » → effet, transition → « puis » (parlé si on parle, sinon enchaîné) avec le texte gardé dans les notes.
+- Coller une setlist ▸ 📎 : les boutons Ajouter / Remplacer attendent la fin de la lecture, et un échec de lecture s'affiche en clair au lieu de « Rien de reconnu ». Le lecteur de fiche suit la version du site (plus de vieille copie en cache).
 - OCR page par page : une page en image dans un PDF par ailleurs en texte (setlist scannée ou collée en image) est maintenant lue. Avant, l'OCR ne se lançait que si tout le PDF était une image.
 
 ### Sécurité : QR code du dossier imprimé

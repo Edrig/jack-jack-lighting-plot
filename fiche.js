@@ -4,9 +4,9 @@
    FICHE.setlist(texte) → [lignes « Titre 4:10 »] : la setlist trouvée dans la fiche (titre « Setlist », ou lignes numérotées avec durée). */
 (function(){
   'use strict';
-  var ROOT = ((document.currentScript || {}).src || '').replace(/fiche\.js[^\/]*$/, ''), PDFJS = null, OCRP = null;
+  var SRC = (document.currentScript || {}).src || '', ROOT = SRC.replace(/fiche\.js[^\/]*$/, ''), VQ = (/\?v=\d+/.exec(SRC) || [''])[0], PDFJS = null, OCRP = null;   // VQ : même version que fiche.js (le cache du site suit le ?v=)
   function pdfjs(){ if (PDFJS) return PDFJS; var v = ROOT + 'vendor/pdfjs/'; PDFJS = import(v + 'pdf.min.mjs').then(function(m){ m.GlobalWorkerOptions.workerSrc = v + 'pdf.worker.min.mjs'; return m; }); PDFJS.catch(function(){ PDFJS = null; }); return PDFJS; }
-  function ocr(){ if (OCRP) return OCRP; OCRP = new Promise(function(ok, ko){ if (window.OCR) return ok(window.OCR); var s = document.createElement('script'); s.src = ROOT + 'ocr.js'; s.onload = function(){ ok(window.OCR); }; s.onerror = function(){ OCRP = null; ko(new Error('OCR indisponible')); }; document.head.appendChild(s); }); return OCRP; }
+  function ocr(){ if (OCRP) return OCRP; OCRP = new Promise(function(ok, ko){ if (window.OCR) return ok(window.OCR); var s = document.createElement('script'); s.src = ROOT + 'ocr.js' + VQ; s.onload = function(){ ok(window.OCR); }; s.onerror = function(){ OCRP = null; ko(new Error('OCR indisponible')); }; document.head.appendChild(s); }); return OCRP; }
   // une page de PDF → lignes, dans l'ordre de lecture (même méthode que l'import de fiche de la page son)
   function pageText(tc){ var rows = {}; tc.items.forEach(function(it){ if (!it.str || !it.str.trim()) return; var y = Math.round(it.transform[5] / 3); (rows[y] = rows[y] || []).push(it); });
     return Object.keys(rows).sort(function(a, b){ return b - a; }).map(function(y){ var r = rows[y].sort(function(a, b){ return a.transform[4] - b.transform[4]; }), out = '', end = null;

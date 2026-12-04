@@ -552,7 +552,7 @@
   pdfB.textContent = '📎 Choisir la fiche (PDF ou photo)'; pdfS.textContent = 'ou glisse le fichier ici, ou colle le texte dessous'; rp.insertBefore(pdfRow, rta);
   var ROOTJS = ((document.querySelector('script[src*="son.js"]') || {}).src || '').replace(/son\.js[^/]*$/, ''), FICHEP = null;
   // lecture commune (fiche.js) : texte du PDF, OCR des pages en image ou des photos
-  function ficheLib(){ if (FICHEP) return FICHEP; FICHEP = new Promise(function(ok, ko){ if (window.FICHE) return ok(window.FICHE); var sc = document.createElement('script'); sc.src = ROOTJS + 'fiche.js'; sc.onload = function(){ ok(window.FICHE); }; sc.onerror = function(){ FICHEP = null; ko(new Error('lecture indisponible')); }; document.head.appendChild(sc); }); return FICHEP; }
+  function ficheLib(){ if (FICHEP) return FICHEP; FICHEP = new Promise(function(ok, ko){ if (window.FICHE) return ok(window.FICHE); var sc = document.createElement('script'); sc.src = ROOTJS + 'fiche.js' + ((/\?v=\d+/.exec((document.querySelector('script[src*="son.js"]') || {}).src || '') || [''])[0]); sc.onload = function(){ ok(window.FICHE); }; sc.onerror = function(){ FICHEP = null; ko(new Error('lecture indisponible')); }; document.head.appendChild(sc); }); return FICHEP; }
   function pdfLoad(f){ if (!f) return; pdfS.textContent = 'Lecture de « ' + f.name + ' »…';
     ficheLib().then(function(F){ return F.text(f, { progress: function(t){ pdfS.textContent = '« ' + f.name + ' » : ' + t; } }).then(function(r){
       if (r.text.replace(/\s+/g, '').length < 20){ pdfS.textContent = 'Rien de lisible dans « ' + f.name + ' »' + (r.ocrFail ? ' (OCR impossible sur cet appareil)' : '') + ' : copie l\'input list à la main.'; return; }
