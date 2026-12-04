@@ -5,6 +5,7 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 ## 2026-12-04
 
 ### Setlist : demandes de lumière mieux lues
+- 📥 Fiches reçues ▸ Ouvrir la fiche : en plus du résumé, la fiche est affichée telle que le groupe l'a remplie, mot pour mot (notes, setlist, consignes, input list, backline, électricité, placement, contact).
 - Les couleurs et effets écrits autrement qu'après un « - » sont reconnus : « Titre — rouge », « Titre : rouge, noir », « Titre (rouge) ». Avant, ils restaient collés au titre et la couleur était perdue.
 
 ### Mode concert : synchro des morceaux

@@ -140,8 +140,8 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="../config.js?v=2612042226"></script>
-<script src="../consignes.js?v=2612042226"></script>
+<script src="../config.js?v=2612042229"></script>
+<script src="../consignes.js?v=2612042229"></script>
 <script>
 (function(){
   var IN_TT = /\/toitoi\/[^/]*$/.test(location.pathname);
@@ -184,6 +184,12 @@ textarea{min-height:110px;font:13px var(--fn)}
         + (d.att && d.att.length ? '<li><span class="k">Documents</span> ' + esc(d.att.join(', ')) + ' (joints à l\'envoi)</li>' : '')
         + (d.pl && d.pl.length ? '<li><span class="k">Scène</span> ' + d.pl.length + ' musicien' + (d.pl.length > 1 ? 's' : '') + (d.ob ? ' · ' + d.ob.filter(function(b){ return b[0] === 'wed'; }).length + ' retours' : '') + '<div style="margin-top:6px">' + STAGE.svg(d.pl, { max: 420, ob: d.ob }) + '</div>' + (d.plt ? '<div style="font-size:12px;margin-top:4px">' + esc(d.plt) + '</div>' : '') + '</li>' : '')
         + '<li><span class="k">Lumière</span> ' + ((d.tags || []).length ? esc(d.tags.join(', ')) : 'pas de consignes') + (sl ? ' · ' + sl + ' morceaux' : '') + '</li></ul>';
+      // la fiche telle que le groupe l'a remplie, mot pour mot (texte seulement, jamais interprété comme du HTML)
+      var raw = [['Notes pour la lumière', d.n], ['Setlist', d.sl], ['Consignes cochées', (d.tags || []).join(', ')], ['Input list / patch', d.rider], ['Backline', d.bl], ['Électricité', d.pw], ['Placement sur scène', d.plt], ['Contact', [d.ct, d.tel, d.mail].filter(Boolean).join(' · ')]]
+        .filter(function(x){ return typeof x[1] === 'string' && x[1].trim(); });
+      if (raw.length){ var dt = document.createElement('details'); dt.className = 'raw'; dt.open = true; var sm = document.createElement('summary'); sm.textContent = '📝 La fiche telle qu\'ils l\'ont remplie'; dt.appendChild(sm);
+        raw.forEach(function(x){ var h = document.createElement('div'); h.className = 'k'; h.style.marginTop = '10px'; h.textContent = x[0]; var pre = document.createElement('div'); pre.style.cssText = 'white-space:pre-wrap;font:13px/1.5 var(--fn,ui-monospace,monospace);background:rgba(0,0,0,.04);border-radius:6px;padding:8px 10px;margin-top:3px;overflow-wrap:anywhere'; pre.textContent = x[1].slice(0, 20000); dt.appendChild(h); dt.appendChild(pre); });
+        var old = $('#r-sum').parentNode.querySelector('details.raw'); if (old) old.remove(); $('#r-sum').parentNode.insertBefore(dt, $('#r-sum').nextSibling); }
       $('#r-son').href = ROOT + 'toitoi/son.html#grp=' + m[1];
       if (!JJ) $('#r-son').hidden = !(d.rider || d.w || d.bl || d.pw || (d.ob && d.ob.length));
       $('#r-lum').href = ROOT + (JJ ? '' : 'toitoi/') + 'index.html#grp=' + m[1];
