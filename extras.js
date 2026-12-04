@@ -1347,7 +1347,20 @@
       var b1 = el('button', { type: 'button' }, row); b1.textContent = '+ Morceau'; b1.onclick = function(){ LT.sl.push(['', '', '', '']); ltSave(); ltRender(); var r = lb.querySelectorAll('tbody tr'); if (r.length) r[r.length - 1].querySelector('input').focus(); };
       var b2 = el('button', { type: 'button', title: 'Coller la setlist envoyée par le groupe (un titre par ligne, durée en fin de ligne si connue)' }, row); b2.textContent = '📋 Coller une setlist';
       b2.onclick = function(){ var box = lb.querySelector('.paste'); if (box){ box.remove(); return; } box = el('div', { 'class': 'paste' }, lb); var tp = el('textarea', { placeholder: '1. Intro 2:10\n2. Premier titre 3:45\n3. …' }, box); tp.focus();
-        var bt = el('div', { 'class': 'row', style: 'margin-top:4px' }, box), ok = el('button', { type: 'button' }, bt); ok.textContent = 'Ajouter ces morceaux'; ok.onclick = function(){ LT.sl = LT.sl.filter(function(r){ return r.some(Boolean); }).concat(parseSL(tp.value)); ltSave(); ltRender(); }; };
+        var bt = el('div', { 'class': 'row', style: 'margin-top:4px' }, box), ok = el('button', { type: 'button' }, bt); ok.textContent = 'Ajouter ces morceaux'; ok.onclick = function(){ var rows = parseSL(tp.value); if (!rows.length){ toast(tp.value.trim() ? 'Rien de reconnu.' : 'Rien à ajouter : la zone de texte est vide.', [], 4000); return; } LT.sl = LT.sl.filter(function(r){ return r.some(Boolean); }).concat(rows); ltSave(); ltRender(); };
+        // fiche ou conduite du groupe en PDF / photo : bouton, ou fichier glissé / collé dans la zone
+        var fi = el('input', { type: 'file', accept: 'application/pdf,.pdf,image/*', style: 'display:none' }, bt), fb = el('button', { type: 'button' }, bt), fs = el('span', { style: 'font:11px var(--fn,monospace);color:var(--ink-mid)' }, bt);
+        fb.textContent = '📎 Fiche PDF ou photo'; fs.textContent = 'ou glisse / colle le fichier dans la zone';
+        function rd(f){ if (!f) return; fs.textContent = 'Lecture de « ' + f.name + ' »…'; ok.disabled = true;
+          var vq = (/\?v=\d+/.exec(($('script[src*="extras.js"]') || {}).src || '') || [''])[0];
+          (window.FICHE ? Promise.resolve(window.FICHE) : new Promise(function(okk, ko){ var sc = document.createElement('script'); sc.src = BASE + 'fiche.js' + vq; sc.onload = function(){ okk(window.FICHE); }; sc.onerror = ko; document.head.appendChild(sc); }))
+            .then(function(F){ return F.text(f, { progress: function(t){ fs.textContent = t; } }).then(function(r){ var C = F.conduite(r), L = C.length ? F.conduiteLines(C) : F.setlist(r.text);
+              tp.value = L.length ? L.join('\n') : r.text; fs.textContent = L.length ? L.length + ' lignes lues' + (r.ocr ? ' (OCR : relis bien)' : '') + ', vérifie puis ajoute.' : 'Pas de setlist reconnue : garde seulement les titres.'; }); })
+            .catch(function(e){ fs.textContent = 'Lecture impossible (' + ((e && e.message) || 'erreur') + ').'; }).then(function(){ ok.disabled = false; }); }
+        function fileOf(dt){ var f = dt && dt.files && dt.files[0]; return f && (/pdf/i.test(f.type + f.name) || /^image\//.test(f.type)) ? f : null; }
+        fb.onclick = function(){ fi.click(); }; fi.onchange = function(){ rd(fi.files[0]); fi.value = ''; };
+        box.addEventListener('dragover', function(e){ e.preventDefault(); }); box.addEventListener('drop', function(e){ var f = fileOf(e.dataTransfer); if (f){ e.preventDefault(); rd(f); } });
+        tp.addEventListener('paste', function(e){ var f = fileOf(e.clipboardData); if (f){ e.preventDefault(); rd(f); } }); };
       if (LT.sl.length || LT.n || LT.tags.length){ var b3 = el('button', { type: 'button' }, row); b3.textContent = 'Vider'; b3.onclick = function(){ var old = LT; LT = { n: '', tags: [], sl: [] }; ltSave(); ltRender(); toast('Consignes vidées.', [{ t: 'Annuler', go: true, f: function(){ LT = old; ltSave(); ltRender(); } }], 6000); }; }
     }
     var SC_I = 0;
