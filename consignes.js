@@ -75,6 +75,11 @@
     var trx = '', ta = /\s+(?:→|->|⇒)\s*(.+)$/.exec(l); if (ta){ trx = ta[1].trim(); l = l.slice(0, ta.index).trim(); }   // « → transition vers le suivant » (conduite)
     var d = '', note = '', mm = /^(.*?\d{1,2}\s*[:'’]\s*\d{2}\s*\)?)\s+[-–]\s+(.+)$/.exec(l);
     if (mm){ l = mm[1]; note = mm[2].trim(); } else { var m2 = /^(.+?)\s+[-–]\s+(.+)$/.exec(l); if (m2){ l = m2[1]; note = m2[2]; } }
+    // autres façons d'écrire les demandes, gardées seulement si elles parlent bien de lumière (couleurs, effets, BPM) :
+    // « Titre — rouge », « Titre : rouge, noir », « Titre (rouge) »
+    if (!note){ var lk = function(x){ return (colorsOf && colorsOf(x).length) || /\b(\d{2,3}\s*bpm|fum[ée]e|strobe?|blind|noir|douche|contre|stroboscope|lasers?|ambre|chaud|froid)\b/i.test(x); };
+      var m3 = /^(.+?)\s+(?:—|:|–)\s+(.+)$/.exec(l) || /^(.+?)\s*:\s+(.+)$/.exec(l), m4 = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(l);
+      if (m3 && lk(m3[2])){ l = m3[1]; note = m3[2]; } else if (m4 && lk(m4[2])){ l = m4[1]; note = m4[2]; } }
     var m = /[\s\-–(]*(\d{1,2}\s*[:'’]\s*\d{2})\s*\)?\s*$/.exec(l); if (m){ d = m[1].replace(/\s/g, '').replace(/[’']/, ':'); l = l.slice(0, m.index).trim(); }
     var amb = [], rest = [], fx = [], ev = [], bpm = '', tr = '';
     note.split(/\s*[,;]\s*/).forEach(function(x){ if (!x) return; var b = /^(\d{2,3})\s*bpm$/i.exec(x); if (b){ bpm = b[1]; return; }

@@ -4,6 +4,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
+### Setlist : demandes de lumière mieux lues
+- Les couleurs et effets écrits autrement qu'après un « - » sont reconnus : « Titre — rouge », « Titre : rouge, noir », « Titre (rouge) ». Avant, ils restaient collés au titre et la couleur était perdue.
+
 ### Mode concert : synchro des morceaux
 - Le passage au morceau suivant / précédent est envoyé aux autres appareils même avant « Top départ ».
 - Un appareil en « Mener seulement » signale quand il ignore un changement de morceau venu d'ailleurs ; un appareil en « Suivre seulement » signale que ses changements ne partent pas.
