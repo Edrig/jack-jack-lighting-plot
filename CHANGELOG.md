@@ -4,7 +4,13 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
-### Feuille de route
+### Setlist : 👂 écoute
+- Nouveau bouton 👂 en mode concert : la page écoute une entrée audio (sortie de console sur une carte son, ou micro de l'ordi) et repère le début d'un morceau après un creux ou des applaudissements.
+- Au choix : passer au morceau suivant après 3 s (annulable), proposer seulement, ou passer tout de suite. Le début du chrono du morceau est calé sur la vraie reprise.
+- Une reprise trop tôt dans le morceau (break, arrêt) est ignorée : il faut avoir joué au moins la moitié de la durée prévue.
+- Calibrage en 10 s pendant une balance, vumètre et réglages (creux, sensibilité aux applaudissements). Le son n'est pas enregistré.
+- Pas d'écoute si un fichier audio ou Ableton Live joue déjà : ils donnent le vrai début.
+
 - Bloc « Pratique » : adresse, accès / déchargement, stationnement, repas, loges, wifi, notes. Il s'affiche dans le PDF, colonne de droite. Au Toï Toï, « Loge au rez-de-chaussée, derrière la scène » est pré-rempli.
 - Heure d'arrivée par groupe (menu ⋯ du groupe, à côté de Balance et Set) : elle apparaît dans le déroulé du PDF et suit « Décaler la soirée ».
 - Les lignes sans heure sont surlignées en orange dans l'éditeur.

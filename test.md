@@ -97,6 +97,8 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 2.30 | Onglet Sol avec une soirée **(auto)** | Implantation du groupe affichée verrouillée, sans palette (projecteurs, musicien, prato, aimant, lier) ; « ✎ Modifier l'implantation » déverrouille ; choix retenu |
 | 2.31 | Oops après des modifs du plan, de la feuille de route, du son ou de la setlist **(auto)** | Une ligne par modif, avec ce qui a changé et le groupe |
 | 2.32 | Oops après fermeture de l'onglet **(auto)** | L'historique est toujours là au retour (7 jours) |
+| 5.30 | 👂 Écoute en mode concert **(auto, son simulé)** | Creux puis reprise → « Nouveau morceau » et passage après 3 s ; break trop tôt ignoré ; applaudissements puis reprise → proposé, Annuler garde le morceau |
+| 5.36 | 👂 Écoute en vrai (balance) | Calibrer pendant une balance, puis vérifier le passage au morceau suivant sur un vrai enchaînement |
 | 2.32 | Clic sur une ligne de Oops **(auto)** | La soirée revient comme avant cette action ; le retour s'ajoute à Oops (on peut y revenir) |
 | 2.33 | Page lumière : rail | Plus de page « Consignes » : consignes, notes et setlist se font dans Setlist |
 | 2.34 | Page son **(auto)** | Plateau verrouillé par défaut, palette masquée (sauf 📄 Importer une fiche) ; ✎ déverrouille ; choix retenu |
