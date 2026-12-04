@@ -993,11 +993,12 @@
     var z = powerAuto(PL.items && PL.items.length ? PL.items : ((curImpl() || {}).items));
     var ks = Object.keys(z);
     if (ks.length){ var t = el('table', { 'class': 'auto', style: 'margin-top:6px' }, rb); t.innerHTML = '<thead><tr><th>Depuis l\'implantation</th><th>Puissance</th><th>Sources</th></tr></thead><tbody>' + ks.map(function(k){ return '<tr><td>' + esc(k) + '</td><td>' + (z[k].w ? z[k].w + ' W' : '') + '</td><td>' + esc(z[k].n.join(', ')) + '</td></tr>'; }).join('') + '</tbody>'; }
+    if (RX) RX();
   }
+  var RX = null;
   rRender();
-  window.FICHE_ROUTE = function(){
-    var so = window.SOIREE && SOIREE.load(), groups = so ? so.groups : [];
-    function tb(cols, rows, cls){ rows = rows.filter(function(r){ return r.some(function(v){ return v; }); }); if (!rows.length) return ''; return '<table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' + cols.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r){ return '<tr>' + r.map(function(v){ return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }
+  /* déroulé de la soirée (feuille de route + groupes), partagé par le PDF et le lien groupes */
+  function routeEv(groups){
     function k(v){ v = tmin(v); return v == null ? null : (v < 360 ? v + 1440 : v); }   // après minuit : à la suite de la soirée
     function slDur(g){ var L = (g.lt && g.lt.sl) || [], s = 0; L.forEach(function(r){ var m = /^(\d+)\s*[:'’]\s*(\d{1,2})/.exec(String(r[1] || '')); if (m) s += (+m[1]) * 60 + (+m[2]); }); return s ? Math.round(s / 60) : null; }
     /* déroulé : lignes de la feuille de route + balances / sets / changements de plateau des groupes, en une seule chronologie (comme une day sheet de tournée) */
@@ -1010,14 +1011,20 @@
       var d = dmin(r[2]); if (a != null && z != null && d == null){ d = z - a; if (d < 0) d += 1440; }
       ev.push({ t: a != null ? a : z, a: r[0] || '', z: r[1] || '', d: d, q: q, r: 1, c: a == null ? (/concert|set|musique/i.test(q) ? 'lim' : 'end') : /ouverture|portes|doors/i.test(q) ? 'pub' : /changement|changeover/i.test(q) ? 'chg' : '' }); });
     var sets = groups.map(function(g, i){ return { g: g, i: i, t: k(g.set) }; }).filter(function(x){ return x.t != null; }).sort(function(x, y){ return x.t - y.t; });
-    groups.forEach(function(g, i){ if (g.arr) ev.push({ t: k(g.arr), a: g.arr, z: '', d: null, q: 'Arrivée · ' + (g.name || 'Groupe ' + (i + 1)), c: 'arr' }); });
-    groups.forEach(function(g, i){ if (g.bal) ev.push({ t: k(g.bal), a: g.bal, z: '', d: null, q: 'Balance · ' + (g.name || 'Groupe ' + (i + 1)), c: 'bal' }); });
+    groups.forEach(function(g, i){ if (g.arr) ev.push({ t: k(g.arr), a: g.arr, z: '', d: null, q: 'Arrivée · ' + (g.name || 'Groupe ' + (i + 1)), c: 'arr', gi: i }); });
+    groups.forEach(function(g, i){ if (g.bal) ev.push({ t: k(g.bal), a: g.bal, z: '', d: null, q: 'Balance · ' + (g.name || 'Groupe ' + (i + 1)), c: 'bal', gi: i }); });
     sets.forEach(function(x, j){ var g = x.g, nx = sets[j + 1], d = slDur(g), end = d != null ? x.t + d : (nx ? nx.t : ev.filter(function(e){ return (e.c === 'lim' || e.c === 'end') && e.t > x.t; }).map(function(e){ return e.t; }).sort(function(p, q){ return p - q; })[0]);
       if (end === undefined) end = null;
       if (end != null && nx && end > nx.t) end = nx.t;
-      ev.push({ t: x.t, a: g.set, z: end != null ? tfmt(end) : '', d: end != null ? end - x.t : null, q: (g.name || 'Groupe ' + (x.i + 1)), c: 'set', n: j + 1 });
+      ev.push({ t: x.t, a: g.set, z: end != null ? tfmt(end) : '', d: end != null ? end - x.t : null, q: (g.name || 'Groupe ' + (x.i + 1)), c: 'set', n: j + 1, gi: x.i });
       if (nx && end != null && nx.t - end > 0 && !ev.some(function(e){ return e.r && e.c === 'chg' && e.t >= end && e.t < nx.t; })) ev.push({ t: end, a: tfmt(end), z: nx.g.set, d: nx.t - end, q: 'Changement de plateau → ' + (nx.g.name || ''), c: 'chg' }); });
     ev.sort(function(x, y){ return x.t - y.t || (x.c === 'chg') - (y.c === 'chg'); });
+    return { ev: ev, todo: todo };
+  }
+  window.FICHE_ROUTE = function(){
+    var so = window.SOIREE && SOIREE.load(), groups = so ? so.groups : [];
+    function tb(cols, rows, cls){ rows = rows.filter(function(r){ return r.some(function(v){ return v; }); }); if (!rows.length) return ''; return '<table' + (cls ? ' class="' + cls + '"' : '') + '><thead><tr>' + cols.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r){ return '<tr>' + r.map(function(v){ return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }
+    var RE = routeEv(groups), ev = RE.ev, todo = RE.todo;
     var ds = ev.length ? '<table class="fr-tl"><thead><tr><th>Début</th><th>Fin</th><th>Durée</th><th>Quoi</th></tr></thead><tbody>' + ev.map(function(e){
       return '<tr class="fr-' + (e.c || 'x') + '"><td class="fr-t">' + esc(e.a || '') + '</td><td class="fr-t">' + esc(e.z || '') + '</td><td>' + (e.d != null ? esc(dfmt(e.d)) : '') + '</td><td>' + (e.c === 'set' ? '<b>Set ' + e.n + ' · ' + esc(e.q) + '</b>' : e.c === 'lim' || e.c === 'end' ? '<b>' + esc(e.q) + '</b>' : esc(e.q)) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
     if (todo.length) ds += '<p class="fr-todo"><b>Horaire à caler :</b> ' + todo.map(esc).join(' · ') + '</p>';
@@ -1039,7 +1046,7 @@
     var dd = R.d || rDate() || (so && so.date) || (groups.map(function(g){ return g.impl && g.impl.date; }).filter(Boolean)[0]) || '', dt = dd ? new Date(dd + 'T12:00:00') : null, dl = dt && !isNaN(dt) ? dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
     var gl = groups.map(function(g, i){ return esc(g.name || 'Groupe ' + (i + 1)); });
     var h = '<div class="fr-hd"><b>' + esc(dl || 'Date à définir') + '</b><span>' + esc(SHORT) + (so && so.name ? ' · ' + esc(so.name) : '') + '</span>' + (gl.length ? '<span>' + groups.length + ' groupe' + (groups.length > 1 ? 's' : '') + ' : ' + gl.join(', ') + '</span>' : '') + '</div>';
-    h += '<div class="fr-g"><div>' + (ds ? '<h2>Déroulé</h2>' + ds : '') + '</div><div>' + (ps ? '<h2>Pratique</h2>' + ps : '') + (cs ? '<h2>Contacts</h2>' + cs : '') + (es ? '<h2>Électricité</h2>' + es : '') + '</div></div>';
+    h += '<div class="fr-g"><div>' + (ds ? '<h2>Déroulé</h2>' + ds : '') + '</div><div>' + (ps ? '<h2>Pratique</h2>' + ps : '') + (cs ? '<h2>Contacts</h2>' + cs : '') + (es ? '<h2>Électricité</h2>' + es : '') + (window.PANNES_HTML ? PANNES_HTML() : '') + '</div></div>';
     return h;
   };
 
@@ -2425,9 +2432,9 @@
   // ── panneau régie : créer / retirer des accès invités ──
   function pagePath(pt){ return pt === PART ? location.pathname : otherPage(); }
   function hhmm(t){ return new Date(t * 1000).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
-  function qrBox(url, cap){ loadQR().then(function(){ var o = el('div', { 'class': 'qr-ov' }, document.body), bx = el('div', { 'class': 'qr-box' }, o);
+  function qrBox(url, cap, warn){ loadQR().then(function(){ var o = el('div', { 'class': 'qr-ov' }, document.body), bx = el('div', { 'class': 'qr-box' }, o);
       el('div', { 'class': 'qr-img' }, bx, qrSvg(url)); el('p', null, bx).textContent = cap;
-      el('p', { style: 'color:#a0520a' }, bx).textContent = 'Ce QR donne accès à la soirée : ne le montre qu\'à la bonne personne.';
+      if (warn !== '') el('p', { style: 'color:#a0520a' }, bx).textContent = warn || 'Ce QR donne accès à la soirée : ne le montre qu\'à la bonne personne.';
       var cp = el('button', { type: 'button', 'class': 'go' }, bx); cp.textContent = 'Copier le lien'; cp.onclick = function(){ (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function(){ cp.textContent = 'Copié ✓'; }, function(){ prompt('Lien', url); }); };
       var cl = el('button', { type: 'button' }, bx); cl.textContent = 'Fermer'; cl.onclick = function(){ o.remove(); }; o.onclick = function(ev){ if (ev.target === o) o.remove(); }; }); }
   function guestAdmin(p, gs, gp){
@@ -3328,5 +3335,102 @@
     var z0 = null; try { z0 = sessionStorage.getItem(OK) || localStorage.getItem(OK); } catch(e){}
     unzip(z0).then(function(t){ try { var o = JSON.parse(t || 'null'); if (o){ var lim = Date.now() - 7 * 864e5; H.list = (o.list || []).filter(function(e){ return e.t > lim; }); H.last = o.last; } } catch(e){} }, function(){})
       .then(function(){ setTimeout(function(){ tick(); setInterval(tick, 1500); draw(); }, 300); });
+  })();
+  /* ════════ 30. LIEN « FEUILLE DE ROUTE » POUR LES GROUPES, CHECKLIST MONTAGE / DÉMONTAGE, CARNET DE PANNES ════════ */
+  (function(){
+    if (!$('#route')) return;
+    function ns(t, a, p){ var n = document.createElementNS('http://www.w3.org/2000/svg', t); for (var k in a) n.setAttribute(k, a[k]); if (p) p.appendChild(n); return n; }
+    el('style', null, document.head).textContent = [
+      '.rt .fr-lk{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rt .fr-lk label{display:flex;gap:4px;align-items:center;font:11px var(--fn,monospace)}.rt .fr-lk input{width:auto}',
+      '.rt .ck{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 18px}.rt .ck h4{margin:4px 0;font:600 11px var(--fn,monospace)}.rt .ck label{display:flex;gap:8px;align-items:flex-start;padding:5px 2px;border-bottom:1px dotted var(--rule);cursor:pointer;font:12px var(--fb,system-ui)}.rt .ck label input{width:auto;margin-top:2px;flex:0 0 auto;transform:scale(1.25)}.rt .ck label.on span{text-decoration:line-through;opacity:.55}.rt .ck .ed{display:flex;gap:4px;margin:2px 0}.rt .ck .ed input{border:1px solid var(--rule)}',
+      '.pn-box{margin:8px 0;padding:8px;border:1px solid var(--rule,#ccc);border-radius:4px;font:12px var(--fb,system-ui)}.pn-box b{display:block;font:600 11px var(--fn,monospace);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}.pn-box.on{border-color:#C62828;background:rgba(198,40,40,.07)}.pn-box .pn-t{color:#C62828;font-weight:600}.pn-box .row{display:flex;gap:6px;margin-top:4px}.pn-box input{flex:1;min-width:0;font:12px var(--fb,system-ui);padding:5px;border:1px solid var(--rule,#ccc)}.pn-box button{font:12px var(--fb,system-ui);padding:5px 9px;cursor:pointer}',
+      '.rt .pn-l td{color:#C62828}.pn-b{pointer-events:none}',
+      '.rt-sm{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 8px}.rt-sm a{font:11px var(--fn,monospace);padding:4px 9px;border:1px solid var(--rule);border-radius:999px;color:var(--ink-mid);text-decoration:none;background:var(--paper)}.rt-sm a:hover{color:var(--ink);border-color:var(--ink)}.rt h3{scroll-margin-top:12px}'
+    ].join('\n');
+
+    /* ── carnet de pannes (par salle, gardé sur l'appareil, suit la soirée en direct via l'historique Oops) ── */
+    var PNK = 'pannes:' + SHORT;
+    function pnAll(){ try { return JSON.parse(localStorage.getItem(PNK) || '{}') || {}; } catch(e){ return {}; } }
+    function pnPut(o){ try { localStorage.setItem(PNK, JSON.stringify(o)); } catch(e){} pnDraw(); if (RX) rRender(); }
+    function fKey(i){ var f = window.F && F[i]; return f ? 'F:' + f.v + ':' + f.t + ':' + f.uni + ':' + f.addr : null; }
+    function fLab(i){ var f = F[i], tn = (window.T && T[f.t] && T[f.t].n) || f.t; return (f.pos ? f.pos + ' · ' : '') + tn + ' (' + (f.uni === 'G' ? 'gradué ' : 'U' + f.uni + ' · ') + f.addr + ')'; }
+    function iKey(it){ return it && (it.uid ? 'I:' + it.uid : null); }
+    function iLab(it){ var tn = (window.T && T[it.t] && T[it.t].n) || it.t; return (it.name || it.pos || 'Sol') + ' · ' + tn + (it.addr ? ' (' + it.addr + ')' : ''); }
+    function pnBox(host, key, lab){ if (!host || !key) return; var o = pnAll(), p = o[key], old = host.querySelector('.pn-box'); if (old) old.remove();
+      var b = el('div', { 'class': 'pn-box' + (p ? ' on' : '') }, host); el('b', null, b, '🔧 Panne');
+      if (p){ el('div', { 'class': 'pn-t' }, b, p.t); el('div', { style: 'opacity:.7;font-size:11px' }, b, 'notée le ' + new Date(p.d).toLocaleDateString('fr-FR'));
+        var r = el('div', { 'class': 'row' }, b), ok = el('button', { type: 'button' }, r, '✓ Réparé'); ok.onclick = function(){ var o2 = pnAll(); delete o2[key]; pnPut(o2); pnBox(host, key, lab); }; }
+      else { var r2 = el('div', { 'class': 'row' }, b), x = el('input', { placeholder: 'ex. lampe HS, couleur bloquée…', maxlength: '160' }, r2), go = el('button', { type: 'button' }, r2, 'Noter');
+        function add(){ var t = x.value.trim(); if (!t) return x.focus(); var o2 = pnAll(); o2[key] = { t: t, d: Date.now(), n: lab }; pnPut(o2); pnBox(host, key, lab); }
+        go.onclick = add; x.onkeydown = function(e){ if (e.key === 'Enter') add(); }; } }
+    // projecteurs fixes (grill / sol) : dans le panneau de détail
+    if (typeof pick === 'function'){ var _pkPn = pick; pick = function(idx){ _pkPn.apply(this, arguments); if (!(window.PL && PL.on)) pnBox($('#ib .ib') || $('#ib'), fKey(idx), fLab(idx)); }; window.pick = pick; }
+    // implantation : dans l'inspecteur
+    if (typeof plInspector === 'function'){ var _piPn = plInspector; plInspector = function(){ var r = _piPn.apply(this, arguments); var it = PL.on && PL.items[PL.sel];
+      if (it && it.t !== 'ext' && !(window.T && T[it.t] && T[it.t].deco)) pnBox($('#ib .ib') || $('#ib'), iKey(it), iLab(it)); return r; }; }
+    function badge(svg, x, y, t){ if (!svg) return; var g = ns('g', { 'class': 'pn-b', transform: 'translate(' + (x + 13) + ',' + (y - 13) + ')' }, svg);
+      ns('circle', { r: '9', fill: '#C62828', stroke: '#fff', 'stroke-width': '2' }, g); var tx = ns('text', { 'text-anchor': 'middle', y: '5', fill: '#fff', 'font-size': '14', 'font-weight': '700', 'font-family': 'system-ui,sans-serif' }, g); tx.textContent = '!';
+      ns('title', {}, g).textContent = '🔧 ' + t; }
+    function pnDraw(){ document.querySelectorAll('.pn-b').forEach(function(n){ n.remove(); }); var o = pnAll(); if (!Object.keys(o).length || !window.svgs) return;
+      if (window.F) F.forEach(function(f, i){ var p = o[fKey(i)]; if (p && !(window.PL && PL.on && f.v === 'sol')) badge(svgs[f.v], f.x, f.y, p.t); });
+      if (window.PL && PL.on && PL.layer) PL.items.forEach(function(it){ var p = o[iKey(it)]; if (p) badge(PL.layer, it.x, it.y, p.t); }); }
+    if (typeof plDraw === 'function'){ var _pdPn = plDraw; plDraw = function(){ var r = _pdPn.apply(this, arguments); pnDraw(); return r; }; }
+    setTimeout(pnDraw, 0);
+    window.PANNES = { all: pnAll, draw: pnDraw, put: pnPut };
+    window.PANNES_HTML = function(){ var o = pnAll(), k = Object.keys(o); if (!k.length) return '';
+      return '<h2>Pannes en cours</h2><table><thead><tr><th>Appareil</th><th>Panne</th><th>Depuis</th></tr></thead><tbody>' + k.map(function(x){ var p = o[x]; return '<tr><td>' + esc(p.n || x) + '</td><td>' + esc(p.t) + '</td><td>' + esc(new Date(p.d).toLocaleDateString('fr-FR')) + '</td></tr>'; }).join('') + '</tbody></table>'; };
+
+    /* ── checklist montage / démontage : liste par salle, cases cochées par soirée (dans la feuille de route) ── */
+    var CKK = 'chk:' + SHORT, CKD = { m: ['Régie allumée, show chargé', 'Tous les projecteurs testés', 'Piles neuves dans les micros HF', 'Machine à fumée : liquide et test', 'Câbles au sol gaffés', 'Retours (wedges) branchés et testés', 'Line-check avec le groupe'],
+      d: ['Projecteurs et fumée éteints', 'Micros HF rangés, piles retirées', 'Gaffer au sol retiré', 'Show sauvegardé', 'Pannes notées sur le plan', 'Courant scène coupé'] };
+    function ckT(){ try { var o = JSON.parse(localStorage.getItem(CKK) || 'null'); if (o && Array.isArray(o.m) && Array.isArray(o.d)) return o; } catch(e){} return { m: CKD.m.slice(), d: CKD.d.slice() }; }
+    function ckSet(o){ try { localStorage.setItem(CKK, JSON.stringify(o)); } catch(e){} }
+    var ckEdit = false;
+
+    RX = function(){ var rb = $('#route .rt'); if (!rb) return; var R = ROUTE.get();
+      /* lien pour les groupes */
+      el('h3', null, rb, 'Lien pour les groupes');
+      el('p', { style: 'margin:0 0 6px;font:11px var(--fn,monospace);color:var(--ink-mid)' }, rb, 'Page en lecture seule avec leurs horaires, le déroulé, le bloc Pratique et les contacts régie / accueil (jamais les contacts des groupes). À envoyer par SMS ou mail.');
+      var lk = el('div', { 'class': 'fr-lk' }, rb), wl = el('label', null, lk), wc = el('input', { type: 'checkbox' }, wl); el('span', null, wl, 'avec le wifi');
+      var so = window.SOIREE && SOIREE.load(), gs = so ? so.groups : [];
+      gs.forEach(function(g, i){ var b = el('button', { type: 'button' }, lk, '🔗 ' + (g.name || 'Groupe ' + (i + 1))); b.onclick = function(){ frLink(i, wc.checked); }; });
+      var ba = el('button', { type: 'button' }, lk, '🔗 Toute la soirée'); ba.onclick = function(){ frLink(null, wc.checked); };
+      /* checklist */
+      var T0 = ckT(), ck = R.ck = R.ck || {}, all = T0.m.map(function(x){ return 'm:' + x; }).concat(T0.d.map(function(x){ return 'd:' + x; })), n = all.filter(function(k){ return ck[k]; }).length;
+      var h3 = el('h3', null, rb, 'Checklist montage / démontage (' + n + '/' + all.length + ')'); h3.id = 'route-ck';
+      var cw = el('div', { 'class': 'ck' }, rb);
+      [['m', 'Montage'], ['d', 'Démontage']].forEach(function(s){ var col = el('div', null, cw); el('h4', null, col, s[1]);
+        T0[s[0]].forEach(function(t, j){ var k = s[0] + ':' + t;
+          if (ckEdit){ var ed = el('div', { 'class': 'ed' }, col), x = el('input', { maxlength: '120' }, ed); x.value = t; x.onchange = function(){ var o = ckT(); o[s[0]][j] = x.value.trim() || t; ckSet(o); rRender(); };
+            var del = el('button', { type: 'button', title: 'Retirer' }, ed, '✕'); del.onclick = function(){ var o = ckT(); o[s[0]].splice(j, 1); ckSet(o); rRender(); }; return; }
+          var lb = el('label', { 'class': ck[k] ? 'on' : '' }, col), c = el('input', { type: 'checkbox' }, lb); c.checked = !!ck[k]; el('span', null, lb, t);
+          c.onchange = function(){ if (c.checked) ck[k] = 1; else delete ck[k]; R.ck = ck; ROUTE.put(R); }; });
+        if (ckEdit){ var ad = el('div', { 'class': 'ed' }, col), nx = el('input', { placeholder: '+ ajouter une ligne', maxlength: '120' }, ad);
+          nx.onchange = function(){ var v = nx.value.trim(); if (!v) return; var o = ckT(); o[s[0]].push(v); ckSet(o); rRender(); }; } });
+      var cr = el('div', { 'class': 'row', style: 'margin-top:6px' }, rb), eb = el('button', { type: 'button' }, cr, ckEdit ? '✓ Fin de la modification' : '✎ Modifier la liste (' + SHORT + ')');
+      eb.onclick = function(){ ckEdit = !ckEdit; rRender(); };
+      if (n && !ckEdit){ var zb = el('button', { type: 'button' }, cr, 'Tout décocher'); zb.onclick = function(){ R.ck = {}; ROUTE.put(R); }; }
+      if (ckEdit){ var rs0 = el('button', { type: 'button' }, cr, 'Liste par défaut'); rs0.onclick = function(){ try { localStorage.removeItem(CKK); } catch(e){} rRender(); }; }
+      /* pannes en cours */
+      var o = pnAll(), pk = Object.keys(o);
+      el('h3', null, rb, '🔧 Pannes en cours (' + pk.length + ')');
+      if (!pk.length) el('p', { style: 'margin:0;font:11px var(--fn,monospace);color:var(--ink-mid)' }, rb, 'Aucune. Pour en noter une : touche un projecteur sur le plan, puis « 🔧 Panne » dans le détail.');
+      else { var pt = el('table', { 'class': 'pn-l' }, rb), tb = el('tbody', null, pt);
+        pk.forEach(function(k){ var p = o[k], tr = el('tr', null, tb); el('td', null, tr, p.n || k); el('td', null, tr, p.t); el('td', null, tr, new Date(p.d).toLocaleDateString('fr-FR'));
+          var bt = el('button', { type: 'button' }, el('td', { 'class': 'x' }, tr), '✓ Réparé'); bt.onclick = function(){ var o2 = pnAll(); delete o2[k]; pnPut(o2); }; }); }
+      /* sommaire : la feuille de route est longue, on saute directement à la partie voulue */
+      var hs = Array.prototype.slice.call(rb.querySelectorAll('h3')), sm = el('div', { 'class': 'rt-sm' }), first = rb.querySelector('.row'); if (first && first.nextSibling) rb.insertBefore(sm, first.nextSibling); else rb.appendChild(sm);
+      hs.forEach(function(h, i){ if (!h.id) h.id = 'rt-' + i; var t = h.textContent.replace(/\s*—.*$/, '').replace(/^🔧\s*/, '').replace(/ montage \/ démontage/i, ''); var a = el('a', { href: '#' + h.id }, sm, t);
+        a.onclick = function(e){ e.preventDefault(); h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }); };
+
+    function frLink(gi, wifi){ var R = ROUTE.get(), so = window.SOIREE && SOIREE.load(), gs = so ? so.groups : [], RE = routeEv(gs), gn = {};
+      gs.forEach(function(g){ if (g.name) gn[g.name.trim().toLowerCase()] = 1; });
+      var ev = RE.ev.map(function(e){ var lab = e.c === 'set' ? 'Concert · ' + e.q : e.q; return [e.a || '', e.z || '', e.d != null ? dfmt(e.d) : '', lab, e.c || '', gi != null && e.gi === gi ? 1 : 0]; });
+      var p = Object.assign({}, R.p || {}); if (!wifi) delete p.wifi;
+      var c = (R.c || []).filter(function(x){ var r = (x[0] || '').trim(); return r && !gn[r.toLowerCase()] && /r[ée]gie|accueil|salle|direction|technique|son|lumi/i.test(r) && !/groupe|lighteux|sondier|à compl/i.test(r + ' ' + (x[2] || '')); }).map(function(x){ return [x[0] || '', x[1] || '', x[2] || '']; });
+      var o = { v: 1, s: SHORT, d: R.d || rDate() || '', g: gi != null ? (gs[gi].name || 'Groupe ' + (gi + 1)) : '', ev: ev, todo: RE.todo, p: p, c: c };
+      encode(o).then(function(code){ var url = BASE + 'route.html#fr=' + code;
+        qrBox(url, 'Feuille de route' + (o.g ? ' pour ' + o.g : ' de la soirée') + ' : le groupe ouvre ce lien sur son téléphone. Si les horaires changent, renvoie un nouveau lien.', c.length ? 'Contacts inclus : ' + c.map(function(x){ return x[0]; }).join(', ') + (wifi ? ' · wifi inclus' : '') + '.' : (wifi ? 'Wifi inclus.' : '')); }); }
+    rRender();
   })();
 })();

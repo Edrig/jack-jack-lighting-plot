@@ -132,7 +132,13 @@ body.dark .sh-modal{border-color:#B794FF}
   .sh-k{min-width:0;flex:1}
   .sh-side{position:static;width:auto;flex:1 1 auto;max-height:none}
   .sh-card{max-width:none}
+  #shRail .sh-2{display:none!important}
+  #shRail .sh-ri{min-width:0;width:auto;flex:1 1 0}
 }
+.sh-more{display:none}
+@media(max-width:760px){#shRail .sh-more{display:flex}.sh-more b{font-size:22px;line-height:1;height:22px}}
+.sh-mpop{position:fixed;right:6px;bottom:70px;z-index:3000;background:var(--paper,#fff);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:6px;display:flex;flex-direction:column;min-width:190px}
+.sh-mpop button{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;background:none;color:var(--ink);font:13px var(--fb,system-ui);text-align:left;cursor:pointer;border-radius:6px}.sh-mpop button:hover{background:var(--paper-dark)}.sh-mpop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
 @media print{#shRail,#shFrise,.sh-top,.sh-tabs{display:none!important}body.sh{padding:0}}
 .sh #soiree>*{align-self:center}
 .sh #soiree>.sh-cards{align-self:stretch}

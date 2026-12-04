@@ -34,6 +34,7 @@ La page son et l'éditeur de setlist s'ouvrent depuis les plans, en mode régie.
 - ⇉ Implantation à tous : copie le sol d'un groupe sur les autres, chacun garde ses musiciens et ses pratos.
 - Alertes : chevauchements, changements de plateau trop courts, contradictions entre consignes et setlist, adresses ou entrées en double.
 - Feuille de route par date, bibliothèque des groupes déjà venus (📚).
+- Feuille de route : lien 🔗 par groupe vers `route.html` (lecture seule, données dans le lien, contacts régie / accueil seulement), checklist montage / démontage par salle, carnet de pannes 🔧 (pastille sur le plan, gardé sur l'appareil).
 - Page son du Toï Toï : input list, retours, stage boxes, import d'un rider, plateau. Bouton 🔊 Son / 💡 Lumière pour passer d'une page à l'autre sur le même groupe.
 
 **Avec les groupes**

@@ -114,6 +114,14 @@
   RX.theme = ri('theme', 'Thème', function(){ fire('theme'); setTimeout(railLabels, 50); });
   RX.lock = ri('lock', 'Régie', function(){ fire('lock'); });
   RX.help = ri('help', 'Aide', function(){ fire('help'); });
+  /* téléphone : la barre du bas garde l'essentiel, le reste passe dans « Plus » (sinon les derniers boutons sortent de l'écran) */
+  (function(){ var sec = [R.querySelector('[data-v="mat"]'), RX.lib, RX.theme, RX.lock, RX.help].filter(Boolean); if (sec.length < 2) return;
+    sec.forEach(function(b){ b.classList.add('sh-2'); });
+    var mb = el('button', { type: 'button', 'class': 'sh-ri sh-more', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, R); mb.innerHTML = '<b aria-hidden="true">⋯</b><span>Plus</span>';
+    mb.addEventListener('click', function(){ var old = $('.sh-mpop'); if (old){ old.remove(); mb.setAttribute('aria-expanded', 'false'); return; }
+      var pop = el('div', { 'class': 'sh-mpop', role: 'menu' }, document.body); mb.setAttribute('aria-expanded', 'true');
+      sec.forEach(function(b){ if (b.style.display === 'none') return; var it = el('button', { type: 'button', role: 'menuitem' }, pop); it.innerHTML = b.innerHTML; it.addEventListener('click', function(){ pop.remove(); mb.setAttribute('aria-expanded', 'false'); b.click(); }); });
+      setTimeout(function(){ document.addEventListener('click', function off(e){ if (!pop.contains(e.target) && e.target !== mb && !mb.contains(e.target)){ pop.remove(); mb.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', off, true); } }, true); }, 0); }); })();
   function railLabels(){ var t = P.theme(); if (RX.theme){ RX.theme.style.display = t ? '' : 'none'; if (t) RX.theme.querySelector('span').textContent = /Clair/.test(t.textContent) ? 'Clair' : 'Sombre'; }
     var l = P.lock(); if (RX.lock){ RX.lock.style.display = l ? '' : 'none'; if (l) RX.lock.title = l.title || ''; }
     if (RX.help) RX.help.style.display = P.help() ? '' : 'none';

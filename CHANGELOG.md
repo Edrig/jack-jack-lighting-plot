@@ -4,6 +4,16 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
+### Feuille de route : lien pour les groupes, checklist, pannes
+- 🔗 Lien pour chaque groupe (ou toute la soirée) : une page en lecture seule, lisible sur téléphone, avec « Vos horaires » (arrivée, balance, concert), le déroulé, le bloc Pratique et les contacts régie / accueil. Jamais les contacts des groupes ; le wifi seulement si tu coches. QR code et bouton Copier. Rien n'est stocké en ligne : tout est dans le lien.
+- Checklist montage / démontage : liste par salle (modifiable), cases cochées par soirée, « Tout décocher » pour la suivante.
+- 🔧 Carnet de pannes : touche un projecteur sur le plan, note la panne. Pastille rouge sur le plan, liste dans la feuille de route et dans le PDF, bouton « Réparé ».
+- Sommaire en haut de la feuille de route pour sauter à la partie voulue.
+
+### Interface plus simple
+- Téléphone : la barre du bas garde l'essentiel ; Matériel, Groupes, Thème, Régie et Aide passent dans « ⋯ Plus » (avant, les derniers boutons sortaient de l'écran).
+- Setlist : Imprimer, Console, CSV et Vider rangés dans « ⋯ Plus » ; il reste + Morceau, Coller une setlist et Annuler.
+
 ### Setlist : 👂 écoute
 - Nouveau bouton 👂 en mode concert : la page écoute une entrée audio (sortie de console sur une carte son, ou micro de l'ordi) et repère le début d'un morceau après un creux ou des applaudissements.
 - Au choix : passer au morceau suivant après 3 s (annulable), proposer seulement, ou passer tout de suite. Le début du chrono du morceau est calé sur la vraie reprise.
