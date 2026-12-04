@@ -5,6 +5,7 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 ## 2026-12-04
 
 ### Setlist : demandes de lumière mieux lues
+- Import d'une fiche : les demandes par morceau écrites dans les notes (« Lindalë : lumière Bleu ») sont rangées sur le bon morceau de la setlist (couleurs, effets, BPM). Cas de la fiche de Diaemus.
 - 📥 Fiches reçues ▸ Ouvrir la fiche : en plus du résumé, la fiche est affichée telle que le groupe l'a remplie, mot pour mot (notes, setlist, consignes, input list, backline, électricité, placement, contact).
 - Les couleurs et effets écrits autrement qu'après un « - » sont reconnus : « Titre — rouge », « Titre : rouge, noir », « Titre (rouge) ». Avant, ils restaient collés au titre et la couleur était perdue.
 

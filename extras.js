@@ -1987,7 +1987,7 @@
       SON.put(D1); if (SON.reload) SON.reload();
     } else if (window.LIGHT && LIGHT.set){
       // on garde ce que le groupe n'a pas rempli (setlist modèle, réglages des pauses…)
-      var lt0 = (LIGHT.get && LIGHT.get()) || {}, nsl = window.PARSE_SL ? PARSE_SL(d.sl || '') : [];
+      var lt0 = (LIGHT.get && LIGHT.get()) || {}, nsl = window.PARSE_SL ? slFromNotes(PARSE_SL(d.sl || ''), d.n) : [];
       var tg = (d.tags || []).length ? d.tags.slice() : (lt0.tags || []), nn = d.n || lt0.n || '', sl = nsl.length ? nsl : (lt0.sl || []);
       if (ch.tags === 'mine') tg = lt0.tags || []; else if (ch.tags === 'merge') tg = (lt0.tags || []).concat((d.tags || []).filter(function(t){ return (lt0.tags || []).indexOf(t) < 0; }));
       if (ch.n === 'mine') nn = lt0.n || ''; else if (ch.n === 'merge') nn = lt0.n && d.n && lt0.n.indexOf(d.n) < 0 ? lt0.n + '\n— Fiche du groupe —\n' + d.n : nn;
@@ -2007,6 +2007,16 @@
   function mergeRows(mine, theirs, key, keep){ var used = [];
     return (theirs || []).map(function(t){ var kt = nrm2(Array.isArray(t) ? t[key] : t.src), j = (mine || []).findIndex(function(m, i){ return used.indexOf(i) < 0 && nrm2(Array.isArray(m) ? m[key] : m.src) === kt; });
       if (j < 0) return t; used.push(j); var m = mine[j], r = JSON.parse(JSON.stringify(t)); keep.forEach(function(f){ var v = m[f]; if (v !== undefined && v !== '' && v !== null) r[f] = v; }); return r; }); }
+  /* demandes par morceau écrites dans les notes plutôt que dans la setlist (« Lindalë : lumière Bleu ») : rangées sur le bon morceau */
+  function slFromNotes(sl, n){ if (!sl || !sl.length || !n || !window.PARSE_SL) return sl;
+    var key = function(x){ return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }, ks = sl.map(function(r){ return key(r[0]); });
+    String(n).split(/\r?\n/).forEach(function(l){ var m = /^\s*(?:\d+\s*[.)]\s+)?(.+?)\s*(?::|=|—|–|-\s)\s*(.+)$/.exec(l); if (!m) return; var i = ks.indexOf(key(m[1])); if (i < 0) return;
+      var want = m[2].replace(/^\s*(lumi[eè]re|light|couleurs?|ambiance)\s*:?\s*/i, '').trim(); if (!want) return;
+      var p = PARSE_SL('x - ' + want)[0]; if (!p) return; var r = sl[i] = sl[i].slice();
+      if (p[2] && !r[2]) r[2] = p[2]; if (p[4] && !r[4]) r[4] = p[4]; r[5] = (r[5] || []).concat((p[5] || []).filter(function(x){ return (r[5] || []).indexOf(x) < 0; }));
+      if (p[3] && (r[3] || '').indexOf(p[3]) < 0) r[3] = r[3] ? r[3] + ' · ' + p[3] : p[3]; if (p[6] && !r[6]) r[6] = p[6]; });
+    return sl; }
+  window.SL_FROM_NOTES = slFromNotes;
   function mergeSl(mine, theirs){ var used = [];
     return (theirs || []).map(function(t){ var j = (mine || []).findIndex(function(m, i){ return used.indexOf(i) < 0 && nrm2(m[0]) === nrm2(t[0]); }); if (j < 0) return t; used.push(j);
       var m = mine[j], r = t.slice(); r[2] = m[2] || t[2];
@@ -2023,7 +2033,7 @@
       if ((p.mixc || []).length && D.mixes.some(function(m){ return m.who || m.want; })) o.push({ k: 'ret', l: 'Retours', m: plur(D.mixes.filter(function(m){ return m.who || m.want; }).length, 'retour') + ' rempli' + (D.mixes.filter(function(m){ return m.who || m.want; }).length > 1 ? 's' : ''), t: plur(p.mixc.length, 'retour') + ' décrit' + (p.mixc.length > 1 ? 's' : ''), mg: false, def: 'theirs' });
       if ((d.bl || d.pw) && (D.note || '').trim()) o.push({ k: 'note', l: 'Note (backline, électricité)', m: D.note.slice(0, 60), t: [d.bl, d.pw].filter(Boolean).join(' · ').slice(0, 60), mg: true, def: 'merge' });
       return o; }
-    if (!window.LIGHT) return o; var lt0 = (LIGHT.get && LIGHT.get()) || {}, nsl = window.PARSE_SL ? PARSE_SL(d.sl || '') : [], m0 = lt0.sl || [];
+    if (!window.LIGHT) return o; var lt0 = (LIGHT.get && LIGHT.get()) || {}, nsl = window.PARSE_SL ? slFromNotes(PARSE_SL(d.sl || ''), d.n) : [], m0 = lt0.sl || [];
     if (m0.length && nsl.length && JSON.stringify(m0) !== JSON.stringify(nsl)){ var tm = m0.map(function(x){ return nrm2(x[0]); }), tt = nsl.map(function(x){ return nrm2(x[0]); }), cm = tt.filter(function(x){ return tm.indexOf(x) >= 0; }).length, add = tt.length - cm, rm = tm.filter(function(x){ return tt.indexOf(x) < 0; }).length;
       o.push({ k: 'sl', l: 'Setlist', m: slSum(m0), t: slSum(nsl) + [add ? ' · ' + add + ' nouveau' + (add > 1 ? 'x' : '') : '', rm ? ' · ' + rm + ' retiré' + (rm > 1 ? 's' : '') : ''].join('') + (cm ? ' — en fusion, tes couleurs et notes restent sur ' + (cm > 1 ? 'les ' + cm + ' morceaux' : 'le morceau') + ' en commun' : ''), mg: cm > 0, def: cm ? 'merge' : 'theirs' }); }
     var ta = lt0.tags || [], tb = d.tags || []; if (ta.length && tb.length && ta.slice().sort().join() !== tb.slice().sort().join()) o.push({ k: 'tags', l: 'Consignes', m: ta.join(', '), t: tb.join(', '), mg: true, def: 'theirs' });
