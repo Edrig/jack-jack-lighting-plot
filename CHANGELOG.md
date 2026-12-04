@@ -4,6 +4,10 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
+### Formulaire de soirée : nom de la soirée
+- Le lien du formulaire de soirée porte le nom de la soirée (« Oktobeourfest 3 ») : il s'affiche en tête du formulaire et dans le titre de l'onglet.
+- « Copier le message et le lien » et « Partager… » envoient aussi un texte qui dit quelle soirée, quelle date et quels groupes : l'aperçu du lien dans les messageries, lui, reste le même pour toutes les soirées.
+
 ### Setlist : demandes de lumière mieux lues
 - Import d'une fiche : les demandes par morceau écrites dans les notes (« Lindalë : lumière Bleu ») sont rangées sur le bon morceau de la setlist (couleurs, effets, BPM). Cas de la fiche de Diaemus.
 - 📥 Fiches reçues ▸ Ouvrir la fiche : en plus du résumé, la fiche est affichée telle que le groupe l'a remplie, mot pour mot (notes, setlist, consignes, input list, backline, électricité, placement, contact).

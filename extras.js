@@ -3155,7 +3155,9 @@
     form: function(i){ var o = soLoad(), g = o ? o.groups[i] : null, nm = g ? g.name : (($('#plGroup') || {}).value || ''); return { name: nm, url: formUrl(nm, ($('#plDate') || {}).value || ''), date: ($('#plDate') || {}).value || '' }; },
     // formulaire de la soirée : un seul lien / QR code, chaque groupe choisit qui il est
     soForm: function(){ var o = soLoad(), dt = ($('#plDate') || {}).value || '', G = o ? o.groups.map(function(g){ return (g.name || '').trim(); }).filter(Boolean) : [];
-      return { url: BASE + (SHORT === 'Jack Jack' ? '' : 'toitoi/') + 'groupe.html?' + [dt ? 'd=' + dt : ''].concat(G.map(function(n){ return 'gs=' + encodeURIComponent(n); })).filter(Boolean).join('&'), date: dt, groups: G }; },
+      // nom de la soirée : celui donné à la soirée, sinon tiré du nom de la soirée ☁ (« 2026-12-05-oktobeourfest-3 » → « Oktobeourfest 3 »)
+      var sg = lsx('cloud-slug:' + PL.KEY) || '', nm = ((o && o.name) || sg.replace(/^\d{4}-\d{2}-\d{2}-?/, '').replace(/[-_]+/g, ' ')).trim().slice(0, 60); nm = nm.charAt(0).toUpperCase() + nm.slice(1);
+      return { url: BASE + (SHORT === 'Jack Jack' ? '' : 'toitoi/') + 'groupe.html?' + [dt ? 'd=' + dt : '', nm ? 'n=' + encodeURIComponent(nm) : ''].concat(G.map(function(n){ return 'gs=' + encodeURIComponent(n); })).filter(Boolean).join('&'), date: dt, groups: G, name: nm, short: SHORT }; },
     qr: function(url){ return loadQR().then(function(){ return qrSvg(url); }); },
     // décaler toute la soirée de « min » minutes : balances, sets et feuille de route
     shift: function(min, what){ min = Math.round(+min || 0); if (!min) return 0; what = what || { bal: true, set: true, route: true }; var n = 0;

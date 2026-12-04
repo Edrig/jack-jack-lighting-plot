@@ -152,13 +152,16 @@
     }
   }
   function soFormQR(){ if (!X || !X.soForm) return; var f = X.soForm(); if (!f.groups.length){ X.toast('Ajoute d\'abord les groupes de la soirée.'); return; }
-    var bd = modal('Formulaire de la soirée' + (f.date ? ' — ' + fmtDate(f.date) : ''));
+    var bd = modal('Formulaire de la soirée' + (f.name ? ' « ' + f.name + ' »' : '') + (f.date ? ' — ' + fmtDate(f.date) : ''));
+    // message à envoyer avec le lien : l'aperçu du lien dans les messageries est le même pour toutes les soirées, le texte dit laquelle
+    var msg = 'Fiche lumière et setlist' + (f.name ? ' — ' + f.name : '') + (f.date ? ', ' + fmtDate(f.date) : '') + ' au ' + (f.short || 'Toï Toï') + ' : choisis ton groupe (' + f.groups.join(', ') + ') et remplis ta fiche.';
     el('p', null, bd, 'Un seul QR code pour toute la soirée, à montrer pendant l\'installation ou les balances : chaque groupe choisit qui il est (' + f.groups.join(', ') + ') puis remplit sa fiche.');
     var q = el('div', { style: 'background:#fff;padding:10px;border-radius:8px;max-width:360px;margin:8px auto' }, bd);
     X.qr(f.url).then(function(svgTxt){ q.innerHTML = svgTxt; var sv = q.querySelector('svg'); if (sv){ sv.style.width = '100%'; sv.style.height = 'auto'; sv.style.display = 'block'; } }, function(){ q.textContent = 'QR code indisponible hors ligne.'; });
-    var r = el('div', { 'class': 'sh-row' }, bd), c = el('button', { type: 'button', 'class': 'sh-b go' }, r, 'Copier le lien'); c.onclick = function(){ copy(f.url, 'Lien du formulaire de la soirée copié.'); };
+    var r = el('div', { 'class': 'sh-row' }, bd), c = el('button', { type: 'button', 'class': 'sh-b go' }, r, 'Copier le message et le lien'); c.onclick = function(){ copy(msg + '\n' + f.url, 'Message et lien du formulaire copiés.'); };
+    var cl = el('button', { type: 'button', 'class': 'sh-b' }, r, 'Copier le lien seul'); cl.onclick = function(){ copy(f.url, 'Lien du formulaire de la soirée copié.'); };
     var op = el('a', { 'class': 'sh-b', href: f.url, target: '_blank', rel: 'noopener' }, r, 'Ouvrir');
-    if (navigator.share){ var s = el('button', { type: 'button', 'class': 'sh-b' }, r, 'Partager…'); s.onclick = function(){ navigator.share({ url: f.url }).catch(function(){}); }; } }
+    if (navigator.share){ var s = el('button', { type: 'button', 'class': 'sh-b' }, r, 'Partager…'); s.onclick = function(){ navigator.share({ title: 'Fiche du groupe' + (f.name ? ' — ' + f.name : ''), text: msg, url: f.url }).catch(function(){}); }; } }
   function shiftDlg(){ var bd = modal('Décaler la soirée');
     el('p', null, bd, 'Tous les horaires bougent du même écart : balances, sets et feuille de route. Les heures qui passent minuit sont gérées.');
     var r = el('div', { 'class': 'sh-row', style: 'align-items:center;flex-wrap:wrap' }, bd), mi = el('input', { type: 'number', value: '15', step: '5', style: 'width:90px' }, r); el('span', null, r, 'minutes (négatif = avancer)');

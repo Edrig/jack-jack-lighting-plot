@@ -140,8 +140,8 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="../config.js?v=2612042232"></script>
-<script src="../consignes.js?v=2612042232"></script>
+<script src="../config.js?v=2612050023"></script>
+<script src="../consignes.js?v=2612050023"></script>
 <script>
 (function(){
   var IN_TT = /\/toitoi\/[^/]*$/.test(location.pathname);
@@ -201,11 +201,13 @@ textarea{min-height:110px;font:13px var(--fn)}
   var q = new URLSearchParams(location.search);
   // ── formulaire d'une soirée (?gs=…&gs=…&d=…) : un seul QR code pour tous les groupes, chacun choisit qui il est ──
   var GS = q.getAll('gs').map(function(x){ return x.trim(); }).filter(Boolean);
+  // nom de la soirée (?n=), texte seulement : affiché en tête et dans le titre de l'onglet
+  var SNAME = (q.get('n') || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60); if (SNAME){ document.title = SNAME + ' — ' + document.title; var h1e = document.querySelector('h1 em'); if (h1e) h1e.textContent = 'Fiche du groupe · ' + SNAME; }
   if (GS.length && !q.get('g')){
     $('#form').hidden = true; $('#bar').hidden = true; $('#pick').hidden = false;
     var dd = q.get('d') || '', dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dd), dl = '';
     try { if (dm) dl = new Date(+dm[1], +dm[2] - 1, +dm[3]).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch(e){}
-    $('#p-h').textContent = SALLE + (dl ? ' · ' + dl : '');
+    $('#p-h').textContent = (SNAME ? SNAME + ' · ' : '') + SALLE + (dl ? ' · ' + dl : '');
     function go(nm){ var u = new URLSearchParams(location.search); if (nm) u.set('g', nm); else u.set('g', ' '); location.href = location.pathname + '?' + u.toString(); }
     GS.concat(['']).forEach(function(nm){ var b = document.createElement('button'); b.type = 'button'; b.className = nm ? 'btn' : 'btn sec'; b.style.cssText = 'width:100%;text-align:left;font:600 17px var(--fb);padding:15px 16px';
       b.textContent = nm || 'Autre groupe (pas dans la liste)'; b.onclick = function(){ go(nm); }; $('#p-list').appendChild(b); });
