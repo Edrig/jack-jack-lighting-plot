@@ -557,7 +557,7 @@
     ficheLib().then(function(F){ return F.text(f, { progress: function(t){ pdfS.textContent = '« ' + f.name + ' » : ' + t; } }).then(function(r){
       if (r.text.replace(/\s+/g, '').length < 20){ pdfS.textContent = 'Rien de lisible dans « ' + f.name + ' »' + (r.ocrFail ? ' (OCR impossible sur cet appareil)' : '') + ' : copie l\'input list à la main.'; return; }
       rta.value = r.text; rta.oninput(); pdfS.textContent = '« ' + f.name + ' » ' + (r.ocr ? 'lu en partie par OCR : relis bien le texte (erreurs de lecture possibles), puis importe.' : 'lu : vérifie le résumé, puis importe.');
-      slOffer(F.setlist(r.text), f.name); }); }).catch(function(e){ pdfS.textContent = 'Lecture impossible de « ' + f.name + ' » (' + ((e && e.message) || 'erreur') + ') : copie le texte à la main.'; }); }
+      var C = F.conduite(r); slOffer(C.length ? F.conduiteLines(C) : F.setlist(r.text), f.name); }); }).catch(function(e){ pdfS.textContent = 'Lecture impossible de « ' + f.name + ' » (' + ((e && e.message) || 'erreur') + ') : copie le texte à la main.'; }); }
   // la fiche contient une setlist : on propose de l'envoyer à la setlist du groupe (elle s'ouvre avec les titres à vérifier)
   function slOffer(L, nm){ var old = pdfRow.querySelector('.sl-offer'); if (old) old.remove(); if (!L || L.length < 2) return; var so = window.SOIREE && SOIREE.load(), g = so && so.groups[so.cur], gn = g ? g.name : '';
     var b = el('button', { type: 'button', 'class': 'go sl-offer', style: 'margin-left:6px' }, pdfRow); b.textContent = '🎵 ' + L.length + ' morceaux trouvés : les mettre dans la setlist';

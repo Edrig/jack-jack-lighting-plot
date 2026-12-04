@@ -66,12 +66,13 @@
   'use strict';
   var FXA = [[/^strobes?$/i, 'Strobe'], [/^(fum[ée]e|smoke)$/i, 'Fumée'], [/^blinders?$/i, 'Blinders'], [/^contre[- ]?jours?$/i, 'Contre-jour'], [/^face seule$/i, 'Face seule'],
     [/^plein feu$/i, 'Plein feu'], [/^lent$/i, 'Lent'], [/^salle allum[ée]e$/i, 'Salle allumée'], [/^noir sec( à la fin)?$/i, 'Noir sec à la fin']];
-  var TRA = [[/^(puis )?encha[iî]n[ée]?e?$/i, 'enchaîné'], [/^(puis )?noir$/i, 'noir'], [/^(puis )?(parl[ée]|annonce)$/i, 'parlé']];
+  var TRA = [[/^(puis )?(encha[iî]n[ée]?e?|sans transition|direct)$/i, 'enchaîné'], [/^(puis )?noir$/i, 'noir'], [/^(puis )?(parl[ée]|annonce)$/i, 'parlé']];
   var T = '(\\d{1,2})\\s*[:\'’]\\s*(\\d{2})';
   var E1 = new RegExp('^(?:à|a|@|vers)?\\s*' + T + '\\s*(?:[:\\-–]\\s*)?(.*)$', 'i'), E2 = new RegExp('^(.+?)\\s+(?:à|a|@|vers|at)\\s*' + T + '$', 'i');
   function evType(t, colorsOf){ return /strob/i.test(t) ? 'Strobe' : /blind/i.test(t) ? 'Blinders' : /fum|smoke/i.test(t) ? 'Fumée' : /noir|black/i.test(t) ? 'Noir'
     : /solo/i.test(t) ? 'Solo' : /\bcue\b/i.test(t) ? 'Cue' : (colorsOf && colorsOf(t).length) ? 'Couleur' : 'Repère'; }
   function parse(txt, colorsOf){ return String(txt || '').split(/\r?\n/).map(function(l){ l = l.trim(); if (!l) return null; l = l.replace(/^\s*\d+\s*[\.\)\-–:]\s*/, '');
+    var trx = '', ta = /\s+(?:→|->|⇒)\s*(.+)$/.exec(l); if (ta){ trx = ta[1].trim(); l = l.slice(0, ta.index).trim(); }   // « → transition vers le suivant » (conduite)
     var d = '', note = '', mm = /^(.*?\d{1,2}\s*[:'’]\s*\d{2}\s*\)?)\s+[-–]\s+(.+)$/.exec(l);
     if (mm){ l = mm[1]; note = mm[2].trim(); } else { var m2 = /^(.+?)\s+[-–]\s+(.+)$/.exec(l); if (m2){ l = m2[1]; note = m2[2]; } }
     var m = /[\s\-–(]*(\d{1,2}\s*[:'’]\s*\d{2})\s*\)?\s*$/.exec(l); if (m){ d = m[1].replace(/\s/g, '').replace(/[’']/, ':'); l = l.slice(0, m.index).trim(); }
@@ -81,8 +82,14 @@
       if (e){ var ty = evType(tx, colorsOf); ev.push([sec, ty, tx.toLowerCase() === ty.toLowerCase() ? '' : tx]); return; }
       for (var i = 0; i < FXA.length; i++) if (FXA[i][0].test(x)){ if (fx.indexOf(FXA[i][1]) < 0) fx.push(FXA[i][1]); return; }
       for (var j = 0; j < TRA.length; j++) if (TRA[j][0].test(x)){ tr = TRA[j][1]; return; }
+      if (/strob/i.test(x) && fx.indexOf('Strobe') < 0) fx.push('Strobe');
+      if (!amb.length && colorsOf && /\//.test(x)){ var cl = x.split(/\s*[\/·]\s*/).map(function(w){ return w.replace(/\(.*?\)/g, '').trim(); }).filter(function(w){ return w && w.length < 14 && colorsOf(w).length && !/strob|fum|blind|public|plateau|face/i.test(w); });
+        if (cl.length) amb.push(cl.join(' / ')); if (cl.length && x.replace(/\(.*?\)/g, '').split(/\s*\/\s*/).every(function(w){ return cl.indexOf(w.trim()) >= 0 || !w.trim(); })) return; }   // « Rouge/Vert/Jaune » : les couleurs vont dans l'ambiance   // « Bleu/Blanc/Strobe(refrain) » : le strobe est noté aussi en effet
       (x.length < 26 && colorsOf && colorsOf(x).length && !/strobe|fum|blinder|noir sec/i.test(x) ? amb : rest).push(x); });
     ev.sort(function(a, c){ return a[0] - c[0]; });
+    if (trx){ tr = ''; for (var q = 0; q < TRA.length; q++) if (TRA[q][0].test(trx)){ tr = TRA[q][1]; break; }
+      // transition écrite dans une conduite (« BLABLA PRÉSENTATION », « INTRO DRUM ») : parlé ou joué (enchaîné), le texte part dans les notes
+      if (!tr){ tr = /blabla|parl|pr[ée]sent|annonce|public|discours|speech|merci/i.test(trx) ? 'parlé' : 'enchaîné'; rest.push('puis : ' + trx); } }
     return [l, d, amb.join(' / '), rest.join(', '), bpm, fx, tr, '', ev]; }).filter(Boolean); }
   window.SL_PARSE = parse;
 })();
