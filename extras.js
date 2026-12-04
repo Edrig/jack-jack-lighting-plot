@@ -3252,7 +3252,11 @@
       setTimeout(function(){ if (o.y) scrollTo(0, o.y); }, 60); toast('🔄 Soirée mise à jour' + (o.who ? ' par ' + esc(o.who) : '') + ' (modifs fusionnées avec les tiennes).', [], 3500); })();
     // indicateur dans la barre de soirée
     function st(){ var e = document.getElementById('liveSt'); if (!e) return; var t, c;
-      if (!LV.on){ e.hidden = true; return; } e.hidden = false;
+      if (!LV.on){ var sg = lsx(CSK), why = !sg ? '' : VISITOR() ? 'accès régie à donner' : !fbxOn() ? 'clé Freebox à saisir sur cet appareil' : !pwFor(sg) ? 'mot de passe de la soirée à redonner' : '';
+        // une soirée ☁ est ouverte mais cet appareil n'est pas en direct : on le dit, et un clic ouvre ☁ Soirées pour régler ça
+        if (!why || window.GUEST_PENDING){ e.hidden = true; return; } e.hidden = false; e.textContent = '○ pas en direct'; e.className = 'live-st ko'; e.style.cursor = 'pointer';
+        e.title = 'Cet appareil ne partage pas « ' + sg + ' » en direct : ' + why + '. Clique pour ouvrir ☁ Soirées.'; e.onclick = function(){ if (VISITOR() && window.REGIE_ASK) REGIE_ASK('Accès régie pour la soirée en direct.'); else if (!$('.cl-pan:not(.fx-pan)')) cloudPanel(); }; return; }
+      e.hidden = false; e.style.cursor = ''; e.onclick = null;
       if (LV.err){ t = '⚠ hors ligne'; c = 'ko'; } else if (LV.saving || LV.dirtyAt){ t = '● enregistrement…'; c = 'busy'; } else if (LV.pend){ t = '● mise à jour…'; c = 'busy'; } else { t = '● en direct'; c = 'ok'; }
       if (LV.ro) t += ' · lecture'; e.textContent = t; e.className = 'live-st ' + c;
       e.title = 'Soirée « ' + LV.slug + ' » en direct sur la Freebox' + (LV.ro ? ' (lecture seule pour toi)' : ' : chaque modif est enregistrée toute seule et partagée avec les autres appareils') + (LV.at ? '\nDernier enregistrement : ' + new Date(LV.at).toLocaleTimeString('fr-FR') : '') + (LV.err ? '\n' + LV.err : ''); }

@@ -4,6 +4,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-04
 
+### Synchro en direct : on voit pourquoi elle ne marche pas
+- Une soirée ☁ ouverte sur un appareil qui n'est pas en direct affiche « ○ pas en direct » dans la barre de soirée, avec la raison (clé Freebox à saisir, mot de passe de la soirée à redonner, accès régie). Un clic ouvre ☁ Soirées pour régler ça.
+
 ### Fiche technique → setlist
 - Setlist ▸ 📋 Coller une setlist ▸ « 📎 Fiche PDF ou photo » : la setlist est cherchée dans la fiche du groupe (partie « Setlist », ou lignes numérotées avec durée) ; l'input list, les contacts, etc. sont laissés de côté. On relit, puis on ajoute.
 - Page son ▸ Importer une fiche : si la fiche contient une setlist, un bouton « 🎵 N morceaux trouvés : les mettre dans la setlist » ouvre la setlist du groupe avec les titres à vérifier.
