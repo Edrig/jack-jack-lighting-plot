@@ -12,7 +12,7 @@
   var FK = 'focus-edit:' + location.pathname;
   // visiteur sans accès régie : plan de base et patch seulement (voir regie.js)
   var VISITOR = function(){ return document.documentElement.classList.contains('visitor'); };
-  if (VISITOR() && typeof plSet === 'function'){ var _plSetV = plSet; plSet = function(on){ if (on && VISITOR()) return; return _plSetV.apply(this, arguments); }; }
+  // visiteur : il peut dessiner un plan sol (gardé sur son appareil) et l'envoyer par mail à la régie (voir « ✉ Envoyer »)
   function $(s, r){ return (r || document).querySelector(s); }
   function el(tag, attrs, parent, html){
     var n = document.createElement(tag);
@@ -2494,6 +2494,8 @@
   var INB = { n: 0, list: [] };
   function seenIds(){ try { return JSON.parse(lsx('fbx-seen') || '[]'); } catch(e){ return []; } }
   var TT_ONLY = function(){ try { return localStorage.getItem('regie-ok') === 'tt'; } catch(e){ return false; } };   // compte régie « Toï Toï seulement »
+  function archIds(){ try { return JSON.parse(lsx('fbx-arch') || '[]') || []; } catch(e){ return []; } }
+  function archSet(id, on){ var a = archIds().filter(function(x){ return x !== id; }); if (on) a.push(id); lsx('fbx-arch', JSON.stringify(a.slice(-500))); }
   function inbVis(L){ return TT_ONLY() ? (L || []).filter(function(x){ return x.venue !== 'jj'; }) : (L || []); }
   function inboxPoll(){ if (!fbxOn() || isGuest()) return; fbx('/inbox').then(function(r){ INB.list = inbVis((r && r.j) || []); var sn = seenIds(); INB.n = INB.list.filter(function(x){ return sn.indexOf(x.id) < 0; }).length; var b = $('#fbxIn'); if (b) b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); }, function(){}); }
   function openFile(id, name){ fbx('/inbox/' + id + '/' + encodeURIComponent(name), { raw: true }).then(function(r){ if (!r) throw new Error('introuvable'); return r.blob(); })
@@ -2504,20 +2506,26 @@
     var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = '📥 Fiches reçues des groupes (Freebox)'; var x = el('button', { type: 'button', style: 'margin-left:auto' }, h); x.textContent = '✕'; x.onclick = function(){ p.remove(); };
     var lw = el('div', null, p); lw.textContent = '…';
     fbx('/inbox').then(function(r){ var L = inbVis((r && r.j) || []); INB.list = L; lw.innerHTML = ''; if (!L.length){ lw.textContent = 'Aucune fiche reçue pour l\'instant.'; return; }
-      var sn = seenIds();
-      L.forEach(function(it){ var row = el('div', { 'class': 'lib-r', style: 'flex-wrap:wrap' + (sn.indexOf(it.id) < 0 ? ';background:rgba(217,130,43,.12)' : '') }, lw);
+      var sn = seenIds(), AR = archIds(), here = /\/toitoi\//.test(location.pathname) ? 'tt' : 'jj', VB = {}, ab = null;
+      // rangées par salle (la salle de cette page d'abord), les plus récentes en haut ; une fiche importée part dans les archives
+      L = L.slice().sort(function(a, b){ var va = (a.venue === 'jj' ? 'jj' : 'tt') === here ? 0 : 1, vb = (b.venue === 'jj' ? 'jj' : 'tt') === here ? 0 : 1; return va - vb || (b.at || 0) - (a.at || 0); });
+      function par(it){ if (AR.indexOf(it.id) >= 0){ if (!ab){ var d = el('details', { style: 'margin-top:10px' }); ab = el('summary', { style: 'cursor:pointer;font:12px var(--fn)' }, d); ab.dataset.n = 0; ab.box = d; } ab.dataset.n = +ab.dataset.n + 1; ab.textContent = '🗄 Archives (' + ab.dataset.n + ') : fiches déjà lues et importées'; return ab.box; }
+        var v = it.venue === 'jj' ? 'jj' : 'tt'; if (!VB[v]){ el('div', { style: 'font:600 11px var(--fn);letter-spacing:.08em;text-transform:uppercase;margin:10px 0 4px;color:var(--ink-mid)' }, lw).textContent = v === 'jj' ? 'Jack Jack' : 'Toï Toï'; VB[v] = el('div', null, lw); } return VB[v]; }
+      if (!L.some(function(it){ return AR.indexOf(it.id) < 0; })) el('p', { style: 'font:12px var(--fn);color:var(--ink-mid)' }, lw).textContent = 'Aucune nouvelle fiche : tout est dans les archives.';
+      L.forEach(function(it){ var isA = AR.indexOf(it.id) >= 0, row = el('div', { 'class': 'lib-r', style: 'flex-wrap:wrap' + (sn.indexOf(it.id) < 0 && !isA ? ';background:rgba(217,130,43,.12)' : '') }, par(it));
         var t = el('span', { 'class': 'n', style: 'flex:1 1 260px' }, row);
         t.innerHTML = '<b>' + esc(it.name || '?') + '</b> · ' + (it.venue === 'jj' ? 'Jack Jack' : 'Toï Toï') + (it.date ? ' · ' + esc(it.date) : '') + '<br><small>reçue le ' + new Date(it.at * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (it.contact ? ' · ' + esc(it.contact) : '') + '</small>';
         var op = el('button', { type: 'button', 'class': 'go' }, row); op.textContent = 'Ouvrir la fiche'; op.title = 'Résumé, puis import côté lumière ou son';
         op.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } window.open(BASE + (it.venue === 'jj' ? '' : 'toitoi/') + 'groupe.html#r=' + it.c, '_blank', 'noopener'); inboxPoll(); row.style.background = ''; };
         if (it.c){ var im = el('button', { type: 'button', 'class': 'go' }, row), here = /\/toitoi\//.test(location.pathname) ? 'tt' : 'jj', ven = it.venue === 'jj' ? 'jj' : 'tt';
           im.textContent = '⬇ Importer dans la soirée'; im.title = 'Mettre à jour le groupe s\'il est déjà dans la soirée, sinon l\'ajouter (en un clic)';
-          im.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } p.remove(); inboxPoll();
+          im.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } archSet(it.id, true); p.remove(); inboxPoll();
             if (ven !== here){ location.href = BASE + (ven === 'jj' ? '' : 'toitoi/') + (window.PAGE_MODE === 'son' && ven === 'tt' ? 'son.html' : 'index.html') + '#grp=' + it.c + '&auto'; return; }
             location.hash = 'grp=' + it.c + '&auto'; }; }
         (it.files || []).forEach(function(f){ var fb = el('button', { type: 'button', title: Math.round(f.size / 1024) + ' Ko' }, row); fb.textContent = (/\.pdf$/i.test(f.name) ? '📄 ' : '🖼 ') + f.name; fb.onclick = function(){ openFile(it.id, f.name); }; });
+        var ar = el('button', { type: 'button', title: isA ? 'Remettre avec les nouvelles fiches' : 'Ranger dans les archives (lue et utilisée)' }, row); ar.textContent = isA ? '↩ Sortir des archives' : '🗄 Archiver'; ar.onclick = function(){ archSet(it.id, !isA); p.remove(); inboxPanel(); };
         var dl = el('button', { type: 'button', title: 'Supprimer de la Freebox' }, row); dl.textContent = '🗑';
-        dl.onclick = function(){ if (!confirm('Supprimer la fiche de « ' + (it.name || '?') + ' » et ses documents de la Freebox ?')) return; fbx('/inbox/' + it.id, { method: 'DELETE' }).then(function(){ row.remove(); inboxPoll(); }, function(e){ toast('📥 ' + esc(e.message), [], 5000); }); }; }); },
+        dl.onclick = function(){ if (!confirm('Supprimer la fiche de « ' + (it.name || '?') + ' » et ses documents de la Freebox ?')) return; fbx('/inbox/' + it.id, { method: 'DELETE' }).then(function(){ row.remove(); inboxPoll(); }, function(e){ toast('📥 ' + esc(e.message), [], 5000); }); }; }); if (ab) lw.appendChild(ab.box); },
       function(e){ lw.textContent = '✕ ' + (e.message === 'Failed to fetch' ? 'Freebox injoignable' : e.message); }); }
   var _srF = soRender; soRender = function(){ _srF(); if (!fbxOn() || isGuest()) return; var b = el('button', { type: 'button', id: 'fbxIn', title: 'Fiches et documents envoyés par les groupes (Freebox)' }, null); b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); b.onclick = inboxPanel;
     soBar.insertBefore(b, soBar.firstChild ? soBar.firstChild.nextSibling : null); };
@@ -2702,6 +2710,28 @@
     var sb = el('button', { id: 'plShare', type: 'button', title: 'Copier un lien qui contient toute l\'implantation (à envoyer à la compagnie ou à la régie)' });
     sb.textContent = '🔗 Lien à partager'; sb.onclick = shareLink;
     var exp = $('#plExport'); if (exp) exp.parentNode.insertBefore(sb, exp); else tools.appendChild(sb);
+  }
+  // visiteur (compagnie sans identifiant) : envoie son plan sol par mail à la régie de la salle
+  function mailPlan(){
+    if (!PL.on) plLoad();
+    if (!PL.items.length){ toast('Le plan sol est vide : place d\'abord tes projecteurs (✎ Mode implantation sol).', [], 6000); return; }
+    var to = ''; (RDEF.c || []).forEach(function(r){ if (!to && /r[ée]gie/i.test(r[0])){ var m = String(r[2] || '').match(/[\w.+-]+@[\w-]+\.[\w.]+/); if (m) to = m[0]; } });
+    encode(packShare(shareData())).then(function(code){
+      var url = location.origin + location.pathname + '#impl=' + code, g = (($('#plGroup') || {}).value || '').trim() || 'ma compagnie';
+      var body = 'Bonjour,\n\nVoici notre plan sol pour le ' + SHORT + ' (' + PL.items.length + ' élément' + (PL.items.length > 1 ? 's' : '') + ') :\n' + url + '\n\nLe lien ouvre le plan directement sur le site de la salle.\n\n' + g;
+      var href = 'mailto:' + to + '?subject=' + encodeURIComponent('Plan sol ' + g) + '&body=' + encodeURIComponent(body);
+      var t = toast('✉ Ton logiciel de mail va s\'ouvrir' + (to ? ' (à ' + to + ')' : '') + '. S\'il ne s\'ouvre pas, copie le lien ci-dessous et envoie-le à la régie.', [], 15000);
+      var inp = el('input', { readonly: '', value: url }); t.insertBefore(inp, t.lastChild); inp.onfocus = function(){ inp.select(); };
+      var cb = el('button', { type: 'button', 'class': 'go' }); cb.textContent = 'Copier le lien'; cb.onclick = function(){ if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function(){ cb.textContent = 'Copié ✓'; }, function(){ inp.focus(); inp.select(); }); else { inp.focus(); inp.select(); } }; t.insertBefore(cb, t.lastChild);
+      if (url.length + body.length < 1900 || !/Android|iPhone|iPad/i.test(navigator.userAgent)) location.href = href;
+      else { var ml = el('a', { href: href, 'class': 'go' }); ml.textContent = 'Ouvrir le mail'; t.insertBefore(ml, t.lastChild); }
+    });
+  }
+  if (tools){
+    var mb = el('button', { id: 'plMail', type: 'button', title: 'Envoyer ton plan sol par mail à la régie de la salle' });
+    mb.textContent = '✉ Envoyer ce plan sol'; mb.onclick = mailPlan;
+    var exp2 = $('#plExport'); if (exp2) exp2.parentNode.insertBefore(mb, exp2); else tools.appendChild(mb);
+    el('style', null, document.head).textContent = 'html:not(.visitor) #plMail{display:none}';
   }
   var RX_AUTO = false;   // soirée ☁ ouverte avec son mot de passe : on l'ouvre directement, sans bandeau « Ouvrir »
   // écrit une implantation / soirée reçue dans le stockage de la page (bak : garde la version d'avant pour « Restaurer la mienne »)

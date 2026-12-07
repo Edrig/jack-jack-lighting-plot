@@ -221,6 +221,9 @@
       t.innerHTML = '<span class="sh-tm' + (g.set || g.bal ? '' : ' no') + '">' + esc(g.set ? 'Set ' + g.set : (g.bal ? 'Balance ' + g.bal : 'Sans horaire')) + '</span><b>' + (i + 1) + ' · ' + esc(g.name || 'Groupe ' + (i + 1)) + '</b>';
       if (X && o){ var st = X.stat(g), sb = el('button', { type: 'button', 'class': 'sh-st ' + st, title: STT[st] }, c, STL[st]); sb.onclick = function(){ if (st === 'inb') fire('inbox'); else relance(i); }; }
       if (on){ var mg = menu('⋯'); mg.d.dataset.k = 'g'; mg.s.setAttribute('aria-label', 'Options du groupe'); c.appendChild(mg.d); el('div', { 'class': 'sh-mh' }, mg.b, 'Groupe « ' + (g.name || '') + ' »');
+        // renommer le groupe (créé à la main ou importé) : même champ que « Nom du groupe » du plan
+        var ln = el('label', null, mg.b, 'Nom '), nin = el('input', { type: 'text', value: g.name || '', maxlength: '60', 'aria-label': 'Nom du groupe', style: 'flex:1;min-width:0' }, ln);
+        nin.onchange = function(){ var v = nin.value.trim(); if (!v) { nin.value = g.name || ''; return; } var pg = $('#plGroup'); if (pg){ pg.value = v; pg.dispatchEvent(new Event('input', { bubbles: true })); } };
         if (ins.length >= 3){ var l0 = el('label', null, mg.b, 'Arrivée '); l0.appendChild(ins[0]); ins = ins.slice(1); } if (ins.length >= 2){ var l1 = el('label', null, mg.b, 'Balance '); l1.appendChild(ins[0]); var l2 = el('label', null, mg.b, 'Set '); l2.appendChild(ins[1]); }
         if (bPrev && bNext){ var rw = el('div', { 'class': 'sh-row' }, mg.b); bPrev.textContent = '◀ Avancer'; bNext.textContent = 'Reculer ▶'; rw.appendChild(bPrev); rw.appendChild(bNext); }
         if (bDup){ bDup.className = ''; mg.b.appendChild(bDup); }
@@ -327,7 +330,7 @@
     if (!SON && window.GRP && typeof window.pick === 'function'){
       GRP.forEach(function(g){ var ix = gMem(g); if (ix.length) L.push({ t: g[0] + ' · ID ' + g[1] + ' · ' + ix.length + ' proj.', k: 'grouping', f: function(){ selSet(ix, g[0]); } }); });
       (window.GFAM || []).forEach(function(fm){ var ix = []; Fx.forEach(function(f, i){ if (f.grp && f.grp[3] === fm[0]) ix.push(i); }); if (ix.length) L.push({ t: fm[0] + ' (famille) · ID ' + fm[1] + ' · ' + ix.length + ' proj.', k: 'grouping', f: function(){ selSet(ix, fm[0]); } }); }); }
-    if (!SON && typeof window.pick === 'function') Fx.forEach(function(f, i){ if (on && f.v === 'sol') return; var ty = T0[f.t] || {}; L.push({ t: [f.fid ? '#' + f.fid : '', f.name || '', ty.n || '', f.uni === 'G' ? 'circuit ' + f.addr : f.addr].filter(Boolean).join(' · '), k: f.v === 'sol' ? 'sol' : 'grill', f: function(){ selFx(i); } }); });
+    if (!SON && typeof window.pick === 'function') Fx.forEach(function(f, i){ if (on && f.v === 'sol') return; var ty = T0[f.t] || {}; L.push({ t: [f.fid ? '#' + f.fid : '', f.name || '', ty.n || '', f.uni === 'G' ? 'trad (circuit) ' + f.addr : f.addr].filter(Boolean).join(' · '), k: f.v === 'sol' ? 'sol' : 'grill', f: function(){ selFx(i); } }); });
     return L; }
   function gMem(g){ var Fx = window.F || [], L = []; Fx.forEach(function(f, i){ if (f.grp === g || (Array.isArray(g[2]) ? g[2].indexOf(+f.fid) >= 0 && !(f.uni === 'G') === !g[2].every(function(x){ return x < 100; }) : (g[2] === 'G' && f.uni === 'G'))) L.push(i); }); return L; }
   function seeIt(n){ if (!n) return; setTimeout(function(){ n.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, 30); }
@@ -356,7 +359,12 @@
   // sélection combinée : « mac 250 & hd120 », « 101 thru 104 & contre », « par 64, blinder »
   // chaque morceau = des ID (thru, +, -) ou un nom (type, mode, position, étiquette) ; lettres et chiffres comparés à part (hd120 = 120HD)
   function chunks(t){ return (norm(t).match(/[a-z]+|\d+/g) || []).filter(function(c){ return c !== 'thru'; }); }
-  function fxText(f){ var ty = (window.T || {})[f.t] || {}; return norm([ty.n, ty.mode, f.pos, f.note, f.lbl, f.t].join(' ')).replace(/[^a-z0-9]+/g, ' '); }
+  // mots cherchables d'un projecteur : type, mode, position, étiquette + trad (circuit gradué), adresse, univers, plan (sol / grill), côté (jardin / cour / centre)
+  function fxText(f){ var ty = (window.T || {})[f.t] || {}, cx = X && /To/.test(X.short || '') ? 762 : 595, w = [ty.n, ty.mode, f.pos, f.note, f.lbl, f.t];
+    if (f.uni === 'G' || /^g/i.test(String(f.addr || ''))) w.push('trad gradue circuit ' + String(f.addr || '').replace(/\D/g, '')); else if (f.addr){ w.push('adr ' + f.addr, 'dmx'); if (f.uni) w.push('u' + f.uni + ' univers ' + f.uni); }
+    var v = f.v || (window.PL && PL.items.indexOf(f) >= 0 ? 'sol' : ''); if (v) w.push(v === 'grill' ? 'grill gril perche' : v);
+    if (typeof f.x === 'number') w.push(Math.abs(f.x - cx) < 40 ? 'centre milieu' : f.x < cx ? 'jardin jar' : 'cour');
+    return norm(w.join(' ')).replace(/[^a-z0-9]+/g, ' '); }
   function partTest(p){ var ids = thruIds(p); if (!ids && /^\s*#?\d+\s*$/.test(p)) ids = [+p.replace(/\D/g, '')];
     if (ids) return { ids: ids, f: function(f){ return f.fid && ids.indexOf(+f.fid) >= 0; } };
     var cs = chunks(p); if (!cs.length) return null;
@@ -379,7 +387,7 @@
   window.UI_SEL = function(q){ var c = selCmd(q); return c ? c.t : null; };
   window.UI_THRU = thruIds;
   function palette(){ var bd = modal('Chercher', 'sh-pal'); bd.style.padding = '0'; bd.style.gap = '0';
-    var i = el('input', { type: 'search', placeholder: 'Vue, action, projecteur… « 101 thru 108 », « mac 250 & hd120 »', 'aria-label': 'Chercher' }, bd), ul = el('ul', { 'class': 'sh-pl', role: 'listbox' }, bd), L = cmds(), hit = [], sel = 0;
+    var i = el('input', { type: 'search', placeholder: 'Vue, action, projecteur… « 101 thru 108 », « trad 12 », « pc jardin », « led sol cour », « mac & blinder »', 'aria-label': 'Chercher' }, bd), ul = el('ul', { 'class': 'sh-pl', role: 'listbox' }, bd), L = cmds(), hit = [], sel = 0;
     function draw(){ var q = norm(i.value).split(/\s+/).filter(Boolean); hit = L.filter(function(c){ var t = norm(c.t + ' ' + c.k); return q.every(function(w){ return t.indexOf(w) >= 0; }); }).slice(0, 40); sel = 0; ul.innerHTML = '';
       var th = selCmd(i.value); if (th) hit.unshift(th);
       hit.forEach(function(c, k){ var li = el('li', { role: 'option', 'aria-selected': k === sel ? 'true' : 'false' }, ul); el('span', null, li, c.t); el('small', null, li, c.k); li.onclick = function(){ run(k); }; });

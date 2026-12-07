@@ -4,6 +4,17 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-07
 
+### Plan sans identifiant
+- Une compagnie sans accès régie peut maintenant dessiner son plan sol (✎ Mode implantation sol, palette, rotations, nom du groupe). Le plan reste sur son appareil.
+- « ✉ Envoyer ce plan sol » ouvre un mail à la régie de la salle avec le lien du plan. Le lien s'affiche aussi pour le copier si le mail ne s'ouvre pas.
+
+### Plan, patch et groupes
+- Recherche (Ctrl+K) : « trad », « gradué », numéro de circuit, « dmx », « univers », « sol », « grill », « jardin », « cour », « centre » (ex. « pc jardin », « trad 12 »).
+- Menu ⋯ du groupe : champ « Nom » pour renommer un groupe créé à la main.
+
+### Fiches reçues
+- Les fiches de la boîte de réception sont triées par salle. Une fiche importée part dans les archives ; bouton Archiver / Sortir des archives.
+
 ### Mode drag show
 - Setlist : case « 🎭 Drag show (perfs) » pour toute la soirée. Chaque ligne est une perf : « Perf suivante » la met EN ATTENTE, « ▶ Lancer la perf » (ou l'écoute 👂) démarre son chrono. Rien ne s'enchaîne tout seul.
 - Après la dernière perf d'un artiste, « Artiste suivant ▶ » passe au groupe suivant de la soirée, perf 1 en attente.
