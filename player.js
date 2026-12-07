@@ -142,14 +142,31 @@
     if (o.cmd === 'continue'){ if (want && (!q || q !== want) && !(q && q.play)){ chPlay(want); return; } if (q) chSend(q.path + '/play'); else if (want) chPlay(want); }
     else if (o.cmd === 'stop'){ CH.list.forEach(function(x){ if (x.play) chSend(x.path + '/pause'); }); }
     else if (o.cmd === 'seek' && q) chSend(q.path + '/currentTime', [['f', +o.sec || 0]]); }
+  // clips audio / vidéo d'une séquence (calques) : fichier, début dans la séquence, décalage dans le fichier, longueur
+  function chClips(seq){ var L = []; (function walk(n){ var c = n && n.CONTENTS; if (!c || typeof c !== 'object') return;
+      if (c.filePath && c.startTime && chVal(c.filePath)){ var f = String(chVal(c.filePath)).split(/[\\/]/).pop(); L.push({ f: f.toLowerCase(), name: f, v: !!c.opacity, at: +chVal(c.startTime) || 0, off: c.clipStartOffset ? +chVal(c.clipStartOffset) || 0 : 0, len: +chVal(c.length) || +chVal(c.clipLength) || 0, st: c.stretchFactor ? +chVal(c.stretchFactor) || 1 : 1 }); }
+      for (var k in c) walk(c[k]); })(seq);
+    var au = L.filter(function(x){ return !x.v; }); return (au.length ? au : L).sort(function(a, b){ return a.at - b.at; }); }
+  // forme d'onde de la séquence entière : les fichiers ajoutés dans la page (📎), posés à leur place dans la séquence
+  function chPkFile(f){ return pkLoad('chf:' + f); }
+  function chPkBuild(q){ var d = q.len || q.clips.reduce(function(m, x){ return Math.max(m, x.at + (x.len || 0)); }, 0), N = 1200, P = new Array(N), any = false; if (!d) return null;
+    for (var i = 0; i < N; i++) P[i] = 0;
+    q.clips.forEach(function(x){ var pk = chPkFile(x.f); if (!pk || !pk.d) return; any = true; var len = x.len || (pk.d - x.off) / (x.st || 1);
+      for (var i = Math.max(0, Math.floor(x.at / d * N)); i < N; i++){ var t = i / N * d; if (t > x.at + len) break; var ft = x.off + (t - x.at) * (x.st || 1); if (ft < 0 || ft > pk.d) continue; var v = pk.p[Math.min(pk.p.length - 1, Math.floor(ft / pk.d * pk.p.length))] || 0; if (v > P[i]) P[i] = v; } });
+    if (!any){ delete LV.pk['ch:' + q.path]; return null; } LV.pk['ch:' + q.path] = { p: P, d: d }; return LV.pk['ch:' + q.path]; }
+  // fichiers de Chataigne ajoutés dans la page : seule la forme d'onde est gardée (sur l'appareil)
+  function chAddFiles(F){ return F.reduce(function(pr, file){ return pr.then(function(){ var f = file.name.toLowerCase();
+      return peaks('chf:' + f + '|' + file.size, file).then(function(pk){ pkSave('chf:' + f, { p: Array.prototype.slice.call(pk.p), d: pk.d }); delete LV.pk['chf:' + f]; }, function(){ lvLog('forme d\'onde impossible : ' + file.name); }); }); }, Promise.resolve())
+      .then(function(){ CH.list.forEach(chPkBuild); var q = chCurSeq(); if (q && C && C.lvPk) C.lvPk('ch:' + q.path); chEmit(true); }); }
+  function chMissing(){ var o = {}; CH.list.forEach(function(q){ q.clips.forEach(function(x){ if (!chPkFile(x.f)) o[x.name] = 1; }); }); return Object.keys(o); }
   function chEmit(force){ var now = Date.now(); if (!force && now - CH.at < 150) return; CH.at = now; var q = chCurSeq(); if (!q){ LV.m = null; if (LV.st) LV.st(); return; }
-    var m = { play: !!q.play, tempo: 120, beat: 0, track: '', clip: q.name, warp: false, pos: q.t, len: q.len, path: '', peaks: false, perr: '' }; LV.m = m; LV.raw = JSON.stringify(m); if (LV.h) LV.h(m); if (LV.st) LV.st(); }
+    var m = { play: !!q.play, tempo: 120, beat: 0, track: '', clip: q.name, warp: false, pos: q.t, len: q.len, path: LV.pk['ch:' + q.path] ? 'ch:' + q.path : '', peaks: false, perr: '' }; LV.m = m; LV.raw = JSON.stringify(m); if (LV.h) LV.h(m); if (LV.st) LV.st(); }
   function chConnect(){ if (LV.ws || !chOn()) return; var base = '127.0.0.1:' + chPort(), fake = { readyState: 0, send: chCmd, close: function(){ fake.readyState = 3; if (CH.ws) try { CH.ws.close(); } catch(e){} } }; LV.ws = fake;
     function fail(t){ if (LV.ws !== fake) return; LV.ws = null; LV.m = null; CH.ws = null; lvLog(t); if (LV.st) LV.st(); if (liveOn()){ clearTimeout(LV.retry); LV.retry = setTimeout(liveConnect, 3000); } }
     lvLog('lecture des séquences de Chataigne (' + base + ')');
     fetch('http://' + base + '/', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(tree){ if (LV.ws !== fake) return; CH.list = []; CH.seqs = {};
       (function walk(n){ var c = n && n.CONTENTS; if (!c || typeof c !== 'object') return;
-        if (c.currentTime && c.isPlaying && c.play && n.FULL_PATH){ var q = { name: String(n.DESCRIPTION || n.FULL_PATH.split('/').pop()).slice(0, 120), path: String(n.FULL_PATH), play: !!chVal(c.isPlaying), t: +chVal(c.currentTime) || 0, len: +chVal(c.totalTime) || 0 }; CH.list.push(q); CH.seqs[q.path] = q; if (q.play) CH.cur = q.path; }
+        if (c.currentTime && c.isPlaying && c.play && n.FULL_PATH){ var q = { name: String(n.DESCRIPTION || n.FULL_PATH.split('/').pop()).slice(0, 120), path: String(n.FULL_PATH), play: !!chVal(c.isPlaying), t: +chVal(c.currentTime) || 0, len: +chVal(c.totalTime) || 0 }; q.clips = chClips(n); CH.list.push(q); CH.seqs[q.path] = q; if (q.play) CH.cur = q.path; chPkBuild(q); }
         for (var k in c) walk(c[k]); })(tree);
       lvLog(CH.list.length + ' séquence(s) : ' + CH.list.map(function(q){ return q.name; }).join(', '));
       var ws; try { ws = new WebSocket('ws://' + base); } catch(e){ fail('WebSocket refusée'); return; } ws.binaryType = 'arraybuffer'; CH.ws = ws;
@@ -237,12 +254,16 @@
     var cr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), cbn = el('button', { type: 'button' }, cr), cpl = el('label', { style: 'font:12px var(--fn)' }, cr, 'port '), cpt = el('input', { type: 'number', min: '1', max: '65535', value: String(chPort()), style: 'width:78px' }, cpl);
     var cgl = el('label', { style: 'display:flex;gap:6px;align-items:center;font:13px var(--fn);margin:6px 0' }, b), cgo = el('input', { type: 'checkbox' }, cgl); cgo.checked = lsx('slp-ch-go') !== '0'; cgl.appendChild(document.createTextNode('« Suivant » / « Lancer la perf » démarre la séquence du morceau'));
     cgo.onchange = function(){ lsx('slp-ch-go', cgo.checked ? null : '0'); };
+    var cfl = el('label', { style: 'display:inline-block;cursor:pointer;font:13px var(--fn);border:1px solid var(--rule,#ccc);border-radius:6px;padding:6px 10px;margin:2px 0 6px' }, b, '📎 Fichiers des séquences (forme d\'onde)'), cfi = el('input', { type: 'file', accept: 'audio/*,video/*', multiple: '', hidden: '' }, cfl);
+    cfl.title = 'Les mêmes fichiers audio (ou vidéo) que dans les séquences de Chataigne. Seule la forme d\'onde est gardée sur cet appareil.';
+    cfi.onchange = function(){ var F = Array.prototype.slice.call(cfi.files); cfi.value = ''; if (!F.length) return; cst.textContent = 'Calcul des formes d\'onde…'; chAddFiles(F).then(csd); };
     var cst = el('div', { 'class': 'slp-log' }, b), cmp = el('div', { 'class': 'slp-log', style: 'white-space:pre-wrap' }, b);
     function csd(){ if (!cst.isConnected){ window.__chsd = null; return; } cbn.textContent = chOn() ? 'Déconnecter Chataigne' : 'Connecter Chataigne'; cst.textContent = chOn() ? chTxt() : 'Chataigne non utilisé.';
-      cmp.textContent = chOn() && CH.list.length ? songs().map(function(r, i){ var q = chFor(r[0]); return (q ? '✓ ' : '✗ ') + (i + 1) + '. ' + r[0] + ' → ' + (q ? q.name : 'pas de séquence à ce nom'); }).join('\n') : ''; }
+      cmp.textContent = chOn() && CH.list.length ? songs().map(function(r, i){ var q = chFor(r[0]); return (q ? '✓ ' : '✗ ') + (i + 1) + '. ' + r[0] + ' → ' + (q ? q.name + (LV.pk['ch:' + q.path] ? ' 〰' : '') : 'pas de séquence à ce nom'); }).join('\n') + (function(){ var mi = chMissing(); return mi.length ? '\n\nForme d\'onde : ajoute avec 📎 ' + mi.slice(0, 8).join(', ') + (mi.length > 8 ? '…' : '') : '\n\n〰 Formes d\'onde prêtes'; })() : ''; }
     window.__chsd = csd;
     cpt.onchange = function(){ var p = +cpt.value; lsx('slp-ch-port', p > 0 && p < 65536 && p !== 42000 ? String(p) : null); if (chOn()){ liveOff(); lsx('slp-live', 'ch'); liveConnect(); } csd(); };
     cbn.onclick = function(){ var on = chOn(); if (liveOn()) liveOff(); if (!on){ lsx('slp-live', 'ch'); liveConnect(); } vsd(); csd(); }; csd();
+    if (liveOn() && !LV.ws) liveConnect();   // liaison choisie : on (re)lit Chataigne / Live dès l'ouverture du panneau
     el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🔗 Ableton Link (start / stop / pause / timing)');
     el('p', null, b, 'Le chrono du morceau suit Ableton : Start = le chrono tourne, calé sur les temps de Link ; Stop = pause ; ⏮ = retour à 0:00. Le morceau se choisit dans la page (Suivant). Sur le PC régie : pip install aalink websockets, puis lancer link-bridge.py (dossier tools du site). Dans Ableton : Préférences ▸ Link, Tempo & MIDI ▸ Link et Start Stop Sync activés.');
     var lr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), lb = el('button', { type: 'button' }, lr), ls = el('select', null, lr);
@@ -273,7 +294,8 @@
       for (var x = 0; x < W; x++){ var v = P[Math.min(n - 1, Math.floor(x / W * n))], h = Math.max(1, v * (H / 2 - 4)); g.fillStyle = x / W < pos ? '#E8B84A' : '#555'; g.fillRect(x, mid - h, 1, h * 2); }
       (ctx.ev ? ctx.ev(ctx.sl[ctx.idx()] || []) : []).forEach(function(e){ var ex = Math.min(W - 2, e[0] / d * W); g.fillStyle = ctx.col ? ctx.col(e[1]) : '#E02DB5'; g.fillRect(ex, 0, 2, H); g.beginPath(); g.moveTo(ex - 5, 0); g.lineTo(ex + 7, 0); g.lineTo(ex + 1, 7); g.fill(); });
       if (C.has && C.fo && C.pk){ var fx = C.fo.at / d * W, fx2 = Math.min(W, (C.fo.at + C.fo.d) / d * W); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.moveTo(fx, 0); g.lineTo(fx2, H); g.lineTo(W, H); g.lineTo(W, 0); g.closePath(); g.fill(); g.strokeStyle = '#E8B84A'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(fx, 0); g.lineTo(fx2, H); g.stroke(); g.fillStyle = '#E8B84A'; g.font = '11px monospace'; g.fillText('fade', Math.min(W - 28, fx + 3), 11); }
-      g.fillStyle = '#fff'; g.fillRect(Math.round(pos * W), 0, 2, H); }
+      g.fillStyle = '#fff'; g.fillRect(Math.round(pos * W), 0, 2, H);
+      if (!C.has && (C.lv || C.rlv)){ var tx = mmss(pos * d) + ' / ' + mmss(d); g.font = '600 12px monospace'; var tw = g.measureText(tx).width; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W - tw - 10, 2, tw + 8, 16); g.fillStyle = '#fff'; g.fillText(tx, W - tw - 6, 14); } }   // Live / Chataigne : position en cours sur la forme d'onde
     C.draw = draw; C.raf = 0; (function loop(){ if (!C || C.a !== a) return; draw(); C.raf = requestAnimationFrame(loop); })();
     function upd(){ pl.textContent = extOn() ? (livePlaying() ? '⏸' : '▶') : (a.paused ? '▶' : '⏸'); }
     C.upd = upd;

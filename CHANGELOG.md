@@ -8,6 +8,8 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 - Setlist ▸ 🎵 Audio / Ableton / Chataigne ▸ « Connecter Chataigne » : la page parle directement à Chataigne (OSC Remote Control, port 42000), sans rien installer.
 - Chaque morceau va avec la séquence qui porte son titre (liste ✓ / ✗ dans le panneau). En mode concert, « Top départ » / « Suivant » lancent la séquence du morceau, ou « ▶ Lancer la perf » en drag show, et arrêtent la précédente. Le ▶ / ⏸ de la page commande Chataigne.
 - Une séquence lancée dans Chataigne fait passer la page sur son morceau ; le chrono suit la position de la séquence. Mode d'emploi : tools/chataigne/README.md.
+- Forme d'onde de la séquence : « 📎 Fichiers des séquences » dans le panneau (les mêmes fichiers audio ou vidéo que dans Chataigne). Chaque fichier est posé à sa place dans la séquence (début et décalage des clips lus dans Chataigne) ; le panneau liste les fichiers qui manquent et marque 〰 les séquences prêtes. Seule la forme d'onde est gardée sur l'appareil, et elle part aussi aux appareils synchronisés.
+- Mode concert avec Live ou Chataigne : position en cours (« 1:23 / 3:00 ») affichée sur la forme d'onde, avec le curseur.
 
 ## 2026-12-07
 
