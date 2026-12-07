@@ -7,7 +7,7 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 ### Drag show réglé dans la soirée
 - La case « 🎭 Drag show » est maintenant dans la barre Soirée du plan de feu (pour toute la soirée), avec un lien « 🎬 Déroulé du show ». Dans la setlist, la case ne reste que sans soirée.
 - Soirée en drag show : le déroulé du show est affiché en haut de la setlist (ordre de passage, artiste en cours surligné), « ✎ Modifier » pour l'éditer.
-- Tout l'interface dit « artiste » et « perf » au lieu de « groupe » et « morceau » (setlist, mode concert, panneaux, barre Soirée, « + Artiste »).
+- Toute l'interface dit « artiste » et « perf » au lieu de « groupe » et « morceau » (setlist, mode concert, panneaux, barre Soirée, « + Artiste »).
 - Mode concert : le nom de l'artiste s'affiche en grand au-dessus de la perf en cours ; après sa dernière perf, la carte « Ensuite » annonce l'artiste suivant.
 
 ### Lecteur : vidéo
