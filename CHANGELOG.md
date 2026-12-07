@@ -4,6 +4,10 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Mode concert : écran sans boutons (NDI, écran retour)
+- Bouton 🖥 Écran dans le mode concert : une fenêtre qui recopie le concert sans aucun bouton (artiste, perf / morceau, chrono, progression, consignes, forme d'onde, suivant), mise à jour 5 fois par seconde. Double-clic = plein écran.
+- Faite pour être capturée en NDI (OBS avec le plugin DistroAV, NDI Screen Capture, vMix) ou posée sur un écran retour. Elle affiche « En attente du concert » quand le concert est fermé.
+
 ### Télécommande OSC / MIDI (grandMA3…)
 - La setlist se pilote depuis une console ou un logiciel : suivant, précédent, aller au morceau n, top départ (ou ▶ lancer la perf), pause, artiste n (drag show). Le mode concert s'ouvre tout seul.
 - MIDI, sans rien installer : Program Change n = morceau n ; notes 1 à 4 = suivant, précédent, top / lancer, pause ; CC 1 valeur n = artiste n. grandMA3 : SendMIDI dans une cue ou une macro.
