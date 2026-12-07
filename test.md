@@ -382,3 +382,4 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 - Chataigne : 📁 Dossier du show (fichiers dans un sous-dossier) → 〰 sur les séquences sans rien importer ; recharger la page → « Autoriser » si demandé ; forme d'onde et position en mode concert.
 - Soirée : cocher 🎭 Drag show dans la barre Soirée → « + Artiste », lien 🎬 Déroulé ; setlist : déroulé affiché, vocabulaire artiste / perf ; concert : nom de l'artiste en grand.
 - Lecteur : ajouter une vidéo à un morceau, mode concert → aperçu, 📺 écran vidéo glissé sur un 2e écran, plein écran, morceau suivant sans vidéo → noir.
+- Événement « Couleur » (texte avec une couleur) dans un morceau : en mode concert, le bandeau change de couleur au moment de l'événement.

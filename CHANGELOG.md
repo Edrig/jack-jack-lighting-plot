@@ -4,6 +4,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Mode concert : événements « Couleur »
+- Quand un événement « Couleur » passe (ex. « 2:10 passer en bleu »), le bandeau de couleur de la perf / du morceau en cours prend ses couleurs, ainsi que le liseré à gauche ; il revient aux couleurs de base si on revient avant l'événement ou au morceau suivant.
+
 ### Drag show réglé dans la soirée
 - La case « 🎭 Drag show » est maintenant dans la barre Soirée du plan de feu (pour toute la soirée), avec un lien « 🎬 Déroulé du show ». Dans la setlist, la case ne reste que sans soirée.
 - Soirée en drag show : le déroulé du show est affiché en haut de la setlist (ordre de passage, artiste en cours surligné), « ✎ Modifier » pour l'éditer.

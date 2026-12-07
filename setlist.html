@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr ws://127.0.0.1:20809 ws://127.0.0.1:20810 http://127.0.0.1:* ws://127.0.0.1:* data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
-<script src="demo.js?v=2612080040"></script>
+<script src="demo.js?v=2612080043"></script>
 <script>try{if(!(sessionStorage.getItem('demo-mode')==='1'||/[?&]visite\b/.test(location.search)||(localStorage.getItem('regie-ok')==='1'||(localStorage.getItem('regie-ok')==='tt'&&/[?&]k=ttz/.test(location.search)))))document.documentElement.classList.add('visitor');}catch(e){}</script><style>.visitor #stock,.visitor #carte,.visitor #liste,.visitor #types,.visitor #consignes,.visitor #route,.visitor #changements,.visitor #soiree,.visitor .lp-pal,.visitor #pltools,.visitor #plToggle,.visitor #ficheBtn,.visitor #plShare,.visitor #shareBtn,.visitor #geBtn,.visitor .cl-pan,.visitor .lib-pan,.visitor .son-tg,.visitor .nav a[href="#stock"],.visitor .nav a[href="#carte"],.visitor .nav a[href="#liste"],.visitor .nav a[href="#types"],.visitor .nav a[href="#consignes"],.visitor .nav a[href="#route"],.visitor .nav a[href="#changements"],.visitor .nav a[href="#son"],.visitor footer a[href="son.html"]{display:none!important}.bar details.more{position:relative}.bar details.more>summary{list-style:none;cursor:pointer;font:inherit;padding:6px 12px;border:1px solid var(--rule,#ccc);border-radius:4px;background:var(--paper,#fff);user-select:none}.bar details.more>summary::-webkit-details-marker{display:none}.bar details.more>summary::before,.bar details.more>summary::after{content:none!important;display:none!important}
 .bar .more-m{position:absolute;right:0;top:calc(100% + 4px);z-index:50;display:flex;flex-direction:column;gap:2px;min-width:210px;padding:6px;background:var(--paper,#fff);border:1px solid var(--rule,#ccc);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}.bar .more-m button{text-align:left;width:100%}
 .pop.drop>div{outline:3px dashed var(--gold,#B8860B);outline-offset:4px}
@@ -20,7 +20,7 @@ body.drag #b-add,body.drag #d-add{font-size:0}body.drag #b-add::after,body.drag 
 .dragsw{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font:12px var(--fn);color:var(--ink-mid);cursor:pointer}.dragsw input{width:auto}
 #sc .arm{color:#f0b44c}
 </style>
-<script src="regie.js?v=2612080040"></script>
+<script src="regie.js?v=2612080043"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -148,7 +148,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 #sc .cur{flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:14px 18px;border-left:8px solid #f0b44c;margin:10px 0;overflow:auto}
 #sc .cur>:first-child{margin-top:auto}#sc .cur>:last-child{margin-bottom:auto}
 #sc .nxt .no{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}
-#sc .band{display:flex;height:16px;border-radius:4px;overflow:hidden;margin-bottom:10px}#sc .band span{flex:1}
+#sc .band{display:flex;height:16px;border-radius:4px;overflow:hidden;margin-bottom:10px;transition:height .2s}#sc .band.ev{height:22px;box-shadow:0 0 0 2px #fff3}#sc .band span{flex:1}
 #sc .l{display:flex;gap:12px;align-items:center;color:#888;font-size:16px;flex-wrap:wrap}#sc .cur .l .n{font-size:22px;color:#f0b44c}
 #sc .q{font-size:12px;color:#777;border:1px solid #444;border-radius:4px;padding:0 5px}
 #sc .beat{display:inline-block;width:14px;height:14px;border-radius:50%;background:#f0b44c;opacity:.15}
@@ -206,7 +206,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   #print .tags{font:9pt var(--fn);margin:0 0 3mm}#print .tr{font:8pt var(--fn);color:#555}
 }
 </style>
-<link rel="stylesheet" href="ui.css?v=2612080040">
+<link rel="stylesheet" href="ui.css?v=2612080043">
 </head>
 <body>
 <header>
@@ -244,8 +244,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="config.js?v=2612080040"></script>
-<script src="consignes.js?v=2612080040"></script>
+<script src="config.js?v=2612080043"></script>
+<script src="consignes.js?v=2612080043"></script>
 <script>
 (function(){
   'use strict';
@@ -743,6 +743,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
       hold: function(sec){ SC.hold = sec; } });
     function card(box, r, i, big){ box.innerHTML = ''; if (!r){ var ng0 = !big && DRAG() && nextGrp(); el('div', { 'class': 't' }, box).textContent = big ? '' : ng0 ? '↪ ' + (ng0.name || 'Artiste suivant') : DRAG() ? 'Fin du show' : 'Fin du set'; return; }
       if (big && DRAG()) el('div', { 'class': 'art', 'data-notx': '' }, box).textContent = '🎭 ' + grpName();   // drag show : l'artiste en grand au-dessus de la perf
+      if (big) SC.bk = '';   // bandeau : couleurs de base de la perf / du morceau
       var cs = colorsOf(r[2]); if (cs.length){ var bd = el('div', { 'class': 'band' }, box); cs.forEach(function(c){ el('span', { style: 'background:' + c[1] }, bd); }); if (big) box.style.borderLeftColor = cs[0][1]; }
       if (!big && sl[i - 1] && sl[i - 1][6]) el('div', { 'class': 'tr' }, box).textContent = sl[i - 1][6] === 'enchaîné' ? '↓ ENCHAÎNÉ' : '↓ ' + sl[i - 1][6];
       var l = el('div', { 'class': 'l' }, box); el('span', { 'class': 'n' }, l).textContent = (big ? '' : 'Ensuite · ') + (i + 1); el('span', { 'class': 'q' }, l).textContent = 'cue ' + (i + 1); if (r[1]) el('span', null, l).textContent = r[1];
@@ -789,7 +790,11 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
         cqh += '<div class="cqn ' + stt + '"><i class="bar" style="width:' + (fr * 100).toFixed(1) + '%"></i><small>' + (stt === 'go' ? 'GO' : stt === 'sb' ? 'STANDBY' : 'SUIVANTE') + ' · ' + durF(nx2[0]) + '</small><span class="cd">' + (left < 10 ? Math.max(0, left).toFixed(1) : mmss(left * 1000)) + '</span>' + lab(nx2) + (af2 ? '<div class="af">puis ' + durF(af2[0]) + ' · ' + esc([af2[1], af2[2]].filter(Boolean).join(' : ')) + '</div>' : '') + '</div>'; }
       else if (ev.length) cqh += '<div class="cqn"><small>SUIVANTE</small><i>plus de consigne dans ce morceau</i></div>';
       nev.innerHTML = ev.length ? '<div class="cq">' + cqh + '</div>' : '';
-      ev.forEach(function(e){ if (SC.done[e[0]]) return; if (se >= e[0] * 1000){ SC.done[e[0]] = 1; ping([e[1], e[2]].filter(Boolean).join(' : ') || 'Repère'); } }); }   // bip / vibreur au top ; l'affichage est dans le bloc consignes
+      ev.forEach(function(e){ if (SC.done[e[0]]) return; if (se >= e[0] * 1000){ SC.done[e[0]] = 1; ping([e[1], e[2]].filter(Boolean).join(' : ') || 'Repère'); } }); 
+      // événement « Couleur » passé : le bandeau de couleur de la perf / du morceau en cours prend ses couleurs (retour aux couleurs de base si on revient avant)
+      var cc = null; if (SC.t0 && SC.s0 && !SC.arm) ev.forEach(function(e){ if (e[1] === 'Couleur' && se >= e[0] * 1000){ var c = colorsOf(e[2]); if (c.length) cc = c; } });
+      var bk = cc ? cc.map(function(c){ return c[1]; }).join() : ''; if (bk !== SC.bk){ SC.bk = bk; var cs = cc || colorsOf((sl[SCI] || [])[2]), bd = cur.querySelector('.band');
+        if (!cs.length){ if (bd) bd.remove(); } else { if (!bd){ bd = el('div', { 'class': 'band' }); var ar = cur.querySelector('.art'); cur.insertBefore(bd, ar ? ar.nextSibling : cur.firstChild); } bd.innerHTML = ''; cs.forEach(function(c){ el('span', { style: 'background:' + c[1] }, bd); }); cur.style.borderLeftColor = cs[0][1]; bd.classList.toggle('ev', !!cc); } } }   // bip / vibreur au top ; l'affichage est dans le bloc consignes
     var tm = setInterval(tick, 200), bt = setInterval(function(){ if (!beat) return; var r = sl[SCI], b = +((r || [])[4]) || 0; if (!b) return; var ph = ((Date.now() - (SC.s0 || 0)) / (60000 / b)) % 1; beat.style.opacity = ph < .25 ? 1 : .15; }, 40);
     var sx = null; o.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; }, { passive: true });
     o.addEventListener('touchend', function(e){ if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60 && SC.t0){ if (DRAG() && ORD) ordGo(ordPos() + (dx < 0 ? 1 : -1)); else go(SCI + (dx < 0 ? 1 : -1)); } });
@@ -934,9 +939,9 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     try { var q0 = new URLSearchParams(location.search); q0.delete('play'); history.replaceState(null, '', location.pathname + (q0.toString() ? '?' + q0 : '') + location.hash); } catch(e){} }
 })();
 </script>
-<script src="player.js?v=2612080040"></script>
-<script src="ecoute.js?v=2612080040"></script>
-<script src="ui.js?v=2612080040"></script>
-<script src="tour.js?v=2612080040"></script>
+<script src="player.js?v=2612080043"></script>
+<script src="ecoute.js?v=2612080043"></script>
+<script src="ui.js?v=2612080043"></script>
+<script src="tour.js?v=2612080043"></script>
 </body>
 </html>
