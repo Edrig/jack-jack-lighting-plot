@@ -4,6 +4,13 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Télécommande OSC / MIDI (grandMA3…)
+- La setlist se pilote depuis une console ou un logiciel : suivant, précédent, aller au morceau n, top départ (ou ▶ lancer la perf), pause, artiste n (drag show). Le mode concert s'ouvre tout seul.
+- MIDI, sans rien installer : Program Change n = morceau n ; notes 1 à 4 = suivant, précédent, top / lancer, pause ; CC 1 valeur n = artiste n. grandMA3 : SendMIDI dans une cue ou une macro.
+- OSC : petite passerelle tools/osc-bridge.py sur l'ordinateur de la page (/setlist/next, /prev, /go n, /start, /stop, /artist n ; port 8000). grandMA3 : SendOSC.
+- Réglages et aide dans 🎵 Audio / Ableton / Chataigne ▸ Télécommande OSC / MIDI.
+- Chataigne : port 42000 uniquement (celui par défaut).
+
 ### Mode concert : événements « Couleur »
 - Quand un événement « Couleur » passe (ex. « 2:10 passer en bleu »), le bandeau de couleur de la perf / du morceau en cours prend ses couleurs, ainsi que le liseré à gauche ; il revient aux couleurs de base si on revient avant l'événement ou au morceau suivant.
 

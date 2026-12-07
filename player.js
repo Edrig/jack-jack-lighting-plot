@@ -120,7 +120,7 @@
      par WebSocket (LISTEN, réponses en OSC binaire) et les ordres repartent en OSC binaire sur la même WebSocket. Pas de passerelle à installer.
      La page voit Chataigne comme Live : séquence en cours = « clip », position = chrono du morceau, ▶ / ⏸ de la page = Play / Pause de la séquence. ── */
   var CH = { list: [], seqs: {}, cur: null, ws: null, at: 0 };
-  function chPort(){ var p = +lsx('slp-ch-port'); return p > 0 && p < 65536 ? p : 42000; }
+  function chPort(){ return 42000; }   // port par défaut de Chataigne (la sécurité de la page n'autorise que celui-là)
   function oscStr(t){ var b = new TextEncoder().encode(t), o = new Uint8Array((b.length + 4) & ~3); o.set(b); return o; }
   function oscMsg(addr, args){ args = args || []; var h = [oscStr(addr), oscStr(',' + args.map(function(x){ return x[0]; }).join(''))], n = h[0].length + h[1].length, out = new Uint8Array(n + args.length * 4), dv = new DataView(out.buffer), o = 0;
     h.forEach(function(x){ out.set(x, o); o += x.length; }); args.forEach(function(x){ if (x[0] === 'f') dv.setFloat32(o, x[1]); else dv.setInt32(o, x[1]); o += 4; }); return out; }
@@ -274,7 +274,7 @@
       setTimeout(ddraw, 500); } ddraw();
     el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🌰 Chataigne (séquences audio / vidéo)');
     el('p', null, b, 'Chataigne joue la bande son ou la vidéo de chaque morceau (une séquence par morceau ou par perf, avec ses calques audio / vidéo). La page suit la séquence en cours (numéro, chrono, lecture / pause), et « Suivant » (ou « ▶ Lancer la perf » en drag show) lance la séquence du morceau. Le ▶ / ⏸ de la page commande Chataigne. Dans Chataigne : Fichier ▸ Préférences ▸ OSC Remote Control activé (port 42000). Nomme chaque séquence avec le titre du morceau (ex. « Velvet - Toxic »). Pour la forme d\'onde : 📁 choisis une fois le dossier des fichiers du show. La page doit être ouverte sur l\'ordinateur où tourne Chataigne ; les autres appareils suivent par la synchro 🔗.');
-    var cr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), cbn = el('button', { type: 'button' }, cr), cpl = el('label', { style: 'font:12px var(--fn)' }, cr, 'port '), cpt = el('input', { type: 'number', min: '1', max: '65535', value: String(chPort()), style: 'width:78px' }, cpl);
+    var cr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), cbn = el('button', { type: 'button' }, cr);
     var cgl = el('label', { style: 'display:flex;gap:6px;align-items:center;font:13px var(--fn);margin:6px 0' }, b), cgo = el('input', { type: 'checkbox' }, cgl); cgo.checked = lsx('slp-ch-go') !== '0'; cgl.appendChild(document.createTextNode('« Suivant » / « Lancer la perf » démarre la séquence du morceau'));
     cgo.onchange = function(){ lsx('slp-ch-go', cgo.checked ? null : '0'); };
     var cdr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0' }, b), cdb = el('button', { type: 'button', title: 'Le dossier où sont les fichiers audio / vidéo des séquences : la page y retrouve chaque fichier par son nom et calcule les formes d\'onde' }, cdr, '📁 Dossier du show'), cda = el('button', { type: 'button', hidden: '' }, cdr, 'Autoriser le dossier'), cds = el('span', { style: 'font:12px var(--fn)' }, cdr);
@@ -289,9 +289,9 @@
     function csd(){ if (!cst.isConnected){ window.__chsd = null; return; } cdd(); cbn.textContent = chOn() ? 'Déconnecter Chataigne' : 'Connecter Chataigne'; cst.textContent = chOn() ? chTxt() : 'Chataigne non utilisé.';
       cmp.textContent = chOn() && CH.list.length ? songs().map(function(r, i){ var q = chFor(r[0]); return (q ? '✓ ' : '✗ ') + (i + 1) + '. ' + r[0] + ' → ' + (q ? q.name + (LV.pk['ch:' + q.path] ? ' 〰' : '') : 'pas de séquence à ce nom'); }).join('\n') + (function(){ var mi = chMissing(); return mi.length ? '\n\nForme d\'onde : introuvable' + (CHD.h ? ' dans le dossier' : ' (choisis le 📁 dossier du show)') + ' : ' + mi.slice(0, 8).join(', ') + (mi.length > 8 ? '…' : '') : '\n\n〰 Formes d\'onde prêtes'; })() : ''; }
     window.__chsd = csd;
-    cpt.onchange = function(){ var p = +cpt.value; lsx('slp-ch-port', p > 0 && p < 65536 && p !== 42000 ? String(p) : null); if (chOn()){ liveOff(); lsx('slp-live', 'ch'); liveConnect(); } csd(); };
     cbn.onclick = function(){ var on = chOn(); if (liveOn()) liveOff(); if (!on){ lsx('slp-live', 'ch'); liveConnect(); } vsd(); csd(); }; csd();
     if (liveOn() && !LV.ws) liveConnect();   // liaison choisie : on (re)lit Chataigne / Live dès l'ouverture du panneau
+    rmPanel(b);
     el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🔗 Ableton Link (start / stop / pause / timing)');
     el('p', null, b, 'Le chrono du morceau suit Ableton : Start = le chrono tourne, calé sur les temps de Link ; Stop = pause ; ⏮ = retour à 0:00. Le morceau se choisit dans la page (Suivant). Sur le PC régie : pip install aalink websockets, puis lancer link-bridge.py (dossier tools du site). Dans Ableton : Préférences ▸ Link, Tempo & MIDI ▸ Link et Start Stop Sync activés.');
     var lr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), lb = el('button', { type: 'button' }, lr), ls = el('select', null, lr);
@@ -300,8 +300,54 @@
     var lst2 = el('div', { 'class': 'slp-log' }, b);
     function lsd(){ lb.textContent = linkOn() ? 'Déconnecter Link' : 'Connecter Link'; lst2.textContent = linkOn() ? linkTxt() : 'Link non utilisé.'; } LK.st = function(){ if (lst2.isConnected) lsd(); else if (C && C.lkShow) C.lkShow(); };
     lb.onclick = function(){ if (linkOn()) linkOff(); else { lsx('slp-link', '1'); linkConnect(); } lsd(); }; lsd();
-    if (!ALT_SYNC){ var hid = el('div', { hidden: '' }), on = false; Array.prototype.slice.call(b.children).forEach(function(k){ if (k.tagName === 'H3') on = /MIDI|Link/.test(k.textContent) && !/en direct/.test(k.textContent); if (on) hid.appendChild(k); }); b.appendChild(hid); }
+    if (!ALT_SYNC){ var hid = el('div', { hidden: '' }), on = false; Array.prototype.slice.call(b.children).forEach(function(k){ if (k.tagName === 'H3') on = /MIDI|Link/.test(k.textContent) && !/en direct|Télécommande/.test(k.textContent); if (on) hid.appendChild(k); }); b.appendChild(hid); }
     var cl = el('div', { style: 'text-align:right;margin-top:12px' }, b), cb = el('button', { type: 'button', 'class': 'go' }, cl, 'Fermer'); cb.onclick = function(){ o.remove(); }; }
+
+  /* ── télécommande OSC (passerelle tools/osc-bridge.py, ws://127.0.0.1:20811) et MIDI (Web MIDI, sans rien installer) ──
+     Commandes : next, prev, go n, start, stop, artist n. Elles ouvrent le mode concert s'il est fermé. */
+  var RM = { ws: null, retry: null, last: '', st: null, mi: null };
+  function rmLog(t){ RM.last = new Date().toTimeString().slice(0, 8) + ' · ' + t; if (RM.st) RM.st(); }
+  var RMTXT = { next: 'suivant', prev: 'précédent', go: 'aller à', start: 'top / lancer', stop: 'pause', artist: 'artiste' };
+  function rmDo(c, n, src){ if (!RMTXT[c]) return; rmLog(src + ' ' + RMTXT[c] + (n != null ? ' ' + n : ''));
+    if (window.SC_REMOTE){ window.SC_REMOTE(c, n, src); return; } var d = document.getElementById('d-play'); if (!d) return; d.click();   // concert fermé : on l'ouvre
+    var k = 0; (function w(){ if (window.SC_REMOTE){ window.SC_REMOTE(c, n, src); return; } if (k++ < 20) setTimeout(w, 100); })(); }
+  function oscOn(){ return lsx('slp-osc') === '1'; }
+  function oscConnect(){ if (RM.ws || !oscOn()) return; var ws; try { ws = new WebSocket('ws://127.0.0.1:20811'); } catch(e){ return; } RM.ws = ws;
+    ws.onmessage = function(ev){ var m; try { m = JSON.parse(ev.data); } catch(e){ return; } if (!m || typeof m !== 'object') return;
+      if (m.k === 'hello'){ RM.port = +m.port || 0; rmLog('passerelle OSC prête (port ' + RM.port + ')'); return; }
+      if (m.k === 'osc' && RMTXT[m.c]) rmDo(m.c, m.n != null ? Math.max(1, Math.min(999, +m.n || 1)) : null, 'OSC'); };
+    ws.onclose = function(){ RM.ws = null; RM.port = 0; if (RM.st) RM.st(); if (oscOn()){ clearTimeout(RM.retry); RM.retry = setTimeout(oscConnect, 3000); } }; ws.onerror = function(){}; }
+  function oscOff(){ lsx('slp-osc', null); clearTimeout(RM.retry); if (RM.ws) RM.ws.close(); RM.ws = null; }
+  function oscTxt(){ return !oscOn() ? 'OSC non utilisé.' : !RM.ws ? 'connexion…' : RM.ws.readyState !== 1 ? 'Passerelle non joignable : lance osc-bridge.py sur cet ordinateur.' : 'Passerelle prête' + (RM.port ? ', OSC sur le port ' + RM.port : '') + '.'; }
+  // MIDI : Program Change n = morceau n ; notes 1 à 4 = suivant, précédent, top / lancer, pause ; CC 1 valeur n = artiste n (drag show). Tous canaux.
+  function rmMidiMsg(ev){ var d = ev.data, s = d[0] & 0xF0;
+    if (s === 0xC0) rmDo('go', Math.max(1, d[1]), 'MIDI');
+    else if (s === 0x90 && d[2] > 0){ var c = { 1: 'next', 2: 'prev', 3: 'start', 4: 'stop' }[d[1]]; if (c) rmDo(c, null, 'MIDI'); }
+    else if (s === 0xB0 && d[1] === 1 && d[2] > 0) rmDo('artist', d[2], 'MIDI'); }
+  function rmMidi(name){ if (RM.mi){ RM.mi.removeEventListener('midimessage', rmMidiMsg); RM.mi = null; } if (!name || !MIDI.acc) return false;
+    var i = midiInputs().filter(function(x){ return x.name === name; })[0]; if (!i) return false; RM.mi = i; i.addEventListener('midimessage', rmMidiMsg); if (i.open) i.open().catch(function(){}); return true; }
+  function rmAuto(){ if (oscOn()) oscConnect(); var n = lsx('slp-rmidi'); if (n && navigator.requestMIDIAccess) midiAccess().then(function(){ rmMidi(n); if (RM.st) RM.st(); }, function(){}); }
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(rmAuto, 500); });
+  function rmPanel(b){ el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🎛 Télécommande OSC / MIDI (grandMA3…)');
+    el('p', null, b, 'Une console ou un logiciel pilote la setlist : morceau / perf suivant, précédent, aller au n°, top départ (ou lancer la perf), pause, artiste n. Le mode concert s\'ouvre tout seul.');
+    var t = el('pre', { 'class': 'slp-log', style: 'white-space:pre-wrap' }, b);
+    t.textContent = 'OSC (passerelle)           MIDI (tous canaux)        grandMA3\n'
+      + '/setlist/next              note 1                    SendOSC … "/setlist/next"   ou  SendMIDI "Note" 1\n'
+      + '/setlist/prev              note 2                    SendMIDI "Note" 2\n'
+      + '/setlist/start             note 3                    top départ / ▶ lancer la perf\n'
+      + '/setlist/stop              note 4                    pause de la lecture\n'
+      + '/setlist/go 5              Program Change 5          SendMIDI "Program" 5  → morceau 5\n'
+      + '/setlist/artist 2          CC 1 valeur 2             drag show : artiste 2';
+    el('p', null, b, 'OSC : sur cet ordinateur, pip install websockets puis python osc-bridge.py (OSC reçu sur le port 8000, ou python osc-bridge.py 9000). Côté grandMA3 : une ligne OSC vers l\'adresse IP de cet ordinateur et ce port, Send activé, puis SendOSC dans les cues ou les macros. MIDI : SendMIDI depuis la console (onPC : port MIDI virtuel loopMIDI / IAC ; console : câble MIDI vers une interface USB).');
+    var zl = el('a', { href: 'https://github.com/Edrig/jack-jack-lighting-plot/raw/main/tools/osc-bridge.py', download: '', style: 'display:inline-block;margin:0 0 8px' }, b); zl.textContent = '⬇ Télécharger osc-bridge.py';
+    var r1 = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), ob = el('button', { type: 'button' }, r1), ms = el('select', null, r1), ma = el('button', { type: 'button' }, r1, 'Activer le MIDI');
+    var st = el('div', { 'class': 'slp-log' }, b);
+    function fill(){ ms.innerHTML = ''; el('option', { value: '' }, ms, '— pas d\'entrée MIDI —'); midiInputs().forEach(function(i){ var op = el('option', { value: i.name }, ms, i.name); if (i.name === lsx('slp-rmidi')) op.selected = true; }); ma.hidden = !!MIDI.acc; ms.hidden = !MIDI.acc; }
+    function sd(){ if (!st.isConnected){ RM.st = null; return; } ob.textContent = oscOn() ? 'Déconnecter OSC' : 'Connecter OSC'; st.textContent = oscTxt() + (RM.mi ? ' · MIDI : ' + RM.mi.name : '') + (RM.last ? '\nDernière commande : ' + RM.last : ''); }
+    RM.st = sd; ob.onclick = function(){ if (oscOn()) oscOff(); else { lsx('slp-osc', '1'); oscConnect(); } sd(); };
+    ma.onclick = function(){ midiAccess().then(function(){ fill(); sd(); }, function(e){ st.textContent = (e && e.message) || 'MIDI refusé'; }); };
+    ms.onchange = function(){ lsx('slp-rmidi', ms.value || null); rmMidi(ms.value); sd(); };
+    fill(); sd(); setTimeout(sd, 800); }
 
   /* ── mode concert ── */
   var C = null;
@@ -331,6 +377,7 @@
     C.draw = draw; C.raf = 0; (function loop(){ if (!C || C.a !== a) return; draw(); C.raf = requestAnimationFrame(loop); })();
     function upd(){ pl.textContent = extOn() ? (livePlaying() ? '⏸' : '▶') : (a.paused ? '▶' : '⏸'); }
     C.upd = upd;
+    C.stop = function(){ if (extOn()){ if (livePlaying()) pl.click(); return; } if (C.has && !a.paused){ a.pause(); ctx.send(); upd(); } };   // télécommande : pause
     // Ableton prioritaire : s'il pilote (transport MIDI ou Link avec un pair), le ▶ / ⏸ le commande au lieu de jouer la piste locale
     // Live aux commandes dès qu'une télécommande est réglée (même avant le premier Play), ou s'il envoie sa synchro, ou via Link
     function extOn(){ return !!(C && ((C.lv && LV.ws && LV.ws.readyState === 1) || (lsx('slp-midi-out') && midiOut()) || (C.xseen && Date.now() - (C.xlast || 0) < 600000) || (C.lk && LK.m && LK.m.n > 0))); }
@@ -475,7 +522,7 @@
   function audioState(){ return C && C.a ? { has: !!C.has, t: C.a.currentTime || 0, play: !!(C.has && !C.a.paused), lv: !!(liveOn() && LV.ws && LV.ws.readyState === 1 && LV.m && LV.m.play) } : null; }
   function resume(t, play){ var n = 0; (function w(){ if (!C || n++ > 60) return; if (!C.has || !(C.a.readyState >= 1)){ setTimeout(w, 100); return; }
       try { C.a.currentTime = Math.max(0, +t || 0); } catch(e){} if (play){ var pr = C.a.play(); if (pr && pr.catch) pr.catch(function(){ if (C && C.ctx && C.ctx.flash) C.ctx.flash('▶ Touchez lecture pour reprendre la piste'); }); } })(); }
-  window.SLP = { cue: cue, audioState: audioState, resume: resume, foAll: foAll, foPut: foPut, foReload: function(){ if (C && C.foLoad) C.foLoad(); }, demoFill: demoFill, remote: remote, hello: function(){ if (C && C.lv && C.lvHello) setTimeout(C.lvHello, 300); }, remotePk: remotePk, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
+  window.SLP = { rmidi: function(d){ rmMidiMsg({ data: d }); }, stop: function(){ if (C && C.stop) C.stop(); }, cue: cue, audioState: audioState, resume: resume, foAll: foAll, foPut: foPut, foReload: function(){ if (C && C.foLoad) C.foLoad(); }, demoFill: demoFill, remote: remote, hello: function(){ if (C && C.lv && C.lvHello) setTimeout(C.lvHello, 300); }, remotePk: remotePk, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
   document.addEventListener('DOMContentLoaded', function(){ var d = document.getElementById('d-play'); if (!d) return;
     var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio ou vidéo (lecture en mode concert), synchro Ableton Live et Chataigne' }); b.textContent = '🎵 Audio / Ableton / Chataigne'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
 })();
