@@ -36,9 +36,14 @@
         sp.onaudioprocess = function(){ an.getFloatTimeDomainData(td); an.getFloatFrequencyData(fd); var s = 0; for (var i = 0; i < td.length; i++) s += td[i] * td[i];
           var db = 10 * Math.log10(s / td.length + 1e-12), lg = 0, ar = 0, n = 0; for (var j = lo; j < hi; j++){ var p = Math.pow(10, fd[j] / 10) + 1e-12; lg += Math.log(p); ar += p; n++; }
           var fl = n ? Math.exp(lg / n) / (ar / n) : 0; frame(db, fl, dt); };
-        E.an = an; E.sp = sp; paint(); })
+        E.an = an; E.sp = sp; resume(); paint(); })
       .catch(function(e){ E.err = /Permission|NotAllowed/i.test(e && e.name || '') ? 'micro refusé par le navigateur' : 'entrée audio indisponible'; C.on = false; save(C); paint(); throw e; }); }
 
+  /* le navigateur garde le son en pause tant qu'on n'a pas touché la page (ouverture du mode concert sans geste, téléphone en veille) :
+     on relance au premier toucher, et l'état est montré sur le bouton 👂 */
+  function resume(){ if (E.ac && E.ac.state !== 'running'){ try { E.ac.resume().then(paint, paint); } catch(e){} } }
+  ['pointerdown', 'keydown', 'touchend'].forEach(function(t){ document.addEventListener(t, resume, true); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) resume(); });
   // une trame (~45 ms) : niveau lissé S, « bruit » F (applaudissements, brouhaha), niveau de référence L du groupe
   function frame(db, fl, dt, tNow){ var a = 1 - Math.exp(-dt / 0.4), b = 1 - Math.exp(-dt / 1.0), now = tNow || Date.now();
     E.S += (db - E.S) * a; E.F += (fl - E.F) * b;
@@ -73,8 +78,9 @@
     if (sec){ n.textContent = 'Annuler (' + k + ')'; tm = setInterval(function(){ k--; if (k <= 0){ end(); ok(); } else n.textContent = 'Annuler (' + k + ')'; }, 1000); }
     else tm = setInterval(function(){ if (!b.isConnected) clearInterval(tm); }, 1000), setTimeout(function(){ if (b.isConnected) end(); }, 15000); }
 
-  function paint(){ var b = E.btn; if (!b) return; b.classList.toggle('m', !!E.an && E.st8 === 'music'); b.classList.toggle('g', !!E.an && E.st8 !== 'music'); b.classList.toggle('x', !!E.err);
-    b.title = E.err ? '👂 Écoute : ' + E.err : E.an ? '👂 Écoute active : ' + (E.st8 === 'music' ? 'musique' : 'entre deux morceaux') + ' — réglages' : '👂 Détecter le début des morceaux à l\'écoute — réglages'; }
+  function paint(){ var b = E.btn; if (!b) return; var held = !!E.ac && E.ac.state !== 'running';
+    b.classList.toggle('m', !!E.an && !held && E.st8 === 'music'); b.classList.toggle('g', !!E.an && !held && E.st8 !== 'music'); b.classList.toggle('x', !!E.err || held);
+    b.title = E.err ? '👂 Écoute : ' + E.err : held ? '👂 Écoute en pause : touche l\'écran pour la relancer' : E.an ? '👂 Écoute active : ' + (E.st8 === 'music' ? 'musique' : 'entre deux morceaux') + ' — réglages' : '👂 Détecter le début des morceaux à l\'écoute — réglages'; }
 
   /* ── réglages ── */
   function panel(){ var p = el('div', { 'class': 'ec-pop' }, document.body), bx = el('div', { 'class': 'ec-box' }, p); p.onclick = function(e){ if (e.target === p) close(); };
@@ -95,7 +101,7 @@
     function pct(db){ return Math.max(0, Math.min(100, (db + 70) / 70 * 100)) + '%'; }
     var iv = setInterval(function(){ if (!p.isConnected){ clearInterval(iv); return; } if (!E.an){ info.textContent = E.err ? '⚠ ' + E.err : 'Écoute coupée.'; mb.style.width = '0'; return; }
       mb.style.width = pct(E.S); ms2.style.left = pct(C.L); mu.style.left = pct(C.L - C.gap); mb.style.background = E.F >= C.flat ? '#D9822B' : '#2FA84F';
-      info.textContent = (E.cal ? '⏺ calibrage… ' : '') + 'niveau ' + Math.round(E.S) + ' dB · concert ' + Math.round(C.L) + ' dB · bruit ' + Math.round(E.F * 100) + ' % · ' + (E.st8 === 'music' ? 'musique' : 'creux'); }, 150);
+      info.textContent = (E.ac && E.ac.state !== 'running' ? '⏸ son en pause (touche l\'écran) · ' : '') + (E.cal ? '⏺ calibrage… ' : '') + 'niveau ' + Math.round(E.S) + ' dB · concert ' + Math.round(C.L) + ' dB · bruit ' + Math.round(E.F * 100) + ' % · ' + (E.st8 === 'music' ? 'musique' : 'creux'); }, 150);
     function apply(){ C.on = cb.checked; C.dev = ds.value; C.mode = ms.value; C.gap = +sr.value; C.flat = +fr.value / 100; save(C); }
     cb.onchange = function(){ apply(); if (C.on) start().then(devs, function(){ cb.checked = false; }); else stop(); };
     ds.onchange = function(){ apply(); if (C.on) start(); };

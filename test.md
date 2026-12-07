@@ -80,6 +80,9 @@ Pages : `index.html` (Jack Jack), `toitoi/index.html` (Toï Toï lumière), `toi
 | 4.12c | Feuille de route : bloc Pratique + arrivée d'un groupe | Pratique et « Arrivée · groupe » dans le PDF ; ligne sans heure surlignée dans l'éditeur |
 | 4.40 | Feuille de route : lien groupe, checklist, pannes **(auto)** | Lien → page lecture seule (horaires du groupe en tête, contacts régie / accueil seulement) ; case cochée gardée ; panne → pastille rouge + liste + PDF |
 | 4.49 | Téléphone : menu « ⋯ Plus » | Barre du bas sans débordement ; Matériel, Groupes, Thème, Aide dans Plus |
+| 5.50 | Concert sur un appareil → les autres pages Setlist suivent **(auto)** | Passent sur le groupe, bandeau avec morceau et fin estimée, Rejoindre |
+| 5.60 | Tchat en portrait **(auto)** | Messages rapides visibles, pas de clavier d'office ; encart de message masqué au toucher |
+| 5.70 | 📄 Docs du groupe dans la Setlist **(auto)** | Fiche remplie + PDF envoyés, seulement pour le bon groupe |
 | 10.1 | Fiche PDF / photo → setlist **(auto)** | PDF texte : seuls les titres de la setlist ; setlist en image dans le PDF : OCR de cette page ; page son : bouton « N morceaux trouvés » → setlist pré-remplie |
 | 12.3 | Couleurs écrites dans les notes de la fiche **(auto)** | « Titre : lumière Bleu » dans les notes → couleur sur le morceau à l'import |
 | 10.6 | Conduite en tableau → setlist **(auto)** | 10 lignes, couleurs en ambiance, Strobe en effet, transitions en « puis » + texte dans les notes |

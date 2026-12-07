@@ -4,6 +4,14 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-07
 
+### Setlist et mode concert
+- Un appareil en mode concert fait passer les autres pages Setlist (même code de synchro) sur son groupe, avec un bandeau « 🎤 Concert en cours sur un autre appareil » : groupe, morceau en cours, fin du set estimée, bouton « ▶ Rejoindre ». Le bandeau disparaît quand le concert se ferme.
+- 📄 Docs dans la page Setlist : la fiche remplie et les PDF / photos envoyés par le groupe (Freebox, régie seulement).
+- Tchat sur téléphone en portrait : les messages rapides tiennent sur une ligne qui défile et restent visibles ; le clavier ne s'ouvre plus tout seul.
+- Mode concert : toucher l'encart d'un message le masque.
+- 👂 Écoute : le son pouvait rester en pause (le navigateur attend un toucher) et rien n'était détecté. Il se relance au premier toucher ; le bouton 👂 passe au rouge tant qu'il est en pause.
+- Export CSV : les effets sont séparés par « + » (ils se réimportent correctement).
+
 ### Setlist : « pas de strobe » n'est plus un strobe
 - « pas de strobe », « strobe off », « sans strobe » ne cochent plus l'effet Strobe et ne marquent plus un repère Strobe.
 
