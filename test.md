@@ -376,3 +376,4 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 - Menu ⋯ d'un groupe créé à la main : renommer, vérifier le nom dans la barre et la setlist.
 - Boîte de réception : tri par salle, import → archivé, « Sortir des archives ».
 - Ctrl+K : « pc jardin », « trad 12 », « univers 1 ».
+- Drag show, soirée à 3 artistes : 🎬 Déroulé du show → Alterner, monter une perf, en retirer une ; mode concert : Top départ, Lancer, « Artiste suivant » bascule de groupe, « ☰ Perfs » → choisir une perf d'un autre artiste ; deuxième appareil synchronisé qui suit.

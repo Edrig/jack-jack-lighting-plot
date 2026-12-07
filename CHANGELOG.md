@@ -4,6 +4,11 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-07
 
+### Drag show : déroulé du show
+- Setlist, mode drag show : bouton « 🎬 Déroulé du show » pour programmer l'ordre de passage des perfs sur toute la soirée, en mélangeant les artistes. « ↹ Alterner les artistes » ou « ☰ Artiste par artiste » le remplissent d'un coup ; ▲ ▼ ✕ pour ajuster, et on ajoute une perf en la touchant.
+- Mode concert : « Perf suivante » suit le déroulé et change d'artiste tout seul (« Artiste suivant ▶ Lara · L1 »). La carte « suivant » montre la prochaine perf, la position est « 3 / 12 du show ». Les appareils synchronisés suivent le changement d'artiste.
+- Mode concert : « ☰ Perfs » liste toutes les perfs (le déroulé s'il y en a un), avec ✓ sur celles déjà passées ; en toucher une la met EN ATTENTE, même chez un autre artiste.
+
 ### Plan sans identifiant
 - Une compagnie sans accès régie peut maintenant dessiner son plan sol (✎ Mode implantation sol, palette, rotations, nom du groupe). Le plan reste sur son appareil.
 - « ✉ Envoyer ce plan sol » ouvre un mail à la régie de la salle avec le lien du plan. Le lien s'affiche aussi pour le copier si le mail ne s'ouvre pas.
