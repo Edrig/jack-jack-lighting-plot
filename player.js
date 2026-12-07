@@ -1,5 +1,5 @@
 /* Player audio + Ableton (MIDI) pour la setlist : le mode concert suit la musique.
-   - Pistes audio gardées sur l'appareil (IndexedDB), une par morceau, rangées par groupe.
+   - Pistes audio ou vidéo gardées sur l'appareil (IndexedDB), une par morceau, rangées par groupe.
    - En mode concert, le chrono du morceau = la position de lecture : repères et consignes minutées tombent pile.
    - Ableton Live (ou tout logiciel MIDI) : Program Change n → morceau n+1, ou note C1 (36) → morceau 1, D1 → 2…
      Start MIDI relance le chrono du morceau en cours. Web MIDI : Chrome / Edge, avec loopMIDI sous Windows. */
@@ -34,6 +34,7 @@
     + '#sc .slp-bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:6px 10px;flex-wrap:wrap}'
     + '#sc .slp-bar button{min-height:46px;min-width:58px;font:600 20px var(--fb,sans-serif);border:1px solid #444;background:#1b1b1b;color:#fff;border-radius:8px;cursor:pointer}'
     + '#sc .slp-bar button.pl{background:#B8860B;border-color:#B8860B;min-width:120px}#sc .slp-bar span{font:12px var(--fn,monospace);color:#999}#sc .slp-bar span.m{color:#7fd17f}'
+    + '#sc .slp-vid{display:none;cursor:pointer}#sc .slp-vid.on{display:block}#sc .slp-vid video{display:block;width:120px;height:68px;background:#000;border:1px solid #444;border-radius:6px;object-fit:contain}@media (max-width:520px),(max-height:500px){#sc .slp-vid video{width:80px;height:45px}}'
     + '#sc .slp-bar button.fd{font-size:16px;min-width:78px}#sc .slp-bar button.fd.on{background:#7a3b00;border-color:#E8B84A}#sc .slp-bar select{min-height:46px;font:14px var(--fb,sans-serif);background:#1b1b1b;color:#fff;border:1px solid #444;border-radius:8px;padding:0 4px}'
     + '@media (max-width:520px),(max-height:500px){#sc .slp-bar{gap:6px}#sc .slp-bar button{min-width:44px;padding:0 6px}#sc .slp-bar button.pl{min-width:84px}#sc .slp-bar button.fd{min-width:0;font-size:15px}}'
     + '.slp-fo{display:inline-flex;gap:4px;align-items:center;font:11px var(--fn,monospace);color:var(--ink-mid,#5C4A28)}.slp-box .slp-fo input{width:52px;font:12px var(--fn,monospace);border:1px solid var(--rule,#C8B888);border-radius:5px;padding:4px}'
@@ -41,7 +42,8 @@
 
   /* ── forme d'onde : pics calculés une fois par fichier, gardés en mémoire ── */
   var PK = {};
-  function peaks(k, blob){ if (PK[k]) return Promise.resolve(PK[k]); var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return Promise.reject();
+  function isVid(v){ return !!v && (/^video\//.test((v.blob && v.blob.type) || v.type || '') || /\.(mp4|m4v|mov|webm|mkv|avi)$/i.test(v.name || '')); }
+  function peaks(k, blob){ if (PK[k]) return Promise.resolve(PK[k]); var AC = window.AudioContext || window.webkitAudioContext; if (!AC || blob.size > 500e6) return Promise.reject();   // vidéo très lourde : pas de forme d'onde (décodage trop gourmand)
     return blob.arrayBuffer().then(function(buf){ var ac = new AC(); return new Promise(function(ok, ko){ ac.decodeAudioData(buf, ok, ko); }).then(function(ab){ try { ac.close(); } catch(e){}
       var N = 600, ch = [], i, j; for (i = 0; i < ab.numberOfChannels; i++) ch.push(ab.getChannelData(i)); var len = ab.length, step = Math.max(1, Math.floor(len / N)), out = new Float32Array(N), mx = 0;
       for (i = 0; i < N; i++){ var a0 = i * step, a1 = Math.min(len, a0 + step), m = 0; for (j = a0; j < a1; j += 16){ for (var c = 0; c < ch.length; c++){ var v = Math.abs(ch[c][j]); if (v > m) m = v; } } out[i] = m; if (m > mx) mx = m; }
@@ -212,13 +214,13 @@
     el('h3', null, b, '🎵 Audio & Ableton — ' + grp);
     el('p', null, b, 'Les pistes restent sur cet appareil (rien n\'est envoyé en ligne). En mode concert, le chrono de chaque morceau suit la lecture : les repères et consignes minutées tombent au bon moment.');
     var top = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:6px 0' }, b);
-    var fl = el('label', { 'class': 'go', style: 'display:inline-block;cursor:pointer;font:13px var(--fb);border-radius:6px;padding:7px 12px;background:var(--gold,#B8860B);color:#fff' }, top, '+ Ajouter des fichiers audio');
-    var fi = el('input', { type: 'file', accept: 'audio/*', multiple: '', hidden: '' }, fl);
+    var fl = el('label', { 'class': 'go', style: 'display:inline-block;cursor:pointer;font:13px var(--fb);border-radius:6px;padding:7px 12px;background:var(--gold,#B8860B);color:#fff' }, top, '+ Ajouter des fichiers audio / vidéo');
+    var fi = el('input', { type: 'file', accept: 'audio/*,video/*', multiple: '', hidden: '' }, fl);
     var lst = el('div', null, b), info = el('p', null, b);
     function songs(){ return X.songs().filter(function(r){ return r[0]; }); }
     function draw(){ lst.innerHTML = ''; songs().forEach(function(r, i){ var row = el('div', { 'class': 'slp-row' }, lst); el('b', null, row, (i + 1) + '. ' + r[0]); var st = el('small', { 'class': 'no' }, row, '…');
-        get(key(K, grp, r[0])).then(function(v){ st.textContent = v ? '✓ ' + v.name : 'pas de fichier'; st.className = v ? 'ok' : 'no'; if (v) rm.hidden = false; });
-        var ch = el('label', { style: 'cursor:pointer;font:12px var(--fb);border:1px solid var(--ink);border-radius:6px;padding:5px 9px;background:#fff' }, row, 'Choisir…'), ci = el('input', { type: 'file', accept: 'audio/*', hidden: '' }, ch);
+        get(key(K, grp, r[0])).then(function(v){ st.textContent = v ? (isVid(v) ? '🎬 ' : '✓ ') + v.name : 'pas de fichier'; st.className = v ? 'ok' : 'no'; if (v) rm.hidden = false; });
+        var ch = el('label', { style: 'cursor:pointer;font:12px var(--fb);border:1px solid var(--ink);border-radius:6px;padding:5px 9px;background:#fff' }, row, 'Choisir…'), ci = el('input', { type: 'file', accept: 'audio/*,video/*', hidden: '' }, ch);
         ci.onchange = function(){ var f = ci.files[0]; if (f) attach(r, f).then(draw); };
         var rm = el('button', { type: 'button', title: 'Retirer le fichier' }, row, '✕'); rm.hidden = true; rm.onclick = function(){ del(key(K, grp, r[0])).then(draw); };
         var kf = key(K, grp, r[0]), fo = foGet(kf), fw0 = el('span', { 'class': 'slp-fo', title: 'Fondu de sortie automatique pendant la lecture (laisser vide : aucun)' }, row, '🔉 fade à ');
@@ -303,11 +305,15 @@
 
   /* ── mode concert ── */
   var C = null;
-  function mount(ctx){ unmount(); var a = new Audio(); a.preload = 'auto'; C = { ctx: ctx, a: a, url: null, has: false, auto: false, tm: null };
+  function mount(ctx){ unmount(); var a = document.createElement('video'); a.preload = 'auto'; a.playsInline = true; a.setAttribute('playsinline', ''); C = { ctx: ctx, a: a, url: null, has: false, auto: false, tm: null };
     var bar = el('div', { 'class': 'slp-bar' }), rw = el('button', { type: 'button', title: 'Revenir au début du morceau' }, bar, '⏮'), bk = el('button', { type: 'button', title: '−10 s' }, bar, '−10'),
       pl = el('button', { type: 'button', 'class': 'pl', title: 'Lecture / pause (touche P)' }, bar, '▶'), fw = el('button', { type: 'button', title: '+10 s' }, bar, '+10'),
       fb = el('button', { type: 'button', 'class': 'fd', title: 'Fade out puis pause (touche F) — appuyer pendant le fondu : l\'annuler' }, bar, '🔉 Fade'), fs = el('select', { title: 'Durée du fade out' }, bar), st = el('span', null, bar);
     [2, 3, 5, 8, 10, 15].forEach(function(v){ el('option', { value: v }, fs, v + ' s'); }); fs.value = lsx('slp-fade') || '5'; if (!fs.value) fs.value = '5'; fs.onchange = function(){ lsx('slp-fade', fs.value); }; C.fs = fs;
+    // vidéo : aperçu dans la barre (toucher = ouvrir l'écran vidéo) et bouton 📺 pour la sortie sur le vidéoprojecteur
+    var vbx = el('div', { 'class': 'slp-vid', title: 'Aperçu vidéo · toucher : ouvrir l\'écran vidéo' }, bar); vbx.appendChild(a); vbx.onclick = screenOpen;
+    var scb = el('button', { type: 'button', 'class': 'scr', title: 'Écran vidéo : fenêtre à glisser sur le vidéoprojecteur (double-clic dedans = plein écran)' }, bar, '📺'); scb.onclick = screenOpen; C.vbx = vbx; C.scb = scb;
+    bar.insertBefore(vbx, bar.firstChild);
     ctx.hd.parentNode.insertBefore(bar, ctx.hd.nextSibling); C.bar = bar; C.st = st; C.pl = pl;
     var wv = el('div', { 'class': 'slp-wv', title: 'Toucher pour aller à ce moment du morceau' }), cv = el('canvas', null, wv); bar.parentNode.insertBefore(wv, bar.nextSibling); C.wv = wv; C.cv = cv; wv.style.display = 'none';
     function seek(ev){ var r0 = wv.getBoundingClientRect(), f0 = Math.max(0, Math.min(1, (ev.clientX - r0.left) / r0.width));
@@ -406,13 +412,28 @@
     C.chOnGo = function(){ if (C) C.chWant = chFor((ctx.sl[ctx.idx()] || [])[0]); };
     if (liveOn()){ C.lv = true; liveConnect(); }
     onGo(ctx.idx(), true); }
-  function show(){ if (!C) return; C.bar.style.display = C.has || C.midi || C.lk || C.lv || C.rlv ? '' : 'none'; C.wv.style.display = (C.has && C.pk) || C.lpk ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b, k){ b.style.display = C.has || ((C.lk || C.midi) && (k === 0 || k === 2)) || (C.lv && k === 2) ? '' : 'none'; }); C.fs.style.display = C.has ? '' : 'none'; if (C.upd) C.upd();
-    C.st.innerHTML = ''; if (C.has) el('span', null, C.st, '🎵 ' + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi') + (CK.bpm ? ' · ' + CK.bpm.toFixed(1) + ' BPM' : '')); if (C.lk) el('span', { 'class': 'm' }, C.st, ' · 🔗 Link ' + linkTxt()); if (C.lv) el('span', { 'class': 'm' }, C.st, (chOn() ? ' · 🌰 Chataigne ' : ' · 🎚 Live ') + liveTxt()); if (C.rlv && !C.lv) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎚 Live (autre appareil) ' + (C.rlv.play ? '▶ ' : '⏸ ') + C.rlv.clip); }
-  function onGo(i, force){ if (C && chOn()) C.chWant = chFor((C.ctx.sl[i] || [])[0]); if (!C || (C.i === i && !force)) return; C.i = i; C.el = 0; var a = C.a, ctx = C.ctx, r = ctx.sl[i] || [], auto = C.auto; C.auto = false; if (C.fadeStop) C.fadeStop(); a.pause(); if (C.foLoad) C.foLoad(); if (C.url){ URL.revokeObjectURL(C.url); C.url = null; } C.has = false; C.name = ''; C.pk = null; show();
+  function show(){ if (!C) return; if (C.vbx){ C.vbx.classList.toggle('on', !!(C.has && C.vid)); } if (C.scb) C.scb.dataset.v = C.has && C.vid ? '1' : ''; C.bar.style.display = C.has || C.midi || C.lk || C.lv || C.rlv ? '' : 'none'; C.wv.style.display = (C.has && C.pk) || C.lpk ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b, k){ if (b.classList.contains('scr')){ b.style.display = b.dataset.v ? '' : 'none'; return; } b.style.display = C.has || ((C.lk || C.midi) && (k === 0 || k === 2)) || (C.lv && k === 2) ? '' : 'none'; }); C.fs.style.display = C.has ? '' : 'none'; if (C.upd) C.upd();
+    C.st.innerHTML = ''; if (C.has) el('span', null, C.st, (C.vid ? '🎬 ' : '🎵 ') + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi') + (CK.bpm ? ' · ' + CK.bpm.toFixed(1) + ' BPM' : '')); if (C.lk) el('span', { 'class': 'm' }, C.st, ' · 🔗 Link ' + linkTxt()); if (C.lv) el('span', { 'class': 'm' }, C.st, (chOn() ? ' · 🌰 Chataigne ' : ' · 🎚 Live ') + liveTxt()); if (C.rlv && !C.lv) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎚 Live (autre appareil) ' + (C.rlv.play ? '▶ ' : '⏸ ') + C.rlv.clip); }
+  function onGo(i, force){ if (C && chOn()) C.chWant = chFor((C.ctx.sl[i] || [])[0]); if (!C || (C.i === i && !force)) return; C.i = i; C.el = 0; var a = C.a, ctx = C.ctx, r = ctx.sl[i] || [], auto = C.auto; C.auto = false; if (C.fadeStop) C.fadeStop(); a.pause(); if (C.foLoad) C.foLoad(); if (C.url){ URL.revokeObjectURL(C.url); C.url = null; } C.has = false; C.vid = false; C.name = ''; C.pk = null; show(); screenFeed();
     if (!r[0] || !window.SLX) return; var want = i;
-    get(key(SLX.K, SLX.group(), r[0])).then(function(v){ if (!C || ctx.idx() !== want || !v) return; C.url = URL.createObjectURL(v.blob); a.src = C.url; a.currentTime = 0; C.has = true; C.name = v.name; show(); var kk = key(SLX.K, SLX.group(), r[0]) + '|' + v.at; peaks(kk, v.blob).then(function(pk){ if (C && ctx.idx() === want){ C.pk = pk; show(); } }, function(){});
+    get(key(SLX.K, SLX.group(), r[0])).then(function(v){ if (!C || ctx.idx() !== want || !v) return; C.url = URL.createObjectURL(v.blob); a.src = C.url; a.currentTime = 0; C.has = true; C.vid = isVid(v); C.name = v.name; show(); screenFeed(); var kk = key(SLX.K, SLX.group(), r[0]) + '|' + v.at; peaks(kk, v.blob).then(function(pk){ if (C && ctx.idx() === want){ C.pk = pk; show(); } }, function(){});
       if (auto && !(C.extOn && C.extOn())){ a.play().then(function(){ ctx.setClock(Date.now() - a.currentTime * 1000); ctx.send(); }, function(){}); } }); }
-  function unmount(){ if (!C) return; cancelAnimationFrame(C.raf); if (C.wv) C.wv.remove(); clearInterval(C.tm); if (C.fadeStop) C.fadeStop(true); C.a.pause(); if (C.ac) try { C.ac.close(); } catch(e){} if (C.url) URL.revokeObjectURL(C.url); document.removeEventListener('keydown', C.key, true); if (C.bar) C.bar.remove(); MIDI.h = null; LK.h = null; LV.h = null; C = null; }
+  /* écran vidéo : fenêtre à part (même site) qui reçoit l'image du lecteur, sans le son (le son reste sur la page).
+     On la glisse sur le vidéoprojecteur ; double-clic = plein écran. Elle reste ouverte d'un morceau à l'autre (noir si le morceau n'a pas de vidéo). */
+  var VW = null;
+  function screenOpen(){ if (!C) return; var w = VW && !VW.closed ? VW : window.open('', 'slp-video', 'popup=yes,width=960,height=540');
+    if (!w){ C.ctx.flash('Fenêtre bloquée par le navigateur : autorise les pop-ups pour ce site'); return; } VW = w; var d = w.document;
+    if (!d.getElementById('v')){ d.title = 'Écran vidéo'; d.body.style.cssText = 'margin:0;background:#000;overflow:hidden';
+      var v = d.createElement('video'); v.id = 'v'; v.muted = true; v.autoplay = true; v.playsInline = true; v.style.cssText = 'width:100vw;height:100vh;object-fit:contain;background:#000;display:block'; d.body.appendChild(v);
+      var h = d.createElement('div'); h.textContent = 'Double-clic : plein écran · glisse cette fenêtre sur l\'écran du vidéoprojecteur'; h.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);font:14px sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:6px 12px;border-radius:6px'; d.body.appendChild(h); setTimeout(function(){ h.remove(); }, 6000);
+      d.addEventListener('dblclick', function(){ if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen().catch(function(){}); });
+      d.addEventListener('mousemove', function(){ d.body.style.cursor = ''; clearTimeout(w.__ct); w.__ct = setTimeout(function(){ d.body.style.cursor = 'none'; }, 2000); }); }
+    screenFeed(); try { w.focus(); } catch(e){} }
+  function screenFeed(){ var w = VW; if (!w || w.closed) return; var v = w.document.getElementById('v'); if (!v) return;
+    if (!C || !C.has || !C.vid){ v.srcObject = null; return; } var a = C.a, cs = a.captureStream || a.mozCaptureStream;
+    if (!cs){ if (C.ctx) C.ctx.flash('Écran vidéo : navigateur non compatible (Chrome ou Edge)'); return; }
+    try { v.srcObject = cs.call(a); var p = v.play(); if (p && p.catch) p.catch(function(){}); } catch(e){} }
+  function unmount(){ if (!C) return; C.vid = false; screenFeed(); cancelAnimationFrame(C.raf); if (C.wv) C.wv.remove(); clearInterval(C.tm); if (C.fadeStop) C.fadeStop(true); C.a.pause(); if (C.ac) try { C.ac.close(); } catch(e){} if (C.url) URL.revokeObjectURL(C.url); document.removeEventListener('keydown', C.key, true); if (C.bar) C.bar.remove(); MIDI.h = null; LK.h = null; LV.h = null; C = null; }
 
   // setlist : site gardé hors ligne aussi depuis cette page, et état du réseau visible en permanence
   try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register(location.pathname.replace(/[^\/]*$/, '') + 'sw.js').catch(function(){}); } catch(e){}
@@ -456,5 +477,5 @@
       try { C.a.currentTime = Math.max(0, +t || 0); } catch(e){} if (play){ var pr = C.a.play(); if (pr && pr.catch) pr.catch(function(){ if (C && C.ctx && C.ctx.flash) C.ctx.flash('▶ Touchez lecture pour reprendre la piste'); }); } })(); }
   window.SLP = { cue: cue, audioState: audioState, resume: resume, foAll: foAll, foPut: foPut, foReload: function(){ if (C && C.foLoad) C.foLoad(); }, demoFill: demoFill, remote: remote, hello: function(){ if (C && C.lv && C.lvHello) setTimeout(C.lvHello, 300); }, remotePk: remotePk, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
   document.addEventListener('DOMContentLoaded', function(){ var d = document.getElementById('d-play'); if (!d) return;
-    var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio (lecture en mode concert) et synchro Ableton Live' }); b.textContent = '🎵 Audio / Ableton / Chataigne'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
+    var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio ou vidéo (lecture en mode concert), synchro Ableton Live et Chataigne' }); b.textContent = '🎵 Audio / Ableton / Chataigne'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
 })();

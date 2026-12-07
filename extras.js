@@ -802,10 +802,14 @@
       b.onclick = function(){ if (i === cur) return; soGo(soLoad() || o || soInit(), i); };   // relu : les autres groupes ont pu changer (éléments permanents)
     });
     var add = el('button', { type: 'button', title: 'Ajouter un groupe à la soirée (implantation et patch vides)' }, soBar); add.textContent = '+ Groupe';
-    add.onclick = function(){ var o2 = o || soInit(); soSync(o2); var pm = (o2.groups[o2.cur].impl && o2.groups[o2.cur].impl.items || []).filter(function(it){ return it.perm; }); o2.groups.push({ name: 'Groupe ' + (o2.groups.length + 1), bal: '', set: '', impl: pm.length ? { items: JSON.parse(JSON.stringify(pm)), group: 'Groupe ' + (o2.groups.length + 1), date: '' } : null, son: null }); soSave(o2); soGo(o2, o2.groups.length - 1); };
+    add.onclick = function(){ var o2 = o || soInit(); soSync(o2); var pm = (o2.groups[o2.cur].impl && o2.groups[o2.cur].impl.items || []).filter(function(it){ return it.perm; }); o2.groups.push({ name: (o2.drag ? 'Artiste ' : 'Groupe ') + (o2.groups.length + 1), bal: '', set: '', impl: pm.length ? { items: JSON.parse(JSON.stringify(pm)), group: 'Groupe ' + (o2.groups.length + 1), date: '' } : null, son: null }); soSave(o2); soGo(o2, o2.groups.length - 1); };
     var dup = el('button', { type: 'button', title: 'Nouveau groupe à partir de celui-ci (même implantation et même patch)' }, soBar); dup.textContent = '⧉ Dupliquer';
     dup.onclick = function(){ var o2 = o || soInit(); soSync(o2); var c = JSON.parse(JSON.stringify(o2.groups[o2.cur])); c.name = c.name + ' (copie)'; if (c.impl) c.impl.group = c.name; o2.groups.splice(o2.cur + 1, 0, c); soSave(o2); soGo(o2, o2.cur + 1); };
     if (o && o.groups.length > 1){
+      // option de toute la soirée : drag show (chaque ligne de setlist est une perf), avec son déroulé
+      var dgl = el('label', { 'class': 'so-fl', title: 'Drag show : chaque ligne de setlist est une perf, lancée à la main ; le déroulé du show mélange les artistes' }, soBar), dgc = el('input', { type: 'checkbox' }, dgl); dgc.checked = !!o.drag; dgl.appendChild(document.createTextNode(' 🎭 Drag show'));
+      dgc.onchange = function(){ var o2 = soLoad() || o; if (dgc.checked) o2.drag = 1; else delete o2.drag; soSave(o2); soRender(); };
+      if (o.drag && window.PAGE_MODE !== 'son'){ var dra = el('a', { 'class': 'so-sl', style: 'font:12px var(--fn,monospace);padding:5px 10px;border:1px solid #b07a1a;color:#b07a1a;border-radius:3px;text-decoration:none', href: BASE + 'setlist.html?k=' + encodeURIComponent(PL.KEY) + '#deroule', title: 'Ordre de passage de toutes les perfs, artistes mélangés' }, soBar); var nOrd = (o.ord || []).length; dra.textContent = '🎬 Déroulé du show' + (nOrd ? ' (' + nOrd + ')' : ''); }
       var all = el('button', { type: 'button', title: 'Copier l\'implantation de ce groupe (positions, patch, alimentation) sur tous les autres groupes de la soirée' }, soBar); all.textContent = '⇉ Implantation à tous';
       all.onclick = function(){ var o2 = soLoad() || o; soSync(o2); var src = o2.groups[o2.cur], n = o2.groups.length - 1;
         if (!confirm('Copier l\'implantation sol de « ' + (src.name || 'ce groupe') + ' » sur les ' + n + ' autres groupes ? Leurs projecteurs et sources seront remplacés ; chaque groupe garde ses musiciens et ses pratos (consignes et setlists ne changent pas).')) return;
@@ -835,6 +839,7 @@
         if (o.groups.length === 1) soSave(null);
         try { sessionStorage.setItem('so-open', '1'); sessionStorage.setItem('x-msg', '« ' + (rm.name || 'groupe') + ' » retiré de la soirée.'); } catch(e){} location.reload(); };
     }
+      if (o && o.drag && window.DRAGTX) DRAGTX.apply(soBar);   // drag show : « artiste » / « perf »
   }
   // le nom du groupe (champ « Nom du groupe ») renomme l'onglet
   var gIn = $('#plGroup'); if (gIn) gIn.addEventListener('input', function(){ var o = soLoad(); if (!o) { soRender(); return; } o.groups[o.cur].name = gIn.value || 'Groupe ' + (o.cur + 1); soSave(o); soRender(); });

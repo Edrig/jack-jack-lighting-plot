@@ -177,3 +177,33 @@
   };
   window.STAGE = { INS: INS, OBJ: OBJ, TPL: TPL, svg: svg, text: text, ico: ico };
 })();
+/* drag show : l'interface dit « artiste » et « perf » au lieu de « groupe » et « morceau » (texte, infobulles, champs)
+   DRAGTX.watch(racine, actif) : traduit et suit les changements de la page ; DRAGTX.apply(racine) : une fois. */
+(function(){
+  var L = 'A-Za-zÀ-ÿ0-9_';
+  function W(word, repl){ return [new RegExp('(^|[^' + L + '])' + word + '(?![' + L + '])', 'g'), function(m, p){ return p + (typeof repl === 'function' ? repl.apply(null, [].slice.call(arguments, 2)) : repl); }]; }
+  var fem = function(a){ return a.replace(/és$/, 'ées').replace(/é$/, 'ée'); };
+  var R = [
+    W('des groupes', 'des artistes'), W('les groupes', 'les artistes'), W('Les groupes', 'Les artistes'), W('du groupe', 'de l\'artiste'), W('au groupe', 'à l\'artiste'),
+    W('le groupe', 'l\'artiste'), W('Le groupe', 'L\'artiste'), W('ce groupe', 'cet artiste'), W('Ce groupe', 'Cet artiste'),
+    W('groupes', 'artistes'), W('Groupes', 'Artistes'), W('groupe', 'artiste'), W('Groupe', 'Artiste'), W('GROUPE', 'ARTISTE'),
+    W('morceaux (ajoutés|importés|trouvés|reconnus)', function(a){ return 'perfs ' + fem(a); }), W('morceau (ajouté|importé|retiré|trouvé)', function(a){ return 'perf ' + fem(a); }), W('Morceau (ajouté|importé|retiré)', function(a){ return 'Perf ' + fem(a); }),
+    W('morceau suivant', 'perf suivante'), W('Morceau suivant', 'Perf suivante'), W('morceau précédent', 'perf précédente'), W('Morceau précédent', 'Perf précédente'),
+    W('le même morceau', 'la même perf'), W('même morceau', 'même perf'),
+    W('du morceau', 'de la perf'), W('au morceau', 'à la perf'), W('le morceau', 'la perf'), W('Le morceau', 'La perf'), W('ce morceau', 'cette perf'), W('Ce morceau', 'Cette perf'),
+    W('un morceau', 'une perf'), W('Un morceau', 'Une perf'), W('chaque morceau', 'chaque perf'), W('Chaque morceau', 'Chaque perf'),
+    W('morceaux', 'perfs'), W('Morceaux', 'Perfs'), W('morceau', 'perf'), W('Morceau', 'Perf'), W('MORCEAU', 'PERF')
+  ];
+  function tx(t){ if (!t || !/groupe|morceau/i.test(t)) return t; for (var i = 0; i < R.length; i++) t = t.replace(R[i][0], R[i][1]); return t; }
+  var SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|CODE|PRE)$/;
+  function skip(n){ for (var e = n.nodeType === 1 ? n : n.parentNode; e && e.nodeType === 1; e = e.parentNode){ if (SKIP.test(e.tagName) || e.isContentEditable || e.hasAttribute('data-notx')) return true; } return false; }
+  function attrs(e){ ['title', 'placeholder', 'aria-label'].forEach(function(a){ var v = e.getAttribute && e.getAttribute(a); if (v){ var t = tx(v); if (t !== v) e.setAttribute(a, t); } }); }
+  function apply(root){ if (!root) return; if (root.nodeType === 3){ if (!skip(root)){ var t = tx(root.nodeValue); if (t !== root.nodeValue) root.nodeValue = t; } return; }
+    if (root.nodeType !== 1 || skip(root)) return; attrs(root);
+    var it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), n; while ((n = it.nextNode())){ if (n.nodeType === 1){ if (!skip(n)) attrs(n); } else if (!skip(n)){ var v = tx(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } } }
+  var OB = null;
+  function watch(root, on){ if (!on){ if (OB){ OB.disconnect(); OB = null; } return; } apply(root); if (OB || !window.MutationObserver) return;
+    OB = new MutationObserver(function(ms){ ms.forEach(function(m){ if (m.type === 'childList') m.addedNodes.forEach(apply); else if (m.type === 'characterData') apply(m.target); else if (m.type === 'attributes') attrs(m.target); }); });
+    OB.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label'] }); }
+  window.DRAGTX = { tx: tx, apply: apply, watch: watch };
+})();

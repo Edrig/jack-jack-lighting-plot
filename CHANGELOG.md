@@ -4,6 +4,16 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Drag show réglé dans la soirée
+- La case « 🎭 Drag show » est maintenant dans la barre Soirée du plan de feu (pour toute la soirée), avec un lien « 🎬 Déroulé du show ». Dans la setlist, la case ne reste que sans soirée.
+- Soirée en drag show : le déroulé du show est affiché en haut de la setlist (ordre de passage, artiste en cours surligné), « ✎ Modifier » pour l'éditer.
+- Tout l'interface dit « artiste » et « perf » au lieu de « groupe » et « morceau » (setlist, mode concert, panneaux, barre Soirée, « + Artiste »).
+- Mode concert : le nom de l'artiste s'affiche en grand au-dessus de la perf en cours ; après sa dernière perf, la carte « Ensuite » annonce l'artiste suivant.
+
+### Lecteur : vidéo
+- Les pistes du lecteur peuvent être des vidéos (MP4, WebM, MOV…) : « + Ajouter des fichiers audio / vidéo ». Le son sort de la page comme pour l'audio, avec fade, forme d'onde et chrono.
+- Mode concert : aperçu de la vidéo dans la barre de lecture et bouton 📺 « Écran vidéo » : une fenêtre à glisser sur le vidéoprojecteur (double-clic = plein écran), qui affiche l'image du lecteur en direct et reste au noir pour un morceau sans vidéo. Chrome ou Edge.
+
 ### Chataigne : formes d'onde sans importer les fichiers
 - « 📁 Dossier du show » dans le panneau Chataigne : on choisit une fois le dossier des fichiers audio / vidéo. La page y retrouve chaque fichier des séquences par son nom (sous-dossiers compris) et calcule les formes d'onde toute seule, y compris pour les séquences ajoutées plus tard (à la reconnexion). Un fichier modifié est recalculé.
 - L'accès au dossier est gardé sur l'appareil. Si le navigateur le redemande, un bouton « Autoriser « dossier » » suffit. Chrome ou Edge sur ordinateur. Le 📎 fichier par fichier reste possible.

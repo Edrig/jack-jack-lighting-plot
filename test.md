@@ -380,3 +380,5 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 - Deux appareils en mode concert, synchro active : changer de groupe sur l'un → l'autre bascule sans question.
 - Chataigne (OSC Remote Control activé, séquences nommées comme les morceaux) : Connecter Chataigne, vérifier ✓ / ✗, Top départ / Suivant lancent les séquences, ⏸ de la page met en pause, séquence lancée dans Chataigne → la page suit ; drag show : Lancer la perf.
 - Chataigne : 📁 Dossier du show (fichiers dans un sous-dossier) → 〰 sur les séquences sans rien importer ; recharger la page → « Autoriser » si demandé ; forme d'onde et position en mode concert.
+- Soirée : cocher 🎭 Drag show dans la barre Soirée → « + Artiste », lien 🎬 Déroulé ; setlist : déroulé affiché, vocabulaire artiste / perf ; concert : nom de l'artiste en grand.
+- Lecteur : ajouter une vidéo à un morceau, mode concert → aperçu, 📺 écran vidéo glissé sur un 2e écran, plein écran, morceau suivant sans vidéo → noir.
