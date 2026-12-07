@@ -4,6 +4,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-07
 
+### Mode concert : changement de groupe suivi sans question
+- Quand le concert est déjà ouvert et que l'autre appareil passe à un autre groupe, il suit tout seul (message « ↪ Velvet : l'autre appareil a changé de groupe »). Plus de « Le suivre / Ignorer ». Pour ne pas suivre : 🔗 « Mener seulement ».
+
 ### Drag show : déroulé du show
 - Setlist, mode drag show : bouton « 🎬 Déroulé du show » pour programmer l'ordre de passage des perfs sur toute la soirée, en mélangeant les artistes. « ↹ Alterner les artistes » ou « ☰ Artiste par artiste » le remplissent d'un coup ; ▲ ▼ ✕ pour ajuster, et on ajoute une perf en la touchant.
 - Mode concert : « Perf suivante » suit le déroulé et change d'artiste tout seul (« Artiste suivant ▶ Lara · L1 »). La carte « suivant » montre la prochaine perf, la position est « 3 / 12 du show ». Les appareils synchronisés suivent le changement d'artiste.
