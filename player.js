@@ -91,12 +91,14 @@
   /* ── Ableton Live direct : script de surface de contrôle « PlanFeu » (tools/live-remote), ws://127.0.0.1:20810 ── */
   var LV = { ws: null, m: null, h: null, st: null, retry: null, pk: {}, req: {}, raw: '', log: [] };
   function lvLog(t){ LV.log.push(new Date().toTimeString().slice(0, 8) + ' · ' + t); if (LV.log.length > 12) LV.log.shift(); }
-  function liveOn(){ return lsx('slp-live') === '1'; }
+  function liveOn(){ var v = lsx('slp-live'); return v === '1' || v === 'ch'; }   // '1' = Ableton Live, 'ch' = Chataigne (même chemin dans la page)
+  function chOn(){ return lsx('slp-live') === 'ch'; }
+  function SRC(){ return chOn() ? 'Chataigne' : 'Live'; }
   // formes d'onde gardées sur l'appareil : affichage immédiat au prochain lancement du même fichier
   function pkSave(path, pk){ try { localStorage.setItem('slp-pk:' + path, JSON.stringify({ p: pk.p.map(function(v){ return Math.round(v * 100); }), d: pk.d })); } catch(e){} }
   function pkLoad(path){ if (LV.pk[path]) return LV.pk[path]; try { var o = JSON.parse(localStorage.getItem('slp-pk:' + path) || 'null'); if (o && Array.isArray(o.p)){ LV.pk[path] = { p: o.p.map(function(v){ return Math.max(0, Math.min(1, (+v || 0) / 100)); }), d: +o.d || 0 }; return LV.pk[path]; } } catch(e){} return null; }
   function liveSend(o){ if (LV.ws && LV.ws.readyState === 1){ try { LV.ws.send(JSON.stringify(o)); return true; } catch(e){} } return false; }
-  function liveConnect(){ if (LV.ws || !liveOn()) return; var ws; try { ws = new WebSocket('ws://127.0.0.1:20810'); } catch(e){ return; } LV.ws = ws;
+  function liveConnect(){ if (LV.ws || !liveOn()) return; if (chOn()){ chConnect(); return; } var ws; try { ws = new WebSocket('ws://127.0.0.1:20810'); } catch(e){ return; } LV.ws = ws;
     ws.onmessage = function(ev){ var m; try { m = JSON.parse(ev.data); } catch(e){ lvLog('message illisible'); return; } if (!m || typeof m !== 'object') return;
       if (m.k === 'peaks') lvLog('forme d\'onde reçue : ' + (Array.isArray(m.p) ? m.p.length + ' points, ' + (+m.d || 0).toFixed(1) + ' s' : 'vide') + ' · ' + String(m.path || '').split(/[\\/]/).pop()); else LV.raw = String(ev.data).slice(0, 2000);
       if (m.k === 'peaks' && typeof m.path === 'string' && Array.isArray(m.p)){ LV.pk[m.path] = { p: m.p.slice(0, 2000).map(function(v){ return Math.max(0, Math.min(1, +v || 0)); }), d: +m.d || 0 }; pkSave(m.path, LV.pk[m.path]); if (C && C.lvPk) C.lvPk(m.path); return; }
@@ -109,9 +111,63 @@
     ws.onclose = function(){ lvLog('déconnecté'); LV.ws = null; LV.m = null; LV.req = {}; if (LV.st) LV.st(); if (liveOn()){ clearTimeout(LV.retry); LV.retry = setTimeout(liveConnect, 2000); } };
     ws.onerror = function(){}; }
   function liveOff(){ lsx('slp-live', null); clearTimeout(LV.retry); if (LV.ws) LV.ws.close(); LV.ws = null; LV.m = null; }
-  function liveTxt(){ var m = LV.m; if (!LV.ws) return 'Live non joignable (script PlanFeu choisi en surface de contrôle ?)'; if (!m) return 'connexion…'; return (m.play ? '▶' : '⏸') + ' ' + m.tempo.toFixed(1) + ' BPM' + (m.clip ? ' · ' + (m.track ? m.track + ' — ' : '') + m.clip + (m.pos != null ? ' · ' + mmss(m.pos) + (m.len ? ' / ' + mmss(m.len) : '') : '') + (m.warp ? ' · Warp activé (position recalculée ; Warp coupé conseillé pour un playback)' : '') + (m.perr ? ' · forme d\'onde : ' + m.perr : '') : ' · aucun clip audio en lecture'); }
+  function liveTxt(){ if (chOn()) return chTxt(); var m = LV.m; if (!LV.ws) return 'Live non joignable (script PlanFeu choisi en surface de contrôle ?)'; if (!m) return 'connexion…'; return (m.play ? '▶' : '⏸') + ' ' + m.tempo.toFixed(1) + ' BPM' + (m.clip ? ' · ' + (m.track ? m.track + ' — ' : '') + m.clip + (m.pos != null ? ' · ' + mmss(m.pos) + (m.len ? ' / ' + mmss(m.len) : '') : '') + (m.warp ? ' · Warp activé (position recalculée ; Warp coupé conseillé pour un playback)' : '') + (m.perr ? ' · forme d\'onde : ' + m.perr : '') : ' · aucun clip audio en lecture'); }
 
   /* ── panneau « Audio & Ableton » de l'éditeur ── */
+  /* ── Chataigne : OSC Remote Control (Préférences, port 42000). L'arbre OSCQuery se lit en HTTP, l'état des séquences arrive
+     par WebSocket (LISTEN, réponses en OSC binaire) et les ordres repartent en OSC binaire sur la même WebSocket. Pas de passerelle à installer.
+     La page voit Chataigne comme Live : séquence en cours = « clip », position = chrono du morceau, ▶ / ⏸ de la page = Play / Pause de la séquence. ── */
+  var CH = { list: [], seqs: {}, cur: null, ws: null, at: 0 };
+  function chPort(){ var p = +lsx('slp-ch-port'); return p > 0 && p < 65536 ? p : 42000; }
+  function oscStr(t){ var b = new TextEncoder().encode(t), o = new Uint8Array((b.length + 4) & ~3); o.set(b); return o; }
+  function oscMsg(addr, args){ args = args || []; var h = [oscStr(addr), oscStr(',' + args.map(function(x){ return x[0]; }).join(''))], n = h[0].length + h[1].length, out = new Uint8Array(n + args.length * 4), dv = new DataView(out.buffer), o = 0;
+    h.forEach(function(x){ out.set(x, o); o += x.length; }); args.forEach(function(x){ if (x[0] === 'f') dv.setFloat32(o, x[1]); else dv.setInt32(o, x[1]); o += 4; }); return out; }
+  function oscParse(u){ var dv = new DataView(u.buffer, u.byteOffset, u.byteLength), o = 0;
+    function str(){ var e = o; while (e < u.length && u[e]) e++; var t = new TextDecoder().decode(u.subarray(o, e)); o = (e + 4) & ~3; return t; }
+    var a = str(); if (a === '#bundle'){ o += 8; var L = []; while (o + 4 <= u.length){ var sz = dv.getInt32(o); o += 4; if (sz <= 0 || o + sz > u.length) break; L = L.concat(oscParse(u.subarray(o, o + sz))); o += sz; } return L; }
+    var tt = str(), v = []; for (var i = 1; i < tt.length; i++){ var c = tt[i];
+      if (c === 'f'){ v.push(dv.getFloat32(o)); o += 4; } else if (c === 'i'){ v.push(dv.getInt32(o)); o += 4; } else if (c === 'd'){ v.push(dv.getFloat64(o)); o += 8; } else if (c === 'h' || c === 't'){ v.push(0); o += 8; }
+      else if (c === 'T') v.push(true); else if (c === 'F') v.push(false); else if (c === 's'){ v.push(str()); } else if (c === 'r'){ v.push(0); o += 4; } else break; }
+    return [{ a: a, v: v }]; }
+  function chVal(n){ return n && Array.isArray(n.VALUE) ? n.VALUE[0] : n ? n.VALUE : null; }
+  function chSend(addr, args){ if (!CH.ws || CH.ws.readyState !== 1) return false; try { CH.ws.send(oscMsg(addr, args)); return true; } catch(e){ return false; } }
+  function chCurSeq(){ return CH.seqs[CH.cur] || CH.list.filter(function(q){ return q.play; })[0] || null; }
+  // séquence d'un morceau : son nom contient le titre (« Velvet - Toxic » pour « Toxic »), ou l'inverse pour un nom de séquence assez long
+  function chFor(title){ var t = nrm(title), best = null, bl = 0; if (!t) return null;
+    CH.list.forEach(function(q){ var n = nrm(q.name), ok = n.indexOf(t) >= 0 || (n.length >= 4 && t.indexOf(n) >= 0); if (ok && n.length > bl && (!best || n.indexOf(t) >= 0)){ best = q; bl = n.length; } }); return best; }
+  // lance la séquence (depuis 0:00) et arrête celles qui jouaient
+  function chPlay(q){ CH.list.forEach(function(o){ if (o !== q && o.play) chSend(o.path + '/stop'); }); if (q.t > 0.05) chSend(q.path + '/currentTime', [['f', 0]]); CH.cur = q.path; return chSend(q.path + '/play'); }
+  // ordres venus de la page (même format que pour Live)
+  function chCmd(json){ var o; try { o = JSON.parse(json); } catch(e){ return; } var q = chCurSeq(), want = C && C.chWant;
+    if (o.cmd === 'continue'){ if (want && (!q || q !== want) && !(q && q.play)){ chPlay(want); return; } if (q) chSend(q.path + '/play'); else if (want) chPlay(want); }
+    else if (o.cmd === 'stop'){ CH.list.forEach(function(x){ if (x.play) chSend(x.path + '/pause'); }); }
+    else if (o.cmd === 'seek' && q) chSend(q.path + '/currentTime', [['f', +o.sec || 0]]); }
+  function chEmit(force){ var now = Date.now(); if (!force && now - CH.at < 150) return; CH.at = now; var q = chCurSeq(); if (!q){ LV.m = null; if (LV.st) LV.st(); return; }
+    var m = { play: !!q.play, tempo: 120, beat: 0, track: '', clip: q.name, warp: false, pos: q.t, len: q.len, path: '', peaks: false, perr: '' }; LV.m = m; LV.raw = JSON.stringify(m); if (LV.h) LV.h(m); if (LV.st) LV.st(); }
+  function chConnect(){ if (LV.ws || !chOn()) return; var base = '127.0.0.1:' + chPort(), fake = { readyState: 0, send: chCmd, close: function(){ fake.readyState = 3; if (CH.ws) try { CH.ws.close(); } catch(e){} } }; LV.ws = fake;
+    function fail(t){ if (LV.ws !== fake) return; LV.ws = null; LV.m = null; CH.ws = null; lvLog(t); if (LV.st) LV.st(); if (liveOn()){ clearTimeout(LV.retry); LV.retry = setTimeout(liveConnect, 3000); } }
+    lvLog('lecture des séquences de Chataigne (' + base + ')');
+    fetch('http://' + base + '/', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(tree){ if (LV.ws !== fake) return; CH.list = []; CH.seqs = {};
+      (function walk(n){ var c = n && n.CONTENTS; if (!c || typeof c !== 'object') return;
+        if (c.currentTime && c.isPlaying && c.play && n.FULL_PATH){ var q = { name: String(n.DESCRIPTION || n.FULL_PATH.split('/').pop()).slice(0, 120), path: String(n.FULL_PATH), play: !!chVal(c.isPlaying), t: +chVal(c.currentTime) || 0, len: +chVal(c.totalTime) || 0 }; CH.list.push(q); CH.seqs[q.path] = q; if (q.play) CH.cur = q.path; }
+        for (var k in c) walk(c[k]); })(tree);
+      lvLog(CH.list.length + ' séquence(s) : ' + CH.list.map(function(q){ return q.name; }).join(', '));
+      var ws; try { ws = new WebSocket('ws://' + base); } catch(e){ fail('WebSocket refusée'); return; } ws.binaryType = 'arraybuffer'; CH.ws = ws;
+      ws.onopen = function(){ if (LV.ws !== fake){ ws.close(); return; } fake.readyState = 1; lvLog('connecté à Chataigne');
+        CH.list.forEach(function(q){ ['isPlaying', 'currentTime', 'totalTime'].forEach(function(p){ ws.send(JSON.stringify({ COMMAND: 'LISTEN', DATA: [q.path + '/' + p, true] })); }); });
+        if (C && C.chOnGo) C.chOnGo(); chEmit(true); };
+      ws.onmessage = function(ev){ if (typeof ev.data === 'string') return; var L; try { L = oscParse(new Uint8Array(ev.data)); } catch(e){ return; }
+        L.forEach(function(m){ var i = m.a.lastIndexOf('/'), q = CH.seqs[m.a.slice(0, i)], p = m.a.slice(i + 1), v = m.v[0]; if (!q) return;
+          if (p === 'isPlaying'){ v = v === true || +v > 0; if (v && !q.play) CH.cur = q.path; q.play = v; chEmit(true); }
+          else if (p === 'currentTime'){ q.t = +v || 0; if (!CH.cur && q.t > 0) CH.cur = q.path; chEmit(false); }
+          else if (p === 'totalTime') q.len = +v || 0; }); };
+      ws.onclose = function(){ fail('déconnecté de Chataigne'); }; ws.onerror = function(){};
+    }).catch(function(){ fail('Chataigne non joignable sur ' + base); }); }
+  function chTxt(){ if (!LV.ws) return 'Chataigne non joignable sur le port ' + chPort() + ' (Fichier ▸ Préférences ▸ OSC Remote Control activé ? page ouverte sur le même ordinateur ?)'; if (LV.ws.readyState !== 1) return 'connexion…';
+    var m = LV.m; return CH.list.length + ' séquence' + (CH.list.length > 1 ? 's' : '') + (m ? ' · ' + (m.play ? '▶ ' : '⏸ ') + m.clip + ' · ' + mmss(m.pos) + (m.len ? ' / ' + mmss(m.len) : '') : ' · aucune en cours'); }
+  // Suivant (ou ▶ Lancer la perf en drag show) : la séquence du morceau part dans Chataigne
+  function cue(i){ if (!C || !chOn() || !LV.ws || LV.ws.readyState !== 1 || lsx('slp-ch-go') === '0') return; var r = C.ctx.sl[i] || [], q = chFor(r[0]);
+    if (!q){ if (r[0]) C.ctx.flash('🌰 Pas de séquence Chataigne pour « ' + r[0] + ' »'); return; } if (chPlay(q)) C.ctx.flash('🌰 ▶ ' + q.name, true); }
   function panel(){ var X = window.SLX; if (!X) return; var grp = X.group(), K = X.K;
     var o = el('div', { 'class': 'slp-pop' }, document.body), b = el('div', { 'class': 'slp-box' }, o);
     o.onclick = function(e){ if (e.target === o) o.remove(); };
@@ -164,9 +220,9 @@
     el('p', null, b, 'Le script « PlanFeu » tourne dans Live : la page reçoit la piste et le clip en cours (le numéro se choisit tout seul d\'après le titre), la position exacte, lecture / arrêt, le tempo et la forme d\'onde (WAV / AIFF). Le ▶ / ⏸ de la page commande Live. Installation : dézipper PlanFeu-Live.zip et copier le dossier PlanFeu dans Documents ▸ Ableton ▸ User Library ▸ Remote Scripts, redémarrer Live, puis Préférences ▸ Link, Tempo & MIDI ▸ Surface de contrôle ▸ PlanFeu (Entrée et Sortie : Aucun).');
     var zl = el('a', { href: 'https://github.com/Edrig/jack-jack-lighting-plot/raw/main/tools/live-remote/PlanFeu-Live.zip', download: '', style: 'display:inline-block;margin:0 0 8px' }, b); zl.textContent = '⬇ Télécharger le script PlanFeu pour Live (zip)';
     var vr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), vb = el('button', { type: 'button' }, vr), vst = el('div', { 'class': 'slp-log' }, b);
-    function vsd(){ vb.textContent = liveOn() ? 'Déconnecter Live' : 'Connecter Live'; vst.textContent = liveOn() ? liveTxt() : 'Liaison directe non utilisée.'; }
-    LV.st = function(){ if (vst.isConnected) vsd(); else if (C && C.lvShow) C.lvShow(); };
-    vb.onclick = function(){ if (liveOn()) liveOff(); else { lsx('slp-live', '1'); liveConnect(); } vsd(); }; vsd();
+    function vsd(){ var on = lsx('slp-live') === '1'; vb.textContent = on ? 'Déconnecter Live' : 'Connecter Live'; vst.textContent = on ? liveTxt() : 'Liaison directe non utilisée.'; if (window.__chsd) __chsd(); }
+    LV.st = function(){ if (vst.isConnected) vsd(); else if (C && C.lvShow) C.lvShow(); if (C && C.chOnGo && chOn()) C.chOnGo(); };
+    vb.onclick = function(){ var on = lsx('slp-live') === '1'; if (liveOn()) liveOff(); if (!on){ lsx('slp-live', '1'); liveConnect(); } vsd(); }; vsd();
     // debug : ce que Live envoie (dernier état brut, demandes et réceptions de forme d'onde, aperçu)
     var dbg = el('details', { style: 'margin-top:6px' }, b); el('summary', { style: 'cursor:pointer;font:12px var(--fn)' }, dbg, '🔍 Debug de la liaison Live');
     var dpre = el('pre', { 'class': 'slp-log', style: 'white-space:pre-wrap;max-height:220px;overflow:auto' }, dbg), dcv = el('canvas', { width: '600', height: '60', style: 'width:100%;height:60px;background:#111;border-radius:6px;margin-top:6px' }, dbg);
@@ -176,6 +232,17 @@
         dpre.textContent = 'Connexion : ' + (LV.ws ? (LV.ws.readyState === 1 ? 'ouverte' : 'en cours') : 'fermée') + '\nDernier état reçu :\n' + (LV.raw || '—') + '\n\nFichier du clip : ' + (m && m.path ? m.path : '—') + '\nLive dit forme d\'onde prête : ' + (m ? (m.peaks ? 'oui' : 'non') : '—') + (m && m.perr ? '\nRaison donnée par Live : ' + m.perr : '') + '\nForme d\'onde dans la page : ' + (pk ? pk.p.length + ' points, ' + pk.d.toFixed(1) + ' s' : 'non') + '\n\nJournal :\n' + (LV.log.join('\n') || '—');
         var g = dcv.getContext('2d'); g.clearRect(0, 0, 600, 60); if (pk){ g.fillStyle = '#E8B84A'; for (var x = 0; x < 600; x++){ var v = pk.p[Math.floor(x / 600 * pk.p.length)] || 0; g.fillRect(x, 30 - v * 28, 1, Math.max(1, v * 56)); } } else { g.fillStyle = '#777'; g.font = '12px monospace'; g.fillText('aucune forme d\'onde reçue', 10, 34); } }
       setTimeout(ddraw, 500); } ddraw();
+    el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🌰 Chataigne (séquences audio / vidéo)');
+    el('p', null, b, 'Chataigne joue la bande son ou la vidéo de chaque morceau (une séquence par morceau ou par perf, avec ses calques audio / vidéo). La page suit la séquence en cours (numéro, chrono, lecture / pause), et « Suivant » (ou « ▶ Lancer la perf » en drag show) lance la séquence du morceau. Le ▶ / ⏸ de la page commande Chataigne. Dans Chataigne : Fichier ▸ Préférences ▸ OSC Remote Control activé (port 42000). Nomme chaque séquence avec le titre du morceau (ex. « Velvet - Toxic »). La page doit être ouverte sur l\'ordinateur où tourne Chataigne ; les autres appareils suivent par la synchro 🔗.');
+    var cr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), cbn = el('button', { type: 'button' }, cr), cpl = el('label', { style: 'font:12px var(--fn)' }, cr, 'port '), cpt = el('input', { type: 'number', min: '1', max: '65535', value: String(chPort()), style: 'width:78px' }, cpl);
+    var cgl = el('label', { style: 'display:flex;gap:6px;align-items:center;font:13px var(--fn);margin:6px 0' }, b), cgo = el('input', { type: 'checkbox' }, cgl); cgo.checked = lsx('slp-ch-go') !== '0'; cgl.appendChild(document.createTextNode('« Suivant » / « Lancer la perf » démarre la séquence du morceau'));
+    cgo.onchange = function(){ lsx('slp-ch-go', cgo.checked ? null : '0'); };
+    var cst = el('div', { 'class': 'slp-log' }, b), cmp = el('div', { 'class': 'slp-log', style: 'white-space:pre-wrap' }, b);
+    function csd(){ if (!cst.isConnected){ window.__chsd = null; return; } cbn.textContent = chOn() ? 'Déconnecter Chataigne' : 'Connecter Chataigne'; cst.textContent = chOn() ? chTxt() : 'Chataigne non utilisé.';
+      cmp.textContent = chOn() && CH.list.length ? songs().map(function(r, i){ var q = chFor(r[0]); return (q ? '✓ ' : '✗ ') + (i + 1) + '. ' + r[0] + ' → ' + (q ? q.name : 'pas de séquence à ce nom'); }).join('\n') : ''; }
+    window.__chsd = csd;
+    cpt.onchange = function(){ var p = +cpt.value; lsx('slp-ch-port', p > 0 && p < 65536 && p !== 42000 ? String(p) : null); if (chOn()){ liveOff(); lsx('slp-live', 'ch'); liveConnect(); } csd(); };
+    cbn.onclick = function(){ var on = chOn(); if (liveOn()) liveOff(); if (!on){ lsx('slp-live', 'ch'); liveConnect(); } vsd(); csd(); }; csd();
     el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🔗 Ableton Link (start / stop / pause / timing)');
     el('p', null, b, 'Le chrono du morceau suit Ableton : Start = le chrono tourne, calé sur les temps de Link ; Stop = pause ; ⏮ = retour à 0:00. Le morceau se choisit dans la page (Suivant). Sur le PC régie : pip install aalink websockets, puis lancer link-bridge.py (dossier tools du site). Dans Ableton : Préférences ▸ Link, Tempo & MIDI ▸ Link et Start Stop Sync activés.');
     var lr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), lb = el('button', { type: 'button' }, lr), ls = el('select', null, lr);
@@ -219,7 +286,7 @@
     pl.onclick = function(){ if (extOn()){ var playing = livePlaying(), ok = false;
         if (C.lv) ok = liveSend({ cmd: playing ? 'stop' : 'continue' });
         if (!ok && C.lk && LK.ws && LK.ws.readyState === 1){ try { LK.ws.send(JSON.stringify({ k: 'cmd', play: !playing })); ok = true; } catch(e){} }
-        if (!ok) ok = remote(!playing); if (ok){ C.rp = !playing; upd(); } ctx.flash(ok ? (playing ? '⏹ Stop envoyé à Live' : '▶ Play envoyé à Live') : 'Télécommande non réglée : 🎵 Audio / Ableton ▸ sortie MIDI'); return; }
+        if (!ok) ok = remote(!playing); if (ok){ C.rp = !playing; upd(); } ctx.flash(ok ? (playing ? '⏹ Stop envoyé à ' + SRC() : '▶ Play envoyé à ' + SRC()) : 'Télécommande non réglée : 🎵 Audio / Ableton ▸ sortie MIDI'); return; }
       if (!C.has) return; gain(); if (C.ac && C.ac.state === 'suspended') C.ac.resume(); if (C.fd && !a.paused){ a.pause(); ctx.send(); return; } if (a.paused){ C.ext = false; if (!ctx.started()) ctx.setClock(Date.now() - a.currentTime * 1000); a.play().then(function(){ sync(); ctx.send(); }, function(){}); } else { a.pause(); ctx.send(); } };
     rw.onclick = function(){ C.el = 0; if (C.fadeStop) C.fadeStop(); C.foDone = false; if (C.lk && ctx.started()) ctx.setClock(Date.now()); a.currentTime = 0; jumped(); sync(); ctx.send(); }; bk.onclick = function(){ a.currentTime = Math.max(0, a.currentTime - 10); jumped(); sync(); ctx.send(); }; fw.onclick = function(){ a.currentTime = Math.min(a.duration || 1e9, a.currentTime + 10); jumped(); sync(); ctx.send(); };
     // saut dans le morceau : les repères déjà passés ne se déclenchent pas tous d'un coup
@@ -288,11 +355,12 @@
     function lvCast(m, now){ if (!ctx.send) return; C.lbpos = C.lpos; C.lbt = now; C.lbclip = m.clip || m.track; var ph = m.path ? hsh(m.path) : '';
       ctx.send({ lv: { play: !!m.play, pos: Math.round((C.lpos || 0) * 10) / 10, clip: String(m.clip || m.track || '').slice(0, 60), ph: ph } });
       var pk = m.path && LV.pk[m.path]; if (pk && ph && ctx.sendRaw && !(C.lbsent || {})[ph]){ (C.lbsent = C.lbsent || {})[ph] = 1; ctx.sendRaw({ k: 'lvpk', ph: ph, du: pk.d || 0, q: pkPack(pk.p) }); } }
+    C.chOnGo = function(){ if (C) C.chWant = chFor((ctx.sl[ctx.idx()] || [])[0]); };
     if (liveOn()){ C.lv = true; liveConnect(); }
     onGo(ctx.idx(), true); }
   function show(){ if (!C) return; C.bar.style.display = C.has || C.midi || C.lk || C.lv || C.rlv ? '' : 'none'; C.wv.style.display = (C.has && C.pk) || C.lpk ? '' : 'none'; Array.prototype.forEach.call(C.bar.querySelectorAll('button'), function(b, k){ b.style.display = C.has || ((C.lk || C.midi) && (k === 0 || k === 2)) || (C.lv && k === 2) ? '' : 'none'; }); C.fs.style.display = C.has ? '' : 'none'; if (C.upd) C.upd();
-    C.st.innerHTML = ''; if (C.has) el('span', null, C.st, '🎵 ' + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi') + (CK.bpm ? ' · ' + CK.bpm.toFixed(1) + ' BPM' : '')); if (C.lk) el('span', { 'class': 'm' }, C.st, ' · 🔗 Link ' + linkTxt()); if (C.lv) el('span', { 'class': 'm' }, C.st, ' · 🎚 Live ' + liveTxt()); if (C.rlv && !C.lv) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎚 Live (autre appareil) ' + (C.rlv.play ? '▶ ' : '⏸ ') + C.rlv.clip); }
-  function onGo(i, force){ if (!C || (C.i === i && !force)) return; C.i = i; C.el = 0; var a = C.a, ctx = C.ctx, r = ctx.sl[i] || [], auto = C.auto; C.auto = false; if (C.fadeStop) C.fadeStop(); a.pause(); if (C.foLoad) C.foLoad(); if (C.url){ URL.revokeObjectURL(C.url); C.url = null; } C.has = false; C.name = ''; C.pk = null; show();
+    C.st.innerHTML = ''; if (C.has) el('span', null, C.st, '🎵 ' + C.name); if (C.midi) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎛 Ableton : ' + lsx('slp-midi') + (CK.bpm ? ' · ' + CK.bpm.toFixed(1) + ' BPM' : '')); if (C.lk) el('span', { 'class': 'm' }, C.st, ' · 🔗 Link ' + linkTxt()); if (C.lv) el('span', { 'class': 'm' }, C.st, (chOn() ? ' · 🌰 Chataigne ' : ' · 🎚 Live ') + liveTxt()); if (C.rlv && !C.lv) el('span', { 'class': 'm' }, C.st, (C.has ? ' · ' : '') + '🎚 Live (autre appareil) ' + (C.rlv.play ? '▶ ' : '⏸ ') + C.rlv.clip); }
+  function onGo(i, force){ if (C && chOn()) C.chWant = chFor((C.ctx.sl[i] || [])[0]); if (!C || (C.i === i && !force)) return; C.i = i; C.el = 0; var a = C.a, ctx = C.ctx, r = ctx.sl[i] || [], auto = C.auto; C.auto = false; if (C.fadeStop) C.fadeStop(); a.pause(); if (C.foLoad) C.foLoad(); if (C.url){ URL.revokeObjectURL(C.url); C.url = null; } C.has = false; C.name = ''; C.pk = null; show();
     if (!r[0] || !window.SLX) return; var want = i;
     get(key(SLX.K, SLX.group(), r[0])).then(function(v){ if (!C || ctx.idx() !== want || !v) return; C.url = URL.createObjectURL(v.blob); a.src = C.url; a.currentTime = 0; C.has = true; C.name = v.name; show(); var kk = key(SLX.K, SLX.group(), r[0]) + '|' + v.at; peaks(kk, v.blob).then(function(pk){ if (C && ctx.idx() === want){ C.pk = pk; show(); } }, function(){});
       if (auto && !(C.extOn && C.extOn())){ a.play().then(function(){ ctx.setClock(Date.now() - a.currentTime * 1000); ctx.send(); }, function(){}); } }); }
@@ -338,7 +406,7 @@
   function audioState(){ return C && C.a ? { has: !!C.has, t: C.a.currentTime || 0, play: !!(C.has && !C.a.paused), lv: !!(liveOn() && LV.ws && LV.ws.readyState === 1 && LV.m && LV.m.play) } : null; }
   function resume(t, play){ var n = 0; (function w(){ if (!C || n++ > 60) return; if (!C.has || !(C.a.readyState >= 1)){ setTimeout(w, 100); return; }
       try { C.a.currentTime = Math.max(0, +t || 0); } catch(e){} if (play){ var pr = C.a.play(); if (pr && pr.catch) pr.catch(function(){ if (C && C.ctx && C.ctx.flash) C.ctx.flash('▶ Touchez lecture pour reprendre la piste'); }); } })(); }
-  window.SLP = { audioState: audioState, resume: resume, foAll: foAll, foPut: foPut, foReload: function(){ if (C && C.foLoad) C.foLoad(); }, demoFill: demoFill, remote: remote, hello: function(){ if (C && C.lv && C.lvHello) setTimeout(C.lvHello, 300); }, remotePk: remotePk, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
+  window.SLP = { cue: cue, audioState: audioState, resume: resume, foAll: foAll, foPut: foPut, foReload: function(){ if (C && C.foLoad) C.foLoad(); }, demoFill: demoFill, remote: remote, hello: function(){ if (C && C.lv && C.lvHello) setTimeout(C.lvHello, 300); }, remotePk: remotePk, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
   document.addEventListener('DOMContentLoaded', function(){ var d = document.getElementById('d-play'); if (!d) return;
-    var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio (lecture en mode concert) et synchro Ableton Live' }); b.textContent = '🎵 Audio / Ableton'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
+    var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio (lecture en mode concert) et synchro Ableton Live' }); b.textContent = '🎵 Audio / Ableton / Chataigne'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
 })();

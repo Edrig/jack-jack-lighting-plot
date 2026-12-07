@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr ws://127.0.0.1:20809 ws://127.0.0.1:20810 data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
-<script src="demo.js?v=2612072121"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr ws://127.0.0.1:20809 ws://127.0.0.1:20810 http://127.0.0.1:* ws://127.0.0.1:* data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="demo.js?v=2612080006"></script>
 <script>try{if(!(sessionStorage.getItem('demo-mode')==='1'||/[?&]visite\b/.test(location.search)||(localStorage.getItem('regie-ok')==='1'||(localStorage.getItem('regie-ok')==='tt'&&/[?&]k=ttz/.test(location.search)))))document.documentElement.classList.add('visitor');}catch(e){}</script><style>.visitor #stock,.visitor #carte,.visitor #liste,.visitor #types,.visitor #consignes,.visitor #route,.visitor #changements,.visitor #soiree,.visitor .lp-pal,.visitor #pltools,.visitor #plToggle,.visitor #ficheBtn,.visitor #plShare,.visitor #shareBtn,.visitor #geBtn,.visitor .cl-pan,.visitor .lib-pan,.visitor .son-tg,.visitor .nav a[href="#stock"],.visitor .nav a[href="#carte"],.visitor .nav a[href="#liste"],.visitor .nav a[href="#types"],.visitor .nav a[href="#consignes"],.visitor .nav a[href="#route"],.visitor .nav a[href="#changements"],.visitor .nav a[href="#son"],.visitor footer a[href="son.html"]{display:none!important}.bar details.more{position:relative}.bar details.more>summary{list-style:none;cursor:pointer;font:inherit;padding:6px 12px;border:1px solid var(--rule,#ccc);border-radius:4px;background:var(--paper,#fff);user-select:none}.bar details.more>summary::-webkit-details-marker{display:none}.bar details.more>summary::before,.bar details.more>summary::after{content:none!important;display:none!important}
 .bar .more-m{position:absolute;right:0;top:calc(100% + 4px);z-index:50;display:flex;flex-direction:column;gap:2px;min-width:210px;padding:6px;background:var(--paper,#fff);border:1px solid var(--rule,#ccc);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}.bar .more-m button{text-align:left;width:100%}
 .pop.drop>div{outline:3px dashed var(--gold,#B8860B);outline-offset:4px}
@@ -19,7 +19,7 @@ body.drag #b-add,body.drag #d-add{font-size:0}body.drag #b-add::after,body.drag 
 .dragsw{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font:12px var(--fn);color:var(--ink-mid);cursor:pointer}.dragsw input{width:auto}
 #sc .arm{color:#f0b44c}
 </style>
-<script src="regie.js?v=2612072121"></script>
+<script src="regie.js?v=2612080006"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -204,7 +204,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   #print .tags{font:9pt var(--fn);margin:0 0 3mm}#print .tr{font:8pt var(--fn);color:#555}
 }
 </style>
-<link rel="stylesheet" href="ui.css?v=2612072121">
+<link rel="stylesheet" href="ui.css?v=2612080006">
 </head>
 <body>
 <header>
@@ -242,8 +242,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="config.js?v=2612072121"></script>
-<script src="consignes.js?v=2612072121"></script>
+<script src="config.js?v=2612080006"></script>
+<script src="consignes.js?v=2612080006"></script>
 <script>
 (function(){
   'use strict';
@@ -719,9 +719,9 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     var np = el('div', { 'class': 'np' }, o); np.textContent = GN; np.hidden = !!sl.length;
     var al = el('div', { 'class': 'al', title: 'Toucher pour masquer' }, o); al.hidden = true; al.addEventListener('click', function(e){ if (e.target === al) al.hidden = true; });
     var cur = el('div', { 'class': 'cur' }, o), nxt = el('div', { 'class': 'nxt' }, o), ft = el('div', { 'class': 'ft' }, o), pv = el('button', { type: 'button' }, ft), nx = el('button', { type: 'button', 'class': 'go' }, ft);
-    pv.innerHTML = '◀<small>Précédent</small>'; pv.onclick = function(){ if (DRAG() && ORD){ var k = ordPos(); if (k > 0) ordGo(k - 1); return; } go(SCI - 1); }; nx.onclick = function(){ if (!SC.t0){ SC.t0 = Date.now(); SC.warn = false; SC.s0 = 0; if (DRAG() && ORD){ var k0 = ordPos(); ordGo(k0 < 0 ? 0 : k0); return; } go(SCI); return; }
+    pv.innerHTML = '◀<small>Précédent</small>'; pv.onclick = function(){ if (DRAG() && ORD){ var k = ordPos(); if (k > 0) ordGo(k - 1); return; } go(SCI - 1); }; nx.onclick = function(){ if (!SC.t0){ SC.t0 = Date.now(); SC.warn = false; SC.s0 = 0; if (DRAG() && ORD){ var k0 = ordPos(); ordGo(k0 < 0 ? 0 : k0); return; } go(SCI); if (!DRAG()) cue(); return; }
       if (DRAG()){ if (SC.arm){ launch(); return; } if (ORD){ ordGo(ordPos() + 1); return; } if (SCI >= sl.length - 1){ if (nextGrp()){ close(); load(CUR + 1); render(); $('#d-play').click(); setTimeout(function(){ var b = document.querySelector('#sc .ft .go'); if (b && !SC.t0) b.click(); }, 150); } return; } }
-      go(SCI + 1); };
+      go(SCI + 1); if (!DRAG()) cue(); };
     if (!sl.length){ ft.style.display = cur.style.display = nxt.style.display = 'none'; np.hidden = false; }
     var st = slot(), beat = null;
     if (window.SLP) SLP.mount({ o: o, hd: hd, sl: sl, follow: function(){ return SY.code && SY.mode === 'follow'; }, ev: function(r){ return events(r); }, col: function(t){ return evCol(t || 'Repère'); }, idx: function(){ return SCI; }, clock: function(){ return SC.t0 ? SC.s0 : 0; }, seek: function(sec){ SC.done = {}; var last = null; events(sl[SCI] || []).forEach(function(e){ if (e[0] < sec){ SC.done[e[0]] = 1; last = e; } });
@@ -750,7 +750,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     function ordNext(){ if (!DRAG() || !ORD) return; var k = ordPos(), n = ORD[k + 1]; if (k >= 0) ordSave(k); pos.textContent = (k + 1) + ' / ' + ORD.length + ' du show';
       card(nxt, n ? grpSl(n.gi)[n.i] : null, n ? n.i : 0, false); if (!n){ var t = nxt.querySelector('.t'); if (t) t.textContent = 'Fin du show'; }
       else if (n.gi !== CUR){ var a = document.createElement('div'); a.className = 'a'; a.style.color = '#f0b44c'; a.textContent = '↪ ' + n.g; nxt.insertBefore(a, nxt.firstChild); } }
-    function launch(){ SC.s0 = Date.now(); SC.arm = false; SC.done = {}; try { var P = played(), id = grpName() + '|' + ((sl[SCI] || [])[0] || 'perf ' + (SCI + 1)); if (P.indexOf(id) < 0) P.push(id); W('sc-played:' + K, { at: Date.now(), L: P }); } catch(e){} scSave(); sySend({ k: 'state', g: grpName(), gi: CUR, i: SCI, t0: SC.t0 || Date.now(), s0: SC.s0 }); dragBtn(); tick(); }
+    function cue(){ if (window.SLP && SLP.cue) SLP.cue(SCI); }   // Chataigne : la séquence du morceau démarre
+    function launch(){ cue(); SC.s0 = Date.now(); SC.arm = false; SC.done = {}; try { var P = played(), id = grpName() + '|' + ((sl[SCI] || [])[0] || 'perf ' + (SCI + 1)); if (P.indexOf(id) < 0) P.push(id); W('sc-played:' + K, { at: Date.now(), L: P }); } catch(e){} scSave(); sySend({ k: 'state', g: grpName(), gi: CUR, i: SCI, t0: SC.t0 || Date.now(), s0: SC.s0 }); dragBtn(); tick(); }
     function nextGrp(){ return SO && CUR < SO.groups.length - 1 ? SO.groups[CUR + 1] : null; }
     function dragBtn(){ if (!DRAG() || !SC.t0) return; var ng = nextGrp();
       if (SC.arm){ nx.disabled = false; nx.innerHTML = '▶ Lancer la perf<small>' + esc((sl[SCI] || [])[0] || '') + '</small>'; }
@@ -922,9 +923,9 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     try { var q0 = new URLSearchParams(location.search); q0.delete('play'); history.replaceState(null, '', location.pathname + (q0.toString() ? '?' + q0 : '') + location.hash); } catch(e){} }
 })();
 </script>
-<script src="player.js?v=2612072121"></script>
-<script src="ecoute.js?v=2612072121"></script>
-<script src="ui.js?v=2612072121"></script>
-<script src="tour.js?v=2612072121"></script>
+<script src="player.js?v=2612080006"></script>
+<script src="ecoute.js?v=2612080006"></script>
+<script src="ui.js?v=2612080006"></script>
+<script src="tour.js?v=2612080006"></script>
 </body>
 </html>
