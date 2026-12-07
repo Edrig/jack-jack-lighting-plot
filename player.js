@@ -158,6 +158,26 @@
   function chAddFiles(F){ return F.reduce(function(pr, file){ return pr.then(function(){ var f = file.name.toLowerCase();
       return peaks('chf:' + f + '|' + file.size, file).then(function(pk){ pkSave('chf:' + f, { p: Array.prototype.slice.call(pk.p), d: pk.d }); delete LV.pk['chf:' + f]; }, function(){ lvLog('forme d\'onde impossible : ' + file.name); }); }); }, Promise.resolve())
       .then(function(){ CH.list.forEach(chPkBuild); var q = chCurSeq(); if (q && C && C.lvPk) C.lvPk('ch:' + q.path); chEmit(true); }); }
+  /* dossier du show : choisi une fois (📁), la page y retrouve les fichiers des séquences par leur nom et calcule les formes d'onde toute seule.
+     L'accès au dossier est gardé (IndexedDB) ; Chrome peut le garder « à chaque visite », sinon un clic « Autoriser » par session. */
+  var CHD = { h: null, idx: null, busy: false, perm: '', n: 0 };
+  function chDirLoad(){ if (CHD.h || !window.showDirectoryPicker) return Promise.resolve(CHD.h); return tx('readonly', function(st){ return st.get('ch-dir'); }).then(function(h){ CHD.h = h || null; return CHD.h; }, function(){ return null; }); }
+  function chDirPerm(ask){ if (!CHD.h) return Promise.resolve('none'); var o = { mode: 'read' }; return (ask ? CHD.h.requestPermission(o) : CHD.h.queryPermission(o)).then(function(p){ CHD.perm = p; return p; }, function(){ CHD.perm = 'prompt'; return 'prompt'; }); }
+  function chDirPick(){ return window.showDirectoryPicker({ id: 'chataigne-show', mode: 'read' }).then(function(h){ CHD.h = h; CHD.idx = null; CHD.perm = 'granted'; return tx('readwrite', function(st){ return st.put(h, 'ch-dir'); }).catch(function(){}); }).then(function(){ return chDirScan(false); }); }
+  // index nom de fichier → fichier, sous-dossiers compris (4 niveaux, 5000 entrées au plus)
+  function chDirIndex(){ if (CHD.idx) return Promise.resolve(CHD.idx); var idx = {}, n = 0;
+    function walk(dir, depth){ var it = dir.values(); function next(){ if (n > 5000) return Promise.resolve(); return it.next().then(function(r){ if (r.done) return; var e = r.value; n++;
+        if (e.kind === 'file'){ var k = e.name.toLowerCase(); if (!idx[k]) idx[k] = e; return next(); } return (depth < 4 ? walk(e, depth + 1) : Promise.resolve()).then(next); }); } return next(); }
+    return walk(CHD.h, 0).then(function(){ CHD.idx = idx; CHD.n = n; return idx; }); }
+  function chDirScan(ask){ if (CHD.busy) return Promise.resolve(); return chDirLoad().then(function(){ return chDirPerm(ask); }).then(function(p){ if (p !== 'granted' || !CH.list.length) return;
+      CHD.busy = true; if (window.__chsd) __chsd();
+      return chDirIndex().then(function(idx){ var want = {}; CH.list.forEach(function(q){ q.clips.forEach(function(x){ if (idx[x.f]) want[x.f] = idx[x.f]; }); });
+        return Object.keys(want).reduce(function(pr, k){ return pr.then(function(){ return want[k].getFile().then(function(file){ var sig = file.size + '|' + file.lastModified;
+            if (chPkFile(k) && lsx('slp-pkm:chf:' + k) === sig) return;   // déjà calculée pour ce fichier
+            if (file.size > 600e6){ lvLog('trop gros pour la forme d\'onde : ' + file.name); return; }
+            return peaks('chf:' + k + '|' + sig, file).then(function(pk){ pkSave('chf:' + k, { p: Array.prototype.slice.call(pk.p), d: pk.d }); delete LV.pk['chf:' + k]; lsx('slp-pkm:chf:' + k, sig); }, function(){ lvLog('forme d\'onde impossible : ' + file.name); }); }, function(){}); }); }, Promise.resolve()); })
+        .then(function(){ CH.list.forEach(chPkBuild); var q = chCurSeq(); if (q && C && C.lvPk) C.lvPk('ch:' + q.path); chEmit(true); }); })
+    .then(function(){ CHD.busy = false; if (window.__chsd) __chsd(); }, function(){ CHD.busy = false; if (window.__chsd) __chsd(); }); }
   function chMissing(){ var o = {}; CH.list.forEach(function(q){ q.clips.forEach(function(x){ if (!chPkFile(x.f)) o[x.name] = 1; }); }); return Object.keys(o); }
   function chEmit(force){ var now = Date.now(); if (!force && now - CH.at < 150) return; CH.at = now; var q = chCurSeq(); if (!q){ LV.m = null; if (LV.st) LV.st(); return; }
     var m = { play: !!q.play, tempo: 120, beat: 0, track: '', clip: q.name, warp: false, pos: q.t, len: q.len, path: LV.pk['ch:' + q.path] ? 'ch:' + q.path : '', peaks: false, perr: '' }; LV.m = m; LV.raw = JSON.stringify(m); if (LV.h) LV.h(m); if (LV.st) LV.st(); }
@@ -169,6 +189,7 @@
         if (c.currentTime && c.isPlaying && c.play && n.FULL_PATH){ var q = { name: String(n.DESCRIPTION || n.FULL_PATH.split('/').pop()).slice(0, 120), path: String(n.FULL_PATH), play: !!chVal(c.isPlaying), t: +chVal(c.currentTime) || 0, len: +chVal(c.totalTime) || 0 }; q.clips = chClips(n); CH.list.push(q); CH.seqs[q.path] = q; if (q.play) CH.cur = q.path; chPkBuild(q); }
         for (var k in c) walk(c[k]); })(tree);
       lvLog(CH.list.length + ' séquence(s) : ' + CH.list.map(function(q){ return q.name; }).join(', '));
+      CHD.idx = null; chDirScan(false);   // formes d'onde depuis le dossier du show, si l'accès est déjà donné
       var ws; try { ws = new WebSocket('ws://' + base); } catch(e){ fail('WebSocket refusée'); return; } ws.binaryType = 'arraybuffer'; CH.ws = ws;
       ws.onopen = function(){ if (LV.ws !== fake){ ws.close(); return; } fake.readyState = 1; lvLog('connecté à Chataigne');
         CH.list.forEach(function(q){ ['isPlaying', 'currentTime', 'totalTime'].forEach(function(p){ ws.send(JSON.stringify({ COMMAND: 'LISTEN', DATA: [q.path + '/' + p, true] })); }); });
@@ -250,16 +271,21 @@
         var g = dcv.getContext('2d'); g.clearRect(0, 0, 600, 60); if (pk){ g.fillStyle = '#E8B84A'; for (var x = 0; x < 600; x++){ var v = pk.p[Math.floor(x / 600 * pk.p.length)] || 0; g.fillRect(x, 30 - v * 28, 1, Math.max(1, v * 56)); } } else { g.fillStyle = '#777'; g.font = '12px monospace'; g.fillText('aucune forme d\'onde reçue', 10, 34); } }
       setTimeout(ddraw, 500); } ddraw();
     el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🌰 Chataigne (séquences audio / vidéo)');
-    el('p', null, b, 'Chataigne joue la bande son ou la vidéo de chaque morceau (une séquence par morceau ou par perf, avec ses calques audio / vidéo). La page suit la séquence en cours (numéro, chrono, lecture / pause), et « Suivant » (ou « ▶ Lancer la perf » en drag show) lance la séquence du morceau. Le ▶ / ⏸ de la page commande Chataigne. Dans Chataigne : Fichier ▸ Préférences ▸ OSC Remote Control activé (port 42000). Nomme chaque séquence avec le titre du morceau (ex. « Velvet - Toxic »). La page doit être ouverte sur l\'ordinateur où tourne Chataigne ; les autres appareils suivent par la synchro 🔗.');
+    el('p', null, b, 'Chataigne joue la bande son ou la vidéo de chaque morceau (une séquence par morceau ou par perf, avec ses calques audio / vidéo). La page suit la séquence en cours (numéro, chrono, lecture / pause), et « Suivant » (ou « ▶ Lancer la perf » en drag show) lance la séquence du morceau. Le ▶ / ⏸ de la page commande Chataigne. Dans Chataigne : Fichier ▸ Préférences ▸ OSC Remote Control activé (port 42000). Nomme chaque séquence avec le titre du morceau (ex. « Velvet - Toxic »). Pour la forme d\'onde : 📁 choisis une fois le dossier des fichiers du show. La page doit être ouverte sur l\'ordinateur où tourne Chataigne ; les autres appareils suivent par la synchro 🔗.');
     var cr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), cbn = el('button', { type: 'button' }, cr), cpl = el('label', { style: 'font:12px var(--fn)' }, cr, 'port '), cpt = el('input', { type: 'number', min: '1', max: '65535', value: String(chPort()), style: 'width:78px' }, cpl);
     var cgl = el('label', { style: 'display:flex;gap:6px;align-items:center;font:13px var(--fn);margin:6px 0' }, b), cgo = el('input', { type: 'checkbox' }, cgl); cgo.checked = lsx('slp-ch-go') !== '0'; cgl.appendChild(document.createTextNode('« Suivant » / « Lancer la perf » démarre la séquence du morceau'));
     cgo.onchange = function(){ lsx('slp-ch-go', cgo.checked ? null : '0'); };
-    var cfl = el('label', { style: 'display:inline-block;cursor:pointer;font:13px var(--fn);border:1px solid var(--rule,#ccc);border-radius:6px;padding:6px 10px;margin:2px 0 6px' }, b, '📎 Fichiers des séquences (forme d\'onde)'), cfi = el('input', { type: 'file', accept: 'audio/*,video/*', multiple: '', hidden: '' }, cfl);
+    var cdr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0' }, b), cdb = el('button', { type: 'button', title: 'Le dossier où sont les fichiers audio / vidéo des séquences : la page y retrouve chaque fichier par son nom et calcule les formes d\'onde' }, cdr, '📁 Dossier du show'), cda = el('button', { type: 'button', hidden: '' }, cdr, 'Autoriser le dossier'), cds = el('span', { style: 'font:12px var(--fn)' }, cdr);
+    if (!window.showDirectoryPicker){ cdb.disabled = true; cds.textContent = 'Dossier : Chrome ou Edge sur ordinateur.'; }
+    cdb.onclick = function(){ chDirPick().then(csd, function(){}); }; cda.onclick = function(){ chDirScan(true).then(csd); };
+    function cdd(){ if (!window.showDirectoryPicker) return; chDirLoad().then(function(){ return chDirPerm(false); }).then(function(p){ cda.hidden = !(CHD.h && p !== 'granted'); if (CHD.h) cda.textContent = 'Autoriser « ' + CHD.h.name + ' »';
+        cds.textContent = !CHD.h ? 'aucun dossier choisi' : CHD.busy ? '📁 ' + CHD.h.name + ' · calcul des formes d\'onde…' : p === 'granted' ? '📁 ' + CHD.h.name + (CHD.idx ? ' · ' + CHD.n + ' fichiers' : '') : '📁 ' + CHD.h.name + ' · accès à redonner (un clic)'; }); }
+    var cfl = el('label', { style: 'display:inline-block;cursor:pointer;font:13px var(--fn);border:1px solid var(--rule,#ccc);border-radius:6px;padding:6px 10px;margin:2px 0 6px' }, b, '📎 ou fichiers un par un'), cfi = el('input', { type: 'file', accept: 'audio/*,video/*', multiple: '', hidden: '' }, cfl);
     cfl.title = 'Les mêmes fichiers audio (ou vidéo) que dans les séquences de Chataigne. Seule la forme d\'onde est gardée sur cet appareil.';
     cfi.onchange = function(){ var F = Array.prototype.slice.call(cfi.files); cfi.value = ''; if (!F.length) return; cst.textContent = 'Calcul des formes d\'onde…'; chAddFiles(F).then(csd); };
     var cst = el('div', { 'class': 'slp-log' }, b), cmp = el('div', { 'class': 'slp-log', style: 'white-space:pre-wrap' }, b);
-    function csd(){ if (!cst.isConnected){ window.__chsd = null; return; } cbn.textContent = chOn() ? 'Déconnecter Chataigne' : 'Connecter Chataigne'; cst.textContent = chOn() ? chTxt() : 'Chataigne non utilisé.';
-      cmp.textContent = chOn() && CH.list.length ? songs().map(function(r, i){ var q = chFor(r[0]); return (q ? '✓ ' : '✗ ') + (i + 1) + '. ' + r[0] + ' → ' + (q ? q.name + (LV.pk['ch:' + q.path] ? ' 〰' : '') : 'pas de séquence à ce nom'); }).join('\n') + (function(){ var mi = chMissing(); return mi.length ? '\n\nForme d\'onde : ajoute avec 📎 ' + mi.slice(0, 8).join(', ') + (mi.length > 8 ? '…' : '') : '\n\n〰 Formes d\'onde prêtes'; })() : ''; }
+    function csd(){ if (!cst.isConnected){ window.__chsd = null; return; } cdd(); cbn.textContent = chOn() ? 'Déconnecter Chataigne' : 'Connecter Chataigne'; cst.textContent = chOn() ? chTxt() : 'Chataigne non utilisé.';
+      cmp.textContent = chOn() && CH.list.length ? songs().map(function(r, i){ var q = chFor(r[0]); return (q ? '✓ ' : '✗ ') + (i + 1) + '. ' + r[0] + ' → ' + (q ? q.name + (LV.pk['ch:' + q.path] ? ' 〰' : '') : 'pas de séquence à ce nom'); }).join('\n') + (function(){ var mi = chMissing(); return mi.length ? '\n\nForme d\'onde : introuvable' + (CHD.h ? ' dans le dossier' : ' (choisis le 📁 dossier du show)') + ' : ' + mi.slice(0, 8).join(', ') + (mi.length > 8 ? '…' : '') : '\n\n〰 Formes d\'onde prêtes'; })() : ''; }
     window.__chsd = csd;
     cpt.onchange = function(){ var p = +cpt.value; lsx('slp-ch-port', p > 0 && p < 65536 && p !== 42000 ? String(p) : null); if (chOn()){ liveOff(); lsx('slp-live', 'ch'); liveConnect(); } csd(); };
     cbn.onclick = function(){ var on = chOn(); if (liveOn()) liveOff(); if (!on){ lsx('slp-live', 'ch'); liveConnect(); } vsd(); csd(); }; csd();

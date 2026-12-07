@@ -15,7 +15,7 @@ Sur l'ordinateur où tourne Chataigne, dans Chrome ou Edge : **Setlist ▸ 🎵 
 - La liste « ✓ / ✗ » montre quelle séquence va avec quel morceau.
 - Mode concert : « Top départ » et « Suivant » lancent la séquence du morceau ; en drag show, c'est « ▶ Lancer la perf » (« Perf suivante » met seulement en attente). La case « Suivant / Lancer la perf démarre la séquence » coupe ce comportement.
 - Le ▶ / ⏸ de la page met Chataigne en lecture / pause.
-- **Forme d'onde** : « 📎 Fichiers des séquences » dans le panneau, choisis les mêmes fichiers audio (ou vidéo) que dans Chataigne. La page les reconnaît par leur nom et les place au bon endroit de chaque séquence. Le panneau dit lesquels manquent ; 〰 = forme d'onde prête. Le curseur et la position « 1:23 / 3:00 » suivent la lecture de Chataigne.
+- **Forme d'onde** : « 📁 Dossier du show » dans le panneau, choisis une fois le dossier où sont les fichiers audio / vidéo des séquences. La page y retrouve chaque fichier par son nom (sous-dossiers compris) et place sa forme d'onde au bon endroit de chaque séquence. Si le navigateur redemande l'accès, un clic sur « Autoriser » suffit (Chrome propose aussi « Autoriser à chaque visite »). Sinon, « 📎 ou fichiers un par un ». 〰 = forme d'onde prête ; le panneau liste les fichiers introuvables. Le curseur et la position « 1:23 / 3:00 » suivent la lecture de Chataigne.
 - Une séquence lancée depuis Chataigne fait passer la page sur son morceau, et le chrono suit la position de la séquence.
 - Les autres appareils (régie lumière, son) suivent via la synchro 🔗 de la setlist.
 

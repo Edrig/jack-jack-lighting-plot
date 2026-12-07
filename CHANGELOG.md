@@ -4,6 +4,10 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Chataigne : formes d'onde sans importer les fichiers
+- « 📁 Dossier du show » dans le panneau Chataigne : on choisit une fois le dossier des fichiers audio / vidéo. La page y retrouve chaque fichier des séquences par son nom (sous-dossiers compris) et calcule les formes d'onde toute seule, y compris pour les séquences ajoutées plus tard (à la reconnexion). Un fichier modifié est recalculé.
+- L'accès au dossier est gardé sur l'appareil. Si le navigateur le redemande, un bouton « Autoriser « dossier » » suffit. Chrome ou Edge sur ordinateur. Le 📎 fichier par fichier reste possible.
+
 ### Liaison Chataigne (séquences audio / vidéo)
 - Setlist ▸ 🎵 Audio / Ableton / Chataigne ▸ « Connecter Chataigne » : la page parle directement à Chataigne (OSC Remote Control, port 42000), sans rien installer.
 - Chaque morceau va avec la séquence qui porte son titre (liste ✓ / ✗ dans le panneau). En mode concert, « Top départ » / « Suivant » lancent la séquence du morceau, ou « ▶ Lancer la perf » en drag show, et arrêtent la précédente. Le ▶ / ⏸ de la page commande Chataigne.
