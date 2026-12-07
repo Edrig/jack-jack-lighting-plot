@@ -2,6 +2,11 @@
 
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
+## 2026-12-07
+
+### Setlist : « pas de strobe » n'est plus un strobe
+- « pas de strobe », « strobe off », « sans strobe » ne cochent plus l'effet Strobe et ne marquent plus un repère Strobe.
+
 ## 2026-12-05
 
 ### Mode concert : rejoindre sans tout remettre au début
