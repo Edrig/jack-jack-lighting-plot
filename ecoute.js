@@ -69,7 +69,8 @@
     var j = s0 ? i + 1 : i, nm = (x.sl[j] && x.sl[j][0]) || 'morceau ' + (j + 1);
     function goNow(){ x.go(j); x.setClock(t0); x.flash('👂 ' + nm); }
     if (C.mode === 'auto'){ goNow(); return; }
-    banner((s0 ? '👂 Nouveau morceau : ' : '👂 Le set commence : ') + (j + 1) + '. ' + nm, goNow, C.mode === 'confirm' ? 3 : 0); }
+    var dg = x.drag && x.drag();
+    banner((s0 ? (dg ? '👂 Nouvelle perf : ' : '👂 Nouveau morceau : ') : (dg ? '👂 La perf commence : ' : '👂 Le set commence : ')) + (j + 1) + '. ' + nm, goNow, C.mode === 'confirm' ? 3 : 0); }
 
   function banner(t, ok, sec){ if (E.ban) E.ban.remove(); var b = el('div', { 'class': 'ec-ban', role: 'status' }, document.body); E.ban = b; el('span', null, b, t);
     var y = el('button', { type: 'button', 'class': 'ok' }, b, sec ? 'Passer' : 'Passer ▶'), n = el('button', { type: 'button' }, b, 'Annuler'), tm = null, k = sec;

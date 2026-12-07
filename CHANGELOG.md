@@ -4,6 +4,11 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-07
 
+### Mode drag show
+- Setlist : case « 🎭 Drag show (perfs) » pour toute la soirée. Chaque ligne est une perf : « Perf suivante » la met EN ATTENTE, « ▶ Lancer la perf » (ou l'écoute 👂) démarre son chrono. Rien ne s'enchaîne tout seul.
+- Après la dernière perf d'un artiste, « Artiste suivant ▶ » passe au groupe suivant de la soirée, perf 1 en attente.
+- Ouvrir le mode concert ne relance plus un set commencé plus tôt : « Reprendre » ou « Nouveau set » sont proposés.
+
 ### Setlist et mode concert
 - Un appareil en mode concert fait passer les autres pages Setlist (même code de synchro) sur son groupe, avec un bandeau « 🎤 Concert en cours sur un autre appareil » : groupe, morceau en cours, fin du set estimée, bouton « ▶ Rejoindre ». Le bandeau disparaît quand le concert se ferme.
 - 📄 Docs dans la page Setlist : la fiche remplie et les PDF / photos envoyés par le groupe (Freebox, régie seulement).

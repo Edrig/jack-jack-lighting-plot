@@ -3,12 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr ws://127.0.0.1:20809 ws://127.0.0.1:20810 data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
-<script src="demo.js?v=2612071916"></script>
+<script src="demo.js?v=2612071927"></script>
 <script>try{if(!(sessionStorage.getItem('demo-mode')==='1'||/[?&]visite\b/.test(location.search)||(localStorage.getItem('regie-ok')==='1'||(localStorage.getItem('regie-ok')==='tt'&&/[?&]k=ttz/.test(location.search)))))document.documentElement.classList.add('visitor');}catch(e){}</script><style>.visitor #stock,.visitor #carte,.visitor #liste,.visitor #types,.visitor #consignes,.visitor #route,.visitor #changements,.visitor #soiree,.visitor .lp-pal,.visitor #pltools,.visitor #plToggle,.visitor #ficheBtn,.visitor #plShare,.visitor #shareBtn,.visitor #geBtn,.visitor .cl-pan,.visitor .lib-pan,.visitor .son-tg,.visitor .nav a[href="#stock"],.visitor .nav a[href="#carte"],.visitor .nav a[href="#liste"],.visitor .nav a[href="#types"],.visitor .nav a[href="#consignes"],.visitor .nav a[href="#route"],.visitor .nav a[href="#changements"],.visitor .nav a[href="#son"],.visitor footer a[href="son.html"]{display:none!important}.bar details.more{position:relative}.bar details.more>summary{list-style:none;cursor:pointer;font:inherit;padding:6px 12px;border:1px solid var(--rule,#ccc);border-radius:4px;background:var(--paper,#fff);user-select:none}.bar details.more>summary::-webkit-details-marker{display:none}.bar details.more>summary::before,.bar details.more>summary::after{content:none!important;display:none!important}
 .bar .more-m{position:absolute;right:0;top:calc(100% + 4px);z-index:50;display:flex;flex-direction:column;gap:2px;min-width:210px;padding:6px;background:var(--paper,#fff);border:1px solid var(--rule,#ccc);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}.bar .more-m button{text-align:left;width:100%}
 .pop.drop>div{outline:3px dashed var(--gold,#B8860B);outline-offset:4px}
+body.drag #b-add,body.drag #d-add{font-size:0}body.drag #b-add::after,body.drag #d-add::after{content:'+ Perf';font-size:14px}
+.dragsw{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font:12px var(--fn);color:var(--ink-mid);cursor:pointer}.dragsw input{width:auto}
+#sc .arm{color:#f0b44c}
 </style>
-<script src="regie.js?v=2612071916"></script>
+<script src="regie.js?v=2612071927"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -193,7 +196,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   #print .tags{font:9pt var(--fn);margin:0 0 3mm}#print .tr{font:8pt var(--fn);color:#555}
 }
 </style>
-<link rel="stylesheet" href="ui.css?v=2612071916">
+<link rel="stylesheet" href="ui.css?v=2612071927">
 </head>
 <body>
 <header>
@@ -231,8 +234,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="config.js?v=2612071916"></script>
-<script src="consignes.js?v=2612071916"></script>
+<script src="config.js?v=2612071927"></script>
+<script src="consignes.js?v=2612071927"></script>
 <script>
 (function(){
   'use strict';
@@ -273,6 +276,10 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     var c = VIEW === 'son' ? [] : SL_CONFLICTS(LT); w.hidden = !c.length; w.innerHTML = c.length ? '<b>⚠ À vérifier avec le groupe</b>' : ''; c.forEach(function(x){ el('div', null, w).textContent = x.txt; });
     Array.prototype.forEach.call(list.querySelectorAll('.song'), function(card){ var i = +card.dataset.i, m = c.filter(function(x){ return x.i === i; }), cw = card.querySelector('.cw');
       if (!m.length){ if (cw) cw.remove(); return; } if (!cw) cw = el('div', { 'class': 'cw' }, card); cw.textContent = '⚠ ' + m.map(function(x){ return 'consigne « ' + x.tag + ' »'; }).join(' · '); }); }
+  /* mode drag show : chaque ligne est une perf (pas un morceau enchaîné) ; réglé pour toute la soirée */
+  function DRAG(){ return !!(SO ? SO.drag : LT.drag); }
+  function setDrag(v){ if (SO){ var o = J(KS) || SO; if (v) o.drag = 1; else delete o.drag; W(KS, o); SO = o; if (typeof dsSched === 'function') dsSched(); } else { if (v) LT.drag = 1; else delete LT.drag; save(); }
+    document.body.classList.toggle('drag', !!v); render(); }
   function save(){ setTimeout(renderWarn, 0);
     var v = JSON.parse(JSON.stringify(LT)); v.sl = v.sl.filter(function(r){ return r[0] || r[1] || r[2] || r[3]; }).length ? v.sl : [];
     if (SO){ var o = J(KS) || SO; o.groups[CUR].lt = empty(v) ? null : v; W(KS, o); SO = o; if (CUR === o.cur) W(KC, empty(v) ? null : v); }
@@ -325,10 +332,11 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     SO.groups.forEach(function(g, i){ var b = el('button', { type: 'button', 'class': i === CUR ? 'on' : '' }, tabs); var v = norm(i === CUR ? LT : (i === SO.cur ? J(KC) || g.lt : g.lt));
       b.innerHTML = esc((i + 1) + ' · ' + (g.name || 'Groupe ' + (i + 1))) + '<i>' + (v.sl.length ? v.sl.length + ' ♪' : '—') + '</i>'; b.onclick = function(){ if (i === CUR) return; HIST = []; load(i); render(); }; }); }
   function renderHead(){ gh.innerHTML = ''; var sl = LT.sl, tot = sl.reduce(function(a, r){ return a + durS(r[1]); }, 0), gaps = gapsFrom(sl, 0), s = slot();
-    var h = el('div', { 'class': 'gh' }, gh); el('b', null, h).textContent = grpName();
-    el('span', { 'class': 'k' }, h).textContent = sl.length + ' morceau' + (sl.length > 1 ? 'x' : '') + (tot ? ' · ' + durF(tot) + ' de musique' + (gaps ? ' · ≈ ' + Math.round((tot + gaps) / 60) + ' min avec les transitions' : '') : '');
+    var h = el('div', { 'class': 'gh' }, gh); el('b', null, h).textContent = grpName(); var DG = DRAG(); document.body.classList.toggle('drag', DG);
+    var dl = el('label', { 'class': 'dragsw', title: 'Chaque ligne est une performance : elle se lance à la main (ou à l\'écoute), sans enchaîner sur la suivante' }), dc = el('input', { type: 'checkbox' }, dl); dc.checked = DG; dl.appendChild(document.createTextNode(' 🎭 Drag show (perfs)')); dc.onchange = function(){ snap(); setDrag(dc.checked); }; h.appendChild(dl);
+    el('span', { 'class': 'k' }, h).textContent = sl.length + (DG ? ' perf' + (sl.length > 1 ? 's' : '') : ' morceau' + (sl.length > 1 ? 'x' : '')) + (tot ? ' · ' + durF(tot) + ' de musique' + (gaps ? ' · ≈ ' + Math.round((tot + gaps) / 60) + ' min avec les transitions' : '') : '');
     var gw = el('div', { 'class': 'k gapw', style: 'font:12px var(--fn);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, gh), G = GAP();
-    el('span', null, gw).textContent = 'Entre les morceaux :';
+    el('span', null, gw).textContent = DG ? 'Entre les perfs :' : 'Entre les morceaux :';
     [['p', 'pause'], ['n', 'noir'], ['t', 'parlé / annonce']].forEach(function(x){ var l = el('label', null, gw); l.textContent = x[1] + ' '; var i = el('input', { type: 'number', min: 0, max: 600, step: 5, value: G[x[0]], style: 'width:58px;padding:3px 4px;border:1px solid var(--rule);border-radius:3px' }, l); l.appendChild(document.createTextNode(' s'));
       i.onfocus = snap; i.onchange = function(){ LT.gap = GAP(); LT.gap[x[0]] = Math.max(0, +i.value || 0); save(); renderHead(); }; });
     el('span', { style: 'color:var(--ink-light)' }, gw).textContent = 'enchaîné = 0 s';
@@ -657,13 +665,16 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     var np = el('div', { 'class': 'np' }, o); np.textContent = GN; np.hidden = !!sl.length;
     var al = el('div', { 'class': 'al', title: 'Toucher pour masquer' }, o); al.hidden = true; al.addEventListener('click', function(e){ if (e.target === al) al.hidden = true; });
     var cur = el('div', { 'class': 'cur' }, o), nxt = el('div', { 'class': 'nxt' }, o), ft = el('div', { 'class': 'ft' }, o), pv = el('button', { type: 'button' }, ft), nx = el('button', { type: 'button', 'class': 'go' }, ft);
-    pv.innerHTML = '◀<small>Précédent</small>'; pv.onclick = function(){ go(SCI - 1); }; nx.onclick = function(){ if (!SC.t0){ SC.t0 = Date.now(); SC.warn = false; SC.s0 = 0; go(SCI); return; } go(SCI + 1); };
+    pv.innerHTML = '◀<small>Précédent</small>'; pv.onclick = function(){ go(SCI - 1); }; nx.onclick = function(){ if (!SC.t0){ SC.t0 = Date.now(); SC.warn = false; SC.s0 = 0; go(SCI); return; }
+      if (DRAG()){ if (SC.arm){ launch(); return; } if (SCI >= sl.length - 1){ if (nextGrp()){ close(); load(CUR + 1); render(); $('#d-play').click(); setTimeout(function(){ var b = document.querySelector('#sc .ft .go'); if (b && !SC.t0) b.click(); }, 150); } return; } }
+      go(SCI + 1); };
     if (!sl.length){ ft.style.display = cur.style.display = nxt.style.display = 'none'; np.hidden = false; }
     var st = slot(), beat = null;
     if (window.SLP) SLP.mount({ o: o, hd: hd, sl: sl, follow: function(){ return SY.code && SY.mode === 'follow'; }, ev: function(r){ return events(r); }, col: function(t){ return evCol(t || 'Repère'); }, idx: function(){ return SCI; }, clock: function(){ return SC.t0 ? SC.s0 : 0; }, seek: function(sec){ SC.done = {}; var last = null; events(sl[SCI] || []).forEach(function(e){ if (e[0] < sec){ SC.done[e[0]] = 1; last = e; } });
         al.hidden = true; tick(); },   /* la consigne en cours reste affichée dans le bloc EN COURS */ started: function(){ return !!SC.t0; }, flash: function(t){ flash(t); },
       go: function(i){ if (!SC.t0){ SC.t0 = Date.now(); SC.warn = false; } go(i); },
-      setClock: function(s0){ var first = !SC.t0; if (first){ SC.t0 = Date.now(); SC.warn = false; } SC.s0 = s0; if (first) go(SCI, { s0: s0 }); },
+      drag: function(){ return DRAG(); },
+      setClock: function(s0){ SC.arm = false; var first = !SC.t0; if (first){ SC.t0 = Date.now(); SC.warn = false; } SC.s0 = s0; if (first) go(SCI, { s0: s0 }); },
       send: function(x){ if (SC.t0) sySend(Object.assign({ k: 'state', g: grpName(), gi: CUR, i: SCI, t0: SC.t0, s0: SC.s0 }, x || {})); },
       sendRaw: function(m){ sySend(m); },   // forme d'onde de Live pour les autres appareils
       hold: function(sec){ SC.hold = sec; } });
@@ -677,14 +688,23 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
       if (r[2]) el('div', { 'class': 'a' }, box).textContent = r[2];
       if (big && r[5].length){ var f = el('div', { 'class': 'fxl' }, box); r[5].forEach(function(k){ el('span', null, f).textContent = k; }); } else if (!big && r[5].length) el('div', { 'class': 'a' }, box).textContent = r[5].join(' · ');
       if (r[3]) el('div', { 'class': 'no' }, box).textContent = r[3]; }
-    function go(i, rs){ var j = Math.max(0, Math.min(sl.length - 1, i)); SC.s0 = rs ? (rs.s0 || Date.now()) : Date.now(); SCI = j; SC.done = {}; al.hidden = true; beat = null; scSave(); if (!rs){ sySend({ k: 'state', g: grpName(), gi: CUR, i: SCI, t0: SC.t0 || 0, s0: SC.s0 }); if (SY.code && SY.mode === 'follow' && !SC.fw){ SC.fw = 1; flash('Cet appareil est en « Suivre seulement » (🔗) : ses changements de morceau ne sont pas envoyés'); } }   // morceau suivant / précédent : envoyé même avant « Top départ »
+    function go(i, rs){ var j = Math.max(0, Math.min(sl.length - 1, i)); if (DRAG()){ SC.s0 = rs ? (rs.s0 || 0) : 0; SC.arm = !SC.s0; } else { SC.s0 = rs ? (rs.s0 || Date.now()) : Date.now(); SC.arm = false; } SCI = j; SC.done = {}; al.hidden = true; beat = null; scSave(); if (!rs){ sySend({ k: 'state', g: grpName(), gi: CUR, i: SCI, t0: SC.t0 || 0, s0: SC.s0 }); if (SY.code && SY.mode === 'follow' && !SC.fw){ SC.fw = 1; flash('Cet appareil est en « Suivre seulement » (🔗) : ses changements de morceau ne sont pas envoyés'); } }   // morceau suivant / précédent : envoyé même avant « Top départ »
       card(cur, sl[SCI], SCI, true); card(nxt, sl[SCI + 1], SCI + 1, false); pos.textContent = (SCI + 1) + ' / ' + sl.length;
-      pv.disabled = !SC.t0 || SCI === 0; nx.disabled = SC.t0 && SCI >= sl.length - 1; nx.innerHTML = SC.t0 ? 'Suivant ▶<small>&nbsp;</small>' : 'Top départ ▶<small>lance le chrono</small>'; tick(); if (window.SLP) SLP.onGo(SCI); }
+      pv.disabled = !SC.t0 || SCI === 0; nx.disabled = SC.t0 && SCI >= sl.length - 1; nx.innerHTML = SC.t0 ? 'Suivant ▶<small>&nbsp;</small>' : 'Top départ ▶<small>lance le chrono</small>'; dragBtn(); tick(); if (window.SLP) SLP.onGo(SCI); }
+    // drag show : « Suivant » prépare la perf (en attente), un 2e appui (ou l'écoute 👂) la lance ; après la dernière perf, artiste suivant
+    function launch(){ SC.s0 = Date.now(); SC.arm = false; SC.done = {}; scSave(); sySend({ k: 'state', g: grpName(), gi: CUR, i: SCI, t0: SC.t0 || Date.now(), s0: SC.s0 }); dragBtn(); tick(); }
+    function nextGrp(){ return SO && CUR < SO.groups.length - 1 ? SO.groups[CUR + 1] : null; }
+    function dragBtn(){ if (!DRAG() || !SC.t0) return; var ng = nextGrp();
+      if (SC.arm){ nx.disabled = false; nx.innerHTML = '▶ Lancer la perf<small>' + esc((sl[SCI] || [])[0] || '') + '</small>'; }
+      else if (SCI >= sl.length - 1){ nx.disabled = !ng; nx.innerHTML = ng ? 'Artiste suivant ▶<small>' + esc(ng.name || '') + '</small>' : 'Fin du show<small>&nbsp;</small>'; }
+      else nx.innerHTML = 'Perf suivante ▶<small>en attente</small>'; }
     function mmss(ms){ var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
     function nowMin(){ var d = new Date(), v = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; return d.getHours() < 8 ? v + 1440 : v; }
     function flash(m, nt){ al.textContent = m; al.hidden = false; al.style.animation = 'none'; void al.offsetWidth; al.style.animation = ''; ping(m, nt); }
     function cues(note){ var out = [], re = /(\d{1,2}):(\d{2})(?!\d)\s*([^,;·\n]*)/g, m, t = String(note || ''); while ((m = re.exec(t))) out.push([(+m[1]) * 60 + (+m[2]), (m[3] || '').trim() || t]); return out; }
     function tick(){ if (!o.isConnected) return; var t = Date.now(); if (SC.t0 && t - (SC.sv || 0) > 5000){ SC.sv = t; scSave(); } if (SC.hold != null && SC.t0) SC.s0 = t - SC.hold * 1000;   // Live en pause sur l'autre appareil : chrono figé
+      if (SC.t0 && SC.arm){ clk.innerHTML = '<span class="big arm">EN ATTENTE</span><span>show ' + mmss(t - SC.t0) + '</span><span>' + new Date().toTimeString().slice(0, 5) + '</span>'; prg.innerHTML = '';
+        nev.innerHTML = '<div class="cq"><div class="cqc"><small>PROCHAINE PERF</small><b>' + esc((sl[SCI] || [])[0] || '') + '</b> <i>touche « Lancer la perf » quand elle démarre</i></div></div>'; return; }
       if (!SC.t0){ clk.innerHTML = '<span>' + new Date().toTimeString().slice(0, 5) + '</span>' + (st && st.a != null ? '<span>set prévu ' + hm(st.a) + (st.b != null ? '–' + hm(st.b) : '') + '</span>' : ''); return; }
       var se = t - SC.s0, r = sl[SCI] || [], dur = durS(r[1]) * 1000, h = '<span class="big">' + mmss(se) + (dur ? ' <span style="color:#888;font-size:14px">/ ' + r[1] + '</span>' : '') + '</span><span>set ' + mmss(t - SC.t0) + '</span>';
       var rest = Math.max(0, dur - se) / 60000 + sl.slice(SCI + 1).reduce(function(a, q){ return a + durS(q[1]) / 60; }, 0) + gapsFrom(sl, SCI) / 60, endP = nowMin() + rest;
@@ -791,8 +811,13 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
       close(); toast('🪟 Concert passé dans la fenêtre widget : tu peux changer de page, il continue.'); return true; }
     // ouverture : reprend la position gardée sur l'appareil, SANS l'envoyer aux autres (un appareil qui rejoint ne remet pas tout le monde au début) ;
     // si la synchro est active, l'état des autres arrive juste après (« hello »)
-    var rsm = scLoad(); if (rsm){ SCI = rsm.i; SC.t0 = rsm.t0; SC.warn = false; }
-    if (SCI >= sl.length) SCI = 0; if (sl.length) go(SCI, { s0: rsm && rsm.t0 ? rsm.s0 : Date.now() }); else tick(); };
+    // un set lancé plus tôt n'est plus repris tout seul : on le propose (le chrono ne part qu'avec « Top départ » ou « Reprendre »)
+    var rsm = scLoad(); SC.t0 = 0; SC.arm = false; SC.warn = false; if (rsm && !rsm.t0) SCI = rsm.i;
+    if (SCI >= sl.length) SCI = 0; if (sl.length) go(SCI, { s0: Date.now() }); else tick();
+    if (rsm && rsm.t0 && sl.length){ al.innerHTML = ''; al.hidden = false; al.style.animation = 'none';
+      el('span', null, al).textContent = 'Set en cours depuis ' + new Date(rsm.t0).toTimeString().slice(0, 5) + ' (morceau ' + (Math.min(rsm.i, sl.length - 1) + 1) + ') ';
+      var rp = el('button', { type: 'button', style: 'margin-left:8px;min-height:36px' }, al); rp.textContent = 'Reprendre'; rp.onclick = function(){ al.hidden = true; SC.t0 = rsm.t0; go(Math.min(rsm.i, sl.length - 1), { s0: rsm.s0 || 0 }); };
+      var nw = el('button', { type: 'button', style: 'margin-left:6px;min-height:36px' }, al); nw.textContent = 'Nouveau set'; nw.onclick = function(){ al.hidden = true; try { localStorage.removeItem(scKey()); } catch(e){} }; } };
   load(); render();
   window.SLX = { K: K, group: function(){ return grpName(); }, songs: function(){ return LT.sl; }, save: function(){ save(); }, render: function(){ render(); } };
   if (WG_WIN) setTimeout(function(){ var h = handGet(); $('#d-play').click(); if (h) setTimeout(function(){ if (SC.take) SC.take(h); }, 120); }, 200);
@@ -841,9 +866,9 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     try { var q0 = new URLSearchParams(location.search); q0.delete('play'); history.replaceState(null, '', location.pathname + (q0.toString() ? '?' + q0 : '') + location.hash); } catch(e){} }
 })();
 </script>
-<script src="player.js?v=2612071916"></script>
-<script src="ecoute.js?v=2612071916"></script>
-<script src="ui.js?v=2612071916"></script>
-<script src="tour.js?v=2612071916"></script>
+<script src="player.js?v=2612071927"></script>
+<script src="ecoute.js?v=2612071927"></script>
+<script src="ui.js?v=2612071927"></script>
+<script src="tour.js?v=2612071927"></script>
 </body>
 </html>
