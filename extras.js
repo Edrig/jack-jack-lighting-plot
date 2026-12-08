@@ -892,11 +892,12 @@
     var _pk = plLock; plLock = function(on){ _pk(on); if (ready && !ro() && PL.on) try { localStorage.setItem(KE, on ? '0' : '1'); } catch(e){} };
     var _sh = show; show = function(v){ _sh.apply(this, arguments); if (ready && !ro() && (v === 'grill' || v === 'sol')) try { localStorage.setItem(KV, v); } catch(e){} };
     var go = function(fn){ if (document.readyState === 'complete') setTimeout(fn, 0); else window.addEventListener('load', function(){ setTimeout(fn, 0); }); };   // après tous les scripts de la page
-    go(function(){ if (!ro()){ var v = lsx(KV), e = lsx(KE) === '1';
+    go(function(){ if (VISITOR() && !window.RO_MODE && PL.on){ try { plSet(false); } catch(e){} }   // plan simple : toujours le plan de base (grill et sol), jamais l'implantation d'un groupe
+      if (!ro()){ var v = lsx(KV), e = lsx(KE) === '1';
         if (e){ if (svgs.sol.hasAttribute('hidden')) show('sol'); if (!PL.on) plSet(true); } else if (PL.on) plLock(true);   /* verrouillé par défaut (lumière et son) */ if (!e && v && svgs[v] && svgs[v].hasAttribute('hidden')) show(v); }
       ready = true;
       var t = $('#plToggle'); if (t) t.onclick = function(){ if (!PL.on) plSet(true, false); else if (plLocked()) plLock(false); else if (soLoad() || PL.items.length) plLock(true); else plSet(false); }; }); })();
-  (function(){ var f = null; try { f = sessionStorage.getItem('so-open'); sessionStorage.removeItem('so-open'); } catch(e){} if (f && window.PAGE_MODE !== 'son'){ show('sol'); if (!PL.on) plSet(true, true); } })();
+  (function(){ var f = null; try { f = sessionStorage.getItem('so-open'); sessionStorage.removeItem('so-open'); } catch(e){} if (f && window.PAGE_MODE !== 'son' && !VISITOR()){ show('sol'); if (!PL.on) plSet(true, true); } })();
   var _sh2 = show; show = function(v){ _sh2(v); soBar.style.display = v === 'sol' ? '' : 'none'; };
   // onglet Sol : avec une soirée (ou un plan modifié), on montre directement l'implantation du groupe, pas le plan de la salle
   var shBusy = false, _shSol = show; show = function(v){ _shSol(v); if (shBusy || VISITOR() || v !== 'sol' || window.PAGE_MODE === 'son' || !window.plSet || PL.on) return;
@@ -3026,7 +3027,9 @@
     var mb = el('button', { id: 'plMail', type: 'button', title: 'Envoyer ton plan sol par mail à la régie de la salle' });
     mb.textContent = '✉ Envoyer ce plan sol'; mb.onclick = mailPlan;
     var exp2 = $('#plExport'); if (exp2) exp2.parentNode.insertBefore(mb, exp2); else tools.appendChild(mb);
-    el('style', null, document.head).textContent = 'html:not(.visitor) #plMail{display:none}';
+    el('style', null, document.head).textContent = 'html:not(.visitor) #plMail{display:none}'
+      // plan simple (sans accès régie) : plan de base grill et sol, sans outils d'implantation ni coordonnées
+      + 'html.visitor #plToggle,html.visitor #elecBtn{display:none!important}html.visitor table.p th:last-child,html.visitor table.p td:last-child{display:none}';
   }
   var RX_AUTO = false;   // soirée ☁ ouverte avec son mot de passe : on l'ouvre directement, sans bandeau « Ouvrir »
   // écrit une implantation / soirée reçue dans le stockage de la page (bak : garde la version d'avant pour « Restaurer la mienne »)

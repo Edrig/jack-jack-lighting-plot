@@ -401,6 +401,8 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 - 49. Carnet de pannes : absent sans accès régie, présent avec (OK, Playwright).
 
+- 50. Plan simple : plan de base, sans implantation / Élec / X-Y, ligne du patch → plan + sélection (OK, Playwright).
+
 ### Reste à tester à la main
 
 3.16 (déplacer un projecteur dans l'éditeur de grill), 4.13 (soirée ☁ sur la Freebox réelle), 5.11 (Live 11 + script PlanFeu), 5.12 (synchro et tchat entre deux appareils), 7.6 (envoi direct à la Freebox), 9.3 (OCR hors ligne sur l'appareil de régie), et un passage complet sur un vrai téléphone Android et un iPad.

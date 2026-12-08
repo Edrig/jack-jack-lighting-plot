@@ -4,6 +4,11 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-09
 
+### Plan simple (sans accès régie)
+- Arrive toujours sur le plan de base de la salle (grill et sol), jamais sur l'implantation d'un groupe gardée sur l'appareil.
+- Plus de « ✎ Mode implantation sol », de « ⚡ Élec » ni de coordonnées X / Y (inspecteur et patch).
+- Patch : cliquer une ligne ramène sur le plan, sur la bonne vue (grill ou sol), avec le projecteur sélectionné (aussi pour la régie).
+
 ### Plan simple : plus de carnet de pannes
 - Sans accès régie (plan simple), cliquer un projecteur n'affiche plus le cadre « 🔧 Panne ». Il reste pour la régie.
 
