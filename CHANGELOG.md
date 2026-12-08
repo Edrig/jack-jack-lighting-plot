@@ -4,6 +4,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-09
 
+### Implantation sol : palette sans défilement
+- La palette « Ajouter » (projecteurs du stock, source du groupe, musicien, prato, aimant, lier / délier) passe sur plusieurs lignes au lieu de défiler de côté : tout est visible d'un coup.
+
 ### Plan simple (sans accès régie)
 - Arrive toujours sur le plan de base de la salle (grill et sol), jamais sur l'implantation d'un groupe gardée sur l'appareil.
 - Plus de « ✎ Mode implantation sol », de « ⚡ Élec » ni de coordonnées X / Y (inspecteur et patch).

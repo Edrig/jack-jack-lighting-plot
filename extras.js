@@ -3909,9 +3909,9 @@
       '.plot-area.pl-edit #pltools .hint,.plot-area.pl-edit #plStockWarn{flex:0 0 auto!important;width:auto!important;max-width:none!important;order:99;margin:0!important;font:11px var(--fn,monospace);color:var(--ink-light);white-space:nowrap}.plot-area.pl-edit #pltools .hint:empty,.plot-area.pl-edit #plStockWarn:empty{display:none}',
       '.plot-area.pl-edit #plStockWarn:not(:empty){color:#C62828}',
       '.plot-area.pl-edit #pltools .sh-plus{flex:0 0 auto;position:static}.plot-area.pl-edit #pltools .sh-plus summary{list-style:none}',
-      '.plot-area.pl-edit .lp-pal{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:2px 2px 8px;margin:0 0 4px}',
+      '.plot-area.pl-edit .lp-pal{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 2px 8px;margin:0 0 4px}',   /* tout visible, sur plusieurs lignes si besoin (pas de défilement) */
       '.plot-area.pl-edit .lp-pal::before{content:"Ajouter";flex:0 0 auto;font:700 11px var(--fn,monospace);color:var(--ink-light);margin-right:2px}',
-      '.plot-area.pl-edit .lp-pal button{flex:0 0 auto;min-height:34px;padding:3px 10px;border-radius:999px;font-size:12px;white-space:nowrap}',
+      '.plot-area.pl-edit .lp-pal button{flex:0 0 auto;min-height:30px;padding:2px 9px;border-radius:999px;font-size:12px;white-space:nowrap}',
       '.plot-area.pl-edit .lp-pal button.out{order:3;opacity:.45}',
       '.plot-area.pl-edit .lp-pal button.lp-mus{order:2}.plot-area.pl-edit .lp-pal button.lp-mus:first-of-type{margin-left:6px}',
       '.plot-area.pl-edit .lp-pal button i{margin-left:4px;font-style:normal;font-weight:700}',
