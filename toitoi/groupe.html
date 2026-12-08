@@ -113,11 +113,13 @@ textarea{min-height:110px;font:13px var(--fn)}
     <input id="o-url" readonly>
     <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <a class="btn" id="o-mail" href="#">📧 Envoyer par mail</a>
+      <button class="btn sec" id="o-csv" type="button" hidden>⬇ Setlist en CSV</button>
       <button class="btn sec" id="o-share" type="button">Partager…</button>
       <button class="btn sec" id="o-copy" type="button">Copier</button>
     </p>
     <p class="hint" id="o-att" hidden style="color:#a0520a;font-size:12px"></p>
     <p class="ok" id="o-msg"></p>
+    <p class="hint" id="o-keep" hidden></p>
   </section>
 </main>
 <main id="pick" hidden>
@@ -140,8 +142,8 @@ textarea{min-height:110px;font:13px var(--fn)}
   </section>
 </main>
 <div class="bar" id="bar"><button type="button" id="go">Préparer l'envoi à la régie</button></div>
-<script src="../config.js?v=2612081616"></script>
-<script src="../consignes.js?v=2612081616"></script>
+<script src="../config.js?v=2612081618"></script>
+<script src="../consignes.js?v=2612081618"></script>
 <script>
 (function(){
   var IN_TT = /\/toitoi\/[^/]*$/.test(location.pathname);
@@ -334,26 +336,44 @@ textarea{min-height:110px;font:13px var(--fn)}
   function keep(){ try { var d = {}; F.forEach(function(k){ d[k] = $('#f-' + k).value; }); d.tags = tags; d.pl = PL; d.ob = OB; localStorage.setItem(KEY, JSON.stringify(d)); } catch(e){} }
   F.forEach(function(k){ $('#f-' + k).addEventListener('input', keep); }); $('#f-sl').addEventListener('input', function(){ clearTimeout(warnTags.t); warnTags.t = setTimeout(warnTags, 400); });
   drawTags(); drawPl();
+  function slCsv(d){ var rows = window.SL_PARSE && d.sl ? SL_PARSE(d.sl) : []; if (!rows.length) return null;
+    function cell(v){ v = String(v == null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    function mmss(x){ x = Math.round(+x || 0); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
+    var L = [['ordre', 'titre', 'duree', 'bpm', 'ambiance', 'effets', 'transition', 'notes', 'evenements', 'notes_son', 'evenements_son']].concat(rows.map(function(r, i){
+      return [i + 1, r[0], r[1], r[4], r[2], (r[5] || []).join(' + '), r[6], r[3], (r[8] || []).map(function(e){ return mmss(e[0]) + ' ' + e[1] + (e[2] ? ' : ' + e[2] : ''); }).join(' | '), '', '']; }));
+    return '\ufeff' + L.map(function(r){ return r.map(cell).join(';'); }).join('\r\n'); }
   $('#go').onclick = function(){
     var d = data(); if (!d.name){ $('#f-name').focus(); return; }
     encode(d).then(function(c){
       var url = ROOT + (JJ ? '' : 'toitoi/') + 'groupe.html#r=' + c;
       $('#o-url').value = url; $('#out').classList.add('on'); $('#out').scrollIntoView({ behavior: 'smooth' });
       $('#o-mail').href = 'mailto:' + REGIE + '?subject=' + encodeURIComponent('Fiche technique ' + d.name + (d.date ? ' — ' + d.date : '')) + '&body=' + encodeURIComponent('Bonjour,\n\nVoici notre fiche pour le ' + (NOSON ? SALLE + ' (consignes lumière, placement et setlist)' : 'Toï Toï (son, lumière, setlist)') + ' :\n' + url + (d.att ? '\n\nEn pièces jointes : ' + d.att.join(', ') : '') + '\n\nÀ bientôt,\n' + (d.ct || d.name));
-      var files = DOCS.map(function(x){ return x.f; }), withF = files.length && navigator.canShare && navigator.canShare({ files: files });
+      // setlist en CSV, au format de l'éditeur de setlist de la régie (« ⬆ Importer un CSV »)
+      var csv = slCsv(d), csvName = 'Setlist ' + d.name.replace(/[\\\/:*?"<>|]+/g, ' ') + (d.date ? ' ' + d.date : '') + '.csv', csvFile = null;
+      if (csv){ try { csvFile = new File([csv], csvName, { type: 'text/csv' }); } catch(e){} }
+      $('#o-csv').hidden = !csv; $('#o-csv').onclick = function(){ var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = csvName; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000); };
+      if (csv) $('#o-mail').href = $('#o-mail').href.replace(encodeURIComponent('\n\nÀ bientôt'), encodeURIComponent('\n\nLa setlist en CSV (à importer dans l\'éditeur de setlist) : ' + csvName) + encodeURIComponent('\n\nÀ bientôt'));
+      var files = DOCS.map(function(x){ return x.f; }).concat(csvFile ? [csvFile] : []), withF = files.length && navigator.canShare && navigator.canShare({ files: files });
       $('#o-share').hidden = !navigator.share; $('#o-share').textContent = withF ? 'Partager avec les fichiers…' : 'Partager…';
-      $('#o-share').onclick = function(){ var sd = { title: 'Fiche ' + d.name, text: 'Fiche ' + d.name + ' : ' + url }; if (withF) sd.files = files; else sd.url = url; navigator.share(sd).catch(function(){}); };
-      $('#o-att').hidden = !files.length; $('#o-att').textContent = files.length ? '📎 Pense à joindre au mail : ' + files.map(function(f){ return f.name; }).join(', ') + (withF ? ' (ou « Partager avec les fichiers »)' : '') : '';
+      $('#o-share').onclick = function(){ var sd = { title: 'Fiche ' + d.name, text: 'Fiche ' + d.name + ' : ' + url }; if (withF) sd.files = shF; else sd.url = url; navigator.share(sd).catch(function(){}); };
+      $('#o-att').hidden = !files.length; $('#o-att').textContent = files.length ? '📎 Pense à joindre au mail : ' + files.map(function(f){ return f.name; }).join(', ') + (csvFile ? ' (« ⬇ Setlist en CSV » pour l\'avoir)' : '') + (withF ? ' (ou « Partager avec les fichiers »)' : '') : '';
+      var shF = files; files = DOCS.map(function(x){ return x.f; });   // vers la régie : la fiche complète suffit (la setlist est dedans), plus les documents
       // envoi direct au stockage de la régie (Freebox), fiche + documents
       var FX = (window.FBX_URL || '').replace(/\/+$/, ''); $('#o-fbxw').hidden = true;
       if (FX){ var ac = new AbortController(); setTimeout(function(){ ac.abort(); }, 4000); fetch(FX + '/ping', { signal: ac.signal, cache: 'no-store' }).then(function(r){ if (r.ok) $('#o-fbxw').hidden = false; }).catch(function(){}); }   // bouton seulement si la régie répond $('#o-fbxm').textContent = ''; $('#o-fbx').disabled = false; $('#o-fbx').textContent = '📨 Envoyer à la régie' + (files.length ? ' (+ ' + files.length + ' document' + (files.length > 1 ? 's' : '') + ')' : '');
-      $('#o-fbx').onclick = function(){ var bt = $('#o-fbx'), ms = $('#o-fbxm'); bt.disabled = true; ms.style.color = ''; ms.textContent = 'Envoi…';
-        Promise.all(files.map(function(f){ return new Promise(function(ok, ko){ if (f.size > 15 * 1024 * 1024) return ko(new Error('« ' + f.name + ' » dépasse 15 Mo'));
+      var SENT = null;
+      // mail, partage ou lien copié : la fiche complète part aussi toute seule dans les fiches reçues de la régie (si elle répond)
+      function keepCopy(){ if (SENT || !FX) return; var kp = $('#o-keep'); kp.hidden = false; kp.textContent = 'Copie de la fiche enregistrée à la régie…';
+        SENT = send().then(function(){ kp.textContent = '✓ Fiche complète aussi enregistrée à la régie' + (files.length ? ' (avec les documents).' : '.'); $('#o-fbx').disabled = true; $('#o-fbx').textContent = '✓ Envoyé à la régie'; },
+          function(e){ SENT = null; kp.textContent = 'La copie interne n\'est pas partie (' + (e.message === 'Failed to fetch' ? 'régie injoignable' : e.message) + ') : le mail suffit.'; }); }
+      $('#o-mail').addEventListener('click', keepCopy); $('#o-share').addEventListener('click', keepCopy); $('#o-copy').addEventListener('click', keepCopy); $('#o-csv').addEventListener('click', keepCopy);
+      function send(){ return Promise.all(files.map(function(f){ return new Promise(function(ok, ko){ if (f.size > 15 * 1024 * 1024) return ko(new Error('« ' + f.name + ' » dépasse 15 Mo'));
           var r = new FileReader(); r.onload = function(){ ok({ name: f.name, b64: String(r.result).split(',')[1] || '' }); }; r.onerror = function(){ ko(new Error('lecture de « ' + f.name + ' » impossible')); }; r.readAsDataURL(f); }); }))
           .then(function(fl){ return fetch(FX + '/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venue: JJ ? 'jj' : 'tt', name: d.name, date: d.date || '', ct: d.ct || '', c: c, files: fl }) }); })
-          .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.error || ('erreur ' + r.status)); }); })
-          .then(function(){ bt.textContent = '✓ Envoyé à la régie'; ms.style.color = ''; ms.textContent = 'Merci ! La régie a bien reçu la fiche' + (files.length ? ' et les documents.' : '.'); },
-                function(e){ bt.disabled = false; ms.style.color = '#C62828'; ms.textContent = '✕ ' + (e.message === 'Failed to fetch' ? 'régie injoignable pour le moment : envoie le lien par mail' : e.message); }); };
+          .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.error || ('erreur ' + r.status)); }); }); }
+      $('#o-fbx').onclick = function(){ var bt = $('#o-fbx'), ms = $('#o-fbxm'); if (SENT) return; bt.disabled = true; ms.style.color = ''; ms.textContent = 'Envoi…';
+        SENT = send(); SENT.then(function(){ bt.textContent = '✓ Envoyé à la régie'; ms.style.color = ''; ms.textContent = 'Merci ! La régie a bien reçu la fiche' + (files.length ? ' et les documents.' : '.'); },
+                function(e){ SENT = null; bt.disabled = false; ms.style.color = '#C62828'; ms.textContent = '✕ ' + (e.message === 'Failed to fetch' ? 'régie injoignable pour le moment : envoie le lien par mail' : e.message); }); };
       $('#o-copy').onclick = function(){ var i = $('#o-url'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function(){ $('#o-msg').textContent = 'Lien copié.'; }, function(){ document.execCommand('copy'); $('#o-msg').textContent = 'Lien copié.'; }); };
     });
   };

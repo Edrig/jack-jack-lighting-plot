@@ -4,6 +4,10 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Formulaire des groupes : mail + copie interne
+- Les groupes (sans compte) envoient toujours leur demande par mail à la salle, avec le lien de la fiche. Nouveau : « ⬇ Setlist en CSV », au format de l'éditeur de setlist (« ⬆ Importer un CSV ») ; son nom est cité dans le mail et rappelé comme pièce jointe, et « Partager avec les fichiers » l'inclut.
+- Dès que le groupe envoie le mail (ou partage, copie le lien, prend le CSV), la fiche complète part aussi toute seule dans les fiches reçues de la régie, documents compris, une seule fois. Si la régie ne répond pas, le mail suffit.
+
 ### Comptes perso : admin, régie, tech
 - Chacun se connecte avec son identifiant et un code PIN (pavé numérique) : « 🔑 Régie » → « 👤 Se connecter avec mon compte ». Session de 30 jours sur l'appareil.
 - Rôles : **admin** (tout, plus les comptes et l'historique), **régie** (soirées de ses salles, lumière et son, invités, fiches), **tech** (soirées de ses salles, lumière / son : modifier, lire ou rien).
