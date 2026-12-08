@@ -2283,7 +2283,7 @@
   function pwFor(slug){ return ssx('cloud-pw:' + slug); }
   // ── Trousseau des soirées : les mots de passe des soirées gardés sur l'appareil, chiffrés par une clé ouverte par un code
   //    (ou par empreinte / Face ID, extension WebAuthn PRF) ; ouvert une fois, il sert à tous les onglets du site jusqu'à leur fermeture.
-  //    10 codes faux de suite effacent le trousseau. Rien ne part sur GitHub ni sur la Freebox.
+  //    Codes faux : blocage de plus en plus long (1 min à 1 h), rien n'est effacé. Rien ne part sur GitHub ni sur la Freebox.
   function pwSet(slug, p){ ssx('cloud-pw:' + slug, p); if (KC_WANT[slug]){ delete KC_WANT[slug]; KC.keep(slug, p); } else KC.note(slug, p); }
   var KC_WANT = {};
   var KC = window.KC = (function(){
@@ -2311,11 +2311,15 @@
     function create(code){ var k = rnd(32), salt = rnd(16), it = 310000;
       return codeKey(code, salt, it).then(function(ck){ return kSeal(ck, k); }).then(function(w){ return kSeal(k, te.encode('{}')).then(function(m){ setV({ v: 1, wc: { s: b64(salt), it: it, iv: w.iv, c: w.c }, m: m, n: 0 }); return setMk(k); }); })
       .then(function(){ var cur = {}; try { Object.keys(sessionStorage).forEach(function(x){ if (x.indexOf('cloud-pw:') === 0) cur[x.slice(9)] = sessionStorage.getItem(x); }); } catch(e){} return Object.keys(cur).length ? writeMap(cur) : null; }); }   // les soirées déjà ouvertes dans l'onglet y entrent tout de suite
-    function unlockCode(code){ var v = V(); if (!v) return Promise.reject(new Error('pas de trousseau'));
+    // codes faux : blocage de plus en plus long (rien n'est effacé) ; l'empreinte / Face ID ouvre quand même et remet à zéro
+    function fails(){ var f = {}; try { f = JSON.parse(localStorage.getItem(FK) || '{}') || {}; } catch(e){} if (typeof f !== 'object') f = {}; return { n: +f.n || 0, until: +f.until || 0 }; }
+    function waitTxt(ms){ var m = Math.ceil(ms / 60000); return m >= 60 ? Math.round(m / 60) + ' h' : m + ' min'; }
+    function blocked(){ var f = fails(), left = f.until - Date.now(); return left > 0 ? 'Trousseau bloqué après ' + f.n + ' codes faux : réessaie dans ' + waitTxt(left) + (V() && V().wp ? ', ou ouvre-le par empreinte / Face ID' : '') + ' (ou tape le mot de passe de la soirée).' : ''; }
+    function unlockCode(code){ var v = V(); if (!v) return Promise.reject(new Error('pas de trousseau')); var bl = blocked(); if (bl) return Promise.reject(new Error(bl));
       return codeKey(code, unb64(v.wc.s), v.wc.it).then(function(ck){ return kOpen(ck, v.wc); }).then(function(k){ return setMk(k); }, function(){
-        var n = (+(localStorage.getItem(FK) || 0)) + 1; try { localStorage.setItem(FK, String(n)); } catch(e){}
-        if (n >= 10){ setV(null); try { localStorage.removeItem(FK); } catch(e){} throw new Error('10 codes faux : trousseau effacé. Retape les mots de passe des soirées.'); }
-        throw new Error('Code faux (' + n + '/10 ; à 10 le trousseau est effacé).'); }); }
+        var f = fails(), n = f.n + 1, d = n >= 10 ? 3600 : n >= 8 ? 900 : n >= 5 ? 60 * (n - 4) : 0;   // 5 → 1 min, 6 → 2, 7 → 3, 8–9 → 15 min, 10 et plus → 1 h
+        try { localStorage.setItem(FK, JSON.stringify({ n: n, until: d ? Date.now() + d * 1000 : 0 })); } catch(e){}
+        throw new Error(d ? 'Code faux (' + n + ' de suite) : trousseau bloqué ' + waitTxt(d * 1000) + '.' : 'Code faux (' + n + ' de suite ; à 5, le trousseau se bloque un moment).'); }); }
     function changeCode(code){ var k = getMk(), v = V(); if (!k || !v) return Promise.reject(new Error('trousseau fermé')); var salt = rnd(16), it = 310000;
       return codeKey(code, salt, it).then(function(ck){ return kSeal(ck, k); }).then(function(w){ v = V(); v.wc = { s: b64(salt), it: it, iv: w.iv, c: w.c }; setV(v); }); }
     // empreinte / Face ID : une clé d'accès (passkey) dont l'extension PRF donne une clé secrète, qui ouvre la même clé du trousseau
@@ -2350,7 +2354,8 @@
       el('p', { 'class': 'kc-tip' }, b).textContent = (opt.why || 'Code PIN du trousseau : les soirées gardées sur cet appareil s\'ouvriront sans mot de passe.') + (v && v.n ? ' (' + v.n + ' soirée' + (v.n > 1 ? 's' : '') + ')' : '');
       function fin(r){ d.o.remove(); cb(r); }
       var P = pad(b, function(code){ if (busy || code.length < 4) return; busy = true; er.textContent = '…';
-        unlockCode(code).then(function(){ fin(true); }, function(e){ busy = false; er.textContent = e.message; P.set(''); if (!V()) setTimeout(function(){ fin(false); }, 2500); }); });
+        unlockCode(code).then(function(){ fin(true); }, function(e){ busy = false; er.textContent = e.message; P.set(''); }); });
+      var bl0 = blocked(); if (bl0) setTimeout(function(){ er.textContent = bl0; }, 0);
       var er = msg(b), row = el('div', { 'class': 'row' }, b);
       if (v && v.wp && pkOk()){ var pb = el('button', { type: 'button' }, row); pb.textContent = '👆 Empreinte / Face ID'; pb.onclick = function(){ er.textContent = '…'; unlockPk().then(function(){ fin(true); }, function(e){ er.textContent = pkErr(e); }); }; }
       var no = el('button', { type: 'button' }, row); no.textContent = opt.alt || 'Annuler'; no.onclick = function(){ fin(false); }; }
@@ -2362,7 +2367,7 @@
         done(code, er); });
       var er = msg(b); return er; }
     function createDlg(cb){ var d = box('🔑 Créer le trousseau des soirées'), b = d.b;
-      el('p', { 'class': 'kc-tip' }, b).textContent = 'Un seul code PIN ouvre tous les mots de passe de soirées gardés sur cet appareil, une fois par session (tant qu\'un onglet du site reste ouvert). Ils restent chiffrés sur l\'appareil, rien ne part en ligne. Un code court protège d\'un coup d\'œil, pas de quelqu\'un qui copie les données du navigateur : 6 chiffres ou plus. 10 codes faux de suite effacent le trousseau.';
+      el('p', { 'class': 'kc-tip' }, b).textContent = 'Un seul code PIN ouvre tous les mots de passe de soirées gardés sur cet appareil, une fois par session (tant qu\'un onglet du site reste ouvert). Ils restent chiffrés sur l\'appareil, rien ne part en ligne. Un code court protège d\'un coup d\'œil, pas de quelqu\'un qui copie les données du navigateur : 6 chiffres ou plus. 5 codes faux de suite bloquent le trousseau un moment (de 1 min à 1 h), sans rien effacer ; l\'empreinte / Face ID l\'ouvre quand même.';
       twice(b, 'Choisis un code PIN (4 à 8 chiffres)', function(code, er){ er.textContent = '…';
         create(code).then(function(){ b.innerHTML = ''; el('b', null, b).textContent = '✓ Trousseau créé'; pkOffer(b, function(){ d.o.remove(); cb(true); }); }, function(e){ er.textContent = e.message; }); });
       var row = el('div', { 'class': 'row' }, b), no = el('button', { type: 'button' }, row); no.textContent = 'Annuler'; no.onclick = function(){ d.o.remove(); cb(false); }; }

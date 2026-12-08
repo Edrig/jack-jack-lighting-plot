@@ -371,7 +371,7 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 - 34. Toï Toï : 2 PAR 56 au sol sous les ParKolor lat, palette PAR 56 4/6, ParKolor 0/6 (stock sol seul) (OK, Playwright).
 
-- 35. Trousseau des soirées : création au pavé (codes différents refusés), partage entre onglets, verrouillage partout, code faux compté, « taper le mot de passe » à la place, 10 codes faux → effacé, empreinte PRF (authentificateur virtuel) (OK, Playwright). Régressions soirée en direct (6.x) et invités (7.x) OK.
+- 35. Trousseau des soirées : création au pavé (codes différents refusés), partage entre onglets, verrouillage partout, code faux compté, « taper le mot de passe » à la place, 5 codes faux → bloqué un moment, rien d'effacé, empreinte PRF (authentificateur virtuel) (OK, Playwright). Régressions soirée en direct (6.x) et invités (7.x) OK.
 - À tester à la main : empreinte / Face ID sur un vrai téléphone (iPhone Safari, Android Chrome) et Windows Hello.
 
 - 36. Serveur, comptes perso : création, identifiant pris, PIN court, connexion, salles (liste et accès), création de soirée limitée à ses salles, invités de la régie, droits tech, admin par compte, blocage à 10 codes faux et déblocage, déconnexion, suppression, historique, PIN jamais en clair (19/19 OK).

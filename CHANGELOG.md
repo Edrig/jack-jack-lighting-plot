@@ -19,7 +19,7 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 - Panneau ☁ → « 🔑 Trousseau » : on choisit un code PIN (4 à 8 chiffres, pavé numérique à l'écran ou clavier). Les mots de passe des soirées ouvertes ou enregistrées s'y ajoutent tout seuls.
 - Ouvert une fois, il sert à tous les onglets du site (lumière, son, setlist) jusqu'à leur fermeture. « Verrouiller » le referme partout ; « Quitter le mode régie » aussi.
 - En option, ouverture par empreinte / Face ID / Windows Hello sur l'appareil (clé d'accès, si le navigateur le permet). Le code marche toujours.
-- Les mots de passe restent chiffrés sur l'appareil, rien ne part en ligne. 10 codes faux de suite effacent le trousseau. « Gérer » : oublier une soirée, changer le code, retirer l'empreinte, supprimer.
+- Les mots de passe restent chiffrés sur l'appareil, rien ne part en ligne. Codes faux : à partir de 5 de suite, le trousseau se bloque un moment (1 min, puis de plus en plus long, jusqu'à 1 h), sans rien effacer ; l'empreinte / Face ID et le mot de passe de la soirée marchent toujours. « Gérer » : oublier une soirée, changer le code, retirer l'empreinte, supprimer.
 - Toujours possible de taper le mot de passe de la soirée à la place du code.
 
 ### Mode implantation sol : palette du stock et glisser-déposer
