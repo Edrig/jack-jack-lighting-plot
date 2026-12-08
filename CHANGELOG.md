@@ -4,6 +4,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Pont régie 1.6 : l'écran NDI suit la synchro tout seul
+- La setlist donne au pont toute la soirée (groupes, morceaux, consignes) et le code de synchro 🔗. Quand la page n'est plus là, le pont écoute lui-même la synchro : si un autre appareil (téléphone, régie son) passe au morceau ou au groupe suivant, l'écran NDI suit, chrono compris. Il faut une connexion Internet sur l'ordi du pont (relais chiffré de la synchro).
+
 ### Pont régie 1.5 : l'écran NDI tient sans la page
 - Le Pont régie dessine maintenant lui-même l'écran du concert : la setlist lui envoie seulement l'état (morceau, chrono, consignes, ensuite). Si l'onglet de la setlist se ferme, ou si on change de page, la source NDI reste, avec le chrono et les décomptes STANDBY / GO qui continuent. « ■ Arrêter » le concert la remet sur « En attente du concert ».
 - Avec un ancien pont (1.4 ou avant), la page dessine encore elle-même, comme avant.

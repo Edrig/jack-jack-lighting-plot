@@ -322,6 +322,10 @@
   // Pont régie 1.5 et suivants (« draw ») : la page envoie seulement l'état du concert ; le pont dessine l'écran et le garde, chrono compris,
   // même si la page se ferme. « Arrêter » le concert envoie un état vide (écran « En attente du concert ») après 2 s, pour ne pas clignoter au groupe suivant.
   var NDS = { last: '', at: 0, nul: 0 };
+  // et toute la soirée (groupes, morceaux, consignes) + le code de synchro : le pont suit les autres appareils même quand cette page est fermée
+  var NDBU = '';
+  setInterval(function(){ if (!ndiOn() || !RM.draw || !RM.ws || RM.ws.readyState !== 1 || !window.SC_BUNDLE) return; var b; try { b = JSON.stringify(SC_BUNDLE()); } catch(e){ return; }
+    if (b === NDBU) return; NDBU = b; try { RM.ws.send('{"k":"show","b":' + b + '}'); } catch(e){} }, 2000);
   setInterval(function(){ if (!ndiOn() || !RM.draw || !RM.ws || RM.ws.readyState !== 1 || !RM.ndi) return; var st = null; try { st = window.SC_NDI_STATE ? SC_NDI_STATE() : null; } catch(e){ return; }
     var now = Date.now(); if (!st){ if (!NDS.nul) NDS.nul = now; if (now - NDS.nul < 2000) return; } else NDS.nul = 0;
     var R = ndiRes(), m = JSON.stringify({ k: 'scene', s: st, w: R[0], h: R[1], bg: lsx('slp-ndi-bg') === 'alpha' ? 'alpha' : 'black', t: st ? 0 : 1 }), key = m;
@@ -334,7 +338,7 @@
 
   function oscConnect(){ if (RM.ws || !oscOn()) return; var ws; try { ws = new WebSocket('ws://127.0.0.1:20811'); } catch(e){ return; } RM.ws = ws;
     ws.onmessage = function(ev){ var m; try { m = JSON.parse(ev.data); } catch(e){ return; } if (!m || typeof m !== 'object') return;
-      if (m.k === 'hello'){ RM.port = +m.port || 0; RM.ndi = !!m.ndi; RM.draw = !!m.draw; NDS.last = ''; RM.v = String(m.v || '').slice(0, 10); rmLog((RM.v ? 'Pont régie ' + RM.v : 'passerelle OSC') + ' prêt (port ' + RM.port + ')'); ndiCfg(); return; }
+      if (m.k === 'hello'){ RM.port = +m.port || 0; RM.ndi = !!m.ndi; RM.draw = !!m.draw; NDS.last = ''; NDBU = ''; RM.v = String(m.v || '').slice(0, 10); rmLog((RM.v ? 'Pont régie ' + RM.v : 'passerelle OSC') + ' prêt (port ' + RM.port + ')'); ndiCfg(); return; }
       if (m.k === 'ndist'){ RM.ndi = !!m.ok; RM.rx = +m.rx || 0; RM.non = !!m.on; if (RM.st) RM.st(); return; }
       if (m.k === 'osc' && RMTXT[m.c]) rmDo(m.c, m.n != null ? Math.max(1, Math.min(999, +m.n || 1)) : null, 'OSC'); };
     ws.onclose = function(){ RM.ws = null; RM.port = 0; RM.ndi = false; RM.draw = false; RM.v = ''; if (RM.st) RM.st(); if (oscOn()){ clearTimeout(RM.retry); RM.retry = setTimeout(oscConnect, 3000); } }; ws.onerror = function(){}; }

@@ -32,7 +32,7 @@ except ImportError as e:   # lancé avec Python sans les modules : dire quoi ins
 except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.5'
+VERSION = '1.6'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
 CMDS = {'next', 'prev', 'go', 'start', 'stop', 'artist'}
@@ -322,6 +322,10 @@ def render_scene(sc, W, H, bg, now):
     txt(('PERF · ' if sc.get('drag') else '') + str(sc.get('grp') or '').upper(), x0, 64 * k, 36, '#f0b44c', maxw=wmax - 200 * k)
     txt(sc.get('pos') or '', W - x0, 64 * k, 28, '#999999', al='right')
     bands = [b for b in (sc.get('bands') or []) if b][:12]
+    if run:   # événement « Couleur » en cours : ses couleurs remplacent celles de l'ambiance (comme sur la page)
+        cc = [e for e in (sc.get('ev') or []) if isinstance(e, list) and len(e) > 4 and e[4] and float(e[0]) <= se]
+        if cc:
+            bands = list(cc[-1][4])[:12]
     for i, b in enumerate(bands):
         g.rectangle([x0 + i * wmax / len(bands), 88 * k, x0 + (i + 1) * wmax / len(bands), 102 * k], fill=col(b))
     txt(sc.get('title') or '—', x0, 210 * k, 104, '#ffffff', maxw=wmax)
@@ -419,12 +423,129 @@ def render_scene(sc, W, H, bg, now):
     return im
 
 
+# ── synchro entre appareils (relais ntfy.sh chiffré, code 🔗 de la setlist) : le pont la suit lui-même ──
+try:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    SYNC_OK, SYNC_ERR = True, ''
+except Exception as e:
+    SYNC_OK, SYNC_ERR = False, str(e)
+
+
+def sync_keys(code):
+    import hashlib
+    topic = 'ttzs' + hashlib.sha256(('ttz-sync:' + code).encode()).hexdigest()[:28]
+    key = hashlib.pbkdf2_hmac('sha256', code.encode(), b'ttz-setlist-sync', 50000, 32)
+    return topic, key
+
+
+class Sync:
+    """Écoute le salon de synchro (mêmes messages que les pages) : morceau, groupe et chrono envoyés par les autres appareils."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.code = ''
+        self.st = None           # dernier état reçu : {g, gi, i, t0, s0, hold, at}
+        self.ok = False
+        self.gen = 0
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def set_code(self, code):
+        code = ''.join(ch for ch in str(code or '') if ch.isalnum())[:16].lower()
+        with self.lock:
+            if code != self.code:
+                self.code, self.gen, self.st, self.ok = code, self.gen + 1, None, False
+
+    def run(self):
+        import ssl, urllib.request, base64
+        try:
+            import certifi
+            ctx = ssl.create_default_context(cafile=certifi.where())   # certificats fournis avec l'application (Mac compris)
+        except Exception:
+            ctx = ssl.create_default_context()
+        while True:
+            with self.lock:
+                code, gen = self.code, self.gen
+            if not code or not SYNC_OK:
+                time.sleep(1)
+                continue
+            topic, key = sync_keys(code)
+            try:
+                req = urllib.request.Request('%s/%s/json?since=20s' % (os.environ.get('PONT_NTFY', 'https://ntfy.sh').rstrip('/'), topic), headers={'User-Agent': 'pont-regie/' + VERSION})
+                with urllib.request.urlopen(req, timeout=70, context=ctx) as r:
+                    self.ok = True
+                    for line in r:
+                        with self.lock:
+                            if gen != self.gen:
+                                break
+                        try:
+                            n = json.loads(line)
+                            if n.get('event') != 'message' or not n.get('message'):
+                                continue
+                            raw = base64.b64decode(n['message'])
+                            d = json.loads(AESGCM(key).decrypt(raw[:12], raw[12:], None))
+                        except Exception:
+                            continue
+                        if not isinstance(d, dict) or d.get('k') != 'state' or abs(time.time() * 1000 - float(d.get('ts') or 0)) > 15000:
+                            continue
+                        lv = d.get('lv') if isinstance(d.get('lv'), dict) else None
+                        hold = float(lv.get('pos') or 0) if lv and not lv.get('play') and lv.get('pos') is not None else None
+                        with self.lock:
+                            self.st = {'g': str(d.get('g') or ''), 'gi': d.get('gi'), 'i': d.get('i'), 't0': d.get('t0'), 's0': d.get('s0'), 'hold': hold, 'at': time.time()}
+                        ST.set(last='Synchro : %s · morceau %s' % (d.get('g') or '?', (d.get('i') or 0) + 1))
+            except Exception:
+                self.ok = False
+                time.sleep(3)
+
+
+SYNC = Sync()
+
+
+def scene_from(bundle, st):
+    # l'écran du concert recalculé à partir de la soirée (envoyée par la page) et du dernier état de la synchro
+    G = bundle.get('groups') or []
+    gi = next((k for k, g in enumerate(G) if str(g.get('name') or '').lower() == st['g'].lower()), None)
+    if gi is None and isinstance(st.get('gi'), int) and 0 <= st['gi'] < len(G):
+        gi = st['gi']
+    if gi is None:
+        return None
+    rows = G[gi].get('rows') or []
+    try:
+        i = max(0, min(len(rows) - 1, int(st.get('i') or 0)))
+    except (TypeError, ValueError):
+        i = 0
+    if not rows:
+        return None
+    r = rows[i]
+    drag = bool(bundle.get('drag'))
+    s0 = float(st.get('s0') or 0)
+    arm = drag and not s0
+    nt = ''
+    ordl = [tuple(x) for x in (bundle.get('ord') or []) if isinstance(x, list) and len(x) == 2]
+    if drag and ordl and (gi, i) in ordl:
+        k = ordl.index((gi, i)) + 1
+        if k < len(ordl):
+            g2, i2 = ordl[k]
+            try:
+                nt = ((G[g2]['name'] + ' · ') if g2 != gi else '') + G[g2]['rows'][i2]['t']
+            except Exception:
+                nt = ''
+    elif i + 1 < len(rows):
+        nt = rows[i + 1].get('t') or ''
+    elif drag and gi + 1 < len(G):
+        nt = G[gi + 1].get('name') or ''
+    return {'grp': G[gi].get('name') or '', 'drag': 1 if drag else 0, 'pos': '%d / %d' % (i + 1, len(rows)), 'bands': r.get('bands') or [],
+            'title': r.get('t') or '—', 'amb': r.get('amb') or '', 'dur': r.get('dur') or 0, 'durTxt': r.get('durTxt') or '', 'arm': 1 if arm else 0,
+            'run': 1 if (st.get('t0') and s0 and not arm) else 0, 's0': s0, 'hold': st.get('hold'), 'ev': r.get('ev') or [], 'next': nt,
+            'end': 'Fin du show' if drag else 'Fin du set'}
+
+
 class Scene:
     """État du concert reçu de la page ; un fil le dessine 10 fois par seconde pour la source NDI, même si la page se ferme."""
     def __init__(self):
         self.lock = threading.Lock()
         self.on = False          # la page a envoyé un état : c'est le pont qui dessine
         self.sc, self.w, self.h, self.bg = None, 1280, 720, 'black'
+        self.at = 0              # dernière fois que la page a envoyé l'état
+        self.bundle = None       # toute la soirée (pour suivre la synchro sans la page)
         threading.Thread(target=self.run, daemon=True).start()
 
     def set(self, sc, w, h, bg):
@@ -438,12 +559,32 @@ class Scene:
             self.on = True
             self.sc = sc if isinstance(sc, dict) else None
             self.w, self.h, self.bg = w, h, 'alpha' if bg == 'alpha' else 'black'
+            self.at = time.time()
         ST.set(last='Écran du concert : ' + ((self.sc or {}).get('title') or 'en attente'))
+
+    def set_bundle(self, b):
+        if isinstance(b, dict) and isinstance(b.get('groups'), list):
+            with self.lock:
+                self.bundle = b
+            SYNC.set_code(b.get('code'))
+
+    def current(self):
+        # la page envoie l'état (toutes les 3 s au moins) : c'est lui qui compte ; sinon la synchro plus récente que la page
+        with self.lock:
+            sc, at, b = self.sc, self.at, self.bundle
+        st = SYNC.st
+        if b and st and st['at'] > at + 1 and time.time() - at > 4:
+            try:
+                return scene_from(b, st) or sc
+            except Exception:
+                return sc
+        return sc
 
     def run(self):
         while True:
             with self.lock:
-                on, sc, w, h, bg = self.on, self.sc, self.w, self.h, self.bg
+                on, w, h, bg = self.on, self.w, self.h, self.bg
+            sc = self.current() if on else None
             if on and NDI_OK and NDI.want:
                 try:
                     arr = np.array(render_scene(sc, w, h, bg, time.time()), dtype=np.uint8, order='C')
@@ -521,6 +662,9 @@ class Bridge:
                 try:
                     m = json.loads(msg)
                 except ValueError:
+                    continue
+                if isinstance(m, dict) and m.get('k') == 'show':
+                    SCENE.set_bundle(m.get('b'))
                     continue
                 if isinstance(m, dict) and m.get('k') == 'scene':
                     SCENE.set(m.get('s'), m.get('w'), m.get('h'), m.get('bg'))
@@ -628,6 +772,17 @@ def main():
         with open('ndicheck.txt', 'w', encoding='utf-8') as fh:
             fh.write('ok' if NDI_OK else NDI_ERR)
         sys.exit(0 if NDI_OK else 3)
+    if '--synccheck' in args:   # contrôle de l'application construite : déchiffrement de la synchro et certificats HTTPS
+        ok = SYNC_OK
+        try:
+            import certifi, ssl
+            ssl.create_default_context(cafile=certifi.where())
+        except Exception as e:
+            ok = False
+            SYNC_ERR2 = str(e)
+        with open('synccheck.txt', 'w', encoding='utf-8') as fh:
+            fh.write('ok' if ok else SYNC_ERR)
+        sys.exit(0 if ok else 4)
     if '--tkcheck' in args:   # contrôle de l'application construite : la fenêtre Tk peut-elle s'ouvrir ?
         tk_paths()
         import tkinter

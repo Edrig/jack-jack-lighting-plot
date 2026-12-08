@@ -15,9 +15,9 @@ Petit programme pour **Mac et Windows**, à lancer sur l'ordinateur où la setli
 ## Dans la setlist
 
 Setlist ▸ **🎵 Audio / Ableton / Chataigne ▸ Pont régie** :
-1. « Connecter le pont ». L'état affiche « Pont régie 1.5 connecté, OSC sur le port 8000 ».
+1. « Connecter le pont ». L'état affiche « Pont régie 1.6 connecté, OSC sur le port 8000 ».
 2. Cocher « Écran du concert en NDI », choisir le nom de la source (par défaut « Setlist Toï Toï » ou « Setlist Jack Jack »), la taille (1280 × 720 ou 1920 × 1080) et le fond.
-3. Le pont dessine lui-même l'écran : une fois le concert lancé, la source NDI reste (chrono compris) même si l'onglet de la setlist se ferme. Elle affiche « En attente du concert » tant qu'aucun concert n'est lancé, ou après « ■ Arrêter ».
+3. Le pont dessine lui-même l'écran : une fois le concert lancé, la source NDI reste (chrono compris) même si l'onglet de la setlist se ferme. Elle affiche « En attente du concert » tant qu'aucun concert n'est lancé, ou après « ■ Arrêter ». Avec la synchro 🔗, le pont suit aussi seul les changements faits sur les autres appareils (il lui faut Internet).
 
 ## grandMA3
 
