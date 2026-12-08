@@ -384,6 +384,9 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 - 40. Nom du groupe : un nom de soirée (« 2026-12-12-… ») collé par le remplissage auto est refusé (OK, Playwright).
 
+- 41. Proposition du code PIN après l'enregistrement d'une soirée, création depuis la carte (OK, Playwright).
+- 42. Fiches reçues : seulement la salle de la page + lien vers l'autre, archivage gardé sur le serveur et vu depuis un autre appareil, import → importée + archivée (OK, Playwright). Serveur comptes 36.x OK.
+
 ### Reste à tester à la main
 
 3.16 (déplacer un projecteur dans l'éditeur de grill), 4.13 (soirée ☁ sur la Freebox réelle), 5.11 (Live 11 + script PlanFeu), 5.12 (synchro et tchat entre deux appareils), 7.6 (envoi direct à la Freebox), 9.3 (OCR hors ligne sur l'appareil de régie), et un passage complet sur un vrai téléphone Android et un iPad.

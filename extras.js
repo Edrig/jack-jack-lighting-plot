@@ -2290,7 +2290,14 @@
   // ── Trousseau des soirées : les mots de passe des soirées gardés sur l'appareil, chiffrés par une clé ouverte par un code
   //    (ou par empreinte / Face ID, extension WebAuthn PRF) ; ouvert une fois, il sert à tous les onglets du site jusqu'à leur fermeture.
   //    Codes faux : blocage de plus en plus long (1 min à 1 h), rien n'est effacé. Rien ne part sur GitHub ni sur la Freebox.
-  function pwSet(slug, p){ ssx('cloud-pw:' + slug, p); if (KC_WANT[slug]){ delete KC_WANT[slug]; KC.keep(slug, p); } else KC.note(slug, p); }
+  function pwSet(slug, p){ ssx('cloud-pw:' + slug, p); if (KC_WANT[slug]){ delete KC_WANT[slug]; KC.keep(slug, p); } else if (KC.on()) KC.note(slug, p); else kcPropose(slug, p); }
+  // pas encore de trousseau : le proposer une fois par session, après l'ouverture ou l'enregistrement d'une soirée (« Ne plus proposer » pour de bon)
+  function kcPropose(slug, p){ try { if (localStorage.getItem('kc-no') || ssx('kc-asked')) return; } catch(e){ return; } ssx('kc-asked', '1');
+    setTimeout(function(){ if (KC.on() || document.querySelector('.kc-prop')) return;   // carte à part : les autres messages (toasts) ne l'effacent pas
+      var c = el('div', { 'class': 'x-toast kc-prop', role: 'dialog' }, document.body); c.innerHTML = '🔑 Ne plus retaper les mots de passe des soirées sur cet appareil ? Un <b>code PIN</b> les garde, chiffrés, et les ouvre toutes.';
+      [['Créer mon code PIN', 1, function(){ KC.keep(slug, p); }], ['Plus tard', 0, null], ['Ne plus proposer', 0, function(){ try { localStorage.setItem('kc-no', '1'); } catch(e){} toast('D\'accord. Le trousseau reste dans le panneau ☁ (« 🔑 Trousseau »).', [], 4000); }]].forEach(function(b){
+        var x = el('button', b[1] ? { 'class': 'go' } : null, c); x.textContent = b[0]; x.onclick = function(){ c.remove(); if (b[2]) b[2](); }; });
+      setTimeout(function(){ if (c.parentNode) c.remove(); }, 60000); }, 2500); }
   var KC_WANT = {};
   var KC = window.KC = (function(){
     var VK = 'kc-vault', SK = 'kc-mk', FK = 'kc-fail', te = new TextEncoder(), td = new TextDecoder(), S = crypto.subtle, chan = null, mk = null, pend = null;
@@ -2745,37 +2752,51 @@
   var TT_ONLY = function(){ try { return localStorage.getItem('regie-ok') === 'tt'; } catch(e){ return false; } };   // compte régie « Toï Toï seulement »
   function archIds(){ try { return JSON.parse(lsx('fbx-arch') || '[]') || []; } catch(e){ return []; } }
   function archSet(id, on){ var a = archIds().filter(function(x){ return x !== id; }); if (on) a.push(id); lsx('fbx-arch', JSON.stringify(a.slice(-500))); }
-  function inbVis(L){ return TT_ONLY() ? (L || []).filter(function(x){ return x.venue !== 'jj'; }) : (L || []); }
-  function inboxPoll(){ if (!fbxOn() || isGuest()) return; fbx('/inbox').then(function(r){ INB.list = inbVis((r && r.j) || []); var sn = seenIds(); INB.n = INB.list.filter(function(x){ return sn.indexOf(x.id) < 0; }).length; var b = $('#fbxIn'); if (b) b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); }, function(){}); }
+  var HERE = /\/toitoi\//.test(location.pathname) ? 'tt' : 'jj';
+  function venOf(x){ return x.venue === 'jj' ? 'jj' : 'tt'; }
+  // seulement les fiches de la salle de cette page (l'autre salle : un lien)
+  function inbVis(L){ return (L || []).filter(function(x){ return venOf(x) === HERE; }); }
+  // lue / archivée : l'état gardé sur le serveur (partagé entre appareils) ; à défaut (ancien serveur), celui de cet appareil
+  function inSeen(x){ return !!x.seen || seenIds().indexOf(x.id) >= 0; }
+  function inArch(x){ return x.arch != null ? !!x.arch : archIds().indexOf(x.id) >= 0; }
+  function inState(x, ch){ if (ch.seen){ var s2 = seenIds(); if (s2.indexOf(x.id) < 0){ s2.push(x.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } }
+    if ('arch' in ch) archSet(x.id, !!ch.arch); return fbx('/inbox/' + x.id + '/state', { method: 'POST', body: ch }).catch(function(){}); }
+  function inboxPoll(){ if (!fbxOn() || isGuest()) return; fbx('/inbox').then(function(r){ var all = (r && r.j) || []; INB.list = inbVis(all); INB.n = INB.list.filter(function(x){ return !inSeen(x) && !inArch(x); }).length;
+      INB.other = all.filter(function(x){ return venOf(x) !== HERE && !inSeen(x) && !inArch(x); }).length; var b = $('#fbxIn'); if (b) b.textContent = '📥' + (INB.n ? ' ' + INB.n : ''); }, function(){}); }
   function openFile(id, name){ fbx('/inbox/' + id + '/' + encodeURIComponent(name), { raw: true }).then(function(r){ if (!r) throw new Error('introuvable'); return r.blob(); })
       .then(function(b){ var u = URL.createObjectURL(b), a = el('a', { href: u, download: name }, document.body); if (/pdf|image/.test(b.type)){ a.removeAttribute('download'); a.target = '_blank'; a.rel = 'noopener'; } a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); })
       .catch(function(e){ toast('📥 ' + esc(e.message || 'Erreur'), [], 5000); }); }
   function inboxPanel(){ var old = $('.fx-pan'); if (old){ old.remove(); return; }
     var p = el('div', { 'class': 'cl-pan lib-pan fx-pan' }), bar = $('#soiree'); bar.parentNode.insertBefore(p, bar.nextSibling);
-    var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = '📥 Fiches reçues des groupes (Freebox)'; var x = el('button', { type: 'button', style: 'margin-left:auto' }, h); x.textContent = '✕'; x.onclick = function(){ p.remove(); };
+    var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = '📥 Fiches reçues · ' + (HERE === 'jj' ? 'Jack Jack' : 'Toï Toï'); var x = el('button', { type: 'button', style: 'margin-left:auto' }, h); x.textContent = '✕'; x.onclick = function(){ p.remove(); };
     var lw = el('div', null, p); lw.textContent = '…';
-    fbx('/inbox').then(function(r){ var L = inbVis((r && r.j) || []); INB.list = L; lw.innerHTML = ''; if (!L.length){ lw.textContent = 'Aucune fiche reçue pour l\'instant.'; return; }
-      var sn = seenIds(), AR = archIds(), here = /\/toitoi\//.test(location.pathname) ? 'tt' : 'jj', VB = {}, ab = null;
+    fbx('/inbox').then(function(r){ var all = (r && r.j) || [], L = inbVis(all); INB.list = L; lw.innerHTML = '';
+      var oth = all.filter(function(x){ return venOf(x) !== HERE; }), on = oth.filter(function(x){ return !inSeen(x) && !inArch(x); }).length, oname = HERE === 'jj' ? 'Toï Toï' : 'Jack Jack';
+      if (oth.length && !TT_ONLY()){ var ol = el('a', { href: BASE + (HERE === 'jj' ? 'toitoi/' : '') + 'index.html', style: 'display:block;font:12px var(--fn);margin:0 0 6px' }, p); ol.textContent = '↗ Fiches du ' + oname + ' : ' + (on ? on + ' nouvelle' + (on > 1 ? 's' : '') : 'rien de nouveau') + ' (sur sa page)'; p.insertBefore(ol, lw); }
+      if (!L.length){ lw.textContent = 'Aucune fiche reçue pour l\'instant.'; return; }
+      var here = HERE, VB = {}, ab = null;
       // rangées par salle (la salle de cette page d'abord), les plus récentes en haut ; une fiche importée part dans les archives
       L = L.slice().sort(function(a, b){ var va = (a.venue === 'jj' ? 'jj' : 'tt') === here ? 0 : 1, vb = (b.venue === 'jj' ? 'jj' : 'tt') === here ? 0 : 1; return va - vb || (b.at || 0) - (a.at || 0); });
-      function par(it){ if (AR.indexOf(it.id) >= 0){ if (!ab){ var d = el('details', { style: 'margin-top:10px' }); ab = el('summary', { style: 'cursor:pointer;font:12px var(--fn)' }, d); ab.dataset.n = 0; ab.box = d; } ab.dataset.n = +ab.dataset.n + 1; ab.textContent = '🗄 Archives (' + ab.dataset.n + ') : fiches déjà lues et importées'; return ab.box; }
+      function par(it){ if (inArch(it)){ if (!ab){ var d = el('details', { style: 'margin-top:10px' }); ab = el('summary', { style: 'cursor:pointer;font:12px var(--fn)' }, d); ab.dataset.n = 0; ab.box = d; } ab.dataset.n = +ab.dataset.n + 1; ab.textContent = '🗄 Archives (' + ab.dataset.n + ') : fiches déjà lues et importées'; return ab.box; }
         var v = it.venue === 'jj' ? 'jj' : 'tt'; if (!VB[v]){ el('div', { style: 'font:600 11px var(--fn);letter-spacing:.08em;text-transform:uppercase;margin:10px 0 4px;color:var(--ink-mid)' }, lw).textContent = v === 'jj' ? 'Jack Jack' : 'Toï Toï'; VB[v] = el('div', null, lw); } return VB[v]; }
-      if (!L.some(function(it){ return AR.indexOf(it.id) < 0; })) el('p', { style: 'font:12px var(--fn);color:var(--ink-mid)' }, lw).textContent = 'Aucune nouvelle fiche : tout est dans les archives.';
-      L.forEach(function(it){ var isA = AR.indexOf(it.id) >= 0, row = el('div', { 'class': 'lib-r', style: 'flex-wrap:wrap' + (sn.indexOf(it.id) < 0 && !isA ? ';background:rgba(217,130,43,.12)' : '') }, par(it));
+      if (!L.some(function(it){ return !inArch(it); })) el('p', { style: 'font:12px var(--fn);color:var(--ink-mid)' }, lw).textContent = 'Aucune nouvelle fiche : tout est dans les archives.';
+      L.forEach(function(it){ var isA = inArch(it), row = el('div', { 'class': 'lib-r', style: 'flex-wrap:wrap' + (!inSeen(it) && !isA ? ';background:rgba(217,130,43,.12)' : '') }, par(it));
         var t = el('span', { 'class': 'n', style: 'flex:1 1 260px' }, row);
         t.innerHTML = '<b>' + esc(it.name || '?') + '</b> · ' + (it.venue === 'jj' ? 'Jack Jack' : 'Toï Toï') + (it.date ? ' · ' + esc(it.date) : '') + '<br><small>reçue le ' + new Date(it.at * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (it.contact ? ' · ' + esc(it.contact) : '') + '</small>';
+        function stx(o, w){ return o ? w + (o.who ? ' par ' + esc(o.who) : '') + ' le ' + new Date(o.t * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; }
+        var stl = [stx(it.seen, '👁 lue'), stx(it.imp, '⬇ importée')].filter(Boolean).join(' · '); if (stl) t.innerHTML += '<br><small style="color:var(--ink-mid)">' + stl + '</small>';
         var op = el('button', { type: 'button', 'class': 'go' }, row); op.textContent = 'Ouvrir la fiche'; op.title = 'Résumé, puis import côté lumière ou son';
-        op.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } window.open(BASE + (it.venue === 'jj' ? '' : 'toitoi/') + 'groupe.html#r=' + it.c, '_blank', 'noopener'); inboxPoll(); row.style.background = ''; };
+        op.onclick = function(){ inState(it, { seen: 1 }); window.open(BASE + (it.venue === 'jj' ? '' : 'toitoi/') + 'groupe.html#r=' + it.c, '_blank', 'noopener'); inboxPoll(); row.style.background = ''; };
         if (it.kind === 'lum'){ t.innerHTML = '🎛 ' + t.innerHTML; op.textContent = 'Ouvrir la demande'; op.title = 'Demande du régisseur lumière : plan sol, grill, console, matériel';
-          op.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } p.remove(); inboxPoll();
+          op.onclick = function(){ inState(it, { seen: 1 }); p.remove(); inboxPoll();
             if ((it.venue === 'jj') === !/\/toitoi\//.test(location.pathname) && window.PAGE_MODE !== 'son') location.hash = 'rl=' + it.c; else location.href = BASE + (it.venue === 'jj' ? '' : 'toitoi/') + 'index.html#rl=' + it.c; }; }
         if (it.c && it.kind !== 'lum'){ var im = el('button', { type: 'button', 'class': 'go' }, row), here = /\/toitoi\//.test(location.pathname) ? 'tt' : 'jj', ven = it.venue === 'jj' ? 'jj' : 'tt';
           im.textContent = '⬇ Importer dans la soirée'; im.title = 'Mettre à jour le groupe s\'il est déjà dans la soirée, sinon l\'ajouter (en un clic)';
-          im.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } archSet(it.id, true); p.remove(); inboxPoll();
+          im.onclick = function(){ inState(it, { seen: 1, imp: 1, arch: true }); p.remove(); inboxPoll();
             if (ven !== here){ location.href = BASE + (ven === 'jj' ? '' : 'toitoi/') + (window.PAGE_MODE === 'son' && ven === 'tt' ? 'son.html' : 'index.html') + '#grp=' + it.c + '&auto'; return; }
             location.hash = 'grp=' + it.c + '&auto'; }; }
         (it.files || []).forEach(function(f){ var fb = el('button', { type: 'button', title: Math.round(f.size / 1024) + ' Ko' }, row); fb.textContent = (/\.pdf$/i.test(f.name) ? '📄 ' : '🖼 ') + f.name; fb.onclick = function(){ openFile(it.id, f.name); }; });
-        var ar = el('button', { type: 'button', title: isA ? 'Remettre avec les nouvelles fiches' : 'Ranger dans les archives (lue et utilisée)' }, row); ar.textContent = isA ? '↩ Sortir des archives' : '🗄 Archiver'; ar.onclick = function(){ archSet(it.id, !isA); p.remove(); inboxPanel(); };
+        var ar = el('button', { type: 'button', title: isA ? 'Remettre avec les nouvelles fiches' : 'Ranger dans les archives (lue et utilisée)' }, row); ar.textContent = isA ? '↩ Sortir des archives' : '🗄 Archiver'; ar.onclick = function(){ ar.disabled = true; inState(it, { arch: !isA, seen: 1 }).then(function(){ p.remove(); inboxPanel(); }); };
         var dl = el('button', { type: 'button', title: 'Supprimer de la Freebox' }, row); dl.textContent = '🗑';
         dl.onclick = function(){ if (!confirm('Supprimer la fiche de « ' + (it.name || '?') + ' » et ses documents de la Freebox ?')) return; fbx('/inbox/' + it.id, { method: 'DELETE' }).then(function(){ row.remove(); inboxPoll(); }, function(e){ toast('📥 ' + esc(e.message), [], 5000); }); }; }); if (ab) lw.appendChild(ab.box); },
       function(e){ lw.textContent = '✕ ' + (e.message === 'Failed to fetch' ? 'Freebox injoignable' : e.message); }); }
@@ -2787,6 +2808,7 @@
   soRender();
   el('style', null, document.head).textContent = '.cl-f{display:grid;gap:4px;max-width:560px}.cl-f label{font:11px var(--fn,monospace);color:var(--ink-mid);margin-top:4px}.cl-f input{font:13px var(--fn,monospace);padding:7px;border:1px solid var(--rule);border-radius:3px}'
     + '.ac-box{width:min(980px,96vw);max-width:none!important;max-height:90vh;overflow:auto}.ac-hd{display:flex;justify-content:space-between;align-items:center}.ac-tabs{display:flex;gap:6px;margin:10px 0}.ac-tabs button{padding:6px 12px;border-radius:6px;cursor:pointer}.ac-tabs button.on{background:#1C1A2B;color:#F3D77A}.ac-t{border-collapse:collapse;width:100%;font:12px var(--fm,monospace);margin-top:8px}.ac-t th,.ac-t td{border-bottom:1px solid rgba(0,0,0,.12);padding:5px 6px;text-align:left;vertical-align:top}.ac-t tr.ac-warn td{color:#b3261e}.ac-act{white-space:nowrap}.ac-act button{margin-left:4px;cursor:pointer}.ac-f{display:grid;gap:8px;max-width:520px}.ac-f label{display:grid;gap:3px;font:12px var(--fn,sans-serif)}.ac-f input,.ac-f select,.ac-q,.ac-lg{font:14px var(--fn,sans-serif);padding:7px;box-sizing:border-box;width:100%}.ac-sal{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font:12px var(--fn,sans-serif)}.ac-sal label{display:flex!important;gap:5px;align-items:center}'
+    + '.x-toast.kc-prop{bottom:auto;top:70px;z-index:9500}'
     + '.kc-tip{font:12px/1.45 var(--fn,sans-serif);opacity:.8;margin:6px 0;max-width:420px}.kc-err{font:12px var(--fm,monospace);color:#b3261e;min-height:1em;margin:4px 0}.kc-dots{font:22px/1 var(--fm,monospace);letter-spacing:.35em;text-align:center;margin:10px 0 6px;min-height:24px}.kc-step{font:600 13px var(--fn,sans-serif);text-align:center;margin:8px 0 0}.kc-pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:6px 0}.kc-pad button{height:52px;font:20px var(--fm,monospace);border-radius:10px;cursor:pointer}.kc-ov .cl-box{max-width:min(440px,94vw)}.kc-list{margin:4px 0 0 1.4em;display:grid;gap:3px}.kc-row a{white-space:nowrap}'
     + '.cl-rm{display:flex;gap:6px;align-items:center;font:12px var(--fn,monospace);color:var(--ink-mid)}.cl-tk{font:11px var(--fn,monospace);color:var(--ink-mid);display:grid;gap:4px;margin-top:6px;padding:6px;border:1px dashed var(--rule)}'
     + '.cl-st{font:12px var(--fn,monospace);margin:8px 0;display:grid;gap:6px}.cl-l{font:12px var(--fn,monospace);padding:6px;width:100%}'

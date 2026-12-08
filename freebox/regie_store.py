@@ -8,6 +8,7 @@ Deux usages :
       GET    /inbox                     → liste des réponses
       GET    /inbox/<id>/<fichier>      → un document joint (PDF, PNG, JPEG)
       DELETE /inbox/<id>                → supprime une réponse
+      POST   /inbox/<id>/state {"seen","imp","arch"} → état partagé : lue, importée, archivée (qui et quand)
       GET    /soirees                   → liste des soirées
       GET    /soirees/<nom>             → une soirée (fichier chiffré par son mot de passe, illisible ici)
       PUT    /soirees/<nom>             → enregistre toute la soirée (en-tête If-Match pour éviter d'écraser une version plus récente)
@@ -492,7 +493,9 @@ class H(BaseHTTPRequestHandler):
             for i in sorted(os.listdir(d), reverse=True) if os.path.isdir(d) else []:
                 try:
                     with open(os.path.join(d, i, 'meta.json'), encoding='utf-8') as f:
-                        out.append(json.load(f))
+                        mt = json.load(f)
+                    if not isinstance(u, dict) or salle_ok(u, SALLES.get(mt.get('venue'), mt.get('venue'))):
+                        out.append(mt)
                 except Exception:
                     pass
             return self.js(200, out)
@@ -664,6 +667,14 @@ class H(BaseHTTPRequestHandler):
             if not self.regie(u):
                 return self.js(403, {'error': 'réservé à la régie'})
             return self.post_user()
+        ms = re.match(r'^/inbox/([^/]+)/state$', r)
+        if ms and ID_RE.match(ms.group(1)):
+            u = self.u = self.who()
+            if not u:
+                return self.refuse()
+            if not self.regie(u):
+                return self.js(403, {'error': 'réservé à la régie'})
+            return self.inbox_state(ms.group(1))
         if self.route() != '/inbox':
             return self.js(404, {'error': 'route inconnue'})
         ip = self.ip()
@@ -761,6 +772,40 @@ class H(BaseHTTPRequestHandler):
             acc_save(a)
         self.ev(act, compte=lg, role=role, salles=','.join(x['salles']))
         return self.js(200, acc_pub(x))
+
+    def inbox_state(self, i):
+        # état partagé d'une fiche reçue : lue, importée, archivée (qui et quand), pour tous les appareils de la régie
+        fp = os.path.join(DATA, 'inbox', i, 'meta.json')
+        try:
+            d = json.loads(self.body(1024) or b'')
+            assert isinstance(d, dict)
+        except Exception:
+            return self.js(400, {'error': 'format invalide'})
+        x = getattr(self, 'acct', None)
+        who = clip((x.get('name') or x.get('login')) if x else 'Régie', 60)
+        with _lock:
+            try:
+                with open(fp, encoding='utf-8') as fh:
+                    meta = json.load(fh)
+            except Exception:
+                return self.js(404, {'error': 'fiche introuvable'})
+            if isinstance(self.u, dict) and not salle_ok(self.u, SALLES.get(meta.get('venue'), meta.get('venue'))):
+                return self.forbid()
+            ch = []
+            for k in ('seen', 'imp'):
+                if d.get(k) and not meta.get(k):
+                    meta[k] = {'t': int(now()), 'who': who}; ch.append(k)
+                elif d.get(k) is False and meta.get(k):
+                    meta.pop(k); ch.append(k)
+            if 'arch' in d and bool(d['arch']) != bool(meta.get('arch')):
+                meta['arch'] = bool(d['arch']); ch.append('arch')
+            if ch:
+                with open(fp + '.tmp', 'w', encoding='utf-8') as fh:
+                    json.dump(meta, fh)
+                os.replace(fp + '.tmp', fp)
+        if 'imp' in ch and meta.get('imp'):
+            self.ev('fiche importée', fiche=meta.get('name'))
+        return self.js(200, meta)
 
     def post_inbox(self):
         d0 = os.path.join(DATA, 'inbox')

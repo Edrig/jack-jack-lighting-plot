@@ -4,6 +4,12 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Fiches reçues (📥)
+- Chaque page ne montre que les fiches de sa salle (Jack Jack ou Toï Toï), avec un lien vers celles de l'autre salle et le nombre de nouvelles.
+- Lue, importée, archivée : l'état est gardé sur le serveur régie, donc le même sur tous les appareils, avec qui et quand (« 👁 lue par … », « ⬇ importée par … »). « Importer dans la soirée » la range aussi dans les archives.
+- Un compte régie limité à une salle ne reçoit que les fiches de sa salle.
+- Trousseau : après l'ouverture ou l'enregistrement d'une soirée, une carte propose de créer le code PIN (une fois par session ; « Ne plus proposer » pour de bon).
+
 ### Nom du groupe remplacé par le nom de la soirée
 - Le nom du 1er groupe pouvait devenir le nom de la soirée (« 2026-12-12-… ») : le remplissage automatique du navigateur le prenait pour l'identifiant du mot de passe de la soirée. Le champ du nom de groupe est maintenant exclu du remplissage auto, le nom de la soirée est déclaré comme identifiant, et un nom de soirée collé dans le nom d'un groupe est refusé.
 
