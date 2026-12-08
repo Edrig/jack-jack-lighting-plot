@@ -10,12 +10,13 @@ Petit programme pour **Mac et Windows**, à lancer sur l'ordinateur où la setli
 ## Installation
 
 - **Windows** : dézipper, ouvrir le dossier « Pont regie », lancer `Pont regie.exe`. Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » : *Informations complémentaires ▸ Exécuter quand même*. Autoriser l'accès au réseau privé (pare-feu) : il faut pour l'OSC et le NDI.
+- Si Windows affiche « Can't find a usable tk.tcl » : c'est la version 1.0, reprendre le zip de la release (1.1 et suivantes).
 - **Mac** : dézipper, glisser « Pont regie » dans Applications. Le programme n'est pas signé : la première fois, **clic droit ▸ Ouvrir ▸ Ouvrir** (ou Réglages Système ▸ Confidentialité et sécurité ▸ Ouvrir quand même). Autoriser les connexions réseau entrantes.
 
 ## Dans la setlist
 
 Setlist ▸ **🎵 Audio / Ableton / Chataigne ▸ Pont régie** :
-1. « Connecter le pont ». L'état affiche « Pont régie 1.0 connecté, OSC sur le port 8000 ».
+1. « Connecter le pont ». L'état affiche « Pont régie 1.1 connecté, OSC sur le port 8000 ».
 2. Cocher « Écran du concert en NDI », choisir le nom de la source (par défaut « Setlist Toï Toï » ou « Setlist Jack Jack »), la taille (1280 × 720 ou 1920 × 1080) et le fond.
 3. L'onglet de la setlist doit rester ouvert (pas forcément devant) ; la source NDI affiche « En attente du concert » tant que le mode concert est fermé.
 
@@ -27,7 +28,7 @@ Setlist ▸ **🎵 Audio / Ableton / Chataigne ▸ Pont régie** :
 
 ## Version Python (sans application)
 
-`pip install -r requirements.txt` puis `python pont_regie.py` (`--port 9000` pour un autre port, `--nogui` sans fenêtre).
+`pip install -r requirements.txt` puis `python pont_regie.py` (`--port 9000` pour un autre port, `--nogui` sans fenêtre). Sans ces modules, la fenêtre s'ouvre mais affiche « NDI : indisponible » (l'OSC marche quand même).
 
 ## Sécurité
 

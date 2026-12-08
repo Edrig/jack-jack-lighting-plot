@@ -4,6 +4,10 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Pont régie 1.1
+- Windows : l'application ne démarrait pas (« Can't find a usable tk.tcl ») ; elle indique maintenant elle-même à Tk où sont ses fichiers, et la construction vérifie que la fenêtre s'ouvre avant de publier.
+- Lancé avec Python sans les modules : la fenêtre dit quoi installer (`pip install -r requirements.txt`) au lieu de « No module named 'cyndilib' ».
+
 ### Demande régie lumière (régisseur lumière d'un groupe, sans compte)
 - Nouveau lien à donner au régisseur du groupe : la page plan de la salle avec `#demande` (Jack Jack : `index.html#demande`, Toï Toï : `toitoi/index.html#demande`). Aussi en haut du formulaire groupe.
 - Il pose ses projecteurs sur le plan sol (palette du stock de la salle, « Source du groupe » pour son matériel, musiciens), puis remplit le panneau : console / patch (console de la salle ou la sienne, univers, liaison, show file), demandes grill (projecteur du grill + demande), matériel apporté (modèle, quantité, puissance, canaux, total en W), notes et documents. Brouillon gardé sur son appareil.

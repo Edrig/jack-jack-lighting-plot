@@ -27,10 +27,12 @@ try:   # NDI facultatif : sans lui, le pont fait seulement l'OSC
     from cyndilib.video_frame import VideoSendFrame
     from cyndilib.wrapper.ndi_structs import FourCC
     NDI_OK, NDI_ERR = True, ''
-except Exception as e:   # module absent ou bibliothèque NDI introuvable
+except ImportError as e:   # lancé avec Python sans les modules : dire quoi installer
+    NDI_OK, NDI_ERR = False, ('modules manquants : pip install -r requirements.txt (ou prends l\'application de la release)' if getattr(e, 'name', '') in ('cyndilib', 'numpy', 'PIL') else str(e))
+except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.0'
+VERSION = '1.1'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
 CMDS = {'next', 'prev', 'go', 'start', 'stop', 'artist'}
@@ -338,7 +340,20 @@ class Bridge:
 
 
 # ── fenêtre ──────────────────────────────────────────────────────────────────
+def tk_paths():
+    # application Windows (PyInstaller) : montrer à Tcl/Tk où sont ses fichiers, même si la variable d'environnement
+    # n'est pas posée (sinon « Can't find a usable tk.tcl » au démarrage)
+    base = getattr(sys, '_MEIPASS', None)
+    if not getattr(sys, 'frozen', False) or not base:
+        return
+    for var, sub in (('TCL_LIBRARY', '_tcl_data'), ('TK_LIBRARY', '_tk_data')):
+        d = os.path.join(base, sub)
+        if os.path.isfile(os.path.join(d, 'init.tcl' if sub == '_tcl_data' else 'tk.tcl')):
+            os.environ[var] = d
+
+
 def gui(bridge):
+    tk_paths()
     import tkinter as tk
     root = tk.Tk()
     root.title('Pont régie')
@@ -383,6 +398,11 @@ def gui(bridge):
 
 def main():
     args = sys.argv[1:]
+    if '--tkcheck' in args:   # contrôle de l'application construite : la fenêtre Tk peut-elle s'ouvrir ?
+        tk_paths()
+        import tkinter
+        tkinter.Tk().destroy()
+        sys.exit(0)
     port = conf_load().get('port', 8000)
     if '--port' in args:
         try:
