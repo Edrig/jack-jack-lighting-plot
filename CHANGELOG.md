@@ -4,6 +4,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Serveur régie (Portainer)
+- `freebox/portainer-stack.yml` pointe sur la nouvelle version du serveur (comptes perso, historique, demandes régie lumière, état des fiches reçues) : recoller le fichier dans Portainer puis « Update the stack ».
+
 ### Fiches reçues (📥)
 - Chaque page ne montre que les fiches de sa salle (Jack Jack ou Toï Toï), avec un lien vers celles de l'autre salle et le nombre de nouvelles.
 - Lue, importée, archivée : l'état est gardé sur le serveur régie, donc le même sur tous les appareils, avec qui et quand (« 👁 lue par … », « ⬇ importée par … »). « Importer dans la soirée » la range aussi dans les archives.
