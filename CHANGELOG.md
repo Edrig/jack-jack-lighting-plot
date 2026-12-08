@@ -9,7 +9,8 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ### Plan simple (sans accès régie)
 - Arrive toujours sur le plan de base de la salle (grill et sol), jamais sur l'implantation d'un groupe gardée sur l'appareil.
-- Plus de « ✎ Mode implantation sol », de « ⚡ Élec » ni de coordonnées X / Y (inspecteur et patch).
+- « ✎ Mode implantation sol » reste disponible (on arrive quand même sur le plan de base) ; plus de « ⚡ Élec » ni de coordonnées X / Y (inspecteur et patch).
+- La clé régie ou le compte admin gardés sur l'appareil sont ignorés tant que la régie n'est pas ouverte : pas de soirées, de fiches reçues ni de direct (un lien invité marche toujours).
 - Patch : cliquer une ligne ramène sur le plan, sur la bonne vue (grill ou sol), avec le projecteur sélectionné (aussi pour la régie).
 
 ### Plan simple : plus de carnet de pannes

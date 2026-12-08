@@ -2439,7 +2439,9 @@
   function salleSet(slug, v){ if (!/^[a-z0-9-]{1,60}$/.test(slug) || (v !== 'Jack Jack' && v !== 'Toï Toï')) return; var m = salleMap(); if (m[slug] === v) return; m[slug] = v; lsx('cl-salle', JSON.stringify(m)); }
   // ── stockage régie sur la Freebox (freebox/regie_store.py) : prioritaire quand l'adresse et la clé sont réglées sur cet appareil ──
   function fbxU(){ return String(lsx('fbx-url') || window.FBX_URL || '').replace(/\/+$/, ''); }
-  function fbxOn(){ return !!(fbxU() && lsx('fbx-key')); }
+  // plan simple (régie pas ouverte sur cet appareil) : la clé régie / le compte admin gardés ici sont ignorés (pas de soirées, fiches, direct) ;
+  // un accès invité (lien) ou un compte tech continue de marcher
+  function fbxOn(){ if (!(fbxU() && lsx('fbx-key'))) return false; if (VISITOR()){ var m = guestMe(); if (!m || m.role === 'admin' || m.role === 'regie') return false; } return true; }
   function fbx(path, opt){ opt = opt || {}; var h = { Authorization: 'Bearer ' + lsx('fbx-key') }; if (opt.body) h['Content-Type'] = 'application/json'; if (opt.etag) h['If-Match'] = opt.etag;
     return fetch(fbxU() + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' })
       .then(function(r){ if (r.status === 404 && !opt.method) return null; if (opt.raw && r.ok) return r;
@@ -3028,8 +3030,8 @@
     mb.textContent = '✉ Envoyer ce plan sol'; mb.onclick = mailPlan;
     var exp2 = $('#plExport'); if (exp2) exp2.parentNode.insertBefore(mb, exp2); else tools.appendChild(mb);
     el('style', null, document.head).textContent = 'html:not(.visitor) #plMail{display:none}'
-      // plan simple (sans accès régie) : plan de base grill et sol, sans outils d'implantation ni coordonnées
-      + 'html.visitor #plToggle,html.visitor #elecBtn{display:none!important}html.visitor table.p th:last-child,html.visitor table.p td:last-child{display:none}';
+      // plan simple (sans accès régie) : plan de base grill et sol (le mode implantation reste possible), sans Élec ni coordonnées
+      + 'html.visitor #elecBtn{display:none!important}html.visitor table.p th:last-child,html.visitor table.p td:last-child{display:none}';
   }
   var RX_AUTO = false;   // soirée ☁ ouverte avec son mot de passe : on l'ouvre directement, sans bandeau « Ouvrir »
   // écrit une implantation / soirée reçue dans le stockage de la page (bak : garde la version d'avant pour « Restaurer la mienne »)
