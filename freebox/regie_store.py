@@ -807,6 +807,8 @@ class H(BaseHTTPRequestHandler):
                 fh.write(b)
         meta = {'id': i, 'at': int(now()), 'venue': venue, 'name': clip(d.get('name'), 120), 'date': clip(d.get('date'), 40),
                 'contact': clip(d.get('ct'), 160), 'c': c, 'files': names}
+        if d.get('kind') == 'lum':   # demande du régisseur lumière d'un groupe (plan sol, grill, console, matériel)
+            meta['kind'] = 'lum'
         with open(os.path.join(d0, 'meta.json'), 'w', encoding='utf-8') as fh:
             json.dump(meta, fh, ensure_ascii=False)
         notify(meta)

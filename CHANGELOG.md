@@ -4,6 +4,13 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Demande régie lumière (régisseur lumière d'un groupe, sans compte)
+- Nouveau lien à donner au régisseur du groupe : la page plan de la salle avec `#demande` (Jack Jack : `index.html#demande`, Toï Toï : `toitoi/index.html#demande`). Aussi en haut du formulaire groupe.
+- Il pose ses projecteurs sur le plan sol (palette du stock de la salle, « Source du groupe » pour son matériel, musiciens), puis remplit le panneau : console / patch (console de la salle ou la sienne, univers, liaison, show file), demandes grill (projecteur du grill + demande), matériel apporté (modèle, quantité, puissance, canaux, total en W), notes et documents. Brouillon gardé sur son appareil.
+- « 📨 Envoyer à la régie » : la demande complète arrive dans les fiches reçues (📥, marquée 🎛). « 📧 Par mail » : résumé lisible + lien de la demande, et la copie complète part aussi à la régie.
+- Côté régie : « Ouvrir la demande » affiche tout en lecture, « ⬇ Appliquer l'implantation au plan sol » ouvre son implantation (ta version est mise de côté), « 📋 Copier le résumé ».
+- Les adresses mail des salles se règlent dans `config.js` (`REGIE_MAILS`) ; sans elles, le régisseur tape l'adresse.
+
 ### Formulaire des groupes : mail + copie interne
 - Les groupes (sans compte) envoient toujours leur demande par mail à la salle, avec le lien de la fiche. Nouveau : « ⬇ Setlist en CSV », au format de l'éditeur de setlist (« ⬆ Importer un CSV ») ; son nom est cité dans le mail et rappelé comme pièce jointe, et « Partager avec les fichiers » l'inclut.
 - Dès que le groupe envoie le mail (ou partage, copie le lien, prend le CSV), la fiche complète part aussi toute seule dans les fiches reçues de la régie, documents compris, une seule fois. Si la régie ne répond pas, le mail suffit.

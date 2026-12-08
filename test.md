@@ -380,6 +380,8 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 - 38. Formulaire groupe : CSV de setlist au format de l'éditeur, nom du CSV dans le mail, copie complète enregistrée à la régie dès l'envoi, sans doublon (OK, Playwright). Formulaire 7.x OK.
 
+- 39. Demande régie lumière : visiteur sans compte, implantation + panneau, brouillon, envoi → fiches reçues (🎛), ouverture régie en lecture, implantation appliquée, Jack Jack (liste du grill), téléphone, lien depuis le formulaire groupe (OK, Playwright).
+
 ### Reste à tester à la main
 
 3.16 (déplacer un projecteur dans l'éditeur de grill), 4.13 (soirée ☁ sur la Freebox réelle), 5.11 (Live 11 + script PlanFeu), 5.12 (synchro et tchat entre deux appareils), 7.6 (envoi direct à la Freebox), 9.3 (OCR hors ligne sur l'appareil de régie), et un passage complet sur un vrai téléphone Android et un iPad.

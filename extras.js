@@ -2760,7 +2760,10 @@
         t.innerHTML = '<b>' + esc(it.name || '?') + '</b> · ' + (it.venue === 'jj' ? 'Jack Jack' : 'Toï Toï') + (it.date ? ' · ' + esc(it.date) : '') + '<br><small>reçue le ' + new Date(it.at * 1000).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (it.contact ? ' · ' + esc(it.contact) : '') + '</small>';
         var op = el('button', { type: 'button', 'class': 'go' }, row); op.textContent = 'Ouvrir la fiche'; op.title = 'Résumé, puis import côté lumière ou son';
         op.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } window.open(BASE + (it.venue === 'jj' ? '' : 'toitoi/') + 'groupe.html#r=' + it.c, '_blank', 'noopener'); inboxPoll(); row.style.background = ''; };
-        if (it.c){ var im = el('button', { type: 'button', 'class': 'go' }, row), here = /\/toitoi\//.test(location.pathname) ? 'tt' : 'jj', ven = it.venue === 'jj' ? 'jj' : 'tt';
+        if (it.kind === 'lum'){ t.innerHTML = '🎛 ' + t.innerHTML; op.textContent = 'Ouvrir la demande'; op.title = 'Demande du régisseur lumière : plan sol, grill, console, matériel';
+          op.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } p.remove(); inboxPoll();
+            if ((it.venue === 'jj') === !/\/toitoi\//.test(location.pathname) && window.PAGE_MODE !== 'son') location.hash = 'rl=' + it.c; else location.href = BASE + (it.venue === 'jj' ? '' : 'toitoi/') + 'index.html#rl=' + it.c; }; }
+        if (it.c && it.kind !== 'lum'){ var im = el('button', { type: 'button', 'class': 'go' }, row), here = /\/toitoi\//.test(location.pathname) ? 'tt' : 'jj', ven = it.venue === 'jj' ? 'jj' : 'tt';
           im.textContent = '⬇ Importer dans la soirée'; im.title = 'Mettre à jour le groupe s\'il est déjà dans la soirée, sinon l\'ajouter (en un clic)';
           im.onclick = function(){ var s2 = seenIds(); if (s2.indexOf(it.id) < 0){ s2.push(it.id); lsx('fbx-seen', JSON.stringify(s2.slice(-300))); } archSet(it.id, true); p.remove(); inboxPoll();
             if (ven !== here){ location.href = BASE + (ven === 'jj' ? '' : 'toitoi/') + (window.PAGE_MODE === 'son' && ven === 'tt' ? 'son.html' : 'index.html') + '#grp=' + it.c + '&auto'; return; }
@@ -3878,6 +3881,111 @@
     var _psS = plSet; plSet = function(){ var r = _psS.apply(this, arguments); sync(); return r; };
     var _pdS = plDraw; plDraw = function(){ _pdS.apply(this, arguments); sync(); };
     sync();
+  })();
+
+  // ── Demande régie lumière : le régisseur lumière d'un groupe (sans compte) prépare sa demande sur le plan de la salle.
+  //    <page plan>#demande : implantation sol (stock de la salle + son matériel), demandes grill, console / patch, matériel apporté,
+  //    notes, documents → envoi par mail et copie complète dans les fiches reçues de la régie. La régie l'ouvre avec #rl=<code>. ──
+  (function(){
+    if (window.PAGE_MODE === 'son' || !window.PL || !window.plSet) return;
+    var JJp = !/\/toitoi\//.test(location.pathname), SAL = JJp ? 'Jack Jack' : 'Toï Toï Le Zinc', MAILTO = ((window.REGIE_MAILS || {})[JJp ? 'jj' : 'tt']) || '';   // adresse de la salle : réglée dans config.js (REGIE_MAILS), sinon le régisseur la tape
+    var DK = 'dem-lum:' + (JJp ? 'jj' : 'tt'), D = null, pan = null, DOCS = [], RO = null;
+    function blank(){ return { name: '', date: '', reg: '', tel: '', mail: '', con: { who: 'salle', model: '', uni: '', proto: '', file: '', n: '' }, grill: [], gear: [], n: '' }; }
+    function load(){ try { D = JSON.parse(localStorage.getItem(DK) || 'null'); } catch(e){} D = Object.assign(blank(), D || {}); D.con = Object.assign(blank().con, D.con || {}); }
+    function keep(){ if (RO) return; try { localStorage.setItem(DK, JSON.stringify(D)); } catch(e){} }
+    function grillList(){ var out = []; (window.F || []).forEach(function(f){ if (f.v !== 'grill') return; var t = (window.T || {})[f.t] || {}; out.push((f.fid ? '#' + f.fid + ' ' : '') + (t.n || f.t) + (f.pos ? ' · ' + f.pos : '') + (f.addr ? ' (' + (f.uni === 'G' ? 'grad. ' : '') + f.addr + ')' : '')); }); return out; }
+    function implItems(){ try { plLoad(); } catch(e){} return (PL.items || []).length ? PL.items : (window.plBase ? plBase() : []); }
+    function summary(p){ var L = [], c = p.con || {}, RT = { salle: 'console de la salle', moi: 'j\'apporte ma console' };
+      L.push('Demande régie lumière — ' + (p.name || '?') + (p.date ? ' — ' + p.date : '') + ' — ' + (p.salle || SAL));
+      L.push('Régisseur : ' + [p.reg, p.tel, p.mail].filter(Boolean).join(' · '));
+      L.push('', 'CONSOLE / PATCH', '- ' + (RT[c.who] || c.who) + (c.model ? ' : ' + c.model : '') + (c.uni ? ' · ' + c.uni + ' univers' : '') + (c.proto ? ' · ' + c.proto : '') + (c.file ? ' · show file : ' + c.file : ''));
+      if (c.n) L.push('- ' + c.n);
+      var g = (p.grill || []).filter(function(r){ return r[0] || r[1]; }); if (g.length){ L.push('', 'DEMANDES GRILL'); g.forEach(function(r){ L.push('- ' + (r[0] || 'grill') + ' : ' + (r[1] || '')); }); }
+      var m = (p.gear || []).filter(function(r){ return r[0]; }); if (m.length){ L.push('', 'MATÉRIEL APPORTÉ'); m.forEach(function(r){ L.push('- ' + (r[1] || 1) + ' × ' + r[0] + (r[2] ? ' · ' + r[2] + ' W' : '') + (r[3] ? ' · ' + r[3] + ' canaux' : '') + (r[4] ? ' · ' + r[4] : '')); });
+        var w = m.reduce(function(a, r){ return a + (+r[1] || 1) * (+r[2] || 0); }, 0); if (w) L.push('  Total ≈ ' + w + ' W'); }
+      var it = (p.impl && p.impl.i) || []; if (it.length){ var cnt = {}; it.forEach(function(x){ var n = x.t === 'ext' ? (x.lbl || 'matériel du groupe') : x.t === 'mus' ? null : ((window.T || {})[x.t] || {}).n || x.t; if (n) cnt[n] = (cnt[n] || 0) + 1; });
+        L.push('', 'IMPLANTATION SOL : ' + Object.keys(cnt).map(function(k){ return cnt[k] + ' × ' + k; }).join(', ')); }
+      if (p.n) L.push('', 'NOTES', p.n);
+      return L.join('\n'); }
+    function css(){ if (document.getElementById('dem-css')) return; var s = el('style', { id: 'dem-css' }, document.head);
+      s.textContent = '#demPan{position:fixed;top:0;right:0;bottom:0;width:min(400px,100vw);z-index:9000;background:var(--paper,#F5EFE2);color:var(--ink,#1C1408);border-left:2px solid #1C1A2B;box-shadow:-6px 0 24px rgba(0,0,0,.25);overflow:auto;padding:14px 16px 90px;box-sizing:border-box;font:13px/1.45 var(--fn,system-ui,sans-serif)}'
+        + '#demPan.min{transform:translateX(calc(100% - 0px));}#demPan h2{font:600 17px var(--fd,Georgia,serif);margin:0 0 4px}#demPan h3{font:600 11px var(--fm,monospace);letter-spacing:.08em;text-transform:uppercase;margin:16px 0 6px;color:var(--ink-mid,#6b5a3a)}'
+        + '#demPan label{display:block;font-size:12px;margin:6px 0 2px}#demPan input,#demPan select,#demPan textarea{width:100%;box-sizing:border-box;font:14px var(--fn,system-ui);padding:7px;border:1px solid #b9ab8e;border-radius:6px;background:#fffdf7}#demPan textarea{min-height:64px}'
+        + '#demPan .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#demPan .rw{display:grid;gap:6px;align-items:center;margin:4px 0}#demPan .rw.g{grid-template-columns:1.2fr 1fr 28px}#demPan .rw.m{grid-template-columns:1.6fr 52px 64px 56px 1fr 28px}#demPan .rw.h{font-size:10px;color:var(--ink-mid,#6b5a3a)}'
+        + '#demPan .rw button,#demPan .add{cursor:pointer;border:1px solid #1C1A2B;border-radius:6px;background:#fff;padding:5px 8px}#demPan .hint{font-size:11px;color:var(--ink-mid,#6b5a3a);margin:4px 0}#demPan .bar{position:sticky;bottom:-90px;background:var(--paper,#F5EFE2);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap}'
+        + '#demPan .go{background:#1C1A2B;color:#F3D77A;border:0;border-radius:8px;padding:10px 14px;font:600 14px var(--fn,system-ui);cursor:pointer}#demPan .sec{background:#fff;border:1px solid #1C1A2B;border-radius:8px;padding:10px 14px;cursor:pointer;text-decoration:none;color:inherit;font:14px var(--fn,system-ui)}#demPan .msg{font-size:12px;min-height:1em}#demPan .err{color:#b3261e}'
+        + '#demTab{position:fixed;right:0;top:40%;z-index:9001;writing-mode:vertical-rl;background:#1C1A2B;color:#F3D77A;border:0;border-radius:8px 0 0 8px;padding:12px 7px;font:600 13px var(--fn,system-ui);cursor:pointer}'
+        + '@media (min-width:900px){html.dem body{padding-right:400px}html.dem.dem-min body{padding-right:0}html.dem:not(.dem-min) #demTab{right:400px}}html.dem #soiree{display:none!important}#demPan[data-ro] input,#demPan[data-ro] select,#demPan[data-ro] textarea{background:transparent;border-color:transparent}'; }
+    function rowsUI(box, key, cls, cols, mk){ box.innerHTML = ''; var hd = el('div', { 'class': 'rw h ' + cls }, box); cols.forEach(function(c){ el('span', null, hd).textContent = c; }); if (!RO) el('span', null, hd);
+      D[key].forEach(function(r, i){ var rw = el('div', { 'class': 'rw ' + cls }, box); mk(rw, r, i); if (!RO){ var x = el('button', { type: 'button', title: 'Retirer la ligne' }, rw); x.textContent = '✕'; x.onclick = function(){ D[key].splice(i, 1); keep(); draw(); }; } }); }
+    function inp(parent, val, on, attrs){ var i = el(attrs && attrs.tag || 'input', Object.assign({}, attrs || {}), parent); delete i.tag; if (attrs && attrs.tag) i.removeAttribute('tag'); i.value = val == null ? '' : val; if (RO) i.disabled = true; i.oninput = i.onchange = function(){ on(i.value); keep(); }; return i; }
+    function draw(){ css(); if (!pan){ pan = el('div', { id: 'demPan', role: 'complementary' }, document.body); var tab = el('button', { id: 'demTab', type: 'button' }, document.body); tab.textContent = '📝 Demande'; tab.onclick = function(){ var m = pan.hidden = !pan.hidden; document.documentElement.classList.toggle('dem-min', m); }; }
+      if (RO) pan.setAttribute('data-ro', ''); pan.innerHTML = '';
+      el('h2', null, pan).textContent = RO ? '🎛 Demande régie lumière reçue' : '🎛 Demande régie lumière';
+      el('p', { 'class': 'hint' }, pan).textContent = RO ? (D.name || '?') + (D.date ? ' · ' + D.date : '') + ' · ' + (D.salle || SAL) : SAL + ' : pose tes projecteurs sur le plan sol (palette du stock de la salle, « Source du groupe » pour ton matériel), puis remplis la demande. Elle reste sur cet appareil tant que tu ne l\'as pas envoyée.';
+      el('h3', null, pan).textContent = 'Groupe et régisseur';
+      var tw = el('div', { 'class': 'two' }, pan), a1 = el('div', null, tw), a2 = el('div', null, tw); el('label', null, a1).textContent = 'Groupe / spectacle'; inp(a1, D.name, function(v){ D.name = v; var g = $('#plGroup'); if (g && !RO){ g.value = v; } }); el('label', null, a2).textContent = 'Date'; inp(a2, D.date, function(v){ D.date = v; }, { type: 'date' });
+      el('label', null, pan).textContent = 'Régisseur lumière (prénom nom)'; inp(pan, D.reg, function(v){ D.reg = v; });
+      var tw2 = el('div', { 'class': 'two' }, pan), b1 = el('div', null, tw2), b2 = el('div', null, tw2); el('label', null, b1).textContent = 'Téléphone'; inp(b1, D.tel, function(v){ D.tel = v; }, { type: 'tel' }); el('label', null, b2).textContent = 'Mail'; inp(b2, D.mail, function(v){ D.mail = v; }, { type: 'email' });
+      el('h3', null, pan).textContent = 'Implantation sol';
+      var n = (RO ? ((RO.impl && RO.impl.i) || []) : implItems()).filter(function(x){ return x.t !== 'mus' && x.t !== 'prato'; }).length; el('p', { 'class': 'hint' }, pan).textContent = RO ? n + ' élément(s) au sol dans la demande.' : n + ' élément(s) au sol. Glisse les projecteurs de la palette sur le plan (« ✎ Mode implantation sol »), et ton matériel avec « Source du groupe ».';
+      if (RO && RO.impl){ var ap = el('button', { type: 'button', 'class': 'go' }, pan); ap.textContent = '⬇ Appliquer l\'implantation au plan sol'; ap.title = 'Ouvre l\'implantation demandée sur le plan (ta version actuelle est mise de côté)'; ap.onclick = function(){ encode(RO.impl).then(function(c){ location.hash = 'impl=' + c; }); }; }
+      el('h3', null, pan).textContent = 'Console / patch';
+      var cs = inp(pan, D.con.who, function(v){ D.con.who = v; draw(); }, { tag: 'select' }); [['salle', 'J\'utilise la console de la salle'], ['moi', 'J\'apporte ma console']].forEach(function(o){ var op = el('option', { value: o[0] }, cs); op.textContent = o[1]; }); cs.value = D.con.who;
+      var tw3 = el('div', { 'class': 'two' }, pan), c1 = el('div', null, tw3), c2 = el('div', null, tw3);
+      el('label', null, c1).textContent = D.con.who === 'moi' ? 'Ma console (modèle)' : 'Console souhaitée / logiciel'; inp(c1, D.con.model, function(v){ D.con.model = v; }, { placeholder: D.con.who === 'moi' ? 'ex. grandMA3 compact' : 'ex. MA2 onPC' });
+      el('label', null, c2).textContent = 'Univers DMX'; inp(c2, D.con.uni, function(v){ D.con.uni = v; }, { type: 'number', min: '1', max: '64', placeholder: 'ex. 2' });
+      var tw4 = el('div', { 'class': 'two' }, pan), d1 = el('div', null, tw4), d2 = el('div', null, tw4);
+      el('label', null, d1).textContent = 'Liaison'; var ps = inp(d1, D.con.proto, function(v){ D.con.proto = v; }, { tag: 'select' }); ['', 'DMX (XLR 5)', 'Art-Net', 'sACN', 'les deux (DMX + réseau)'].forEach(function(o){ var op = el('option', { value: o }, ps); op.textContent = o || '—'; }); ps.value = D.con.proto;
+      el('label', null, d2).textContent = 'Show file'; var fs = inp(d2, D.con.file, function(v){ D.con.file = v; }, { tag: 'select' }); ['', 'j\'apporte le mien', 'à faire sur place', 'busking, pas de show'].forEach(function(o){ var op = el('option', { value: o }, fs); op.textContent = o || '—'; }); fs.value = D.con.file;
+      el('label', null, pan).textContent = 'Patch / remarques console'; inp(pan, D.con.n, function(v){ D.con.n = v; }, { tag: 'textarea', placeholder: 'ex. patch des PAR de la salle en mode 8 canaux, fixture IDs à partir de 101, timecode…' });
+      el('h3', null, pan).textContent = 'Demandes grill';
+      var gl = grillList(), gb = el('div', null, pan);
+      rowsUI(gb, 'grill', 'g', ['Projecteur', 'Demande'], function(rw, r){ var s1 = inp(rw, r[0], function(v){ r[0] = v; }, { tag: 'select' }); ['', 'Tout le grill', 'Toute la face', 'Tous les contres'].concat(gl).forEach(function(o){ var op = el('option', { value: o }, s1); op.textContent = o || '— choisir —'; }); if (r[0] && gl.indexOf(r[0]) < 0 && ['Tout le grill', 'Toute la face', 'Tous les contres'].indexOf(r[0]) < 0){ var op2 = el('option', { value: r[0] }, s1); op2.textContent = r[0]; } s1.value = r[0] || '';
+        inp(rw, r[1], function(v){ r[1] = v; }, { placeholder: 'ex. L201, pointé chanteur, à couper' }); });
+      if (!RO){ var ag = el('button', { type: 'button', 'class': 'add' }, pan); ag.textContent = '+ Demande grill'; ag.onclick = function(){ D.grill.push(['', '']); keep(); draw(); }; }
+      el('h3', null, pan).textContent = 'Matériel apporté';
+      var mb = el('div', null, pan);
+      rowsUI(mb, 'gear', 'm', ['Modèle', 'Qté', 'W', 'Canaux', 'Où'], function(rw, r){ inp(rw, r[0], function(v){ r[0] = v; }, { placeholder: 'ex. Sunstrip, machine à brouillard' }); inp(rw, r[1], function(v){ r[1] = v; }, { type: 'number', min: '1' }); inp(rw, r[2], function(v){ r[2] = v; }, { type: 'number', min: '0' }); inp(rw, r[3], function(v){ r[3] = v; }, { type: 'number', min: '0' });
+        var w = inp(rw, r[4], function(v){ r[4] = v; }, { tag: 'select' }); ['', 'sol', 'grill', 'plateau', 'régie'].forEach(function(o){ var op = el('option', { value: o }, w); op.textContent = o || '—'; }); w.value = r[4] || ''; });
+      if (!RO){ var am = el('button', { type: 'button', 'class': 'add' }, pan); am.textContent = '+ Matériel'; am.onclick = function(){ D.gear.push(['', 1, '', '', 'sol']); keep(); draw(); }; }
+      var tot = D.gear.reduce(function(a, r){ return a + (+r[1] || 1) * (+r[2] || 0); }, 0); if (tot) el('p', { 'class': 'hint' }, pan).textContent = 'Puissance totale apportée ≈ ' + tot + ' W' + (tot > 3000 ? ' : la régie vérifie les circuits disponibles.' : '.');
+      el('h3', null, pan).textContent = 'Notes';
+      inp(pan, D.n, function(v){ D.n = v; }, { tag: 'textarea', placeholder: 'ex. heure d\'arrivée, besoin d\'aide au montage, fumée autorisée ?' });
+      if (RO){ var bar0 = el('div', { 'class': 'bar' }, pan), cp = el('button', { type: 'button', 'class': 'sec' }, bar0); cp.textContent = '📋 Copier le résumé'; cp.onclick = function(){ navigator.clipboard && navigator.clipboard.writeText(summary(RO)).then(function(){ toast('Résumé copié.'); }); };
+        var cl = el('button', { type: 'button', 'class': 'sec' }, bar0); cl.textContent = 'Fermer'; cl.onclick = stop; return; }
+      el('h3', null, pan).textContent = 'Documents (plan, fiche technique)';
+      var fi = el('input', { type: 'file', multiple: '', accept: '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg' }, pan), fl = el('div', { 'class': 'hint' }, pan);
+      function fdraw(){ fl.textContent = DOCS.length ? DOCS.map(function(f){ return '📎 ' + f.name + ' (' + Math.round(f.size / 1024) + ' Ko)'; }).join(' · ') : 'PDF, PNG ou JPEG, 5 fichiers et 12 Mo chacun au plus.'; }
+      fi.onchange = function(){ [].forEach.call(fi.files, function(f){ if (DOCS.length < 5 && f.size <= 12 * 1024 * 1024) DOCS.push(f); }); fi.value = ''; fdraw(); }; fdraw();
+      var bar = el('div', { 'class': 'bar' }, pan), go = el('button', { type: 'button', 'class': 'go' }, bar), ml = el('a', { 'class': 'sec', href: '#' }, bar), msg = el('p', { 'class': 'msg' }, pan);
+      go.textContent = '📨 Envoyer à la régie'; ml.textContent = '📧 Par mail';
+      function pack(){ var p = JSON.parse(JSON.stringify(D)); p.v = 1; p.kind = 'lum'; p.salle = SAL; var sd = null; try { sd = shareData(); } catch(e){} p.impl = { v: 1, g: D.name || (sd && sd.g) || '', d: D.date || (sd && sd.d) || '', i: (sd && sd.i) || implItems(), fo: sd && sd.fo }; return p; }
+      function check(){ if (!D.name.trim()){ msg.className = 'msg err'; msg.textContent = 'Le nom du groupe d\'abord.'; return false; } if (!D.reg.trim() || !(D.tel.trim() || D.mail.trim())){ msg.className = 'msg err'; msg.textContent = 'Ton nom et un téléphone ou un mail, pour que la régie te réponde.'; return false; } return true; }
+      var SENT = null, FX = fbxU();
+      function send(p, c){ if (SENT) return SENT; if (!FX) return Promise.reject(new Error('régie non joignable en ligne'));
+        SENT = Promise.all(DOCS.map(function(f){ return new Promise(function(ok, ko){ var r = new FileReader(); r.onload = function(){ ok({ name: f.name, b64: String(r.result).split(',')[1] || '' }); }; r.onerror = function(){ ko(new Error('lecture de « ' + f.name + ' » impossible')); }; r.readAsDataURL(f); }); }))
+          .then(function(fl2){ return fetch(FX + '/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ venue: JJp ? 'jj' : 'tt', kind: 'lum', name: 'Régie lumière · ' + p.name, date: p.date || '', ct: [p.reg, p.tel || p.mail].filter(Boolean).join(' · '), c: c, files: fl2 }) }); })
+          .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.error || ('erreur ' + r.status)); }); })
+          .catch(function(e){ SENT = null; throw e; }); return SENT; }
+      function prep(){ var p = pack(); return encode(p).then(function(c){ return { p: p, c: c, url: location.origin + location.pathname + '#rl=' + c }; }); }
+      go.onclick = function(){ if (!check()) return; go.disabled = true; msg.className = 'msg'; msg.textContent = 'Envoi…';
+        prep().then(function(x){ return send(x.p, x.c); }).then(function(){ go.textContent = '✓ Envoyée à la régie'; msg.textContent = 'Merci ! La régie a reçu ta demande' + (DOCS.length ? ' et tes documents.' : '.') + ' Tu peux aussi l\'envoyer par mail.'; },
+          function(e){ go.disabled = false; msg.className = 'msg err'; msg.textContent = '✕ ' + (e.message === 'Failed to fetch' ? 'régie injoignable : envoie-la par mail' : e.message); }); };
+      ml.onclick = function(e){ e.preventDefault(); if (!check()) return; prep().then(function(x){
+          var body = summary(x.p) + '\n\nDemande complète (plan sol compris) : ' + x.url + (DOCS.length ? '\n\nEn pièces jointes : ' + DOCS.map(function(f){ return f.name; }).join(', ') : '');
+          location.href = 'mailto:' + MAILTO + '?subject=' + encodeURIComponent('Demande régie lumière ' + x.p.name + (x.p.date ? ' — ' + x.p.date : '')) + '&body=' + encodeURIComponent(body);
+          msg.className = 'msg'; msg.textContent = 'Mail préparé' + (DOCS.length ? ' : pense à joindre tes documents.' : '.') + ' Copie à la régie…';
+          send(x.p, x.c).then(function(){ msg.textContent = 'Mail préparé' + (DOCS.length ? ' (pense à joindre tes documents)' : '') + ' · ✓ demande complète aussi enregistrée à la régie.'; go.disabled = true; go.textContent = '✓ Envoyée à la régie'; }, function(){ msg.textContent = 'Mail préparé (la copie interne n\'est pas partie, le mail suffit).'; }); }); }; }
+    function start(ro){ if (RO && !ro) return; RO = ro || null; if (ro){ D = Object.assign(blank(), ro); D.con = Object.assign(blank().con, ro.con || {}); } else load();
+      document.documentElement.classList.add('dem'); try { show('sol'); } catch(e){}
+      if (!ro){ if (!PL.on) plSet(true); var g = $('#plGroup'); if (g && D.name && !g.value) g.value = D.name; } draw(); }
+    function stop(){ if (pan){ pan.remove(); pan = null; } var t = document.getElementById('demTab'); if (t) t.remove(); RO = null; document.documentElement.classList.remove('dem', 'dem-min'); history.replaceState(null, '', location.pathname + location.search); }
+    function route(){ var h = location.hash, m = /[#&]rl=([A-Za-z0-9_-]+)/.exec(h);
+      if (m){ decode(m[1]).then(function(p){ if (!p || p.kind !== 'lum') throw 0; history.replaceState(null, '', location.pathname + location.search); start(p); }, function(){ toast('Lien de demande illisible.'); }); return; }
+      if (/[#&]demande\b/.test(h)) start(); }
+    window.addEventListener('hashchange', route); setTimeout(route, 400);
+    window.DEMANDE = { start: start, stop: stop, summary: summary };
   })();
 
 })();

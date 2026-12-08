@@ -299,7 +299,7 @@
   }
   function place(){ if (!tip || cur < 0) return; if (anim) return; dock(target(steps[cur])); placeSpot(false); }
 
-  var seen = false; try { seen = localStorage.getItem(KEY) === '1'; } catch(e){}
+  var seen = /[#&](demande\b|rl=)/.test(location.hash); try { seen = seen || localStorage.getItem(KEY) === '1'; } catch(e){}   // demande régie lumière : pas de visite guidée
   if (want) setTimeout(start, 1200);
   else if (!seen && !SL && !window.DEMO && !/[?&]notour\b/.test(location.search) && !/impl=/.test(location.hash)) setTimeout(start, 700);
 })();
