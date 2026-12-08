@@ -1510,7 +1510,7 @@
         b.innerHTML = esc(shortN(k)) + (k === 'ext' ? '' : ' <i>' + Math.max(left, 0) + (inS ? '/' + S[k] : '') + '</i>');
         b.title = k === 'ext' ? 'Source du groupe : glisser sur le plan, ou toucher puis toucher le plan' : left <= 0 ? 'Plus rien en stock (tout est déjà posé) : dépassement signalé' : (inS ? left + ' dispo sur ' + S[k] + ' en stock' : left + ' à poser') + ' — glisser sur le plan, ou toucher puis toucher le plan';
         b.onclick = function(){ if (b.dataset.dragged){ delete b.dataset.dragged; return; } ARM = ARM === k ? null : k; document.body.classList.toggle('armed', !!ARM); lpRender(); };
-        b.addEventListener('pointerdown', function(ev){ lpDrag(ev, b, k); }); });
+        b.addEventListener('pointerdown', function(ev){ lpDrag(ev, b, shortN(k), function(cx, cy){ lpPut(k, cx, cy); }); }); });
       lpal.style.display = PL.on && !plLocked() && !svgs.sol.hasAttribute('hidden') ? '' : 'none'; }
     function lpPut(t, cx, cy){ var pt = svgs.sol.createSVGPoint(); pt.x = cx; pt.y = cy; var p = pt.matrixTransform(svgs.sol.getScreenCTM().inverse());
       var sel = $('#plType'); if (!Array.prototype.some.call(sel.options, function(o){ return o.value === t; })){ var o = el('option', { value: t }, sel); o.textContent = T[t].n; } sel.value = t;
@@ -1518,16 +1518,18 @@
       ARM = null; document.body.classList.remove('armed'); plSave(); plDraw(); }
     svgs.sol.addEventListener('pointerdown', function(ev){ if (!ARM || !PL.on) return; ev.stopPropagation(); ev.preventDefault(); lpPut(ARM, ev.clientX, ev.clientY); }, true);
     // glisser-déposer depuis la palette (souris et doigt) : au doigt, il faut tirer vers le bas, la palette défile toujours à l'horizontale
-    var GH = null;
-    function lpDrag(ev, b, k){ if (ev.button > 0 || !PL.on) return; var x0 = ev.clientX, y0 = ev.clientY, touch = ev.pointerType !== 'mouse', on = false;
+    var LPGH = null;
+    window.LP_DRAG = function(ev, b, lab, put){ lpDrag(ev, b, lab, put); };   // aussi pour musiciens et pratos (section musiciens)
+    window.LP_PT = function(cx, cy){ var pt = svgs.sol.createSVGPoint(); pt.x = cx; pt.y = cy; return pt.matrixTransform(svgs.sol.getScreenCTM().inverse()); };
+    function lpDrag(ev, b, lab, put){ if (ev.button > 0 || !PL.on) return; var x0 = ev.clientX, y0 = ev.clientY, touch = ev.pointerType !== 'mouse', on = false;
       function over(e){ var r = svgs.sol.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }
       function mv(e){ var dx = e.clientX - x0, dy = e.clientY - y0;
         if (!on){ if (Math.abs(dx) + Math.abs(dy) < 7) return; if (touch && Math.abs(dy) < Math.abs(dx)){ end(); return; } on = true; try { b.setPointerCapture(e.pointerId); } catch(x){}
-          GH = el('div', { 'class': 'lp-ghost' }, document.body); GH.textContent = '＋ ' + shortN(k); document.body.classList.add('lp-dragging'); }
-        e.preventDefault(); GH.style.transform = 'translate(' + (e.clientX + 12) + 'px,' + (e.clientY + 12) + 'px)'; svgs.sol.classList.toggle('lp-drop', over(e)); }
-      function up(e){ if (on){ b.dataset.dragged = '1'; setTimeout(function(){ delete b.dataset.dragged; }, 400); if (over(e)) lpPut(k, e.clientX, e.clientY); } end(); }
+          LPGH = el('div', { 'class': 'lp-ghost' }, document.body); LPGH.textContent = '＋ ' + lab; document.body.classList.add('lp-dragging'); }
+        e.preventDefault(); LPGH.style.transform = 'translate(' + (e.clientX + 12) + 'px,' + (e.clientY + 12) + 'px)'; svgs.sol.classList.toggle('lp-drop', over(e)); }
+      function up(e){ if (on){ b.dataset.dragged = '1'; setTimeout(function(){ delete b.dataset.dragged; }, 400); if (over(e)) put(e.clientX, e.clientY); } end(); }
       function end(){ document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', end);
-        if (GH){ GH.remove(); GH = null; } svgs.sol.classList.remove('lp-drop'); document.body.classList.remove('lp-dragging'); }
+        if (LPGH){ LPGH.remove(); LPGH = null; } svgs.sol.classList.remove('lp-drop'); document.body.classList.remove('lp-dragging'); }
       document.addEventListener('pointermove', mv, { passive: false }); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', end); }
     var _pd3 = plDraw; plDraw = function(){ _pd3(); lpRender(); };
     var _ps3 = plSet; plSet = function(on){ _ps3.apply(this, arguments); if (!on){ ARM = null; document.body.classList.remove('armed'); } lpRender(); };
@@ -1535,7 +1537,8 @@
     document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && ARM){ ARM = null; document.body.classList.remove('armed'); lpRender(); } });
     el('style', null, document.head).textContent = [
       '.lp-pal{display:flex;flex-wrap:wrap;gap:6px;padding:6px 4px 8px;border-bottom:1px dashed var(--rule);margin-bottom:4px}',
-      '.lp-pal button{touch-action:pan-x;cursor:grab}.lp-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;padding:6px 12px;border-radius:999px;background:var(--gold,#B8860B);color:#fff;font:700 12px var(--fn,monospace);box-shadow:0 8px 18px rgba(0,0,0,.35)}body.lp-dragging{cursor:grabbing;user-select:none}#plot-sol.lp-drop{outline:3px dashed var(--gold,#B8860B);outline-offset:-3px}',
+      '.mus-ask{position:fixed;z-index:9999;width:290px;padding:10px;border:1px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);box-shadow:0 12px 28px rgba(0,0,0,.35);font:12px var(--fn,monospace)}.mus-ask label{display:block;font-weight:700;margin-bottom:6px}.mus-ask input{width:100%;box-sizing:border-box;font-size:16px;padding:7px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink)}.mus-ch{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.mus-ch button,.mus-row button{min-height:32px;padding:3px 9px;border:1px solid var(--rule);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;cursor:pointer}.mus-row{display:flex;gap:6px;justify-content:flex-end}.mus-row button[type=submit]{background:var(--ink);color:var(--paper);border-color:var(--ink);border-radius:6px}'
+      + '.lp-pal button{touch-action:pan-x;cursor:grab}.lp-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;padding:6px 12px;border-radius:999px;background:var(--gold,#B8860B);color:#fff;font:700 12px var(--fn,monospace);box-shadow:0 8px 18px rgba(0,0,0,.35)}body.lp-dragging{cursor:grabbing;user-select:none}#plot-sol.lp-drop{outline:3px dashed var(--gold,#B8860B);outline-offset:-3px}',
       '.lp-pal button{font:12px var(--fn,monospace);border:1px solid var(--gold,#B8860B);background:var(--paper);color:var(--ink);padding:7px 10px;border-radius:16px;cursor:pointer;min-height:34px}',
       '.lp-pal button i{font-style:normal;color:var(--ink-light);margin-left:3px}.lp-pal button.on{background:var(--gold,#B8860B);color:#fff}.lp-pal button.on i{color:#fff}.lp-pal button.out{opacity:.35}',
       'body.armed #plot-sol{cursor:crosshair}',
@@ -1763,8 +1766,18 @@
         if (k){ if (ins.indexOf(k[0]) < 0) ins.push(k[0]); } else nm.push(x); });
       return [nm.join(' '), ins.join(' + ')]; }
     function addItem(it, under){ if (under) PL.items.unshift(it); else PL.items.push(it); PL.sel = under ? 0 : PL.items.length - 1; PL.msel = []; if (!PL.on && window.plSet) plSet(true); plSave(); plDraw(); }
-    function musAdd(){ var v = prompt('Prénom et instrument du musicien (ex. « Théo chant guitare »)'); if (!v) return; var r = musParse(v), n = PL.items.filter(function(i){ return i.t === 'mus'; }).length, dr = /Batterie/.test(r[1]);
-      addItem({ t: 'mus', uni: 'X', x: mX(dr ? 50 : [50, 25, 75, 12, 88, 38, 62][n % 7]), y: mY(dr ? 25 : 68), rot: 0, lbl: r[0], ins: r[1] }); }
+    // saisie du musicien : petite fenêtre près du geste (Entrée = valider, Échap = annuler), prénom + instrument en une ligne ou en boutons
+    function musAsk(cx, cy, done){ var old = $('.mus-ask'); if (old) old.remove(); var bx = el('form', { 'class': 'mus-ask' }, document.body);
+      bx.style.left = Math.max(8, Math.min(window.innerWidth - 300, cx - 140)) + 'px'; bx.style.top = Math.max(8, Math.min(window.innerHeight - 180, cy + 14)) + 'px';
+      var lb = el('label', null, bx); lb.textContent = '🎤 Musicien'; var inp = el('input', { type: 'text', maxlength: '60', placeholder: 'Prénom et instrument (ex. Théo chant guitare)', autocomplete: 'off' }, bx);
+      var ch = el('div', { 'class': 'mus-ch' }, bx); ['chant', 'guitare', 'basse', 'batterie', 'clavier', 'DJ', 'cuivres', 'percussions'].forEach(function(w){ var c = el('button', { type: 'button' }, ch); c.textContent = w; c.onclick = function(){ inp.value = (inp.value.trim() + ' ' + w).trim(); inp.focus(); }; });
+      var row = el('div', { 'class': 'mus-row' }, bx), ok = el('button', { type: 'submit' }, row), no = el('button', { type: 'button' }, row); ok.textContent = 'Placer'; no.textContent = 'Annuler';
+      function close(){ bx.remove(); document.removeEventListener('keydown', esc1, true); } function esc1(e){ if (e.key === 'Escape'){ e.stopPropagation(); close(); } }
+      document.addEventListener('keydown', esc1, true); no.onclick = close;
+      bx.onsubmit = function(e){ e.preventDefault(); var v = inp.value.trim(); close(); done(musParse(v || 'Musicien')); }; setTimeout(function(){ inp.focus(); }, 30); }
+    function musAt(p, r){ addItem({ t: 'mus', uni: 'X', x: Math.round(p.x), y: Math.round(p.y), rot: 0, lbl: r[0], ins: r[1] }); }
+    function musAdd(ev){ var bb = ev && ev.currentTarget && ev.currentTarget.getBoundingClientRect ? ev.currentTarget.getBoundingClientRect() : { left: 100, bottom: 100 };
+      musAsk(bb.left + 60, bb.bottom, function(r){ var n = PL.items.filter(function(i){ return i.t === 'mus'; }).length, dr = /Batterie/.test(r[1]); musAt({ x: mX(dr ? 50 : [50, 25, 75, 12, 88, 38, 62][n % 7]), y: mY(dr ? 25 : 68) }, r); }); }
     function prAdd(){ var n = PL.items.filter(function(i){ return i.t === 'prato'; }).length; addItem({ t: 'prato', uni: 'X', x: mX(30 + (n % 3) * 20), y: mY(20), rot: 0 }, true); }
     // placement du formulaire groupe (LT.pl, en %) → musiciens du plan ; anciennes données (LT.pl / LT.pr dessinés à part) reprises une fois
     function fromPl(pl, replace){ if (!pl || !pl.length) return 0; if (replace) PL.items = PL.items.filter(function(i){ return i.t !== 'mus'; });
@@ -1774,8 +1787,10 @@
       (LT.pr || []).forEach(function(r){ PL.items.unshift({ t: 'prato', uni: 'X', x: mX(r[0]), y: mY(r[1]), rot: r[3] != null ? +r[3] : (r[2] ? 90 : 0) }); n++; }); delete LT.pr;
       LT.plMig = 1; try { localStorage.setItem(LK, JSON.stringify(LT)); } catch(e){} if (n){ plSave(); plDraw(); } }
     window.MUS_FROM_PL = function(pl){ var n = fromPl(pl, true); if (n){ if (typeof LT !== 'undefined' && LT){ LT.plMig = 1; } plSave(); plDraw(); } return n; };
-    var pal0 = $('.lp-pal') || $('.son-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien (prénom et instrument)' }); pb.textContent = '🎤 Musicien'; pb.onclick = musAdd;
-      var pb2 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un praticable 2 × 1 m' }); pb2.textContent = '▭ Prato 2×1'; pb2.onclick = prAdd;
+    var pal0 = $('.lp-pal') || $('.son-pal'); if (pal0){ var pb = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un musicien (prénom et instrument)' }); pb.textContent = '🎤 Musicien'; pb.onclick = function(ev){ if (pb.dataset.dragged) return; musAdd(ev); };
+      pb.addEventListener('pointerdown', function(ev){ if (window.LP_DRAG) LP_DRAG(ev, pb, 'Musicien', function(cx, cy){ var p = LP_PT(cx, cy); musAsk(cx, cy, function(r){ musAt(p, r); }); }); });
+      var pb2 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Ajouter un praticable 2 × 1 m' }); pb2.textContent = '▭ Prato 2×1'; pb2.onclick = function(){ if (pb2.dataset.dragged) return; prAdd(); };
+      pb2.addEventListener('pointerdown', function(ev){ if (window.LP_DRAG) LP_DRAG(ev, pb2, 'Prato 2×1', function(cx, cy){ var p = LP_PT(cx, cy); addItem({ t: 'prato', uni: 'X', x: Math.round(p.x), y: Math.round(p.y), rot: 0 }, true); }); });
       var pb3 = el('button', { type: 'button', 'class': 'lp-mus', title: 'Aimant des pratos : un prato déplacé se colle aux autres (Alt pendant le glisser pour le désactiver ponctuellement)' });
       var magT = function(){ pb3.textContent = MAG ? '🧲 Aimant pratos : oui' : '🧲 Aimant pratos : non'; pb3.classList.toggle('on', MAG); }; magT();
       pb3.onclick = function(){ MAG = !MAG; try { localStorage.setItem('prato-mag2', MAG ? '1' : '0'); } catch(e){} magT(); };

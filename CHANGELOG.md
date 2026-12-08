@@ -5,6 +5,8 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 ## 2026-12-08
 
 ### Mode implantation sol : palette du stock et glisser-déposer
+- Musiciens et pratos aussi en glisser-déposer. Ajouter un musicien ouvre une petite fenêtre (prénom et instrument, boutons chant / guitare / basse / batterie…) au lieu de la boîte du navigateur ; glissé, il se pose là où on le lâche.
+- Correction : un glisser depuis la palette pouvait casser l'enregistrement « ☁ » de la soirée sur GitHub jusqu'au rechargement de la page.
 - La palette « Ajouter » suit le stock de la salle (onglet Matériel) : les projecteurs en stock d'abord, avec « dispo / total » (ex. Quad 2/16) ; les projecteurs fixes de la salle n'apparaissent que s'il en reste à poser.
 - Glisser-déposer : on tire un projecteur de la palette jusqu'au plan, il se pose à l'endroit lâché (souris ; au doigt, tirer vers le bas). Toucher puis toucher le plan marche toujours.
 
