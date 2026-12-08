@@ -19,6 +19,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 ### Nom du groupe remplacé par le nom de la soirée
 - Le nom du 1er groupe pouvait devenir le nom de la soirée (« 2026-12-12-… ») : le remplissage automatique du navigateur le prenait pour l'identifiant du mot de passe de la soirée. Le champ du nom de groupe est maintenant exclu du remplissage auto, le nom de la soirée est déclaré comme identifiant, et un nom de soirée collé dans le nom d'un groupe est refusé.
 
+### Pont régie 1.3
+- Windows : un seul fichier `Pont-regie-Windows.exe`, sans dossier `_internal` à côté (plus de zip). Le démarrage prend quelques secondes de plus.
+
 ### Pont régie 1.2
 - Fenêtre : les lignes longues passent à la ligne au lieu d'être coupées.
 
