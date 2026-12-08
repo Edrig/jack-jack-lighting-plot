@@ -3735,6 +3735,7 @@
     function iKey(it){ return it && (it.uid ? 'I:' + it.uid : null); }
     function iLab(it){ var tn = (window.T && T[it.t] && T[it.t].n) || it.t; return (it.name || it.pos || 'Sol') + ' · ' + tn + (it.addr ? ' (' + it.addr + ')' : ''); }
     function pnBox(host, key, lab){ if (!host || !key) return; var o = pnAll(), p = o[key], old = host.querySelector('.pn-box'); if (old) old.remove();
+      if (VISITOR()) return;   // plan simple (sans accès régie) : pas de carnet de pannes
       var b = el('div', { 'class': 'pn-box' + (p ? ' on' : '') }, host); el('b', null, b, '🔧 Panne');
       if (p){ el('div', { 'class': 'pn-t' }, b, p.t); el('div', { style: 'opacity:.7;font-size:11px' }, b, 'notée le ' + new Date(p.d).toLocaleDateString('fr-FR'));
         var r = el('div', { 'class': 'row' }, b), ok = el('button', { type: 'button' }, r, '✓ Réparé'); ok.onclick = function(){ var o2 = pnAll(); delete o2[key]; pnPut(o2); pnBox(host, key, lab); }; }
