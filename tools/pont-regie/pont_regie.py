@@ -32,7 +32,7 @@ except ImportError as e:   # lancé avec Python sans les modules : dire quoi ins
 except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.1'
+VERSION = '1.2'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
 CMDS = {'next', 'prev', 'go', 'start', 'stop', 'artist'}
@@ -374,7 +374,7 @@ def gui(bridge):
         c = conf_load(); c['port'] = p; conf_save(c)
         bridge.set_port(p)
     tk.Button(root, text='Appliquer', command=apply).grid(row=1, column=2, **pad)
-    lines = [tk.Label(root, justify='left', anchor='w', width=58) for _ in range(5)]
+    lines = [tk.Label(root, justify='left', anchor='w', width=60, wraplength=470) for _ in range(5)]   # texte long : à la ligne, jamais coupé
     for i, l in enumerate(lines):
         l.grid(row=2 + i, column=0, columnspan=3, **pad)
     tk.Label(root, text='NDI® est une marque déposée de Vizrt NDI AB — ndi.video', fg='#777').grid(row=8, column=0, columnspan=3, **pad)
