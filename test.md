@@ -369,7 +369,7 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 - « + Ajouter » quand tout le stock d'un appareil est posé : erreur sur les trois plans.
 - Visite guidée : Échap et flèches inactifs en mode implantation.
 
-- 34. Toï Toï : 2 PAR 56 au sol sous les ParKolor lat, palette PAR 56 4/10 (OK, Playwright).
+- 34. Toï Toï : 2 PAR 56 au sol sous les ParKolor lat, palette PAR 56 4/6, ParKolor 0/6 (stock sol seul) (OK, Playwright).
 
 ### Reste à tester à la main
 

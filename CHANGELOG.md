@@ -5,8 +5,8 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 ## 2026-12-08
 
 ### Mode implantation sol : palette du stock et glisser-déposer
-- Toï Toï : stock du sol renseigné (ParKolor 120HD du sol, 6 PAR 56 courts pour le sol en plus de ceux du grill) ; la palette ne propose plus que ceux-là.
-- Toï Toï : les 2 PAR 56 courts posés sur les pieds sous les ParKolor latéraux sont sur le plan sol (circuit gradué à préciser) ; la palette en propose encore 4.
+- Toï Toï : stock du sol renseigné, sans compter le grill : 6 ParKolor 120HD (les 4 contres + 2 lat) et 6 PAR 56 courts ; la palette ne propose plus que ceux-là (ParKolor 0/6, PAR 56 4/6).
+- Toï Toï : les 2 PAR 56 courts posés sur les pieds sous les ParKolor latéraux sont sur le plan sol (circuit gradué à préciser).
 - Musiciens et pratos aussi en glisser-déposer. Ajouter un musicien ouvre une petite fenêtre (prénom et instrument, boutons chant / guitare / basse / batterie…) au lieu de la boîte du navigateur ; glissé, il se pose là où on le lâche.
 - Correction : un glisser depuis la palette pouvait casser l'enregistrement « ☁ » de la soirée sur GitHub jusqu'au rechargement de la page.
 - La palette « Ajouter » suit le stock de la salle (onglet Matériel) : les projecteurs en stock d'abord, avec « dispo / total » (ex. Quad 2/16) ; les projecteurs fixes de la salle n'apparaissent que s'il en reste à poser.
