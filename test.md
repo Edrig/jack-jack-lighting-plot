@@ -386,3 +386,4 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 - Télécommande : python tools/osc-bridge.py, Connecter OSC, depuis la grandMA3 SendOSC /setlist/next, /setlist/go 3, /setlist/start ; MIDI : SendMIDI "Program" 2, notes 1 à 4 ; drag show : /setlist/artist 2.
 - Mode concert : 🖥 Écran → fenêtre sans boutons qui suit le concert ; capture NDI (OBS + DistroAV) de cette fenêtre ; fermer le concert → « En attente ».
 - Pont régie : lancer l'appli (Mac / Windows), Connecter le pont, cocher Écran du concert en NDI ; voir la source dans NDI Studio Monitor puis sur la grandMA3 (pool Videos ▸ NDI) ; SendOSC depuis la console.
+- Plan sol Jack Jack : ⚡ Élec → traits vers les prises murales, tableau sous le plan ; mode implantation : déplacer un projecteur, la ligne change ; Inspecteur ▸ Ligne à la main, Puissance ; fiche technique PDF avec le tableau.

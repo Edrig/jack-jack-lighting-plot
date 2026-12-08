@@ -4,6 +4,13 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Plan sol : répartition électrique
+- Bouton « ⚡ Élec » sur le plan sol : chaque projecteur du sol est rattaché à une ligne (direct 16 A ou circuit gradué), avec un trait sur le plan et un tableau sous le plan : projecteurs par ligne, charge en W et en A, pourcentage, alerte quand la ligne dépasse, longueur de câble estimée.
+- Rattachement automatique : circuit gradué déjà noté sur le projecteur, sinon la ligne la plus proche qui a encore de la place. En mode implantation, l'Inspecteur permet de choisir la ligne à la main et de corriger la puissance.
+- Jack Jack : arrivées aux emplacements muraux des prises graduées (jardin lointain 7–10, cour lointain 16–18, cour milieu copie 7–12, jardin face OUT 1–6), avec un direct 16 A à chacun. Capacité des circuits gradués supposée à 2 kW, à confirmer.
+- Puissances d'après les fiches fabricant (LEDBeam 350 450 W, Painte 440 W, COLORado 3 Quad Zoom 260 W, Color STRIKE M 696 W, Nonabeam 730 W, Funstrip 180 LH 100 W, Atomic 3000 ≈ 1840 W, Unique 2.1 1500 W…), ou de la lampe pour le trad. Versatile et Quartz LED 500 : à saisir.
+- Le tableau est aussi dans la fiche technique PDF. Toï Toï : en attente de la liste des arrivées.
+
 ### Écran NDI : consignes comme en mode concert
 - Mode concert : « Couleur » en violet plus clair dans les cases de consignes (lisible sur fond noir).
 - L'écran NDI reprend les deux cases du mode concert : EN COURS (dernier événement passé, depuis quand) et SUIVANTE avec le décompte en gros et une barre de progression ; STANDBY en ambre à 10 s, GO en rouge qui clignote à 3 s. Les longues consignes passent sur deux lignes au lieu de rétrécir.

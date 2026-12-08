@@ -2940,7 +2940,7 @@
           el('div', { 'class': 'gp2-b' }, p2).innerHTML = gp.lum;
           var ltx = g.lt || otherLt(nm); if (slLong(ltx) && window.FICHE_LT) el('div', { 'class': 'fp' }, fiche, header('Setlist · ' + (nm || 'Groupe')) + FICHE_LT({ sl: ltx.sl })); }
         else p2.appendChild(cloneSvg(svgs.sol));
-        var nh = stageOnly || gR ? '' : needsHTML(PL.items), ph = stageOnly || gR ? '' : parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>');
+        var nh = stageOnly || gR ? '' : needsHTML(PL.items), ph = stageOnly || gR ? '' : parcHTML(PL.items); if (nh || ph) p2.insertAdjacentHTML('beforeend', '<div class="side"><div>' + nh + '</div><div>' + ph + '</div></div>'); var eh = stageOnly || gR || !window.ELEC_HTML ? '' : ELEC_HTML(PL.items); if (eh) p2.insertAdjacentHTML('beforeend', '<div>' + eh + '</div>');
       } else {
         p2.innerHTML = header('Plan sol (encodage de base)');
         p2.appendChild(cloneSvg(svgs.sol));
@@ -3521,4 +3521,81 @@
         qrBox(url, 'Feuille de route' + (o.g ? ' pour ' + o.g : ' de la soirée') + ' : le groupe ouvre ce lien sur son téléphone. Si les horaires changent, renvoie un nouveau lien.', c.length ? 'Contacts inclus : ' + c.map(function(x){ return x[0]; }).join(', ') + (wifi ? ' · wifi inclus' : '') + '.' : (wifi ? 'Wifi inclus.' : '')); }); }
     setTimeout(pnSync, 500); rRender();
   })();
+  /* ════════ 31. RÉPARTITION ÉLEC DU SOL : chaque projecteur sur une ligne (direct 16 A ou circuit gradué), charge par ligne ════════
+     Arrivées de la salle : window.ELEC_SOL dans la page ({ gradW, boxes: [{ id, lbl, x, y, grad: [n…] }] } ; un direct 16 A par boîte).
+     Rattachement : à la main (Inspecteur), sinon circuit gradué déjà noté sur le projecteur, sinon la ligne la plus proche qui a encore la place. */
+  if (window.PAGE_MODE !== 'son' && window.PLTYPES && $('#pltools')) (function(){
+    var ES = window.ELEC_SOL, V = 230, DIR_W = 16 * V;
+    // puissances (fiches fabricant ou puissance de lampe) ; 0 = inconnue, à saisir sur le projecteur
+    var PW = { parkolor: 111, mac: 323, rush: 78, proton: 843, look: 1500, smoke: 1500, fresnel: 650, pc650: 650, par56: 500, pc1000: 1000, par64: 1000, acl: 1000, dec: 1000,
+      tenore: 135, beamspot: 60, quad: 260, ledbeam: 450, painte: 440, csm: 696, atomic: 1840, funstripe: 100, nonabeam: 730 };
+    function isG(it){ if (it.t === 'ext') return it.alim === 'grad'; return it.uni === 'G' || !!(T[it.t] && T[it.t].mode === 'Gradateur'); }
+    function watts(it){ if (+it.pw > 0) return Math.round(+it.pw); if (it.t === 'ext') return (+it.qty || 1) * (+it.w || 0); return PW[it.t] || 0; }
+    function powered(it){ return !!it && !(T[it.t] && T[it.t].deco) && T[it.t] !== undefined && !(it.t === 'ext' && it.alim === 'none'); }
+    function items(){ if (PL.on) return PL.items; var c = curImpl(); return c && c.items && c.items.length ? c.items : (typeof plBase === 'function' ? plBase() : []); }
+    function lines(){ var L = {}; (ES.boxes || []).forEach(function(b){
+        L['D' + b.id] = { id: 'D' + b.id, k: 'direct', lbl: 'Direct 16 A · ' + b.lbl, max: DIR_W, at: [b], its: [], w: 0 };
+        (b.grad || []).forEach(function(n){ var id = 'G' + n; L[id] = L[id] || { id: id, k: 'grad', n: n, lbl: 'Gradué ' + n, max: ES.gradW || 2000, at: [], its: [], w: 0 }; L[id].at.push(b); }); });
+      return L; }
+    function near(it, l){ var best = null, d = Infinity; l.at.forEach(function(b){ var k = Math.abs(b.x - it.x) + Math.abs(b.y - it.y); if (k < d){ d = k; best = b; } }); return { b: best, d: d }; }
+    function solve(list){ var L = lines(), arr = Object.keys(L).map(function(k){ return L[k]; }), out = [];
+      (list || []).forEach(function(it, i){ if (!powered(it)) return; var g = isG(it), w = watts(it), l = null, how = 'auto';
+        if (it.ln && L[it.ln]){ l = L[it.ln]; how = 'main'; }
+        else if (g && /^\d+$/.test(String(it.addr || '')) && L['G' + it.addr]){ l = L['G' + it.addr]; how = 'circuit'; }
+        else { var c = arr.filter(function(x){ return x.k === (g ? 'grad' : 'direct'); }).sort(function(a, b){ return near(it, a).d - near(it, b).d; });
+          l = c.filter(function(x){ return x.w + w <= x.max; })[0] || c[0] || null; }
+        if (l){ l.its.push({ it: it, w: w }); l.w += w; } out.push({ it: it, i: i, w: w, g: g, l: l, how: how }); });
+      return { L: L, arr: arr, out: out }; }
+    function ptm(){ return window.PPM || 81; }   // points du plan par mètre
+    function cable(it, l){ var m = near(it, l).d / ptm() + 2; return [5, 10, 15, 20, 25, 30, 40, 50].filter(function(c){ return c >= m; })[0] || Math.ceil(m); }
+    function name(it){ return it.t === 'ext' ? (it.lbl || 'Source groupe') : (T[it.t] ? T[it.t].n : it.t) + (it.lbl ? ' « ' + it.lbl + ' »' : ''); }
+    function amp(w){ return (w / V).toFixed(1).replace('.', ',') + ' A'; }
+    // tableau (panneau du plan et fiche technique)
+    function table(R, forPrint){ var rows = R.arr.filter(function(l){ return l.its.length; }).sort(function(a, b){ return a.k === b.k ? (a.n || 0) - (b.n || 0) || a.id.localeCompare(b.id) : a.k === 'direct' ? -1 : 1; });
+      var h = '<table class="elt"><thead><tr><th>Ligne</th><th>Projecteurs</th><th>Charge</th><th>Câble</th></tr></thead><tbody>';
+      rows.forEach(function(l){ var pc = Math.round(l.w / l.max * 100), over = l.w > l.max;
+        var cab = l.its.map(function(x){ return cable(x.it, l); }), cm = Math.max.apply(null, cab);
+        h += '<tr class="' + (over ? 'over' : '') + '"><td><b>' + esc(l.k === 'direct' ? 'Direct 16 A' : 'Gradué ' + l.n) + '</b><br><small>' + esc(l.at.map(function(b){ return b.lbl; }).join(' / ')) + '</small></td><td>'
+          + (function(){ var g = {}, ord = []; l.its.forEach(function(x){ var k = name(x.it) + '|' + x.w; if (!g[k]){ g[k] = { n: 0, x: x }; ord.push(k); } g[k].n++; }); return ord.map(function(k){ var o = g[k]; return (o.n > 1 ? o.n + '× ' : '') + esc(name(o.x.it)) + ' <small>' + (o.x.w ? (o.n > 1 ? o.n + ' × ' : '') + o.x.w + ' W' : '? W') + '</small>'; }).join('<br>'); })() + '</td><td>' + l.w + ' W · ' + amp(l.w)
+          + (forPrint ? '' : '<div class="elb"><i style="width:' + Math.min(100, pc) + '%"></i></div>') + '<small>' + pc + ' % de ' + (l.k === 'direct' ? '16 A' : (l.max / 1000).toString().replace('.', ',') + ' kW') + (over ? ' · <b>⚠ dépassé</b>' : '') + '</small></td><td>' + cm + ' m</td></tr>'; });
+      var none = R.out.filter(function(x){ return !x.l; }), unk = R.out.filter(function(x){ return !x.w; });
+      h += '</tbody></table>';
+      var tot = R.out.reduce(function(s, x){ return s + x.w; }, 0);
+      h += '<div class="note">Total ' + tot + ' W · ' + amp(tot) + ' — ' + R.out.length + ' projecteurs alimentés' + (none.length ? ' · <b>⚠ ' + none.length + ' sans ligne possible</b> : ' + esc(none.map(function(x){ return name(x.it); }).join(', ')) : '')
+        + (unk.length ? ' · puissance inconnue : ' + esc(unk.map(function(x){ return name(x.it); }).join(', ')) + ' (à saisir dans l\'Inspecteur)' : '') + '. Câble : distance au plan + 2 m, arrondie à la longueur du dessus.' + (R.out.some(function(x){ return x.it.t === 'atomic'; }) ? ' Atomic 3000 : 8 A en moyenne mais jusqu\'à 33 A en pointe (fiche Martin), une ligne pour lui seul est conseillée.' : '') + (ES.note ? ' ' + esc(ES.note) : '') + '</div>';
+      return h; }
+    window.ELEC_HTML = function(list){ if (!ES || !ES.boxes || !ES.boxes.length) return ''; var R = solve(list); if (!R.out.length) return ''; return '<h2>Répartition électrique du sol</h2>' + table(R, true); };
+    // calque ⚡ sur le plan sol + panneau sous le plan
+    var ON = false, tools = $('#pltools'), btn = el('button', { type: 'button', id: 'elecBtn', title: 'Répartition électrique du sol : ligne de chaque projecteur, charge par ligne' }, tools); btn.textContent = '⚡ Élec';
+    var pan = el('div', { id: 'elecp', hidden: '' }); svgs.sol.parentNode.insertBefore(pan, svgs.sol.nextSibling);   // sous le plan
+    el('style', null, document.head).textContent = '#elecBtn.on{background:#F2A33A;color:#111;border-color:#F2A33A}#elecp{margin:8px 0;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);font:13px var(--fn,monospace)}'
+      + '#elecp h3{margin:0 0 6px;font-size:15px}#elecp .elt,.fp .elt{width:100%;border-collapse:collapse}#elecp .elt th,#elecp .elt td{border-bottom:1px solid var(--rule);padding:5px 6px;text-align:left;vertical-align:top}#elecp .elt tr.over td{background:rgba(198,40,40,.1)}'
+      + '#elecp .elb{height:6px;background:#ddd;border-radius:3px;overflow:hidden;margin:3px 0;min-width:80px}#elecp .elb i{display:block;height:100%;background:#2E7D32}#elecp tr.over .elb i{background:#C62828}#elecp .note{color:var(--ink-light);margin-top:6px}'
+      + '@media (max-width:700px){#elecp .elt thead{display:none}#elecp .elt tr{display:grid;padding:6px 0;border-bottom:1px solid var(--rule)}#elecp .elt td{border:0;padding:2px 0}}';
+    function draw(){ var old = svgs.sol.querySelector('#elecg'); if (old) old.remove(); if (!ON || !ES) return;
+      var R = solve(items()), NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'g'); g.id = 'elecg'; g.setAttribute('pointer-events', 'none'); svgs.sol.appendChild(g);
+      function mk(t, a, p){ var n = document.createElementNS(NS, t); for (var k in a) n.setAttribute(k, a[k]); (p || g).appendChild(n); return n; }
+      R.out.forEach(function(x){ if (!x.l) return; var b = near(x.it, x.l).b, over = x.l.w > x.l.max, col = over ? '#C62828' : x.g ? '#B8860B' : '#1565C0';
+        mk('path', { d: 'M' + x.it.x + ',' + x.it.y + ' L' + b.x + ',' + x.it.y + ' L' + b.x + ',' + b.y, fill: 'none', stroke: col, 'stroke-width': over ? 2.4 : 1.4, 'stroke-dasharray': x.how === 'auto' ? '5 3' : '', opacity: .85 });
+        var t = mk('text', { x: x.it.x + 9, y: x.it.y - 9, 'font-size': 10, 'font-weight': 700, fill: col, 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 3 }); t.textContent = '⚡' + (x.g ? x.l.n : 'D') + (x.w ? ' ' + x.w + 'W' : ''); });
+      (ES.boxes || []).forEach(function(b){ var l = R.L['D' + b.id], over = l && l.w > l.max; mk('rect', { x: b.x - 9, y: b.y - 9, width: 18, height: 18, rx: 3, fill: '#F2A33A', stroke: over ? '#C62828' : '#5C4A28', 'stroke-width': over ? 2.5 : 1.2 });
+        var t = mk('text', { x: b.x, y: b.y + 4, 'font-size': 11, 'text-anchor': 'middle', fill: '#111' }); t.textContent = '⚡';
+        var lab = mk('text', { x: b.x + (b.x < (window.OX || 595) ? 14 : -14), y: b.y + 22, 'font-size': 10, 'text-anchor': b.x < (window.OX || 595) ? 'start' : 'end', fill: '#5C4A28', 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 3 });
+        lab.textContent = 'D 16 A ' + (l ? Math.round(l.w / DIR_W * 100) + ' %' : '') + ' · G ' + (b.grad || []).join('/'); });
+      pan.innerHTML = '<h3>⚡ Répartition électrique du sol</h3>' + table(R) + '<div class="note">Trait plein : ligne choisie (circuit noté ou réglage à la main) ; pointillé : ligne la plus proche, choisie automatiquement. Pour changer : sélectionne le projecteur en mode implantation ▸ Inspecteur ▸ Ligne.</div>'; }
+    btn.onclick = function(){ if (!ES || !ES.boxes || !ES.boxes.length){ toast('Arrivées électriques du sol pas encore renseignées pour cette salle.', [], 5000); return; }
+      ON = !ON; btn.classList.toggle('on', ON); pan.hidden = !ON; if (ON && typeof show === 'function' && svgs.sol.hasAttribute('hidden')) show('sol'); draw(); };
+    var _pdE = plDraw; plDraw = function(){ _pdE.apply(this, arguments); if (ON) draw(); };
+    // Inspecteur : ligne et puissance du projecteur sélectionné
+    var _piE = plInspector; plInspector = function(){ _piE.apply(this, arguments); var it = PL.items[PL.sel]; if (!ES || !PL.on || !powered(it)) return; var ib = $('#ib'); if (!ib || ib.querySelector('.elx')) return;
+      var R = solve(PL.items), me = R.out.filter(function(x){ return x.it === it; })[0], box = el('div', { 'class': 'pli elx', style: 'margin-top:8px' }, ib.querySelector('.ib') || ib);
+      var l1 = el('label', null, box); l1.textContent = '⚡ Ligne'; var s = el('select', { style: 'width:100%' }, box), g = isG(it);
+      el('option', { value: '' }, s, 'Auto' + (me && me.l && me.how !== 'main' ? ' → ' + (me.l.k === 'direct' ? 'direct 16 A ' + me.l.at[0].lbl : 'gradué ' + me.l.n) : ''));
+      R.arr.filter(function(l){ return l.k === (g ? 'grad' : 'direct'); }).forEach(function(l){ var o = el('option', { value: l.id }, s, (l.k === 'direct' ? 'Direct 16 A · ' + l.at[0].lbl : 'Gradué ' + l.n + ' · ' + l.at.map(function(b){ return b.lbl; }).join(' / ')) + ' (' + l.w + ' W)'); if (it.ln === l.id) o.selected = true; });
+      s.onchange = function(){ if (s.value) it.ln = s.value; else delete it.ln; plSave(); INS.for = -1; plDraw(); };
+      var l2 = el('label', null, box); l2.textContent = 'Puissance (W)'; var p = el('input', { type: 'number', min: '0', max: '20000', step: '10', placeholder: String(watts(Object.assign({}, it, { pw: 0 })) || '?'), style: 'width:100%' }, box); if (+it.pw > 0) p.value = it.pw;
+      p.onchange = function(){ var v = Math.max(0, Math.min(20000, Math.round(+p.value || 0))); if (v) it.pw = v; else delete it.pw; plSave(); plDraw(); };
+      if (me && me.l && me.l.w > me.l.max){ var w = el('div', { style: 'color:#C62828;margin-top:4px' }, box); w.textContent = '⚠ Ligne surchargée : ' + me.l.w + ' W pour ' + me.l.max + ' W.'; } };
+  })();
+
 })();
