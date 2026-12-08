@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <script>try{if(sessionStorage.getItem('so-open'))document.documentElement.classList.add('so-boot');}catch(e){}</script><style>.so-boot #plot-grill{visibility:hidden}</style>
-<script src="../demo.js?v=2612081547"></script>
+<script src="../demo.js?v=2612081549"></script>
 <script>try{if(!(sessionStorage.getItem('demo-mode')==='1'||/[?&]visite\b/.test(location.search)||/^(1|tt)$/.test(localStorage.getItem('regie-ok'))))document.documentElement.classList.add('visitor');}catch(e){}</script><style>.visitor #stock,.visitor #carte,.visitor #liste,.visitor #types,.visitor #consignes,.visitor #route,.visitor #changements,.visitor #soiree,.visitor #ficheBtn,.visitor #plShare,.visitor #shareBtn,.visitor #geBtn,.visitor .cl-pan,.visitor .lib-pan,.visitor .son-tg,.visitor .nav a[href="#stock"],.visitor .nav a[href="#carte"],.visitor .nav a[href="#liste"],.visitor .nav a[href="#types"],.visitor .nav a[href="#consignes"],.visitor .nav a[href="#route"],.visitor .nav a[href="#changements"],.visitor .nav a[href="#son"],.visitor footer a[href="son.html"]{display:none!important}</style>
-<script src="../regie.js?v=2612081547"></script>
+<script src="../regie.js?v=2612081549"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -201,7 +201,7 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
 }
 svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-linejoin:round;stroke-opacity:.92}
 </style>
-<link rel="stylesheet" href="../ui.css?v=2612081547">
+<link rel="stylesheet" href="../ui.css?v=2612081549">
 </head>
 <body>
 <a href="#main" class="skip-link">Aller au contenu</a>
@@ -355,6 +355,9 @@ F.forEach(function(f){if(/^Douche/.test(f.pos))f.throw=0.25;});
 [['4.016',480,'Contre sol <<'],['4.031',640,'Contre sol <'],['4.046',884,'Contre sol >'],['4.061',1044,'Contre sol >>']].forEach(function(p){add('sol','parkolor',4,p[0],p[1],150,p[2],'Au sol, en contre (lointain), pointé vers la face.');});
 add('sol','parkolor',4,'4.001',400,458,'Lat jardin · sur pied','Sur pied, pointé vers cour.');rot(270);F[F.length-1].side=1;
 add('sol','parkolor',4,'4.076',1124,458,'Lat cour · sur pied','Sur pied, pointé vers jardin. Fixture ajoutée (216, 4.076) : à créer dans le show.');rot(90);F[F.length-1].side=-1;
+// PAR 56 courts sur les pieds, sous les ParKolor latéraux (consigne du régisseur, 12/2026) ; circuit gradué à préciser
+add('sol','par56','G','',400,490,'Lat jardin · sur pied, sous le ParKolor','PAR 56 court sur le pied, sous le ParKolor lat jardin, pointé vers cour. Circuit gradué à préciser.');rot(270);F[F.length-1].side=1;
+add('sol','par56','G','',1124,490,'Lat cour · sur pied, sous le ParKolor','PAR 56 court sur le pied, sous le ParKolor lat cour, pointé vers jardin. Circuit gradué à préciser.');rot(90);F[F.length-1].side=-1;
 // Look Unique au lointain cour, près du rack U3 / U4
 add('sol','look',3,'3.511',1040,215,'Lointain cour','Au lointain cour, à côté du rack qui sort U3 et U4.');
 
@@ -814,8 +817,8 @@ document.getElementById('patchCsv').onclick=function(){
 };
 
 // ── STOCK ──
-// stock pour le sol (consigne du régisseur, 12/2026) : les ParKolor 120HD du sol (5 en tout, 2 restent au grill) et des PAR 56 courts (6 dispo + 1 au grill)
-var STOCK={parkolor:5,par56:7};
+// stock pour le sol (consigne du régisseur, 12/2026) : les ParKolor 120HD du sol (5 en tout, 2 restent au grill) et des PAR 56 courts (6 pour le sol, dont 2 sur les pieds latéraux, + 4 au grill)
+var STOCK={parkolor:5,par56:10};
 function usedOn(v,k){return F.filter(function(f){return f.v===v&&f.t===k;}).length;}
 (function(){var tb=document.createElement('table');tb.className='p';tb.style.minWidth='0';
   tb.innerHTML='<thead><tr><th>Produit</th><th>Stock</th><th>Grill</th><th>Sol (base)</th><th>Disponible</th></tr></thead>';
@@ -1051,10 +1054,10 @@ var GRP=[['All LED',1,[301,302,303,304,305,306]],['MAC ALL',2,[101,102,103,104,1
  ['Face ALL',33,[1,2,3,4]],['Side ALL',34,[5,6]],['Douche',35,[7,8,9,10,11]],['STRB A All Pixel',40,[401]],['STRB B All Pixel',41,[402]],['strb all',43,[401,402]]];
 var GFAM=[];
 </script>
-<script src="../consignes.js?v=2612081547"></script>
-<script src="../config.js?v=2612081547"></script>
-<script src="../extras.js?v=2612081547"></script>
-<script src="../ui.js?v=2612081547"></script>
-<script src="../tour.js?v=2612081547"></script>
+<script src="../consignes.js?v=2612081549"></script>
+<script src="../config.js?v=2612081549"></script>
+<script src="../extras.js?v=2612081549"></script>
+<script src="../ui.js?v=2612081549"></script>
+<script src="../tour.js?v=2612081549"></script>
 </body>
 </html>
