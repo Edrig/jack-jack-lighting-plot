@@ -4,6 +4,13 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Mode implantation sol : barre d'outils compacte
+- En mode implantation, les outils tiennent sur une ligne collée en haut du plan (Terminer, rotation, dupliquer, supprimer, annuler / refaire, copier / coller, Oops, partager, ⚡ Élec, ⋯ Plus), qui défile à l'horizontale ; la palette « Ajouter » tient aussi sur une ligne, projecteurs épuisés en fin, et la légende sur une ligne. Le plan reste visible sans descendre, y compris sur téléphone.
+- Le doublon « type + nom + Ajouter » est retiré : on ajoute depuis la palette.
+
+### Jack Jack : Strike M au sol
+- Les 2 Color STRIKE M du grill (P2) peuvent être placés au sol : la palette les propose, et le plan signale « ↓ Strike M : n à descendre du grill » (aussi sur le plan exporté).
+
 ### Plan sol : répartition électrique
 - Bouton « ⚡ Élec » sur le plan sol : chaque projecteur du sol est rattaché à une ligne (direct 16 A ou circuit gradué), avec un trait sur le plan et un tableau sous le plan : projecteurs par ligne, charge en W et en A, pourcentage, alerte quand la ligne dépasse, longueur de câble estimée.
 - Rattachement automatique : circuit gradué déjà noté sur le projecteur, sinon la ligne la plus proche qui a encore de la place. En mode implantation, l'Inspecteur permet de choisir la ligne à la main et de corriger la puissance.

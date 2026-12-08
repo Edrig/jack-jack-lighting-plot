@@ -3598,4 +3598,46 @@
       if (me && me.l && me.l.w > me.l.max){ var w = el('div', { style: 'color:#C62828;margin-top:4px' }, box); w.textContent = '⚠ Ligne surchargée : ' + me.l.w + ' W pour ' + me.l.max + ' W.'; } };
   })();
 
+  /* ════════ 32. MODE IMPLANTATION SOL : barre d'outils compacte ════════
+     Une ligne d'outils collée en haut du plan (défiler à l'horizontale), une ligne « Ajouter » (palette, projecteurs épuisés en fin),
+     légende sur une ligne : le plan reste visible sans descendre, y compris sur téléphone. */
+  (function(){
+    var area = $('#plot-sol') && $('#plot-sol').closest('.plot-area'); if (!area || !$('#pltools')) return;
+    el('style', null, document.head).textContent = [
+      '.plot-area.pl-edit #pltools{position:sticky;top:0;z-index:6;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:6px 8px;margin:0 0 6px;background:var(--paper);border:1px solid var(--rule);border-radius:10px;box-shadow:0 6px 14px -12px rgba(0,0,0,.5)}',
+      '.plot-area.pl-edit #pltools>.grp{display:contents}',
+      '.plot-area.pl-edit #pltools button,.plot-area.pl-edit #pltools summary{flex:0 0 auto;min-height:36px;padding:4px 11px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink);font:12px var(--fn,monospace);white-space:nowrap;cursor:pointer}',
+      '.plot-area.pl-edit #pltools button:hover{border-color:var(--ink)}.plot-area.pl-edit #pltools button:disabled{opacity:.35;cursor:default}',
+      '.plot-area.pl-edit #pltools #plToggle{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700}',
+      '.plot-area.pl-edit #pltools #elecBtn.on{background:#F2A33A;border-color:#F2A33A;color:#111}',
+      '.plot-area.pl-edit #pltools .stu-sep{flex:0 0 1px;align-self:stretch;margin:4px 2px;background:var(--rule)}',
+      '.plot-area.pl-edit #plType,.plot-area.pl-edit #plLabel,.plot-area.pl-edit #plAdd{display:none!important}',
+      '.plot-area.pl-edit #pltools .hint,.plot-area.pl-edit #plStockWarn{flex:0 0 auto!important;width:auto!important;max-width:none!important;order:99;margin:0!important;font:11px var(--fn,monospace);color:var(--ink-light);white-space:nowrap}.plot-area.pl-edit #pltools .hint:empty,.plot-area.pl-edit #plStockWarn:empty{display:none}',
+      '.plot-area.pl-edit #plStockWarn:not(:empty){color:#C62828}',
+      '.plot-area.pl-edit #pltools .sh-plus{flex:0 0 auto;position:static}.plot-area.pl-edit #pltools .sh-plus summary{list-style:none}',
+      '.plot-area.pl-edit .lp-pal{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:2px 2px 8px;margin:0 0 4px}',
+      '.plot-area.pl-edit .lp-pal::before{content:"Ajouter";flex:0 0 auto;font:700 11px var(--fn,monospace);color:var(--ink-light);margin-right:2px}',
+      '.plot-area.pl-edit .lp-pal button{flex:0 0 auto;min-height:34px;padding:3px 10px;border-radius:999px;font-size:12px;white-space:nowrap}',
+      '.plot-area.pl-edit .lp-pal button.out{order:3;opacity:.45}',
+      '.plot-area.pl-edit .lp-pal button.lp-mus{order:2}.plot-area.pl-edit .lp-pal button.lp-mus:first-of-type{margin-left:6px}',
+      '.plot-area.pl-edit .lp-pal button i{margin-left:4px;font-style:normal;font-weight:700}',
+      '.plot-area.pl-edit .sh-leg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}.plot-area.pl-edit .sh-leg button{flex:0 0 auto;white-space:nowrap}',
+      '.plot-area.pl-edit .tools-tg{display:none!important}',
+      'body.tools-open .plot-area.pl-edit .lp-pal,body.tools-open .plot-area.pl-edit #pltools{display:flex!important}',
+      '@media (max-width:700px){.plot-area.pl-edit #pltools{top:0;border-radius:8px}.plot-area.pl-edit #pltools button,.plot-area.pl-edit #pltools summary{min-height:40px}.plot-area.pl-edit .lp-pal button{min-height:40px}}'
+    ].join('');
+    // libellés courts et séparateurs (les boutons gardent leur infobulle)
+    function tidy(){ var t = $('#pltools'); if (!t || t.dataset.stu) return; t.dataset.stu = '1';
+      var tg = $('#plToggle'); if (tg && !tg.title) tg.title = 'Terminer les modifications du plan sol';
+      [['#plDup', '⧉ Dupliquer'], ['#plDel', '🗑 Supprimer'], ['#plShare', '🔗 Partager'], ['#plMail', '✉ Envoyer']].forEach(function(x){ var b = $(x[0]); if (b){ if (!b.title) b.title = b.textContent.trim(); b.textContent = x[1]; } });
+      function sepBefore(sel){ var n = typeof sel === 'string' ? $(sel) : sel; if (n && n.parentNode && !(n.previousElementSibling && n.previousElementSibling.classList.contains('stu-sep'))) n.parentNode.insertBefore(el('span', { 'class': 'stu-sep' }), n); }
+      sepBefore('#plRotL'); var und = Array.prototype.filter.call(t.querySelectorAll('button'), function(b){ return b.textContent.trim() === '↶'; })[0]; sepBefore(und);
+      var cp = Array.prototype.filter.call(t.querySelectorAll('button'), function(b){ return b.textContent.trim() === '⧉'; })[0]; sepBefore(cp); sepBefore('#plShare');
+      var eb = $('#elecBtn'), pl = t.querySelector('.sh-plus'); if (eb && pl && pl.parentNode){ pl.parentNode.insertBefore(eb, pl); sepBefore(eb); } }
+    function sync(){ var on = !!(window.PL && PL.on); area.classList.toggle('pl-edit', on); if (on) tidy(); }
+    var _psS = plSet; plSet = function(){ var r = _psS.apply(this, arguments); sync(); return r; };
+    var _pdS = plDraw; plDraw = function(){ _pdS.apply(this, arguments); sync(); };
+    sync();
+  })();
+
 })();
