@@ -312,13 +312,28 @@
     if (window.SC_REMOTE){ window.SC_REMOTE(c, n, src); return; } var d = document.getElementById('d-play'); if (!d) return; d.click();   // concert fermé : on l'ouvre
     var k = 0; (function w(){ if (window.SC_REMOTE){ window.SC_REMOTE(c, n, src); return; } if (k++ < 20) setTimeout(w, 100); })(); }
   function oscOn(){ return lsx('slp-osc') === '1'; }
+  /* NDI : la page dessine l'écran du concert (window.SC_NDI, dans setlist.html) et envoie les images au Pont régie, qui publie la source NDI */
+  function ndiOn(){ return lsx('slp-ndi') === '1'; }
+  function ndiName(){ return lsx('slp-ndi-name') || ('Setlist ' + (/^ttz/.test((window.SLX && SLX.K) || '') ? 'Toï Toï' : 'Jack Jack')); }
+  function ndiRes(){ return lsx('slp-ndi-res') === '1080' ? [1920, 1080] : [1280, 720]; }
+  function ndiCfg(){ if (RM.ws && RM.ws.readyState === 1) try { RM.ws.send(JSON.stringify({ k: 'ndi', on: ndiOn(), name: ndiName() })); } catch(e){} }
+  var NDC = null, NDB = false;
+  function ndiIdle(g, W, H){ var k = H / 720; g.font = '700 ' + Math.round(48 * k) + 'px system-ui, sans-serif'; g.fillStyle = '#666'; g.textAlign = 'center'; g.fillText('En attente du concert', W / 2, H / 2); g.textAlign = 'left'; }
+  setInterval(function(){ if (!ndiOn() || NDB || !RM.ws || RM.ws.readyState !== 1 || !RM.ndi || document.hidden && !window.SC_NDI) return; var R = ndiRes(), W = R[0], H = R[1];
+    if (!NDC){ NDC = document.createElement('canvas'); } if (NDC.width !== W){ NDC.width = W; NDC.height = H; } var g = NDC.getContext('2d'); g.clearRect(0, 0, W, H);
+    if (lsx('slp-ndi-bg') !== 'alpha'){ g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
+    try { (window.SC_NDI || ndiIdle)(g, W, H); } catch(e){ return; }
+    NDB = true; NDC.toBlob(function(b){ NDB = false; if (b && RM.ws && RM.ws.readyState === 1 && RM.ws.bufferedAmount < 4e6) try { RM.ws.send(b); } catch(e){} }, 'image/webp', 0.9); }, 100);   // 10 images / s (le pont les renvoie à 25 / s)
+
   function oscConnect(){ if (RM.ws || !oscOn()) return; var ws; try { ws = new WebSocket('ws://127.0.0.1:20811'); } catch(e){ return; } RM.ws = ws;
     ws.onmessage = function(ev){ var m; try { m = JSON.parse(ev.data); } catch(e){ return; } if (!m || typeof m !== 'object') return;
-      if (m.k === 'hello'){ RM.port = +m.port || 0; rmLog('passerelle OSC prête (port ' + RM.port + ')'); return; }
+      if (m.k === 'hello'){ RM.port = +m.port || 0; RM.ndi = !!m.ndi; RM.v = String(m.v || '').slice(0, 10); rmLog((RM.v ? 'Pont régie ' + RM.v : 'passerelle OSC') + ' prêt (port ' + RM.port + ')'); ndiCfg(); return; }
+      if (m.k === 'ndist'){ RM.ndi = !!m.ok; RM.rx = +m.rx || 0; RM.non = !!m.on; if (RM.st) RM.st(); return; }
       if (m.k === 'osc' && RMTXT[m.c]) rmDo(m.c, m.n != null ? Math.max(1, Math.min(999, +m.n || 1)) : null, 'OSC'); };
-    ws.onclose = function(){ RM.ws = null; RM.port = 0; if (RM.st) RM.st(); if (oscOn()){ clearTimeout(RM.retry); RM.retry = setTimeout(oscConnect, 3000); } }; ws.onerror = function(){}; }
+    ws.onclose = function(){ RM.ws = null; RM.port = 0; RM.ndi = false; RM.v = ''; if (RM.st) RM.st(); if (oscOn()){ clearTimeout(RM.retry); RM.retry = setTimeout(oscConnect, 3000); } }; ws.onerror = function(){}; }
   function oscOff(){ lsx('slp-osc', null); clearTimeout(RM.retry); if (RM.ws) RM.ws.close(); RM.ws = null; }
-  function oscTxt(){ return !oscOn() ? 'OSC non utilisé.' : !RM.ws ? 'connexion…' : RM.ws.readyState !== 1 ? 'Passerelle non joignable : lance osc-bridge.py sur cet ordinateur.' : 'Passerelle prête' + (RM.port ? ', OSC sur le port ' + RM.port : '') + '.'; }
+  function oscTxt(){ return !oscOn() ? 'Pont régie non utilisé.' : !RM.ws ? 'connexion…' : RM.ws.readyState !== 1 ? 'Pont régie non joignable : lance-le sur cet ordinateur (ou osc-bridge.py).' : (RM.v ? 'Pont régie ' + RM.v + ' connecté' : 'Passerelle prête') + (RM.port ? ', OSC sur le port ' + RM.port : '') + '.'
+    + (ndiOn() ? (RM.v && !RM.ndi ? ' NDI indisponible dans le pont.' : !RM.v ? ' NDI : il faut le Pont régie (osc-bridge.py ne fait que l\'OSC).' : ' NDI « ' + ndiName() + ' » : ' + (RM.non ? (RM.rx ? RM.rx + ' récepteur' + (RM.rx > 1 ? 's' : '') : 'en ligne, aucun récepteur') : 'démarrage…') + '.') : ''); }
   // MIDI : Program Change n = morceau n ; notes 1 à 4 = suivant, précédent, top / lancer, pause ; CC 1 valeur n = artiste n (drag show). Tous canaux.
   function rmMidiMsg(ev){ var d = ev.data, s = d[0] & 0xF0;
     if (s === 0xC0) rmDo('go', Math.max(1, d[1]), 'MIDI');
@@ -328,7 +343,7 @@
     var i = midiInputs().filter(function(x){ return x.name === name; })[0]; if (!i) return false; RM.mi = i; i.addEventListener('midimessage', rmMidiMsg); if (i.open) i.open().catch(function(){}); return true; }
   function rmAuto(){ if (oscOn()) oscConnect(); var n = lsx('slp-rmidi'); if (n && navigator.requestMIDIAccess) midiAccess().then(function(){ rmMidi(n); if (RM.st) RM.st(); }, function(){}); }
   document.addEventListener('DOMContentLoaded', function(){ setTimeout(rmAuto, 500); });
-  function rmPanel(b){ el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🎛 Télécommande OSC / MIDI (grandMA3…)');
+  function rmPanel(b){ el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🎛 Pont régie : télécommande OSC / MIDI et écran NDI');
     el('p', null, b, 'Une console ou un logiciel pilote la setlist : morceau / perf suivant, précédent, aller au n°, top départ (ou lancer la perf), pause, artiste n. Le mode concert s\'ouvre tout seul.');
     var t = el('pre', { 'class': 'slp-log', style: 'white-space:pre-wrap' }, b);
     t.textContent = 'OSC (passerelle)           MIDI (tous canaux)        grandMA3\n'
@@ -338,12 +353,19 @@
       + '/setlist/stop              note 4                    pause de la lecture\n'
       + '/setlist/go 5              Program Change 5          SendMIDI "Program" 5  → morceau 5\n'
       + '/setlist/artist 2          CC 1 valeur 2             drag show : artiste 2';
-    el('p', null, b, 'OSC : sur cet ordinateur, pip install websockets puis python osc-bridge.py (OSC reçu sur le port 8000, ou python osc-bridge.py 9000). Côté grandMA3 : une ligne OSC vers l\'adresse IP de cet ordinateur et ce port, Send activé, puis SendOSC dans les cues ou les macros. MIDI : SendMIDI depuis la console (onPC : port MIDI virtuel loopMIDI / IAC ; console : câble MIDI vers une interface USB).');
-    var zl = el('a', { href: 'https://github.com/Edrig/jack-jack-lighting-plot/raw/main/tools/osc-bridge.py', download: '', style: 'display:inline-block;margin:0 0 8px' }, b); zl.textContent = '⬇ Télécharger osc-bridge.py';
+    el('p', null, b, 'OSC et NDI : lance le programme « Pont régie » (Mac / Windows) sur cet ordinateur, puis « Connecter le pont ». Côté grandMA3 : une ligne OSC vers l\'adresse IP de cet ordinateur, port 8000, Send activé, puis SendOSC dans les cues ou les macros. MIDI : SendMIDI depuis la console (onPC : port MIDI virtuel loopMIDI / IAC ; console : câble MIDI vers une interface USB), sans le pont.');
+    var zl = el('a', { href: 'https://github.com/Edrig/jack-jack-lighting-plot/releases/tag/pont-regie', target: '_blank', rel: 'noopener', style: 'display:inline-block;margin:0 0 8px' }, b); zl.textContent = '⬇ Télécharger le Pont régie (Mac / Windows)';
     var r1 = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), ob = el('button', { type: 'button' }, r1), ms = el('select', null, r1), ma = el('button', { type: 'button' }, r1, 'Activer le MIDI');
+    var nr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px' }, b), nl = el('label', { style: 'display:flex;gap:6px;align-items:center;font:13px var(--fn)' }, nr), nc = el('input', { type: 'checkbox' }, nl); nl.appendChild(document.createTextNode('Écran du concert en NDI')); nc.checked = ndiOn();
+    var nn = el('input', { type: 'text', value: ndiName(), maxlength: '60', title: 'Nom de la source NDI', style: 'width:170px' }, nr), nrs = el('select', { title: 'Taille de l\'image NDI' }, nr), nbg = el('select', { title: 'Fond de l\'image NDI' }, nr);
+    [['', '1280 × 720'], ['1080', '1920 × 1080']].forEach(function(x){ var op = el('option', { value: x[0] }, nrs, x[1]); if ((lsx('slp-ndi-res') || '') === x[0]) op.selected = true; });
+    [['', 'fond noir'], ['alpha', 'fond transparent (incrustation)']].forEach(function(x){ var op = el('option', { value: x[0] }, nbg, x[1]); if ((lsx('slp-ndi-bg') || '') === x[0]) op.selected = true; });
+    nc.onchange = function(){ lsx('slp-ndi', nc.checked ? '1' : null); if (nc.checked && !oscOn()){ lsx('slp-osc', '1'); oscConnect(); } ndiCfg(); sd(); };
+    nn.onchange = function(){ var v = nn.value.replace(/[^\p{L}\p{N} ._()'-]/gu, '').trim().slice(0, 60); nn.value = v || ndiName(); lsx('slp-ndi-name', v || null); ndiCfg(); sd(); };
+    nrs.onchange = function(){ lsx('slp-ndi-res', nrs.value || null); }; nbg.onchange = function(){ lsx('slp-ndi-bg', nbg.value || null); };
     var st = el('div', { 'class': 'slp-log' }, b);
     function fill(){ ms.innerHTML = ''; el('option', { value: '' }, ms, '— pas d\'entrée MIDI —'); midiInputs().forEach(function(i){ var op = el('option', { value: i.name }, ms, i.name); if (i.name === lsx('slp-rmidi')) op.selected = true; }); ma.hidden = !!MIDI.acc; ms.hidden = !MIDI.acc; }
-    function sd(){ if (!st.isConnected){ RM.st = null; return; } ob.textContent = oscOn() ? 'Déconnecter OSC' : 'Connecter OSC'; st.textContent = oscTxt() + (RM.mi ? ' · MIDI : ' + RM.mi.name : '') + (RM.last ? '\nDernière commande : ' + RM.last : ''); }
+    function sd(){ if (!st.isConnected){ RM.st = null; return; } ob.textContent = oscOn() ? 'Déconnecter le pont' : 'Connecter le pont'; st.textContent = oscTxt() + (RM.mi ? ' · MIDI : ' + RM.mi.name : '') + (RM.last ? '\nDernière commande : ' + RM.last : ''); }
     RM.st = sd; ob.onclick = function(){ if (oscOn()) oscOff(); else { lsx('slp-osc', '1'); oscConnect(); } sd(); };
     ma.onclick = function(){ midiAccess().then(function(){ fill(); sd(); }, function(e){ st.textContent = (e && e.message) || 'MIDI refusé'; }); };
     ms.onchange = function(){ lsx('slp-rmidi', ms.value || null); rmMidi(ms.value); sd(); };

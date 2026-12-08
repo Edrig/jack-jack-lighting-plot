@@ -4,6 +4,12 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Pont régie : OSC et écran du concert en NDI (Mac / Windows)
+- Nouveau programme « Pont régie » (tools/pont-regie, téléchargement dans les releases du dépôt) : il reçoit l'OSC de la grandMA3 pour piloter la setlist, et publie l'écran du concert comme source NDI (« Setlist Toï Toï » par défaut).
+- Écran NDI dessiné par la page, sans aucun bouton : artiste, perf / morceau, couleurs, chrono, progression avec les événements, événement en cours ou à venir avec compte à rebours, suivant. 1280 × 720 ou 1920 × 1080, fond noir ou transparent. « En attente du concert » quand le mode concert est fermé.
+- Visible sur la grandMA3 (pool Videos ▸ source NDI, puis en Appearance), OBS, vMix, Resolume, NDI Studio Monitor…
+- Réglages dans 🎵 Audio / Ableton / Chataigne ▸ Pont régie. osc-bridge.py reste possible pour l'OSC seul.
+
 ### Mode concert : écran sans boutons (NDI, écran retour)
 - Bouton 🖥 Écran dans le mode concert : une fenêtre qui recopie le concert sans aucun bouton (artiste, perf / morceau, chrono, progression, consignes, forme d'onde, suivant), mise à jour 5 fois par seconde. Double-clic = plein écran.
 - Faite pour être capturée en NDI (OBS avec le plugin DistroAV, NDI Screen Capture, vMix) ou posée sur un écran retour. Elle affiche « En attente du concert » quand le concert est fermé.

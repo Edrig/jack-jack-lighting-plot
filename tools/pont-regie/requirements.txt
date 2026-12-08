@@ -1,0 +1,4 @@
+websockets>=12
+cyndilib>=0.1.4
+numpy
+pillow
