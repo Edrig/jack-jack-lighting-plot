@@ -842,7 +842,13 @@
       if (o && o.drag && window.DRAGTX) DRAGTX.apply(soBar);   // drag show : « artiste » / « perf »
   }
   // le nom du groupe (champ « Nom du groupe ») renomme l'onglet
-  var gIn = $('#plGroup'); if (gIn) gIn.addEventListener('input', function(){ var o = soLoad(); if (!o) { soRender(); return; } o.groups[o.cur].name = gIn.value || 'Groupe ' + (o.cur + 1); soSave(o); soRender(); });
+  // nom du groupe : le navigateur ne doit pas le remplir avec un identifiant enregistré (le nom d'une soirée, ex. « 2026-12-12-… »)
+  var gIn = $('#plGroup'); if (gIn){ gIn.setAttribute('autocomplete', 'off'); gIn.setAttribute('data-lpignore', 'true'); gIn.setAttribute('data-1p-ignore', '');
+    var gLast = gIn.value; gIn.addEventListener('focus', function(){ gLast = gIn.value; });
+    gIn.addEventListener('input', function(){ var o = soLoad();
+      if (/^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/.test(gIn.value.trim())){ gIn.value = o ? o.groups[o.cur].name || '' : gLast; return; }   // nom de soirée collé par le remplissage auto : refusé
+      gLast = gIn.value; if (!o) { soRender(); return; }
+      o.groups[o.cur].name = gIn.value || 'Groupe ' + (o.cur + 1); soSave(o); soRender(); }); }
   // plan affiché = plan du groupe courant de la soirée (évite d'afficher le plan de base au premier affichage)
   (function(){ var o = soLoad(); if (!o) return; var g = o.groups[o.cur]; if (!g || !g.impl || !g.impl.items) return; var raw = null; try { raw = localStorage.getItem(PL.KEY); } catch(e){}
     var d = null; try { d = JSON.parse(raw || 'null'); } catch(e){}
@@ -2610,7 +2616,7 @@
     var so = soLoad(), dflt = lsx(CSK) || slugify((($('#plDate') || {}).value || new Date().toISOString().slice(0, 10)) + ' ' + (so ? so.groups.map(function(g){ return g.name; }).slice(0, 3).join(' ') : (($('#plGroup') || {}).value || 'soiree')));
     var h = el('div', { 'class': 'row' }, p); el('b', null, h).textContent = fbxOn() ? '☁ Soirées sur ta Freebox (chiffrées)' : '☁ Soirées sur GitHub (chiffrées)';
     var f = el('div', { 'class': 'cl-f' }, p);
-    el('label', null, f).textContent = 'Nom de la soirée (visible dans le lien)'; var sn = el('input', { value: dflt, placeholder: '2026-12-04-oktobeourfest' }, f);
+    el('label', null, f).textContent = 'Nom de la soirée (visible dans le lien)'; var sn = el('input', { value: dflt, placeholder: '2026-12-04-oktobeourfest', autocomplete: 'username', name: 'soiree' }, f);   // « identifiant » du mot de passe : le navigateur l'associe à ce champ, pas au nom du groupe
     el('label', null, f).textContent = 'Mot de passe (chiffre toute la soirée : contacts, notes, setlists)'; var pw = el('input', { type: 'password', autocomplete: 'new-password', value: pwFor(dflt) || '' }, f);
     var rl = el('label', { 'class': 'cl-rm' }, f), rc = el('input', { type: 'checkbox' }, rl); rl.appendChild(document.createTextNode(' mémoriser le mot de passe sur cet appareil')); rl.style.display = 'none';
     sn.oninput = function(){ var v = slugify(sn.value); if (pwFor(v)) pw.value = pwFor(v); };

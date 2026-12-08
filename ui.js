@@ -222,7 +222,7 @@
       if (X && o){ var st = X.stat(g), sb = el('button', { type: 'button', 'class': 'sh-st ' + st, title: STT[st] }, c, STL[st]); sb.onclick = function(){ if (st === 'inb') fire('inbox'); else relance(i); }; }
       if (on){ var mg = menu('⋯'); mg.d.dataset.k = 'g'; mg.s.setAttribute('aria-label', 'Options du groupe'); c.appendChild(mg.d); el('div', { 'class': 'sh-mh' }, mg.b, 'Groupe « ' + (g.name || '') + ' »');
         // renommer le groupe (créé à la main ou importé) : même champ que « Nom du groupe » du plan
-        var ln = el('label', null, mg.b, 'Nom '), nin = el('input', { type: 'text', value: g.name || '', maxlength: '60', 'aria-label': 'Nom du groupe', style: 'flex:1;min-width:0' }, ln);
+        var ln = el('label', null, mg.b, 'Nom '), nin = el('input', { type: 'text', value: g.name || '', maxlength: '60', autocomplete: 'off', 'aria-label': 'Nom du groupe', style: 'flex:1;min-width:0' }, ln);
         nin.onchange = function(){ var v = nin.value.trim(); if (!v) { nin.value = g.name || ''; return; } var pg = $('#plGroup'); if (pg){ pg.value = v; pg.dispatchEvent(new Event('input', { bubbles: true })); } };
         if (ins.length >= 3){ var l0 = el('label', null, mg.b, 'Arrivée '); l0.appendChild(ins[0]); ins = ins.slice(1); } if (ins.length >= 2){ var l1 = el('label', null, mg.b, 'Balance '); l1.appendChild(ins[0]); var l2 = el('label', null, mg.b, 'Set '); l2.appendChild(ins[1]); }
         if (bPrev && bNext){ var rw = el('div', { 'class': 'sh-row' }, mg.b); bPrev.textContent = '◀ Avancer'; bNext.textContent = 'Reculer ▶'; rw.appendChild(bPrev); rw.appendChild(bNext); }

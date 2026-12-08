@@ -382,6 +382,8 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 - 39. Demande régie lumière : visiteur sans compte, implantation + panneau, brouillon, envoi → fiches reçues (🎛), ouverture régie en lecture, implantation appliquée, Jack Jack (liste du grill), téléphone, lien depuis le formulaire groupe (OK, Playwright).
 
+- 40. Nom du groupe : un nom de soirée (« 2026-12-12-… ») collé par le remplissage auto est refusé (OK, Playwright).
+
 ### Reste à tester à la main
 
 3.16 (déplacer un projecteur dans l'éditeur de grill), 4.13 (soirée ☁ sur la Freebox réelle), 5.11 (Live 11 + script PlanFeu), 5.12 (synchro et tchat entre deux appareils), 7.6 (envoi direct à la Freebox), 9.3 (OCR hors ligne sur l'appareil de régie), et un passage complet sur un vrai téléphone Android et un iPad.
