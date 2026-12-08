@@ -4,6 +4,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Réglages réservés aux admins
+- Un compte régie ou tech ne voit plus les réglages dans le panneau ☁ : ni la gestion des comptes, ni l'adresse et la clé de la Freebox (« retirer de cet appareil »), ni le jeton et la copie de secours GitHub. Il voit seulement la connexion et son compte. Le serveur refusait déjà la gestion des comptes à tout autre qu'un admin.
+
 ### Serveur régie (Portainer)
 - `freebox/portainer-stack.yml` pointe sur la nouvelle version du serveur (comptes perso, historique, demandes régie lumière, état des fiches reçues) : recoller le fichier dans Portainer puis « Update the stack ».
 

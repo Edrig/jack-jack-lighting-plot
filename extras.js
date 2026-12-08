@@ -2629,9 +2629,12 @@
     sn.oninput = function(){ var v = slugify(sn.value); if (pwFor(v)) pw.value = pwFor(v); };
     var fw = el('div', { 'class': 'cl-tk' }, f);
     KC.row(f); ACCT.row(f);
+    // réglages (Freebox, clé, GitHub) : réservés aux admins ; un compte régie ou tech voit seulement la connexion
+    var NADM = (function(){ var m = guestMe(); return !!(m && m.acct && m.role !== 'admin'); })();
     function fbDraw(){ fw.innerHTML = '';
       if (fbxOn()){ var s1 = el('span', null, fw); s1.textContent = '🏠 Freebox : ' + fbxU().replace(/^https:\/\//, '') + ' · ';
         var te = el('a', { href: '#' }, fw); te.textContent = 'tester'; te.onclick = function(e){ e.preventDefault(); te.textContent = '…'; fbx('/soirees').then(function(r){ te.textContent = '✓ connectée (' + ((r && r.j) || []).length + ' soirée(s))'; }, function(e2){ te.textContent = '✕ ' + e2.message; }); };
+        if (NADM) return;
         fw.appendChild(document.createTextNode(' · ')); var rx = el('a', { href: '#' }, fw); rx.textContent = 'retirer de cet appareil'; rx.onclick = function(e){ e.preventDefault(); lsx('fbx-key', null); lsx('fbx-url', null); fbDraw(); };
         var gl = el('label', { 'class': 'cl-rm' }, fw), gc = el('input', { type: 'checkbox' }, gl); gl.appendChild(document.createTextNode(' copie de secours chiffrée sur GitHub (dépôt public)')); gc.checked = lsx('fbx-gh') === '1'; gc.onchange = function(){ lsx('fbx-gh', gc.checked ? '1' : null); };
         return; }
@@ -2641,7 +2644,7 @@
         lsx('fbx-url', u); lsx('fbx-key', ki.value.trim()); kb.textContent = '…';
         var kl = ki.value.trim().length; fbx('/soirees').then(function(){ fbDraw(); list(); }, function(e2){ lsx('fbx-key', null); kb.textContent = 'Connecter'; el('div', { style: 'color:#C62828' }, fw).textContent = '✕ ' + (e2.message === 'Failed to fetch' ? 'serveur injoignable' : e2.message + (/refusée/.test(e2.message) ? ' (' + kl + ' caractères saisis : vérifie majuscules, 0/O, l/1 ; le plus sûr est de la copier-coller)' : '')); }); }; }
     fbDraw();
-    var tk = lsx('gh-token'), tkw = el('div', { 'class': 'cl-tk' }, f);
+    var tk = lsx('gh-token'), tkw = el('div', { 'class': 'cl-tk' }, f); if (NADM) tkw.style.display = 'none';
     function tkDraw(){ tkw.innerHTML = ''; if (lsx('gh-token')){ var s = el('span', null, tkw); s.textContent = '🔑 Jeton GitHub enregistré sur cet appareil · '; var x = el('a', { href: '#' }, tkw); x.textContent = 'retirer'; x.onclick = function(e){ e.preventDefault(); lsx('gh-token', null); tkDraw(); }; return; }
       tkw.innerHTML = '<span>Pour enregistrer, il faut un jeton GitHub (une fois par appareil) : <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">créer un jeton</a> → « Only select repositories » : ' + esc(GH.split('/')[1]) + ' → Permissions : <b>Contents : Read and write</b> → Generate, puis colle-le ici.</span>';
       var ti = el('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off' }, tkw), tb = el('button', { type: 'button' }, tkw); tb.textContent = 'Garder le jeton'; tb.onclick = function(){ if (ti.value.trim()){ lsx('gh-token', ti.value.trim()); tkDraw(); } }; }

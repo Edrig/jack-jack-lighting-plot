@@ -375,7 +375,7 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 - À tester à la main : empreinte / Face ID sur un vrai téléphone (iPhone Safari, Android Chrome) et Windows Hello.
 
 - 36. Serveur, comptes perso : création, identifiant pris, PIN court, connexion, salles (liste et accès), création de soirée limitée à ses salles, invités de la régie, droits tech, admin par compte, blocage à 10 codes faux et déblocage, déconnexion, suppression, historique, PIN jamais en clair (19/19 OK).
-- 37. Comptes dans le site : création par l'admin, connexion au pavé depuis « 🔑 Régie », régie TT enregistre une soirée, tech en lecture seule (bandeau), historique, suppression → session terminée, code faux (OK, Playwright).
+- 37. Comptes dans le site (dont 37.2b : réglages invisibles pour un compte régie) : création par l'admin, connexion au pavé depuis « 🔑 Régie », régie TT enregistre une soirée, tech en lecture seule (bandeau), historique, suppression → session terminée, code faux (OK, Playwright).
 - À faire sur la vraie Freebox : mettre à jour regie_store.py, créer le compte admin.
 
 - 38. Formulaire groupe : CSV de setlist au format de l'éditeur, nom du CSV dans le mail, copie complète enregistrée à la régie dès l'envoi, sans doublon (OK, Playwright). Formulaire 7.x OK.
