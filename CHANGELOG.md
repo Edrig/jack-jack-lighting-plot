@@ -4,6 +4,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Trousseau : la fenêtre du code PIN ne disparaît plus
+- En ouvrant une soirée avec son mot de passe (case « garder dans un trousseau » cochée), la fenêtre du code PIN s'ouvrait puis disparaissait avec le rechargement de la page. Elle s'affiche maintenant après le rechargement ; pareil pour la proposition de créer le code.
+
 ### Import des setlists plus malin
 - Durée et BPM écrits dans le titre rangés dans leurs colonnes : « Sol's Caldera 4'57 (150bpm) », « Pillars (170 bpm) 4'44 », « Intro ≈ 2' », « Blabla 30" », « Solo de batterie 2'- … ».
 - « On salue à la fin » n'est plus un morceau : il part dans les notes du dernier.

@@ -2291,7 +2291,14 @@
   // ── Trousseau des soirées : les mots de passe des soirées gardés sur l'appareil, chiffrés par une clé ouverte par un code
   //    (ou par empreinte / Face ID, extension WebAuthn PRF) ; ouvert une fois, il sert à tous les onglets du site jusqu'à leur fermeture.
   //    Codes faux : blocage de plus en plus long (1 min à 1 h), rien n'est effacé. Rien ne part sur GitHub ni sur la Freebox.
-  function pwSet(slug, p){ ssx('cloud-pw:' + slug, p); if (KC_WANT[slug]){ delete KC_WANT[slug]; KC.keep(slug, p); } else if (KC.on()) KC.note(slug, p); else kcPropose(slug, p); }
+  // l'ouverture d'une soirée recharge la page : la demande « garder dans le trousseau » (ou la proposition du code PIN)
+  // est notée dans l'onglet et faite après le rechargement (ou tout de suite s'il n'y en a pas)
+  function pwSet(slug, p){ ssx('cloud-pw:' + slug, p);
+    if (KC_WANT[slug]){ delete KC_WANT[slug]; ssx('kc-pend', JSON.stringify({ s: slug, k: 'keep' })); setTimeout(kcPending, 1500); }
+    else if (KC.on()) KC.note(slug, p);
+    else { try { if (localStorage.getItem('kc-no') || ssx('kc-asked')) return; } catch(e){ return; } ssx('kc-pend', JSON.stringify({ s: slug, k: 'prop' })); setTimeout(kcPending, 1500); } }
+  function kcPending(){ var q = null; try { q = JSON.parse(ssx('kc-pend') || 'null'); } catch(e){} if (!q || !q.s) return; try { sessionStorage.removeItem('kc-pend'); } catch(e){} var p = pwFor(q.s); if (!p) return;
+    if (q.k === 'keep') KC.keep(q.s, p); else kcPropose(q.s, p); }
   // pas encore de trousseau : le proposer une fois par session, après l'ouverture ou l'enregistrement d'une soirée (« Ne plus proposer » pour de bon)
   function kcPropose(slug, p){ try { if (localStorage.getItem('kc-no') || ssx('kc-asked')) return; } catch(e){ return; } ssx('kc-asked', '1');
     setTimeout(function(){ if (KC.on() || document.querySelector('.kc-prop')) return;   // carte à part : les autres messages (toasts) ne l'effacent pas
@@ -2299,7 +2306,7 @@
       [['Créer mon code PIN', 1, function(){ KC.keep(slug, p); }], ['Plus tard', 0, null], ['Ne plus proposer', 0, function(){ try { localStorage.setItem('kc-no', '1'); } catch(e){} toast('D\'accord. Le trousseau reste dans le panneau ☁ (« 🔑 Trousseau »).', [], 4000); }]].forEach(function(b){
         var x = el('button', b[1] ? { 'class': 'go' } : null, c); x.textContent = b[0]; x.onclick = function(){ c.remove(); if (b[2]) b[2](); }; });
       setTimeout(function(){ if (c.parentNode) c.remove(); }, 60000); }, 2500); }
-  var KC_WANT = {};
+  var KC_WANT = {}; setTimeout(function(){ if (window.KC) KC.ready.then(function(){ setTimeout(kcPending, 1200); }); }, 0);
   var KC = window.KC = (function(){
     var VK = 'kc-vault', SK = 'kc-mk', FK = 'kc-fail', te = new TextEncoder(), td = new TextDecoder(), S = crypto.subtle, chan = null, mk = null, pend = null;
     function V(){ try { return JSON.parse(localStorage.getItem(VK) || 'null'); } catch(e){ return null; } }

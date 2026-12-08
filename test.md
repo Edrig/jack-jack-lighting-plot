@@ -384,7 +384,7 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 - 40. Nom du groupe : un nom de soirée (« 2026-12-12-… ») collé par le remplissage auto est refusé (OK, Playwright).
 
-- 41. Proposition du code PIN après l'enregistrement d'une soirée, création depuis la carte (OK, Playwright).
+- 41. Proposition du code PIN après l'enregistrement d'une soirée, création depuis la carte, « Ne plus proposer », fenêtre du code après l'ouverture d'une soirée (rechargement) (OK, Playwright).
 - 42. Fiches reçues : seulement la salle de la page + lien vers l'autre, archivage gardé sur le serveur et vu depuis un autre appareil, import → importée + archivée (OK, Playwright). Serveur comptes 36.x OK.
 
 - 43. Setlist ▸ 🎵 : la partie « Pont régie » est visible sans les réglages avancés (OK, Playwright).
