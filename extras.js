@@ -775,13 +775,21 @@
   /* ════════ 8. SOIRÉE : plusieurs groupes, chacun son implantation et son patch ════════ */
   var SOK = PL.KEY + '-soiree';
   function soLoad(){ try { var o = JSON.parse(localStorage.getItem(SOK) || 'null'); if (o && o.groups && o.groups.length) return o; } catch(e){} return null; }
-  function soSave(o){ try { if (o) localStorage.setItem(SOK, JSON.stringify(o)); else localStorage.removeItem(SOK); } catch(e){} }
+  function soSave(o){ try { if (o) localStorage.setItem(SOK, JSON.stringify(o)); else localStorage.removeItem(SOK); } catch(e){} if (o && typeof SO_TAB === 'object' && !SO_TAB.stale) SO_TAB.cur = o.cur; }
+  /* deux onglets de la même page partagent la soirée et le plan en cours (stockage du navigateur) : si un autre onglet
+     change de groupe, celui-ci ne doit plus rien enregistrer (sinon il écrirait un groupe par-dessus un autre) → bandeau « recharger » */
+  var SO_TAB = { cur: (soLoad() || {}).cur, stale: false };
+  function soStale(why){ if (SO_TAB.stale) return; SO_TAB.stale = true; var b = el('div', { 'class': 'x-toast', role: 'alert', style: 'z-index:9999;top:12px;bottom:auto;background:#7a1d12;color:#fff' }, document.body);
+    b.innerHTML = '⚠ ' + why + ' Cet onglet n\'enregistre plus rien pour ne pas mélanger les groupes. '; var r = el('button', { type: 'button', 'class': 'go' }, b); r.textContent = 'Recharger'; r.onclick = function(){ location.reload(); }; }
+  window.addEventListener('storage', function(e){ if (e.key !== SOK || SO_TAB.stale) return; var n = null; try { n = JSON.parse(e.newValue || 'null'); } catch(x){} if (!n || SO_TAB.cur == null) return;
+    if (n.cur !== SO_TAB.cur) soStale('La soirée a changé de groupe dans un autre onglet.'); });
   function curImpl(){ try { return JSON.parse(localStorage.getItem(PL.KEY) || 'null'); } catch(e){ return null; } }
   function snap(g){ var im = curImpl(); if (PL.on) im = { items: PL.items, group: $('#plGroup').value, date: $('#plDate').value }; g.impl = im ? JSON.parse(JSON.stringify(im)) : null; g.son = window.SON ? JSON.parse(JSON.stringify(SON.get())) : null; if (im && im.group) g.name = im.group; return g; }
   function soInit(){ var o = soLoad(); if (o) return o; var g = snap({ name: $('#plGroup') && $('#plGroup').value || 'Groupe 1', bal: '', set: '' }); return { cur: 0, groups: [g] }; }
-  function soSync(o){ snap(o.groups[o.cur]); soSave(o); }
+  function soSync(o){ if (SO_TAB.stale) return; if (SO_TAB.cur != null && o.cur !== SO_TAB.cur){ soStale('La soirée a changé de groupe dans un autre onglet.'); return; } snap(o.groups[o.cur]); soSave(o); }
   function soGo(o, i){
-    soSync(o); o.cur = i; soSave(o);
+    if (SO_TAB.stale){ toast('⚠ Recharge la page avant de changer de groupe (un autre onglet a changé la soirée).', [{ t: 'Recharger', go: true, f: function(){ location.reload(); } }], 0); return; }
+    soSync(o); if (SO_TAB.stale) return; o.cur = i; SO_TAB.cur = i; soSave(o);
     var g = o.groups[i];
     try { if (g.impl) localStorage.setItem(PL.KEY, JSON.stringify(g.impl)); else localStorage.setItem(PL.KEY, JSON.stringify({ items: window.PAGE_MODE === 'son' ? [] : plBase(), group: g.name, date: '' })); } catch(e){}
     if (window.SON) SON.put(g.son);
@@ -1092,7 +1100,7 @@
   };
   // supprimer un élément permanent le retire de toute la soirée
   var _pSave = plSave; var permBefore = null;
-  plSave = function(){ var so = soLoad();
+  plSave = function(){ if (SO_TAB.stale){ toast('⚠ Non enregistré : un autre onglet a changé de groupe. Recharge la page.', [{ t: 'Recharger', go: true, f: function(){ location.reload(); } }], 0); return; } var so = soLoad();
     if (so && permBefore){ var now = PL.items.filter(function(x){ return x.perm; }).map(function(x){ return x.uid; });
       var gone = permBefore.filter(function(u){ return now.indexOf(u) < 0 && !PL.items.some(function(x){ return x.uid === u; }); });
       if (gone.length){ so.groups.forEach(function(g, i){ if (i !== so.cur && g.impl && g.impl.items) g.impl.items = g.impl.items.filter(function(x){ return gone.indexOf(x.uid) < 0; }); }); soSave(so); } }

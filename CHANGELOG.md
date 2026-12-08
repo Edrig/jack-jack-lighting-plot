@@ -2,6 +2,11 @@
 
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
+## 2026-12-09
+
+### Soirée ouverte dans deux onglets : plus de groupe écrasé
+- Deux onglets de la même page partagent la soirée sur l'ordi. Si l'un changeait de groupe, l'autre pouvait enregistrer son plan et ses consignes par-dessus un autre groupe (Nasty Buffalo écrasé par The Hillockers). Maintenant, l'onglet resté en arrière affiche « La soirée a changé de groupe dans un autre onglet » et n'enregistre plus rien tant qu'il n'est pas rechargé.
+
 ## 2026-12-08
 
 ### Pont régie 1.6 : l'écran NDI suit la synchro tout seul
