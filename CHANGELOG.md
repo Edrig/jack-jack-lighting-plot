@@ -4,6 +4,12 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Import des setlists plus malin
+- Durée et BPM écrits dans le titre rangés dans leurs colonnes : « Sol's Caldera 4'57 (150bpm) », « Pillars (170 bpm) 4'44 », « Intro ≈ 2' », « Blabla 30" », « Solo de batterie 2'- … ».
+- « On salue à la fin » n'est plus un morceau : il part dans les notes du dernier.
+- Les virgules dans les temps (« 3,48-fin ») ne coupent plus la consigne.
+- Un message collé à la place de la setlist (« Salut…, on va jouer 1h…, Merci ») n'est plus découpé en morceaux : il va dans les notes du groupe.
+
 ### Concert en NDI en arrière-plan
 - Avec l'écran du concert en NDI actif, fermer le concert sur l'ordi (✕ ou Échap) ne l'arrête plus : il continue en arrière-plan (NDI, synchro, télécommande OSC / MIDI), avec un bandeau « 🔴 Concert en NDI » : « ↩ Revenir » ou « ■ Arrêter ». « ▶ Mode concert » le fait aussi revenir. L'onglet de la setlist doit rester ouvert.
 

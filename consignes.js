@@ -72,18 +72,32 @@
   var NEGSTROB = /(pas de|sans|no|[ée]viter|jamais)\s+(le |les |de |du )?strob\w*|strob\w*\s+(off|coup[ée]s?)/ig;   // « strobe off », « pas de strobe » : ce n'est pas un strobe
   function evType(t, colorsOf){ t = String(t || '').replace(NEGSTROB, ''); return /strob/i.test(t) ? 'Strobe' : /blind/i.test(t) ? 'Blinders' : /fum|smoke/i.test(t) ? 'Fumée' : /noir|black/i.test(t) ? 'Noir'
     : /solo/i.test(t) ? 'Solo' : /\bcue\b/i.test(t) ? 'Cue' : (colorsOf && colorsOf(t).length) ? 'Couleur' : 'Repère'; }
-  function parse(txt, colorsOf){ return String(txt || '').split(/\r?\n/).map(function(l){ l = l.trim(); if (!l) return null; l = l.replace(/^\s*\d+\s*[\.\)\-–:]\s*/, '');
+  // un message (« Salut Gaetan, on va jouer 1h… Merci ») collé à la place de la setlist : ce n'est pas une liste de morceaux
+  function isMail(txt){ var L = String(txt || '').split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean); if (!L.length) return false;
+    var hello = /^(salut|bonjour|bonsoir|hello|coucou|hey|yo)\b/i.test(L[0]), bye = /^(merci|cordialement|bises?|bisous|à (samedi|bient[ôo]t|plus)|a\+|ciao)\b/i.test(L[L.length - 1]);
+    var dur = L.filter(function(x){ return /\d{1,2}\s*[:'’]\s*\d{2}|\d+\s*bpm/i.test(x); }).length, longs = L.filter(function(x){ return x.length > 70 && /[.!?…]$|[a-z]\s[a-z]+\s[a-z]+\s[a-z]+\s[a-z]+\s[a-z]+/i.test(x); }).length;
+    return !dur && (hello || bye) && (longs >= 1 || L.length <= 6); }
+  // « Sol's Caldera 4'57 (150bpm) », « Intro ≈ 2' », « Blabla 30" » : BPM et durée sortis du titre
+  function pullBpm(l){ var b = /\s*\(?\s*(\d{2,3})\s*bpm\s*\)?/i.exec(l); return b ? [l.slice(0, b.index) + l.slice(b.index + b[0].length), b[1]] : [l, '']; }
+  function pullDur(l){ var m = /[\s\-–(≈~]*(\d{1,2})\s*[:'’]\s*(\d{2})\s*\)?\s*$/.exec(l); if (m) return [l.slice(0, m.index).trim(), (+m[1]) + ':' + m[2]];
+    m = /[\s(≈~]*(?:env\.?\s*)?(\d{1,2})\s*(?:['’]|min\b|mn\b)\s*\)?\s*$/i.exec(l); if (m) return [l.slice(0, m.index).trim(), (+m[1]) + ':00'];
+    m = /[\s(≈~]*(\d{1,3})\s*(?:"|''|’’|s\b|sec\b)\s*\)?\s*$/i.exec(l); if (m && +m[1] < 600) return [l.slice(0, m.index).trim(), Math.floor(m[1] / 60) + ':' + String(m[1] % 60).padStart(2, '0')];
+    return [l, '']; }
+  var BYE = /^(on salue|salut(ations)?|merci( (à|a) (tous|vous))?|rappel|fin du (set|concert))\b.{0,30}$/i;   // « On salue à la fin ;) » : pas un morceau, va dans les notes du dernier
+  function parse(txt, colorsOf){ if (isMail(txt)) return []; var out = String(txt || '').split(/\r?\n/).map(function(l){ l = l.trim(); if (!l) return null; l = l.replace(/^\s*\d+\s*[\.\)\-–:]\s*/, '');
+    if (BYE.test(l) && !/\d\s*[:'’"]/.test(l)) return { bye: l };
     var trx = '', ta = /\s+(?:→|->|⇒)\s*(.+)$/.exec(l); if (ta){ trx = ta[1].trim(); l = l.slice(0, ta.index).trim(); }   // « → transition vers le suivant » (conduite)
-    var d = '', note = '', mm = /^(.*?\d{1,2}\s*[:'’]\s*\d{2}\s*\)?)\s+[-–]\s+(.+)$/.exec(l);
+    var d = '', note = '', mm = /^(.*?\d{1,2}\s*[:'’]\s*\d{2}\s*\)?)\s+[-–]\s+(.+)$/.exec(l) || /^(.*?\d\s*(?:["'’]|'')\s*(?:\(\s*\d{2,3}\s*bpm\s*\))?)\s*[-–]\s*(.+)$/i.exec(l);
     if (mm){ l = mm[1]; note = mm[2].trim(); } else { var m2 = /^(.+?)\s+[-–]\s+(.+)$/.exec(l); if (m2){ l = m2[1]; note = m2[2]; } }
+    var pb = pullBpm(l), bpm0 = pb[1]; l = pb[0].trim();
     // autres façons d'écrire les demandes, gardées seulement si elles parlent bien de lumière (couleurs, effets, BPM) :
     // « Titre — rouge », « Titre : rouge, noir », « Titre (rouge) »
     if (!note){ var lk = function(x){ return (colorsOf && colorsOf(x).length) || /\b(\d{2,3}\s*bpm|fum[ée]e|strobe?|blind|noir|douche|contre|stroboscope|lasers?|ambre|chaud|froid)\b/i.test(x); };
       var m3 = /^(.+?)\s+(?:—|:|–)\s+(.+)$/.exec(l) || /^(.+?)\s*:\s+(.+)$/.exec(l), m4 = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(l);
       if (m3 && lk(m3[2])){ l = m3[1]; note = m3[2]; } else if (m4 && lk(m4[2])){ l = m4[1]; note = m4[2]; } }
-    var m = /[\s\-–(]*(\d{1,2}\s*[:'’]\s*\d{2})\s*\)?\s*$/.exec(l); if (m){ d = m[1].replace(/\s/g, '').replace(/[’']/, ':'); l = l.slice(0, m.index).trim(); }
-    var amb = [], rest = [], fx = [], ev = [], bpm = '', tr = '';
-    note.split(/\s*[,;]\s*/).forEach(function(x){ if (!x) return; var b = /^(\d{2,3})\s*bpm$/i.exec(x); if (b){ bpm = b[1]; return; }
+    var pd = pullDur(l); l = pd[0]; d = pd[1]; if (!d){ pb = pullBpm(l); if (pb[1]){ bpm0 = bpm0 || pb[1]; l = pb[0].trim(); pd = pullDur(l); l = pd[0]; d = pd[1]; } }
+    var amb = [], rest = [], fx = [], ev = [], bpm = bpm0, tr = '';
+    note.split(/\s*;\s*|\s*,(?!\d)\s*/).forEach(function(x){ if (!x) return; var b = /^(\d{2,3})\s*bpm$/i.exec(x); if (b){ bpm = b[1]; return; }
       var e = E1.exec(x), sec, tx; if (e){ sec = (+e[1]) * 60 + (+e[2]); tx = e[3].trim(); } else if ((e = E2.exec(x))){ sec = (+e[2]) * 60 + (+e[3]); tx = e[1].trim(); }
       if (e){ var ty = evType(tx, colorsOf); ev.push([sec, ty, tx.toLowerCase() === ty.toLowerCase() ? '' : tx]); return; }
       for (var i = 0; i < FXA.length; i++) if (FXA[i][0].test(x)){ if (fx.indexOf(FXA[i][1]) < 0) fx.push(FXA[i][1]); return; }
@@ -96,7 +110,10 @@
     if (trx){ tr = ''; for (var q = 0; q < TRA.length; q++) if (TRA[q][0].test(trx)){ tr = TRA[q][1]; break; }
       // transition écrite dans une conduite (« BLABLA PRÉSENTATION », « INTRO DRUM ») : parlé ou joué (enchaîné), le texte part dans les notes
       if (!tr){ tr = /blabla|parl|pr[ée]sent|annonce|public|discours|speech|merci/i.test(trx) ? 'parlé' : 'enchaîné'; rest.push('puis : ' + trx); } }
-    return [l, d, amb.join(' / '), rest.join(', '), bpm, fx, tr, '', ev]; }).filter(Boolean); }
+    return [l, d, amb.join(' / '), rest.join(', '), bpm, fx, tr, '', ev]; }).filter(Boolean), rows = [];
+    out.forEach(function(r){ if (r.bye){ var p = rows[rows.length - 1]; if (p) p[3] = (p[3] ? p[3] + ', ' : '') + 'puis : ' + r.bye; return; } rows.push(r); });
+    return rows; }
+  parse.isMail = isMail;
   window.SL_PARSE = parse;
 })();
 

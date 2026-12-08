@@ -2033,6 +2033,7 @@
       // on garde ce que le groupe n'a pas rempli (setlist modèle, réglages des pauses…)
       var lt0 = (LIGHT.get && LIGHT.get()) || {}, nsl = window.PARSE_SL ? slFromNotes(PARSE_SL(d.sl || ''), d.n) : [];
       var tg = (d.tags || []).length ? d.tags.slice() : (lt0.tags || []), nn = d.n || lt0.n || '', sl = nsl.length ? nsl : (lt0.sl || []);
+      if (window.SL_PARSE && SL_PARSE.isMail && SL_PARSE.isMail(d.sl) && nn.indexOf(String(d.sl).trim().slice(0, 40)) < 0) nn = (nn ? nn + '\n\n' : '') + 'Message du groupe (à la place de la setlist) :\n' + String(d.sl).trim();   // un mail collé n'est pas une setlist
       if (ch.tags === 'mine') tg = lt0.tags || []; else if (ch.tags === 'merge') tg = (lt0.tags || []).concat((d.tags || []).filter(function(t){ return (lt0.tags || []).indexOf(t) < 0; }));
       if (ch.n === 'mine') nn = lt0.n || ''; else if (ch.n === 'merge') nn = lt0.n && d.n && lt0.n.indexOf(d.n) < 0 ? lt0.n + '\n— Fiche du groupe —\n' + d.n : nn;
       if (ch.sl === 'mine') sl = lt0.sl || []; else if (ch.sl === 'merge') sl = mergeSl(lt0.sl || [], nsl);
