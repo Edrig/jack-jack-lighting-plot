@@ -300,7 +300,7 @@
     var lst2 = el('div', { 'class': 'slp-log' }, b);
     function lsd(){ lb.textContent = linkOn() ? 'Déconnecter Link' : 'Connecter Link'; lst2.textContent = linkOn() ? linkTxt() : 'Link non utilisé.'; } LK.st = function(){ if (lst2.isConnected) lsd(); else if (C && C.lkShow) C.lkShow(); };
     lb.onclick = function(){ if (linkOn()) linkOff(); else { lsx('slp-link', '1'); linkConnect(); } lsd(); }; lsd();
-    if (!ALT_SYNC){ var hid = el('div', { hidden: '' }), on = false; Array.prototype.slice.call(b.children).forEach(function(k){ if (k.tagName === 'H3') on = /MIDI|Link/.test(k.textContent) && !/en direct|Télécommande/.test(k.textContent); if (on) hid.appendChild(k); }); b.appendChild(hid); }
+    if (!ALT_SYNC){ var hid = el('div', { hidden: '' }), on = false; Array.prototype.slice.call(b.children).forEach(function(k){ if (k.tagName === 'H3') on = /MIDI|Link/.test(k.textContent) && !/en direct|télécommande|Pont régie/i.test(k.textContent); if (on) hid.appendChild(k); }); b.appendChild(hid); }
     var cl = el('div', { style: 'text-align:right;margin-top:12px' }, b), cb = el('button', { type: 'button', 'class': 'go' }, cl, 'Fermer'); cb.onclick = function(){ o.remove(); }; }
 
   /* ── télécommande OSC (passerelle tools/osc-bridge.py, ws://127.0.0.1:20811) et MIDI (Web MIDI, sans rien installer) ──
