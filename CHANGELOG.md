@@ -5,6 +5,7 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 ## 2026-12-08
 
 ### Écran NDI : consignes comme en mode concert
+- Mode concert : « Couleur » en violet plus clair dans les cases de consignes (lisible sur fond noir).
 - L'écran NDI reprend les deux cases du mode concert : EN COURS (dernier événement passé, depuis quand) et SUIVANTE avec le décompte en gros et une barre de progression ; STANDBY en ambre à 10 s, GO en rouge qui clignote à 3 s. Les longues consignes passent sur deux lignes au lieu de rétrécir.
 
 ### Pont régie : OSC et écran du concert en NDI (Mac / Windows)
