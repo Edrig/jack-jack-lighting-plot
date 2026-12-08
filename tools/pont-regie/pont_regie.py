@@ -32,7 +32,7 @@ except ImportError as e:   # lancé avec Python sans les modules : dire quoi ins
 except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.3'
+VERSION = '1.4'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
 CMDS = {'next', 'prev', 'go', 'start', 'stop', 'artist'}
@@ -343,12 +343,17 @@ class Bridge:
 def tk_paths():
     # application Windows (PyInstaller) : montrer à Tcl/Tk où sont ses fichiers, même si la variable d'environnement
     # n'est pas posée (sinon « Can't find a usable tk.tcl » au démarrage)
-    base = getattr(sys, '_MEIPASS', None)
-    if not getattr(sys, 'frozen', False) or not base:
+    base = getattr(sys, '_MEIPASS', None) or (os.path.dirname(os.path.abspath(__file__)) if '__compiled__' in globals() else None)
+    if not base:
         return
     for var, sub in (('TCL_LIBRARY', '_tcl_data'), ('TK_LIBRARY', '_tk_data')):
         d = os.path.join(base, sub)
         if os.path.isfile(os.path.join(d, 'init.tcl' if sub == '_tcl_data' else 'tk.tcl')):
+            os.environ[var] = d
+    # Nuitka : dossiers « tcl » et « tk » à côté du programme
+    for var, sub, f in (('TCL_LIBRARY', 'tcl', 'init.tcl'), ('TK_LIBRARY', 'tk', 'tk.tcl')):
+        d = os.path.join(base, sub)
+        if var not in os.environ and os.path.isfile(os.path.join(d, f)):
             os.environ[var] = d
 
 
@@ -398,6 +403,10 @@ def gui(bridge):
 
 def main():
     args = sys.argv[1:]
+    if '--ndicheck' in args:   # contrôle de l'application construite : la bibliothèque NDI est-elle chargée ?
+        with open('ndicheck.txt', 'w', encoding='utf-8') as fh:
+            fh.write('ok' if NDI_OK else NDI_ERR)
+        sys.exit(0 if NDI_OK else 3)
     if '--tkcheck' in args:   # contrôle de l'application construite : la fenêtre Tk peut-elle s'ouvrir ?
         tk_paths()
         import tkinter

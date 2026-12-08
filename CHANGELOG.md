@@ -19,6 +19,9 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 ### Nom du groupe remplacé par le nom de la soirée
 - Le nom du 1er groupe pouvait devenir le nom de la soirée (« 2026-12-12-… ») : le remplissage automatique du navigateur le prenait pour l'identifiant du mot de passe de la soirée. Le champ du nom de groupe est maintenant exclu du remplissage auto, le nom de la soirée est déclaré comme identifiant, et un nom de soirée collé dans le nom d'un groupe est refusé.
 
+### Pont régie 1.4
+- Windows : le .exe est maintenant compilé (Nuitka) : le code n'est plus un script Python emballé, il est traduit en programme natif, bien plus difficile à décompiler. Il se déballe une seule fois (dans le dossier de l'utilisateur), puis démarre directement. La construction vérifie que la fenêtre et le NDI marchent.
+
 ### Pont régie : section introuvable
 - Setlist ▸ 🎵 Audio / Ableton / Chataigne : la partie « 🎛 Pont régie » (connecter le pont, écran du concert en NDI) était cachée avec les réglages avancés MIDI / Link. Elle s'affiche maintenant après Chataigne.
 

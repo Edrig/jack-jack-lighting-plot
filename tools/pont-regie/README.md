@@ -9,13 +9,13 @@ Petit programme pour **Mac et Windows**, à lancer sur l'ordinateur où la setli
 
 ## Installation
 
-- **Windows** : télécharger `Pont-regie-Windows.exe` et le lancer : un seul fichier, rien à dézipper (le démarrage prend quelques secondes, le temps qu'il se déballe). Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » : *Informations complémentaires ▸ Exécuter quand même*. Autoriser l'accès au réseau privé (pare-feu) : il faut pour l'OSC et le NDI.
+- **Windows** : télécharger `Pont-regie-Windows.exe` et le lancer : un seul fichier, rien à dézipper (au premier lancement il se déballe une fois dans le dossier de l'utilisateur, ensuite il démarre directement). Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » : *Informations complémentaires ▸ Exécuter quand même*. Autoriser l'accès au réseau privé (pare-feu) : il faut pour l'OSC et le NDI.
 - **Mac** : dézipper, glisser « Pont regie » dans Applications. Le programme n'est pas signé : la première fois, **clic droit ▸ Ouvrir ▸ Ouvrir** (ou Réglages Système ▸ Confidentialité et sécurité ▸ Ouvrir quand même). Autoriser les connexions réseau entrantes.
 
 ## Dans la setlist
 
 Setlist ▸ **🎵 Audio / Ableton / Chataigne ▸ Pont régie** :
-1. « Connecter le pont ». L'état affiche « Pont régie 1.3 connecté, OSC sur le port 8000 ».
+1. « Connecter le pont ». L'état affiche « Pont régie 1.4 connecté, OSC sur le port 8000 ».
 2. Cocher « Écran du concert en NDI », choisir le nom de la source (par défaut « Setlist Toï Toï » ou « Setlist Jack Jack »), la taille (1280 × 720 ou 1920 × 1080) et le fond.
 3. L'onglet de la setlist doit rester ouvert (pas forcément devant) ; la source NDI affiche « En attente du concert » tant que le mode concert est fermé.
 
