@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr ws://127.0.0.1:20809 ws://127.0.0.1:20810 ws://127.0.0.1:20811 http://127.0.0.1:42000 ws://127.0.0.1:42000 data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
-<script src="demo.js?v=2612080108"></script>
+<script src="demo.js?v=2612080123"></script>
 <script>try{if(!(sessionStorage.getItem('demo-mode')==='1'||/[?&]visite\b/.test(location.search)||(localStorage.getItem('regie-ok')==='1'||(localStorage.getItem('regie-ok')==='tt'&&/[?&]k=ttz/.test(location.search)))))document.documentElement.classList.add('visitor');}catch(e){}</script><style>.visitor #stock,.visitor #carte,.visitor #liste,.visitor #types,.visitor #consignes,.visitor #route,.visitor #changements,.visitor #soiree,.visitor .lp-pal,.visitor #pltools,.visitor #plToggle,.visitor #ficheBtn,.visitor #plShare,.visitor #shareBtn,.visitor #geBtn,.visitor .cl-pan,.visitor .lib-pan,.visitor .son-tg,.visitor .nav a[href="#stock"],.visitor .nav a[href="#carte"],.visitor .nav a[href="#liste"],.visitor .nav a[href="#types"],.visitor .nav a[href="#consignes"],.visitor .nav a[href="#route"],.visitor .nav a[href="#changements"],.visitor .nav a[href="#son"],.visitor footer a[href="son.html"]{display:none!important}.bar details.more{position:relative}.bar details.more>summary{list-style:none;cursor:pointer;font:inherit;padding:6px 12px;border:1px solid var(--rule,#ccc);border-radius:4px;background:var(--paper,#fff);user-select:none}.bar details.more>summary::-webkit-details-marker{display:none}.bar details.more>summary::before,.bar details.more>summary::after{content:none!important;display:none!important}
 .bar .more-m{position:absolute;right:0;top:calc(100% + 4px);z-index:50;display:flex;flex-direction:column;gap:2px;min-width:210px;padding:6px;background:var(--paper,#fff);border:1px solid var(--rule,#ccc);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}.bar .more-m button{text-align:left;width:100%}
 .pop.drop>div{outline:3px dashed var(--gold,#B8860B);outline-offset:4px}
@@ -20,7 +20,7 @@ body.drag #b-add,body.drag #d-add{font-size:0}body.drag #b-add::after,body.drag 
 .dragsw{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font:12px var(--fn);color:var(--ink-mid);cursor:pointer}.dragsw input{width:auto}
 #sc .arm{color:#f0b44c}
 </style>
-<script src="regie.js?v=2612080108"></script>
+<script src="regie.js?v=2612080123"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500;700&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -206,7 +206,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   #print .tags{font:9pt var(--fn);margin:0 0 3mm}#print .tr{font:8pt var(--fn);color:#555}
 }
 </style>
-<link rel="stylesheet" href="ui.css?v=2612080108">
+<link rel="stylesheet" href="ui.css?v=2612080123">
 </head>
 <body>
 <header>
@@ -244,8 +244,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
   <button type="button" id="d-play" class="go">▶ Mode concert</button>
 </div>
 <div id="print"></div>
-<script src="config.js?v=2612080108"></script>
-<script src="consignes.js?v=2612080108"></script>
+<script src="config.js?v=2612080123"></script>
+<script src="consignes.js?v=2612080123"></script>
 <script>
 (function(){
   'use strict';
@@ -854,9 +854,27 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
       var py = 450 * k; g.fillStyle = '#333'; g.fillRect(x0, py, wmax, 10 * k); if (dur && run){ g.fillStyle = '#f0b44c'; g.fillRect(x0, py, Math.min(1, se / dur) * wmax, 10 * k); }
       var ev = events(r); if (dur) ev.forEach(function(e){ g.fillStyle = evCol(e[1]); g.fillRect(x0 + Math.min(1, e[0] * 1000 / dur) * wmax - 2 * k, py - 8 * k, 4 * k, 26 * k); });
       function ec(t){ var c = evCol(t); return c === '#444444' ? '#bbbbbb' : c === '#8A3FD1' ? '#B58CF2' : c; }   // couleurs lisibles sur fond noir
-      var nxe = run ? ev.filter(function(e){ return e[0] * 1000 > se; })[0] : ev[0], pse = run ? ev.filter(function(e){ return e[0] * 1000 <= se && se - e[0] * 1000 < 8000; }).pop() : null;
-      if (pse) txt('● ' + pse[1] + (pse[2] ? ' : ' + pse[2] : ''), x0, 530 * k, 44, ec(pse[1]), '800', 'left', wmax);
-      else if (nxe) txt((run ? 'dans ' + durF(Math.ceil(nxe[0] - se / 1000)) + ' · ' : durF(nxe[0]) + ' · ') + nxe[1] + (nxe[2] ? ' : ' + nxe[2] : ''), x0, 530 * k, 36, ec(nxe[1]), '600', 'left', wmax);
+      // consignes comme dans le mode concert : EN COURS (dernier événement passé) | SUIVANTE avec décompte, STANDBY à 10 s (ambre), GO à 3 s (rouge, clignote)
+      var ses = run ? se / 1000 : 0, cu = ev.filter(function(e){ return e[0] <= ses && run; }).pop(), nx = ev.filter(function(e){ return e[0] > ses || !run; })[0], af = nx ? ev.filter(function(e){ return e[0] > nx[0]; })[0] : null;
+      function box(x, y, w, h, bgc, bd){ g.fillStyle = bgc; g.strokeStyle = bd; g.lineWidth = 2 * k; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, 10 * k); else g.rect(x, y, w, h); g.fill(); g.stroke(); }
+      function wrap(t, x, y, px, col, maxw, lines){ g.font = '600 ' + Math.round(px * k) + 'px system-ui, sans-serif'; g.fillStyle = col; g.textAlign = 'left'; var w = String(t || '').split(/\s+/), L = [], cur0 = '';
+        w.forEach(function(x2){ var t2 = cur0 ? cur0 + ' ' + x2 : x2; if (g.measureText(t2).width > maxw && cur0){ L.push(cur0); cur0 = x2; } else cur0 = t2; }); if (cur0) L.push(cur0);
+        if (L.length > lines){ L = L.slice(0, lines); var lt = L[lines - 1]; while (lt && g.measureText(lt + '…').width > maxw) lt = lt.slice(0, -1); L[lines - 1] = lt + '…'; }
+        L.forEach(function(l, n){ g.fillText(l, x, y + n * px * 1.18 * k); }); }
+      function lab(e, x, y, maxw){ txt('● ' + e[1], x, y, 32, ec(e[1]), '800', 'left', maxw); if (e[2]) wrap(e[2], x, y + 34 * k, 24, '#ffffff', maxw, 2); }
+      var by = 468 * k, bh = 154 * k, gap = 16 * k, bw = (wmax - gap) / 2, ix = 18 * k;
+      if (SC.arm){ box(x0, by, wmax, bh, '#21190a', '#f0b44c'); txt('PROCHAINE PERF', x0 + ix, by + 32 * k, 22, '#f0b44c', '700'); txt('« Lancer la perf » quand elle démarre', x0 + ix, by + 86 * k, 34, '#ffffff', '600', 'left', wmax - 2 * ix); }
+      else if (ev.length){
+        box(x0, by, bw, bh, '#151515', '#2a2a2a'); txt('EN COURS' + (cu ? ' · depuis ' + durF(cu[0]) : ''), x0 + ix, by + 32 * k, 22, '#888', '700');
+        if (cu) lab(cu, x0 + ix, by + 72 * k, bw - 2 * ix); else txt('—', x0 + ix, by + 72 * k, 32, '#666', '600');
+        var bx = x0 + bw + gap;
+        if (nx){ var left = nx[0] - ses, from = cu ? cu[0] : 0, fr = run ? Math.max(0, Math.min(1, (ses - from) / Math.max(1, nx[0] - from))) : 0, st = !run ? '' : left <= 3 ? 'go' : left <= 10 ? 'sb' : '';
+          var blink = st === 'go' && Math.floor(now / 500) % 2, bgc = st === 'go' ? (blink ? '#4a1410' : '#2a0f0c') : st === 'sb' ? '#21190a' : '#151515', bd = st === 'go' ? '#ff5b4b' : st === 'sb' ? '#f0b44c' : '#2a2a2a', hc = st === 'go' ? '#ff6b5b' : st === 'sb' ? '#f0b44c' : '#888';
+          box(bx, by, bw, bh, bgc, bd); txt((st === 'go' ? 'GO' : st === 'sb' ? 'STANDBY' : 'SUIVANTE') + ' · ' + durF(nx[0]), bx + ix, by + 32 * k, 22, hc, '700');
+          var cd = run ? (left < 10 ? Math.max(0, left).toFixed(1) : durF(Math.ceil(left))) : ''; if (cd) txt(cd, bx + bw - ix, by + 50 * k, 52, st ? hc : '#ffffff', '800', 'right');
+          lab(nx, bx + ix, by + 72 * k, bw - 2 * ix - (cd ? 150 * k : 0));
+          if (fr > 0){ g.fillStyle = st === 'go' ? '#ff5b4b' : st === 'sb' ? '#f0b44c' : '#555'; g.fillRect(bx + 2 * k, by + bh - 7 * k, (bw - 4 * k) * fr, 5 * k); } }
+        else { box(bx, by, bw, bh, '#151515', '#2a2a2a'); txt('SUIVANTE', bx + ix, by + 32 * k, 22, '#888', '700'); txt('plus de consigne', bx + ix, by + 72 * k, 28, '#666', '600'); } }
       var nt = ''; if (DRAG() && ORD){ var n = ORD[ordPos() + 1]; if (n) nt = (n.gi !== CUR ? n.g + ' · ' : '') + n.t; } else if (sl[SCI + 1]) nt = sl[SCI + 1][0] || ''; else if (DRAG() && nextGrp()) nt = nextGrp().name || '';
       g.fillStyle = '#222'; g.fillRect(0, H - 92 * k, W, 1 * k); txt(nt ? 'Ensuite : ' + nt : (DRAG() ? 'Fin du show' : 'Fin du set'), x0, H - 36 * k, 36, '#aaa', '600', 'left', wmax); };
     function vueEnd(){ var w = window.VUEW; if (!w || w.closed) return; var R = w.document.getElementById('sc'); if (!R) return; Array.prototype.forEach.call(R.children, function(n){ if (n.tagName === 'CANVAS') n.hidden = true; else n.innerHTML = ''; });
@@ -988,9 +1006,9 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
     try { var q0 = new URLSearchParams(location.search); q0.delete('play'); history.replaceState(null, '', location.pathname + (q0.toString() ? '?' + q0 : '') + location.hash); } catch(e){} }
 })();
 </script>
-<script src="player.js?v=2612080108"></script>
-<script src="ecoute.js?v=2612080108"></script>
-<script src="ui.js?v=2612080108"></script>
-<script src="tour.js?v=2612080108"></script>
+<script src="player.js?v=2612080123"></script>
+<script src="ecoute.js?v=2612080123"></script>
+<script src="ui.js?v=2612080123"></script>
+<script src="tour.js?v=2612080123"></script>
 </body>
 </html>
