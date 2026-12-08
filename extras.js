@@ -1500,24 +1500,42 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lpPlace); else setTimeout(lpPlace, 0);
     function shortN(k){ return k === 'ext' ? 'Source groupe' : T[k].n.replace(/^(Robe|Chauvet|Martin|OXO|Briteq|DTS|Look Solutions|Ayrton|Elation|Cameo|Showtec|ETC|Robert Juliat|Prolights|Clay Paky|Contest|ADJ|Starway) /i, ''); }
     window.LP_RENDER = function(){ if (plLocked() && ARM){ ARM = null; document.body.classList.remove('armed'); } lpRender(); };
-    function lpRender(){ lpal.innerHTML = '';
-      PLTYPES.forEach(function(k){ var left = k === 'ext' ? Infinity : plCap(k) - PL.items.filter(function(it){ return it.t === k; }).length;
-        var b = el('button', { type: 'button', 'data-t': k, 'class': (ARM === k ? 'on' : '') + (left <= 0 ? ' out' : '') }, lpal); b.innerHTML = esc(shortN(k)) + (k === 'ext' ? '' : ' <i>' + Math.max(left, 0) + '</i>');
-        if (left <= 0) b.title = 'Plus rien en stock (tout est déjà posé) : dépassement signalé';
-        b.onclick = function(){ ARM = ARM === k ? null : k; document.body.classList.toggle('armed', !!ARM); lpRender(); }; });
+    // liste = stock de la salle (onglet Matériel) en premier, avec « dispo / total » ; les autres projecteurs de la salle seulement s'il en reste à poser
+    function lpOrder(){ var S = window.STOCK || {}, st = Object.keys(S).filter(function(k){ return T[k]; });
+      return ['ext'].concat(st, PLTYPES.filter(function(k){ return k !== 'ext' && st.indexOf(k) < 0; })); }
+    function lpRender(){ lpal.innerHTML = ''; var S = window.STOCK || {}, hasS = Object.keys(S).length > 0;
+      lpOrder().forEach(function(k){ var cap = k === 'ext' ? Infinity : plCap(k), left = k === 'ext' ? Infinity : cap - PL.items.filter(function(it){ return it.t === k; }).length, inS = S[k] != null;
+        if (hasS && !inS && k !== 'ext' && left <= 0) return;   // projecteur fixe de la salle, déjà posé : pas dans la liste
+        var b = el('button', { type: 'button', 'data-t': k, 'class': (ARM === k ? 'on' : '') + (left <= 0 ? ' out' : '') + (inS ? ' stk' : '') }, lpal);
+        b.innerHTML = esc(shortN(k)) + (k === 'ext' ? '' : ' <i>' + Math.max(left, 0) + (inS ? '/' + S[k] : '') + '</i>');
+        b.title = k === 'ext' ? 'Source du groupe : glisser sur le plan, ou toucher puis toucher le plan' : left <= 0 ? 'Plus rien en stock (tout est déjà posé) : dépassement signalé' : (inS ? left + ' dispo sur ' + S[k] + ' en stock' : left + ' à poser') + ' — glisser sur le plan, ou toucher puis toucher le plan';
+        b.onclick = function(){ if (b.dataset.dragged){ delete b.dataset.dragged; return; } ARM = ARM === k ? null : k; document.body.classList.toggle('armed', !!ARM); lpRender(); };
+        b.addEventListener('pointerdown', function(ev){ lpDrag(ev, b, k); }); });
       lpal.style.display = PL.on && !plLocked() && !svgs.sol.hasAttribute('hidden') ? '' : 'none'; }
-    svgs.sol.addEventListener('pointerdown', function(ev){ if (!ARM || !PL.on) return; ev.stopPropagation(); ev.preventDefault();
-      var pt = svgs.sol.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; var p = pt.matrixTransform(svgs.sol.getScreenCTM().inverse());
-      var sel = $('#plType'), t = ARM; if (!Array.prototype.some.call(sel.options, function(o){ return o.value === t; })){ var o = el('option', { value: t }, sel); o.textContent = T[t].n; } sel.value = t;
+    function lpPut(t, cx, cy){ var pt = svgs.sol.createSVGPoint(); pt.x = cx; pt.y = cy; var p = pt.matrixTransform(svgs.sol.getScreenCTM().inverse());
+      var sel = $('#plType'); if (!Array.prototype.some.call(sel.options, function(o){ return o.value === t; })){ var o = el('option', { value: t }, sel); o.textContent = T[t].n; } sel.value = t;
       $('#plAdd').click(); var it = PL.items[PL.items.length - 1]; it.x = Math.round(p.x); it.y = Math.round(p.y); PL.sel = PL.items.length - 1; PL.msel = [];
-      ARM = null;
-      document.body.classList.toggle('armed', !!ARM); plSave(); plDraw(); }, true);
+      ARM = null; document.body.classList.remove('armed'); plSave(); plDraw(); }
+    svgs.sol.addEventListener('pointerdown', function(ev){ if (!ARM || !PL.on) return; ev.stopPropagation(); ev.preventDefault(); lpPut(ARM, ev.clientX, ev.clientY); }, true);
+    // glisser-déposer depuis la palette (souris et doigt) : au doigt, il faut tirer vers le bas, la palette défile toujours à l'horizontale
+    var GH = null;
+    function lpDrag(ev, b, k){ if (ev.button > 0 || !PL.on) return; var x0 = ev.clientX, y0 = ev.clientY, touch = ev.pointerType !== 'mouse', on = false;
+      function over(e){ var r = svgs.sol.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }
+      function mv(e){ var dx = e.clientX - x0, dy = e.clientY - y0;
+        if (!on){ if (Math.abs(dx) + Math.abs(dy) < 7) return; if (touch && Math.abs(dy) < Math.abs(dx)){ end(); return; } on = true; try { b.setPointerCapture(e.pointerId); } catch(x){}
+          GH = el('div', { 'class': 'lp-ghost' }, document.body); GH.textContent = '＋ ' + shortN(k); document.body.classList.add('lp-dragging'); }
+        e.preventDefault(); GH.style.transform = 'translate(' + (e.clientX + 12) + 'px,' + (e.clientY + 12) + 'px)'; svgs.sol.classList.toggle('lp-drop', over(e)); }
+      function up(e){ if (on){ b.dataset.dragged = '1'; setTimeout(function(){ delete b.dataset.dragged; }, 400); if (over(e)) lpPut(k, e.clientX, e.clientY); } end(); }
+      function end(){ document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', end);
+        if (GH){ GH.remove(); GH = null; } svgs.sol.classList.remove('lp-drop'); document.body.classList.remove('lp-dragging'); }
+      document.addEventListener('pointermove', mv, { passive: false }); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', end); }
     var _pd3 = plDraw; plDraw = function(){ _pd3(); lpRender(); };
     var _ps3 = plSet; plSet = function(on){ _ps3.apply(this, arguments); if (!on){ ARM = null; document.body.classList.remove('armed'); } lpRender(); };
     var _sh3 = show; show = function(v){ _sh3(v); lpRender(); };
     document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && ARM){ ARM = null; document.body.classList.remove('armed'); lpRender(); } });
     el('style', null, document.head).textContent = [
       '.lp-pal{display:flex;flex-wrap:wrap;gap:6px;padding:6px 4px 8px;border-bottom:1px dashed var(--rule);margin-bottom:4px}',
+      '.lp-pal button{touch-action:pan-x;cursor:grab}.lp-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;padding:6px 12px;border-radius:999px;background:var(--gold,#B8860B);color:#fff;font:700 12px var(--fn,monospace);box-shadow:0 8px 18px rgba(0,0,0,.35)}body.lp-dragging{cursor:grabbing;user-select:none}#plot-sol.lp-drop{outline:3px dashed var(--gold,#B8860B);outline-offset:-3px}',
       '.lp-pal button{font:12px var(--fn,monospace);border:1px solid var(--gold,#B8860B);background:var(--paper);color:var(--ink);padding:7px 10px;border-radius:16px;cursor:pointer;min-height:34px}',
       '.lp-pal button i{font-style:normal;color:var(--ink-light);margin-left:3px}.lp-pal button.on{background:var(--gold,#B8860B);color:#fff}.lp-pal button.on i{color:#fff}.lp-pal button.out{opacity:.35}',
       'body.armed #plot-sol{cursor:crosshair}',

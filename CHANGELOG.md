@@ -4,6 +4,10 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Mode implantation sol : palette du stock et glisser-déposer
+- La palette « Ajouter » suit le stock de la salle (onglet Matériel) : les projecteurs en stock d'abord, avec « dispo / total » (ex. Quad 2/16) ; les projecteurs fixes de la salle n'apparaissent que s'il en reste à poser.
+- Glisser-déposer : on tire un projecteur de la palette jusqu'au plan, il se pose à l'endroit lâché (souris ; au doigt, tirer vers le bas). Toucher puis toucher le plan marche toujours.
+
 ### Mode implantation sol : barre d'outils compacte
 - En mode implantation, les outils tiennent sur une ligne collée en haut du plan (Terminer, rotation, dupliquer, supprimer, annuler / refaire, copier / coller, Oops, partager, ⚡ Élec, ⋯ Plus), qui défile à l'horizontale ; la palette « Ajouter » tient aussi sur une ligne, projecteurs épuisés en fin, et la légende sur une ligne. Le plan reste visible sans descendre, y compris sur téléphone.
 - Le doublon « type + nom + Ajouter » est retiré : on ajoute depuis la palette.

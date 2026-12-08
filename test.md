@@ -388,3 +388,4 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 - Pont régie : lancer l'appli (Mac / Windows), Connecter le pont, cocher Écran du concert en NDI ; voir la source dans NDI Studio Monitor puis sur la grandMA3 (pool Videos ▸ NDI) ; SendOSC depuis la console.
 - Plan sol Jack Jack : ⚡ Élec → traits vers les prises murales, tableau sous le plan ; mode implantation : déplacer un projecteur, la ligne change ; Inspecteur ▸ Ligne à la main, Puissance ; fiche technique PDF avec le tableau.
 - Mode implantation sol (PC et téléphone) : barre d'outils sur une ligne en haut du plan, palette sur une ligne ; Jack Jack : poser un Strike M au sol → « ↓ à descendre du grill ».
+- Implantation sol Jack Jack : palette Quad 2/16…, glisser un Quad sur le plan (souris et doigt) ; toucher puis toucher le plan.
