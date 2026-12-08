@@ -319,7 +319,14 @@
   function ndiCfg(){ if (RM.ws && RM.ws.readyState === 1) try { RM.ws.send(JSON.stringify({ k: 'ndi', on: ndiOn(), name: ndiName() })); } catch(e){} }
   var NDC = null, NDB = false;
   function ndiIdle(g, W, H){ var k = H / 720; g.font = '700 ' + Math.round(48 * k) + 'px system-ui, sans-serif'; g.fillStyle = '#666'; g.textAlign = 'center'; g.fillText('En attente du concert', W / 2, H / 2); g.textAlign = 'left'; }
-  setInterval(function(){ if (!ndiOn() || NDB || !RM.ws || RM.ws.readyState !== 1 || !RM.ndi || document.hidden && !window.SC_NDI) return; var R = ndiRes(), W = R[0], H = R[1];
+  // Pont régie 1.5 et suivants (« draw ») : la page envoie seulement l'état du concert ; le pont dessine l'écran et le garde, chrono compris,
+  // même si la page se ferme. « Arrêter » le concert envoie un état vide (écran « En attente du concert ») après 2 s, pour ne pas clignoter au groupe suivant.
+  var NDS = { last: '', at: 0, nul: 0 };
+  setInterval(function(){ if (!ndiOn() || !RM.draw || !RM.ws || RM.ws.readyState !== 1 || !RM.ndi) return; var st = null; try { st = window.SC_NDI_STATE ? SC_NDI_STATE() : null; } catch(e){ return; }
+    var now = Date.now(); if (!st){ if (!NDS.nul) NDS.nul = now; if (now - NDS.nul < 2000) return; } else NDS.nul = 0;
+    var R = ndiRes(), m = JSON.stringify({ k: 'scene', s: st, w: R[0], h: R[1], bg: lsx('slp-ndi-bg') === 'alpha' ? 'alpha' : 'black', t: st ? 0 : 1 }), key = m;
+    if (key === NDS.last && now - NDS.at < 3000) return; NDS.last = key; NDS.at = now; try { RM.ws.send(JSON.stringify(Object.assign(JSON.parse(m), { now: now }))); } catch(e){} }, 250);
+  setInterval(function(){ if (!ndiOn() || RM.draw || NDB || !RM.ws || RM.ws.readyState !== 1 || !RM.ndi || document.hidden && !window.SC_NDI) return; var R = ndiRes(), W = R[0], H = R[1];
     if (!NDC){ NDC = document.createElement('canvas'); } if (NDC.width !== W){ NDC.width = W; NDC.height = H; } var g = NDC.getContext('2d'); g.clearRect(0, 0, W, H);
     if (lsx('slp-ndi-bg') !== 'alpha'){ g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
     try { (window.SC_NDI || ndiIdle)(g, W, H); } catch(e){ return; }
@@ -327,10 +334,10 @@
 
   function oscConnect(){ if (RM.ws || !oscOn()) return; var ws; try { ws = new WebSocket('ws://127.0.0.1:20811'); } catch(e){ return; } RM.ws = ws;
     ws.onmessage = function(ev){ var m; try { m = JSON.parse(ev.data); } catch(e){ return; } if (!m || typeof m !== 'object') return;
-      if (m.k === 'hello'){ RM.port = +m.port || 0; RM.ndi = !!m.ndi; RM.v = String(m.v || '').slice(0, 10); rmLog((RM.v ? 'Pont régie ' + RM.v : 'passerelle OSC') + ' prêt (port ' + RM.port + ')'); ndiCfg(); return; }
+      if (m.k === 'hello'){ RM.port = +m.port || 0; RM.ndi = !!m.ndi; RM.draw = !!m.draw; NDS.last = ''; RM.v = String(m.v || '').slice(0, 10); rmLog((RM.v ? 'Pont régie ' + RM.v : 'passerelle OSC') + ' prêt (port ' + RM.port + ')'); ndiCfg(); return; }
       if (m.k === 'ndist'){ RM.ndi = !!m.ok; RM.rx = +m.rx || 0; RM.non = !!m.on; if (RM.st) RM.st(); return; }
       if (m.k === 'osc' && RMTXT[m.c]) rmDo(m.c, m.n != null ? Math.max(1, Math.min(999, +m.n || 1)) : null, 'OSC'); };
-    ws.onclose = function(){ RM.ws = null; RM.port = 0; RM.ndi = false; RM.v = ''; if (RM.st) RM.st(); if (oscOn()){ clearTimeout(RM.retry); RM.retry = setTimeout(oscConnect, 3000); } }; ws.onerror = function(){}; }
+    ws.onclose = function(){ RM.ws = null; RM.port = 0; RM.ndi = false; RM.draw = false; RM.v = ''; if (RM.st) RM.st(); if (oscOn()){ clearTimeout(RM.retry); RM.retry = setTimeout(oscConnect, 3000); } }; ws.onerror = function(){}; }
   function oscOff(){ lsx('slp-osc', null); clearTimeout(RM.retry); if (RM.ws) RM.ws.close(); RM.ws = null; }
   function oscTxt(){ return !oscOn() ? 'Pont régie non utilisé.' : !RM.ws ? 'connexion…' : RM.ws.readyState !== 1 ? 'Pont régie non joignable : lance-le sur cet ordinateur (ou osc-bridge.py).' : (RM.v ? 'Pont régie ' + RM.v + ' connecté' : 'Passerelle prête') + (RM.port ? ', OSC sur le port ' + RM.port : '') + '.'
     + (ndiOn() ? (RM.v && !RM.ndi ? ' NDI indisponible dans le pont.' : !RM.v ? ' NDI : il faut le Pont régie (osc-bridge.py ne fait que l\'OSC).' : ' NDI « ' + ndiName() + ' » : ' + (RM.non ? (RM.rx ? RM.rx + ' récepteur' + (RM.rx > 1 ? 's' : '') : 'en ligne, aucun récepteur') : 'démarrage…') + '.') : ''); }

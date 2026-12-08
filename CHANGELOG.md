@@ -4,6 +4,10 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Pont régie 1.5 : l'écran NDI tient sans la page
+- Le Pont régie dessine maintenant lui-même l'écran du concert : la setlist lui envoie seulement l'état (morceau, chrono, consignes, ensuite). Si l'onglet de la setlist se ferme, ou si on change de page, la source NDI reste, avec le chrono et les décomptes STANDBY / GO qui continuent. « ■ Arrêter » le concert la remet sur « En attente du concert ».
+- Avec un ancien pont (1.4 ou avant), la page dessine encore elle-même, comme avant.
+
 ### Trousseau : la fenêtre du code PIN ne disparaît plus
 - En ouvrant une soirée avec son mot de passe (case « garder dans un trousseau » cochée), la fenêtre du code PIN s'ouvrait puis disparaissait avec le rechargement de la page. Elle s'affiche maintenant après le rechargement ; pareil pour la proposition de créer le code.
 

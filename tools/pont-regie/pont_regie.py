@@ -12,7 +12,7 @@ puis python pont_regie.py  (options : --port 9000, --nogui).
 
 NDI® est une marque déposée de Vizrt NDI AB — https://ndi.video/
 """
-import asyncio, io, json, os, struct, sys, threading, time
+import asyncio, io, json, math, os, struct, sys, threading, time
 
 try:
     import websockets
@@ -22,7 +22,7 @@ except ImportError:
 try:   # NDI facultatif : sans lui, le pont fait seulement l'OSC
     import numpy as np
     from fractions import Fraction
-    from PIL import Image
+    from PIL import Image, ImageDraw, ImageFont, ImageColor
     from cyndilib.sender import Sender
     from cyndilib.video_frame import VideoSendFrame
     from cyndilib.wrapper.ndi_structs import FourCC
@@ -32,7 +32,7 @@ except ImportError as e:   # lancé avec Python sans les modules : dire quoi ins
 except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.4'
+VERSION = '1.5'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
 CMDS = {'next', 'prev', 'go', 'start', 'stop', 'artist'}
@@ -242,6 +242,222 @@ class NDIOut:
 NDI = NDIOut()
 
 
+# ── écran du concert dessiné par le pont (la page envoie seulement l'état) ───
+FONT_FILES = {
+    True: ['C:/Windows/Fonts/segoeuib.ttf', 'C:/Windows/Fonts/arialbd.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
+           '/Library/Fonts/Arial Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'],
+    False: ['C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/arial.ttf', '/System/Library/Fonts/Supplemental/Arial.ttf',
+            '/Library/Fonts/Arial.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'],
+}
+_fonts = {}
+
+
+def font(px, bold=True):
+    px = max(8, int(px))
+    k = (px, bold)
+    if k not in _fonts:
+        f = None
+        for p in FONT_FILES[bold]:
+            if os.path.isfile(p):
+                try:
+                    f = ImageFont.truetype(p, px)
+                    break
+                except Exception:
+                    pass
+        if f is None:
+            try:
+                f = ImageFont.load_default(size=px)
+            except Exception:
+                f = ImageFont.load_default()
+        _fonts[k] = f
+    return _fonts[k]
+
+
+def mmss(sec):
+    sec = max(0, int(sec))
+    return '%d:%02d' % (sec // 60, sec % 60)
+
+
+def col(c, dflt=(68, 68, 68)):
+    try:
+        return ImageColor.getrgb(str(c))[:3]
+    except Exception:
+        return dflt
+
+
+def ec(c):
+    # couleurs d'événement lisibles sur fond noir (comme la page)
+    c = str(c or '').lower()
+    return '#bbbbbb' if c == '#444444' else '#b58cf2' if c == '#8a3fd1' else (c or '#bbbbbb')
+
+
+def render_scene(sc, W, H, bg, now):
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0 if bg == 'alpha' else 255))
+    g = ImageDraw.Draw(im)
+    k = H / 720
+
+    def tw(t, f):
+        return g.textlength(t, font=f)
+
+    def txt(t, x, y, px, c, bold=True, al='left', maxw=None):
+        t = str(t)
+        sz = px
+        f = font(sz * k, bold)
+        while maxw and sz > 12 and tw(t, f) > maxw:
+            sz -= 2
+            f = font(sz * k, bold)
+        w = tw(t, f)
+        xx = x - w if al == 'right' else x - w / 2 if al == 'center' else x
+        g.text((xx, y), t, font=f, fill=col(c, (255, 255, 255)), anchor='ls')
+        return w
+
+    if not sc:
+        txt('En attente du concert', W / 2, H / 2, 48, '#666666', al='center')
+        return im
+    run = bool(sc.get('run'))
+    hold = sc.get('hold')
+    se = (float(hold) if hold is not None else max(0.0, now - float(sc.get('s0') or 0) / 1000)) if run else 0.0
+    dur = float(sc.get('dur') or 0)
+    x0, wmax = 48 * k, W - 96 * k
+    txt(('PERF · ' if sc.get('drag') else '') + str(sc.get('grp') or '').upper(), x0, 64 * k, 36, '#f0b44c', maxw=wmax - 200 * k)
+    txt(sc.get('pos') or '', W - x0, 64 * k, 28, '#999999', al='right')
+    bands = [b for b in (sc.get('bands') or []) if b][:12]
+    for i, b in enumerate(bands):
+        g.rectangle([x0 + i * wmax / len(bands), 88 * k, x0 + (i + 1) * wmax / len(bands), 102 * k], fill=col(b))
+    txt(sc.get('title') or '—', x0, 210 * k, 104, '#ffffff', maxw=wmax)
+    if sc.get('amb'):
+        txt(sc['amb'], x0, 268 * k, 40, '#f0b44c', False, maxw=wmax)
+    if sc.get('arm'):
+        txt('EN ATTENTE', x0, 420 * k, 96, '#f0b44c')
+    elif run:
+        cw = txt(mmss(se), x0, 420 * k, 120, '#ffffff')
+        if sc.get('durTxt'):
+            txt('/ ' + str(sc['durTxt']), x0 + cw + 24 * k, 420 * k, 44, '#888888', False)
+    else:
+        txt(sc.get('durTxt') or '', x0, 420 * k, 60, '#888888', False)
+    py = 450 * k
+    g.rectangle([x0, py, x0 + wmax, py + 10 * k], fill=(51, 51, 51))
+    if dur and run:
+        g.rectangle([x0, py, x0 + min(1, se / dur) * wmax, py + 10 * k], fill=(240, 180, 76))
+    ev = [e for e in (sc.get('ev') or []) if isinstance(e, list) and len(e) >= 2][:200]
+    if dur:
+        for e in ev:
+            x = x0 + min(1, float(e[0]) / dur) * wmax
+            g.rectangle([x - 2 * k, py - 8 * k, x + 2 * k, py + 18 * k], fill=col(e[3] if len(e) > 3 else '#888'))
+
+    def box(x, y, w, h, fill, bd):
+        g.rounded_rectangle([x, y, x + w, y + h], radius=10 * k, fill=col(fill), outline=col(bd), width=max(1, int(2 * k)))
+
+    def wrap(t, x, y, px, c, maxw, lines):
+        f = font(px * k, False)
+        words, L, cur = str(t or '').split(), [], ''
+        for wd in words:
+            t2 = (cur + ' ' + wd) if cur else wd
+            if tw(t2, f) > maxw and cur:
+                L.append(cur)
+                cur = wd
+            else:
+                cur = t2
+        if cur:
+            L.append(cur)
+        if len(L) > lines:
+            L = L[:lines]
+            lt = L[-1]
+            while lt and tw(lt + '…', f) > maxw:
+                lt = lt[:-1]
+            L[-1] = lt + '…'
+        for n, l in enumerate(L):
+            g.text((x, y + n * px * 1.18 * k), l, font=f, fill=col(c, (255, 255, 255)), anchor='ls')
+
+    def lab(e, x, y, maxw):
+        txt('● ' + str(e[1]), x, y, 32, ec(e[3] if len(e) > 3 else ''), maxw=maxw)
+        if len(e) > 2 and e[2]:
+            wrap(e[2], x, y + 34 * k, 24, '#ffffff', maxw, 2)
+
+    by, bh, gap, ix = 468 * k, 154 * k, 16 * k, 18 * k
+    bw = (wmax - gap) / 2
+    if sc.get('arm'):
+        box(x0, by, wmax, bh, '#21190a', '#f0b44c')
+        txt('PROCHAINE PERF', x0 + ix, by + 32 * k, 22, '#f0b44c')
+        txt('« Lancer la perf » quand elle démarre', x0 + ix, by + 86 * k, 34, '#ffffff', False, maxw=wmax - 2 * ix)
+    elif ev:
+        cu = [e for e in ev if run and float(e[0]) <= se]
+        cu = cu[-1] if cu else None
+        nxl = [e for e in ev if float(e[0]) > se or not run]
+        nx = nxl[0] if nxl else None
+        box(x0, by, bw, bh, '#151515', '#2a2a2a')
+        txt('EN COURS' + (' · depuis ' + mmss(cu[0]) if cu else ''), x0 + ix, by + 32 * k, 22, '#888888')
+        if cu:
+            lab(cu, x0 + ix, by + 72 * k, bw - 2 * ix)
+        else:
+            txt('—', x0 + ix, by + 72 * k, 32, '#666666', False)
+        bx = x0 + bw + gap
+        if nx:
+            left = float(nx[0]) - se
+            frm = float(cu[0]) if cu else 0
+            fr = max(0, min(1, (se - frm) / max(1, float(nx[0]) - frm))) if run else 0
+            st = '' if not run else 'go' if left <= 3 else 'sb' if left <= 10 else ''
+            blink = st == 'go' and int(now * 2) % 2
+            bgc = ('#4a1410' if blink else '#2a0f0c') if st == 'go' else '#21190a' if st == 'sb' else '#151515'
+            bd = '#ff5b4b' if st == 'go' else '#f0b44c' if st == 'sb' else '#2a2a2a'
+            hc = '#ff6b5b' if st == 'go' else '#f0b44c' if st == 'sb' else '#888888'
+            box(bx, by, bw, bh, bgc, bd)
+            txt(('GO' if st == 'go' else 'STANDBY' if st == 'sb' else 'SUIVANTE') + ' · ' + mmss(nx[0]), bx + ix, by + 32 * k, 22, hc)
+            cd = ('%.1f' % max(0, left) if left < 10 else mmss(math.ceil(left))) if run else ''
+            if cd:
+                txt(cd, bx + bw - ix, by + 50 * k, 52, hc if st else '#ffffff', al='right')
+            lab(nx, bx + ix, by + 72 * k, bw - 2 * ix - (150 * k if cd else 0))
+            if fr > 0:
+                g.rectangle([bx + 2 * k, by + bh - 7 * k, bx + 2 * k + (bw - 4 * k) * fr, by + bh - 2 * k], fill=col('#ff5b4b' if st == 'go' else '#f0b44c' if st == 'sb' else '#555555'))
+        else:
+            box(bx, by, bw, bh, '#151515', '#2a2a2a')
+            txt('SUIVANTE', bx + ix, by + 32 * k, 22, '#888888')
+            txt('plus de consigne', bx + ix, by + 72 * k, 28, '#666666', False)
+    g.rectangle([0, H - 92 * k, W, H - 91 * k], fill=(34, 34, 34))
+    nt = sc.get('next') or ''
+    txt('Ensuite : ' + nt if nt else (sc.get('end') or 'Fin du set'), x0, H - 36 * k, 36, '#aaaaaa', False, maxw=wmax)
+    return im
+
+
+class Scene:
+    """État du concert reçu de la page ; un fil le dessine 10 fois par seconde pour la source NDI, même si la page se ferme."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.on = False          # la page a envoyé un état : c'est le pont qui dessine
+        self.sc, self.w, self.h, self.bg = None, 1280, 720, 'black'
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def set(self, sc, w, h, bg):
+        try:
+            w, h = int(w), int(h)
+        except (TypeError, ValueError):
+            w, h = 1280, 720
+        if (w, h) not in ((1280, 720), (1920, 1080)):
+            w, h = 1280, 720
+        with self.lock:
+            self.on = True
+            self.sc = sc if isinstance(sc, dict) else None
+            self.w, self.h, self.bg = w, h, 'alpha' if bg == 'alpha' else 'black'
+        ST.set(last='Écran du concert : ' + ((self.sc or {}).get('title') or 'en attente'))
+
+    def run(self):
+        while True:
+            with self.lock:
+                on, sc, w, h, bg = self.on, self.sc, self.w, self.h, self.bg
+            if on and NDI_OK and NDI.want:
+                try:
+                    arr = np.array(render_scene(sc, w, h, bg, time.time()), dtype=np.uint8, order='C')
+                    with NDI.lock:
+                        NDI.frame = arr
+                except Exception as e:
+                    ST.set(last='Dessin de l\'écran impossible : %s' % e)
+                    time.sleep(1)
+            time.sleep(0.1)
+
+
+SCENE = Scene()
+
+
 # ── réseau (asyncio, dans un fil à part) ─────────────────────────────────────
 class Bridge:
     def __init__(self, port):
@@ -284,7 +500,7 @@ class Bridge:
             self.udp, _ = await self.loop.create_datagram_endpoint(P, local_addr=('0.0.0.0', port))
             self.port = port
             ST.set(osc_port=port, osc_err='')
-            await self.send_all({'k': 'hello', 'port': port, 'ndi': NDI_OK, 'v': VERSION})
+            await self.send_all({'k': 'hello', 'port': port, 'ndi': NDI_OK, 'draw': 1, 'v': VERSION})
         except OSError as e:
             ST.set(osc_port=port, osc_err='port %d occupé ou refusé (%s)' % (port, e.strerror or e))
 
@@ -296,14 +512,18 @@ class Bridge:
         self.clients.add(ws)
         ST.set(pages=len(self.clients))
         try:
-            await ws.send(json.dumps({'k': 'hello', 'port': self.port, 'ndi': NDI_OK, 'v': VERSION}))
+            await ws.send(json.dumps({'k': 'hello', 'port': self.port, 'ndi': NDI_OK, 'draw': 1, 'v': VERSION}))
             async for msg in ws:
                 if isinstance(msg, (bytes, bytearray)):
-                    NDI.push(bytes(msg))   # image de l'écran du concert
+                    if not SCENE.on:
+                        NDI.push(bytes(msg))   # image de l'écran du concert (ancienne page, qui dessine elle-même)
                     continue
                 try:
                     m = json.loads(msg)
                 except ValueError:
+                    continue
+                if isinstance(m, dict) and m.get('k') == 'scene':
+                    SCENE.set(m.get('s'), m.get('w'), m.get('h'), m.get('bg'))
                     continue
                 if isinstance(m, dict) and m.get('k') == 'ndi':
                     NDI.config(m.get('on'), m.get('name'))
@@ -314,8 +534,9 @@ class Bridge:
         finally:
             self.clients.discard(ws)
             ST.set(pages=len(self.clients))
-            if not self.clients:
-                NDI.config(False, NDI.name)   # plus de page : la source NDI s'arrête
+            if not self.clients and not SCENE.on:
+                NDI.config(False, NDI.name)   # plus de page (ancienne page qui dessine elle-même) : la source NDI s'arrête
+            # avec l'écran dessiné par le pont : la source NDI reste, avec le dernier état du concert (le chrono continue)
 
     async def stats(self):
         while True:   # nombre de récepteurs NDI, pour l'afficher dans la page
