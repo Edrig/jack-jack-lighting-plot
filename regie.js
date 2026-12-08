@@ -53,7 +53,7 @@
       var tb = document.getElementById('themeBtn'), b = document.createElement('button'); b.type = 'button'; b.className = 'theme-btn rg-btn';
       if (window.VISITOR){ b.textContent = '🔑 Régie'; if (!TT && localStorage.getItem('regie-ok') === 'tt') b.title = 'Ton accès régie ne couvre que le Toï Toï'; b.title = 'Accès régie : soirées, implantation, consignes, son'; b.onclick = function(){ ask(); }; }
       else { b.textContent = '🔒'; b.title = 'Quitter le mode régie sur cet appareil (retour au plan de base et au patch)';
-        b.onclick = function(){ if (!confirm('Quitter le mode régie sur cet appareil ?\nTes données restent enregistrées ; le mot de passe régie sera redemandé.')) return; try { localStorage.removeItem('regie-ok'); } catch(e){} location.reload(); }; }
+        b.onclick = function(){ if (!confirm('Quitter le mode régie sur cet appareil ?\nTes données restent enregistrées ; le mot de passe régie sera redemandé.')) return; try { localStorage.removeItem('regie-ok'); if (window.KC) KC.lock(); } catch(e){} location.reload(); }; }
       if (tb && tb.parentNode) tb.parentNode.insertBefore(b, tb.nextSibling); else { var hd = document.querySelector('header'); if (hd) hd.appendChild(b); }
     }
     // pages réservées à la régie : son et éditeur de setlist

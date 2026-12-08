@@ -2281,6 +2281,124 @@
   // mots de passe de soirées : gardés le temps de l'onglet seulement (plus jamais en clair dans le stockage permanent)
   try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('cloud-pw:') === 0) localStorage.removeItem(k); }); } catch(e){}
   function pwFor(slug){ return ssx('cloud-pw:' + slug); }
+  // ── Trousseau des soirées : les mots de passe des soirées gardés sur l'appareil, chiffrés par une clé ouverte par un code
+  //    (ou par empreinte / Face ID, extension WebAuthn PRF) ; ouvert une fois, il sert à tous les onglets du site jusqu'à leur fermeture.
+  //    10 codes faux de suite effacent le trousseau. Rien ne part sur GitHub ni sur la Freebox.
+  function pwSet(slug, p){ ssx('cloud-pw:' + slug, p); if (KC_WANT[slug]){ delete KC_WANT[slug]; KC.keep(slug, p); } else KC.note(slug, p); }
+  var KC_WANT = {};
+  var KC = window.KC = (function(){
+    var VK = 'kc-vault', SK = 'kc-mk', FK = 'kc-fail', te = new TextEncoder(), td = new TextDecoder(), S = crypto.subtle, chan = null, mk = null, pend = null;
+    function V(){ try { return JSON.parse(localStorage.getItem(VK) || 'null'); } catch(e){ return null; } }
+    function setV(v){ try { if (v) localStorage.setItem(VK, JSON.stringify(v)); else localStorage.removeItem(VK); } catch(e){} }
+    function rnd(n){ return crypto.getRandomValues(new Uint8Array(n)); }
+    function aes(raw){ return S.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); }
+    function kSeal(raw, data){ var iv = rnd(12); return aes(raw).then(function(k){ return S.encrypt({ name: 'AES-GCM', iv: iv }, k, data); }).then(function(c){ return { iv: b64(iv), c: b64(new Uint8Array(c)) }; }); }
+    function kOpen(raw, o){ return aes(raw).then(function(k){ return S.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, k, unb64(o.c)); }).then(function(b){ return new Uint8Array(b); }); }
+    function codeKey(code, salt, it){ return S.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveBits']).then(function(k){ return S.deriveBits({ name: 'PBKDF2', salt: salt, iterations: it, hash: 'SHA-256' }, k, 256); }).then(function(b){ return new Uint8Array(b); }); }
+    function hk(p){ return S.importKey('raw', p, 'HKDF', false, ['deriveBits']).then(function(k){ return S.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: te.encode('kc-v1'), info: te.encode('trousseau des soirées') }, k, 256); }).then(function(b){ return new Uint8Array(b); }); }
+    function getMk(){ if (mk) return mk; var s = ssx(SK); return s ? (mk = unb64(s)) : null; }
+    function readMap(){ var v = V(), k = getMk(); if (!v || !k) return Promise.resolve(null); return kOpen(k, v.m).then(function(b){ return JSON.parse(td.decode(b)); }); }
+    function writeMap(m){ var v = V(), k = getMk(); if (!v || !k) return Promise.reject(new Error('trousseau fermé')); return kSeal(k, te.encode(JSON.stringify(m))).then(function(o){ var v2 = V() || v; v2.m = o; v2.n = Object.keys(m).length; setV(v2); }); }
+    function setMk(raw, share){ mk = raw; ssx(SK, b64(raw)); try { localStorage.removeItem(FK); } catch(e){} if (share !== false && chan) chan.postMessage({ mk: b64(raw) });
+      return readMap().then(function(m){ Object.keys(m || {}).forEach(function(s){ ssx('cloud-pw:' + s, m[s]); }); return m; }); }
+    function lockHere(){ var keep = lsx(CSK); mk = null; try { sessionStorage.removeItem(SK); Object.keys(sessionStorage).forEach(function(k){ if (k.indexOf('cloud-pw:') === 0 && k !== 'cloud-pw:' + keep) sessionStorage.removeItem(k); }); } catch(e){} }
+    try { chan = new BroadcastChannel('kc'); chan.onmessage = function(e){ var d = e.data || {};
+      if (d.q && getMk()) chan.postMessage({ mk: b64(getMk()) });
+      else if (d.mk && !getMk() && V()) pend = setMk(unb64(d.mk), false).catch(function(){ lockHere(); });
+      else if (d.lock) lockHere(); }; } catch(e){}
+    var ready = new Promise(function(res){ if (!V() || getMk() || !chan){ res(); return; }
+      var t = setTimeout(res, 300); chan.addEventListener('message', function h(e){ if (e.data && e.data.mk){ chan.removeEventListener('message', h); clearTimeout(t); setTimeout(function(){ (pend || Promise.resolve()).then(res, res); }, 0); } }); chan.postMessage({ q: 1 }); });
+    function create(code){ var k = rnd(32), salt = rnd(16), it = 310000;
+      return codeKey(code, salt, it).then(function(ck){ return kSeal(ck, k); }).then(function(w){ return kSeal(k, te.encode('{}')).then(function(m){ setV({ v: 1, wc: { s: b64(salt), it: it, iv: w.iv, c: w.c }, m: m, n: 0 }); return setMk(k); }); })
+      .then(function(){ var cur = {}; try { Object.keys(sessionStorage).forEach(function(x){ if (x.indexOf('cloud-pw:') === 0) cur[x.slice(9)] = sessionStorage.getItem(x); }); } catch(e){} return Object.keys(cur).length ? writeMap(cur) : null; }); }   // les soirées déjà ouvertes dans l'onglet y entrent tout de suite
+    function unlockCode(code){ var v = V(); if (!v) return Promise.reject(new Error('pas de trousseau'));
+      return codeKey(code, unb64(v.wc.s), v.wc.it).then(function(ck){ return kOpen(ck, v.wc); }).then(function(k){ return setMk(k); }, function(){
+        var n = (+(localStorage.getItem(FK) || 0)) + 1; try { localStorage.setItem(FK, String(n)); } catch(e){}
+        if (n >= 10){ setV(null); try { localStorage.removeItem(FK); } catch(e){} throw new Error('10 codes faux : trousseau effacé. Retape les mots de passe des soirées.'); }
+        throw new Error('Code faux (' + n + '/10 ; à 10 le trousseau est effacé).'); }); }
+    function changeCode(code){ var k = getMk(), v = V(); if (!k || !v) return Promise.reject(new Error('trousseau fermé')); var salt = rnd(16), it = 310000;
+      return codeKey(code, salt, it).then(function(ck){ return kSeal(ck, k); }).then(function(w){ v = V(); v.wc = { s: b64(salt), it: it, iv: w.iv, c: w.c }; setV(v); }); }
+    // empreinte / Face ID : une clé d'accès (passkey) dont l'extension PRF donne une clé secrète, qui ouvre la même clé du trousseau
+    function pkOk(){ return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext); }
+    var NOPRF = 'Ce navigateur ou cet appareil ne sait pas ouvrir le trousseau par empreinte / Face ID (extension PRF absente). Le code marche toujours.';
+    function prfGet(wp){ return navigator.credentials.get({ publicKey: { challenge: rnd(32), rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: unb64(wp.id) }], userVerification: 'required', timeout: 60000, extensions: { prf: { eval: { first: unb64(wp.salt) } } } } })
+      .then(function(c){ var r = c && c.getClientExtensionResults().prf; if (!r || !r.results || !r.results.first) throw new Error(NOPRF); return new Uint8Array(r.results.first); }); }
+    function pkAdd(){ var k = getMk(); if (!k || !V()) return Promise.reject(new Error('Ouvre d\'abord le trousseau avec le code.')); if (!pkOk()) return Promise.reject(new Error(NOPRF));
+      var salt = rnd(32);
+      return navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Plans de feu · trousseau', id: location.hostname }, user: { id: rnd(16), name: 'Trousseau des soirées', displayName: 'Trousseau des soirées' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' }, timeout: 60000, extensions: { prf: { eval: { first: salt } } } } })
+        .then(function(c){ var x = c.getClientExtensionResults().prf || {}, wp = { id: b64(new Uint8Array(c.rawId)), salt: b64(salt) };
+          if (x.enabled === false) throw new Error(NOPRF);
+          return (x.results && x.results.first ? Promise.resolve(new Uint8Array(x.results.first)) : prfGet(wp)).then(hk).then(function(wk){ return kSeal(wk, k); })
+            .then(function(o){ var v = V(); wp.iv = o.iv; wp.c = o.c; v.wp = wp; setV(v); }); }); }
+    function unlockPk(){ var v = V(); if (!v || !v.wp) return Promise.reject(new Error('pas d\'empreinte enregistrée'));
+      return prfGet(v.wp).then(hk).then(function(wk){ return kOpen(wk, v.wp); }).then(function(k){ return setMk(k); }); }
+    function pkDel(){ var v = V(); if (v){ delete v.wp; setV(v); } }
+    // fenêtres
+    function box(title){ var o = el('div', { 'class': 'cl-ov kc-ov' }, document.body), b = el('div', { 'class': 'cl-box' }, o); el('b', null, b).textContent = title; return { o: o, b: b }; }
+    // pavé numérique du code PIN (4 à 8 chiffres) : à l'écran, ou au clavier (chiffres, ⌫, Entrée)
+    function pad(b, onOk){ var v = '', d = el('div', { 'class': 'kc-dots' }, b), g = el('div', { 'class': 'kc-pad' }, b);
+      function draw(){ d.textContent = v ? v.replace(/./g, '●') : '· · · ·'; }
+      function key(k){ if (/^[0-9]$/.test(k)){ if (v.length < 8) v += k; } else if (k === '⌫') v = v.slice(0, -1); else if (k === '✓'){ onOk(v); return; } draw(); }
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'].forEach(function(k){ var x = el('button', { type: 'button', 'class': k === '✓' ? 'go' : '' }, g); x.textContent = k; if (k === '⌫') x.title = 'Effacer'; if (k === '✓') x.title = 'Valider'; x.onclick = function(){ key(k); }; });
+      function kd(e){ if (!g.isConnected){ document.removeEventListener('keydown', kd, true); return; } if (/^[0-9]$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('⌫'); else if (e.key === 'Enter') key('✓'); else return; e.preventDefault(); e.stopPropagation(); }
+      document.addEventListener('keydown', kd, true); draw();
+      return { get: function(){ return v; }, set: function(x){ v = x || ''; draw(); } }; }
+    function msg(b){ var p = el('p', { 'class': 'kc-err' }, b); return p; }
+    function pkErr(e){ return e && e.name === 'NotAllowedError' ? 'Annulé (ou délai dépassé).' : (e && e.message) || String(e); }
+    function ask(cb, opt){ opt = opt || {}; var v = V(), d = box('🔑 Trousseau des soirées'), b = d.b, busy = false;
+      el('p', { 'class': 'kc-tip' }, b).textContent = (opt.why || 'Code PIN du trousseau : les soirées gardées sur cet appareil s\'ouvriront sans mot de passe.') + (v && v.n ? ' (' + v.n + ' soirée' + (v.n > 1 ? 's' : '') + ')' : '');
+      function fin(r){ d.o.remove(); cb(r); }
+      var P = pad(b, function(code){ if (busy || code.length < 4) return; busy = true; er.textContent = '…';
+        unlockCode(code).then(function(){ fin(true); }, function(e){ busy = false; er.textContent = e.message; P.set(''); if (!V()) setTimeout(function(){ fin(false); }, 2500); }); });
+      var er = msg(b), row = el('div', { 'class': 'row' }, b);
+      if (v && v.wp && pkOk()){ var pb = el('button', { type: 'button' }, row); pb.textContent = '👆 Empreinte / Face ID'; pb.onclick = function(){ er.textContent = '…'; unlockPk().then(function(){ fin(true); }, function(e){ er.textContent = pkErr(e); }); }; }
+      var no = el('button', { type: 'button' }, row); no.textContent = opt.alt || 'Annuler'; no.onclick = function(){ fin(false); }; }
+    // choisir un code : deux fois au pavé
+    function twice(b, title, done){ var t = el('p', { 'class': 'kc-step' }, b), first = null; t.textContent = title;
+      var P = pad(b, function(code){ if (code.length < 4){ er.textContent = '4 chiffres au moins.'; return; }
+        if (first == null){ first = code; P.set(''); er.textContent = ''; t.textContent = 'Retape le même code'; return; }
+        if (code !== first){ first = null; P.set(''); t.textContent = title; er.textContent = 'Les deux codes ne sont pas pareils : recommence.'; return; }
+        done(code, er); });
+      var er = msg(b); return er; }
+    function createDlg(cb){ var d = box('🔑 Créer le trousseau des soirées'), b = d.b;
+      el('p', { 'class': 'kc-tip' }, b).textContent = 'Un seul code PIN ouvre tous les mots de passe de soirées gardés sur cet appareil, une fois par session (tant qu\'un onglet du site reste ouvert). Ils restent chiffrés sur l\'appareil, rien ne part en ligne. Un code court protège d\'un coup d\'œil, pas de quelqu\'un qui copie les données du navigateur : 6 chiffres ou plus. 10 codes faux de suite effacent le trousseau.';
+      twice(b, 'Choisis un code PIN (4 à 8 chiffres)', function(code, er){ er.textContent = '…';
+        create(code).then(function(){ b.innerHTML = ''; el('b', null, b).textContent = '✓ Trousseau créé'; pkOffer(b, function(){ d.o.remove(); cb(true); }); }, function(e){ er.textContent = e.message; }); });
+      var row = el('div', { 'class': 'row' }, b), no = el('button', { type: 'button' }, row); no.textContent = 'Annuler'; no.onclick = function(){ d.o.remove(); cb(false); }; }
+    function pkOffer(b, done){ if (!pkOk()){ done(); return; }
+      el('p', { 'class': 'kc-tip' }, b).textContent = 'Tu peux aussi l\'ouvrir par empreinte / Face ID / Windows Hello sur cet appareil (le code marche toujours).';
+      var er = msg(b), row = el('div', { 'class': 'row' }, b), y = el('button', { type: 'button', 'class': 'go' }, row), n = el('button', { type: 'button' }, row); y.textContent = '👆 Ajouter l\'empreinte / Face ID'; n.textContent = 'Plus tard';
+      y.onclick = function(){ er.textContent = '…'; pkAdd().then(function(){ er.textContent = '✓ Empreinte / Face ID ajoutée.'; setTimeout(done, 900); }, function(e){ er.textContent = pkErr(e); }); }; n.onclick = done; }
+    function changeDlg(cb){ var d = box('🔑 Changer le code du trousseau'), b = d.b;
+      twice(b, 'Nouveau code PIN (4 à 8 chiffres)', function(code, er){ changeCode(code).then(function(){ d.o.remove(); toast('Code du trousseau changé.'); cb && cb(true); }, function(e){ er.textContent = e.message; }); });
+      var row = el('div', { 'class': 'row' }, b), no = el('button', { type: 'button' }, row); no.textContent = 'Annuler'; no.onclick = function(){ d.o.remove(); cb && cb(false); }; }
+    function note(slug, p){ if (!getMk() || !slug || !p) return Promise.resolve(); return readMap().then(function(m){ m = m || {}; if (m[slug] === p) return; m[slug] = p; return writeMap(m); }).catch(function(){}); }
+    function keep(slug, p){ if (getMk()) return note(slug, p).then(function(){ toast('« ' + esc(slug) + ' » gardée dans le trousseau.'); });
+      if (V()) ask(function(ok){ if (ok) note(slug, p).then(function(){ toast('« ' + esc(slug) + ' » gardée dans le trousseau.'); }); }, { why: 'Code du trousseau pour y garder « ' + slug + ' ».' });
+      else createDlg(function(ok){ if (ok) note(slug, p).then(function(){ toast('« ' + esc(slug) + ' » gardée dans le trousseau.'); }); }); }
+    function forget(slug){ return readMap().then(function(m){ if (m && m[slug] != null){ delete m[slug]; return writeMap(m); } }); }
+    function lock(){ lockHere(); if (chan) chan.postMessage({ lock: 1 }); }
+    function wipe(){ lock(); setV(null); try { localStorage.removeItem(FK); } catch(e){} }
+    // ligne dans le panneau ☁
+    function row(p){ var w = el('div', { 'class': 'cl-tk kc-row' }, p);
+      function draw(){ w.innerHTML = ''; var v = V();
+        function a(t, f, tt){ var x = el('a', { href: '#' }, w); x.textContent = t; if (tt) x.title = tt; x.onclick = function(e){ e.preventDefault(); f(); }; w.appendChild(document.createTextNode(' ')); return x; }
+        if (!v){ el('span', null, w).textContent = '🔑 Trousseau : un code (ou l\'empreinte) pour ne plus retaper les mots de passe des soirées sur cet appareil · '; a('créer', function(){ createDlg(draw); }); return; }
+        var n = v.n || 0, s = n + ' soirée' + (n > 1 ? 's' : '');
+        if (!getMk()){ el('span', null, w).textContent = '🔒 Trousseau verrouillé (' + s + ') · '; a('ouvrir', function(){ ask(draw); }); a('supprimer', function(){ if (confirm('Supprimer le trousseau de cet appareil ?\nLes mots de passe des ' + s + ' seront à retaper (les soirées, elles, ne bougent pas).')){ wipe(); draw(); } }); return; }
+        el('span', null, w).textContent = '🔓 Trousseau ouvert : ' + s + (v.wp ? ' · 👆 empreinte' : '') + ' · '; a('verrouiller', function(){ lock(); draw(); }, 'Le code sera redemandé (tous les onglets)');
+        var g = a('gérer ▾', function(){ var L = w.querySelector('.kc-list'); if (L){ L.remove(); return; } L = el('div', { 'class': 'kc-list' }, w);
+          readMap().then(function(m){ Object.keys(m || {}).sort().forEach(function(k){ var r = el('div', null, L); el('span', null, r).textContent = k + ' '; var x = el('a', { href: '#', title: 'Oublier ce mot de passe' }, r); x.textContent = '✕ oublier'; x.onclick = function(e){ e.preventDefault(); forget(k).then(draw); }; });
+            if (!Object.keys(m || {}).length) el('div', null, L).textContent = 'Aucune soirée gardée pour l\'instant : ouvre ou enregistre une soirée, elle s\'ajoute toute seule.';
+            var r2 = el('div', null, L), l1 = el('a', { href: '#' }, r2); l1.textContent = 'changer le code'; l1.onclick = function(e){ e.preventDefault(); changeDlg(draw); }; r2.appendChild(document.createTextNode(' · '));
+            if (pkOk()){ var l2 = el('a', { href: '#' }, r2); l2.textContent = v.wp ? 'retirer l\'empreinte / Face ID' : '👆 ajouter l\'empreinte / Face ID';
+              l2.onclick = function(e){ e.preventDefault(); if (v.wp){ pkDel(); draw(); return; } l2.textContent = '…'; pkAdd().then(draw, function(e2){ l2.textContent = pkErr(e2); }); }; r2.appendChild(document.createTextNode(' · ')); }
+            var l3 = el('a', { href: '#' }, r2); l3.textContent = 'supprimer le trousseau'; l3.onclick = function(e){ e.preventDefault(); if (confirm('Supprimer le trousseau de cet appareil ?')){ wipe(); draw(); } }; }); });
+        g.className = 'kc-g'; }
+      draw(); return w; }
+    return { ready: ready, on: function(){ return !!V(); }, open: function(){ return !!getMk(); }, ask: ask, createDlg: createDlg, note: note, keep: keep, forget: forget, lock: lock, wipe: wipe, row: row, pkAdd: pkAdd, unlockCode: unlockCode, create: create, pkOk: pkOk };
+  })();
   // salle de chaque soirée enregistrée : étiquette en clair à côté du contenu chiffré (+ mémoire locale), pour filtrer la liste par salle
   function salleMap(){ try { return JSON.parse(lsx('cl-salle') || '{}') || {}; } catch(e){ return {}; } }
   function salleSet(slug, v){ if (!/^[a-z0-9-]{1,60}$/.test(slug) || (v !== 'Jack Jack' && v !== 'Toï Toï')) return; var m = salleMap(); if (m[slug] === v) return; m[slug] = v; lsx('cl-salle', JSON.stringify(m)); }
@@ -2333,7 +2451,7 @@
   // fenêtre mot de passe
   function askPw(title, cb, remember){ var o = el('div', { 'class': 'cl-ov' }, document.body), b = el('div', { 'class': 'cl-box' }, o);
     el('b', null, b).textContent = title; var i = el('input', { type: 'password', placeholder: 'mot de passe de la soirée', autocomplete: 'current-password' }, b);
-    var rl = el('label', { 'class': 'cl-rm' }, b), rc = el('input', { type: 'checkbox' }, rl); rl.style.display = 'none';
+    var rl = el('label', { 'class': 'cl-rm' }, b), rc = el('input', { type: 'checkbox' }, rl); rl.appendChild(document.createTextNode(KC.on() ? ' la garder dans le trousseau (code demandé)' : ' la garder dans un trousseau (un code pour toutes les soirées)')); if (!remember) rl.style.display = 'none'; else if (remember === 2) rc.checked = true;
     var row = el('div', { 'class': 'row' }, b), ok = el('button', { type: 'button', 'class': 'go' }, row), no = el('button', { type: 'button' }, row); ok.textContent = 'Ouvrir'; no.textContent = 'Annuler';
     function done(v){ o.remove(); cb(v, rc.checked); } ok.onclick = function(){ if (i.value) done(i.value); }; no.onclick = function(){ done(null); }; i.onkeydown = function(e){ if (e.key === 'Enter' && i.value) done(i.value); }; setTimeout(function(){ i.focus(); }, 30); }
   // ouvrir une soirée : #s=nom (et éventuellement &k=motdepasse)
@@ -2343,13 +2461,16 @@
   // ouvrir un document de soirée chiffré (cloud ou fichier) : mot de passe connu de l'onglet → pas de question
   function openDoc(slug, f, kpw){
     function tryPw(pw, rem){ if (!pw) return; docOpen(f, pw).then(function(d){ if (window.REGIE_GRANT) REGIE_GRANT();
-        if (isGuest() && gRight(PART) === '-'){ ssx('cloud-pw:' + slug, pw); lsx(CSK, slug); var op = otherPage(); toast('Ton accès invité ne comprend pas la partie ' + partName(PART) + '.', op ? [{ t: 'Ouvrir la partie ' + partName(PART === 'son' ? 'lum' : 'son'), go: true, f: function(){ location.href = op + '#s=' + slug; } }] : [], 0); return; } ssx('cloud-pw:' + slug, pw); lsx(CSK, slug); locPut(slug, f); if (d.salle) salleSet(slug, d.salle);
+        if (isGuest() && gRight(PART) === '-'){ pwSet(slug, pw); lsx(CSK, slug); var op = otherPage(); toast('Ton accès invité ne comprend pas la partie ' + partName(PART) + '.', op ? [{ t: 'Ouvrir la partie ' + partName(PART === 'son' ? 'lum' : 'son'), go: true, f: function(){ location.href = op + '#s=' + slug; } }] : [], 0); return; } pwSet(slug, pw); lsx(CSK, slug); locPut(slug, f); if (d.salle) salleSet(slug, d.salle);
         var conv = f.v !== 2 && fbxOn() && !isGuest() ? getFile(slug).then(function(r){ if (r && r.src === 'fbx' && r.f && r.f.v !== 2) var v2c = null; return docOpen(r.f, pw).then(function(dd){ return toV2(dd, pw); }).then(function(v2){ v2c = v2; return putFile(slug, v2, r.sha, 'Soirée ' + slug + ' (format 2)'); }).then(function(){ locPut(slug, v2c); }); }).catch(function(){}) : Promise.resolve();   // ancienne soirée sur la Freebox : convertie pour les accès invités (avant de recharger la page)
         lsx('cloud-st:' + slug + ':' + PART, (d.stamp && d.stamp[PART]) || ''); if (d.parts && d.parts[PART]) lsx('live-base:' + slug + ':' + PART, JSON.stringify(d.parts[PART])); else lsx('live-base:' + slug + ':' + PART, null);
         var part = d.parts && d.parts[PART]; if (!part){ try { sessionStorage.removeItem('so-want'); } catch(e){} if (window.LIVE && fbxOn()){ LIVE.start(); toast('Cette soirée n\'a pas encore de partie ' + partName(PART) + ' : ce que tu prépares ici y sera enregistré tout seul.', [], 6000); return; } toast('Cette soirée n\'a pas encore de partie ' + (PART === 'son' ? 'son' : 'lumière') + '. Ouvre-la depuis l\'autre page, ou prépare-la ici puis « ☁ Enregistrer ».', [], 9000); return; }
         return conv.then(function(){ return encode(part); }).then(function(c){ history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); RX_AUTO = true; receive(); }); },
-      function(){ askPw('Mot de passe incorrect pour « ' + slug + ' »', tryPw, rem); }); }
-    var known = kpw || pwFor(slug); if (known) tryPw(known, false); else askPw('Soirée « ' + slug + ' »', tryPw); }
+      function(){ askPw('Mot de passe incorrect pour « ' + slug + ' »', typed, rem ? 2 : 1); }); }
+    function typed(pw, rem){ if (pw && rem) KC_WANT[slug] = 1; else delete KC_WANT[slug]; tryPw(pw, rem); }
+    KC.ready.then(function(){ var known = kpw || pwFor(slug); if (known){ tryPw(known, false); return; }
+      if (KC.on() && !KC.open()) KC.ask(function(ok){ var p = pwFor(slug); if (p) tryPw(p, false); else askPw('Soirée « ' + slug + ' »' + (ok ? ' (pas dans le trousseau)' : ''), typed, ok ? 2 : 1); }, { why: 'Soirée « ' + slug + ' » : ouvre le trousseau, ou tape le mot de passe de la soirée.', alt: 'Taper le mot de passe de la soirée' });
+      else askPw('Soirée « ' + slug + ' »', typed, KC.open() ? 2 : 1); }); }
   function cloudOpen(){
     if (window.GUEST_PENDING) return;
     var m = /[#&]s=([a-z0-9-]+)/.exec(location.hash); if (!m) return; var slug = m[1], k = /[#&]k=([^&]+)/.exec(location.hash);
@@ -2366,7 +2487,7 @@
     (base ? Promise.resolve(base) : getFile(slug).then(function(r){ return r && r.f; }, function(){ return null; }))
       .then(function(f){ return f ? docOpen(f, pass).catch(function(){ throw new Error('« ' + slug + ' » existe déjà avec un autre mot de passe.'); }) : { salle: SHORT, parts: {} }; })
       .then(function(d){ d.parts = d.parts || {}; d.parts[PART] = part; d.salle = SHORT; d.at = new Date().toISOString(); d.stamp = d.stamp || {}; d.stamp[PART] = Math.random().toString(36).slice(2, 10);
-        return seal(d, pass).then(function(f2){ f2.salle = SHORT; locPut(slug, f2); ssx('cloud-pw:' + slug, pass); lsx(CSK, slug); lsx('cloud-st:' + slug + ':' + PART, d.stamp[PART]);
+        return seal(d, pass).then(function(f2){ f2.salle = SHORT; locPut(slug, f2); pwSet(slug, pass); lsx(CSK, slug); lsx('cloud-st:' + slug + ':' + PART, d.stamp[PART]);
           var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(f2)], { type: 'application/json' })); a.download = slug + '.soiree.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
           if (st) st.textContent = '💾 Fichier « ' + slug + '.soiree.json » téléchargé (chiffré, partie ' + (PART === 'son' ? 'son' : 'lumière') + (Object.keys(d.parts).length > 1 ? ' + l\'autre partie' : '') + ').'; }); })
       .catch(function(e){ if (st) st.textContent = '✕ ' + (e.message || 'Erreur'); }); }
@@ -2384,7 +2505,7 @@
         if (!force && theirs && theirs !== mine){ var e = new Error('changed'); e.at = d.at; e.by = d.by && d.by[PART]; throw e; }
         salleSet(slug, SHORT); var me = guestMe();
         return docWrite(slug, r0, d, pass, part, me && me.role === 'guest' ? me.name : 'Régie', theirs, 'Soirée ' + slug + ' (' + (PART === 'son' ? 'son' : 'lumière') + ')'); })
-      .then(function(w){ lsx('cloud-st:' + slug + ':' + PART, w.st); ssx('cloud-pw:' + slug, pass); lsx(CSK, slug); lsx('live-base:' + slug + ':' + PART, JSON.stringify(part)); if (window.LIVE && fbxOn()) setTimeout(LIVE.start, 0); return slug; }); }
+      .then(function(w){ lsx('cloud-st:' + slug + ':' + PART, w.st); pwSet(slug, pass); lsx(CSK, slug); lsx('live-base:' + slug + ':' + PART, JSON.stringify(part)); if (window.LIVE && fbxOn()) setTimeout(LIVE.start, 0); return slug; }); }
   // Ctrl+F : enregistre tout de suite la soirée ouverte (nom et mot de passe déjà connus dans cet onglet), sinon ouvre le panneau ☁
   function quickSave(){ var slug = lsx(CSK), pass = slug && pwFor(slug), nm = PART === 'son' ? 'son' : 'lumière';
     if (isGuest() && gRight(PART) !== 'w'){ toast('Accès invité en lecture seule pour la partie ' + nm + '.', [], 3500); return; }
@@ -2411,6 +2532,7 @@
     var rl = el('label', { 'class': 'cl-rm' }, f), rc = el('input', { type: 'checkbox' }, rl); rl.appendChild(document.createTextNode(' mémoriser le mot de passe sur cet appareil')); rl.style.display = 'none';
     sn.oninput = function(){ var v = slugify(sn.value); if (pwFor(v)) pw.value = pwFor(v); };
     var fw = el('div', { 'class': 'cl-tk' }, f);
+    KC.row(f);
     function fbDraw(){ fw.innerHTML = '';
       if (fbxOn()){ var s1 = el('span', null, fw); s1.textContent = '🏠 Freebox : ' + fbxU().replace(/^https:\/\//, '') + ' · ';
         var te = el('a', { href: '#' }, fw); te.textContent = 'tester'; te.onclick = function(e){ e.preventDefault(); te.textContent = '…'; fbx('/soirees').then(function(r){ te.textContent = '✓ connectée (' + ((r && r.j) || []).length + ' soirée(s))'; }, function(e2){ te.textContent = '✕ ' + e2.message; }); };
@@ -2572,6 +2694,7 @@
     var lib = Array.prototype.find.call(soBar.querySelectorAll('button'), function(x){ return x.textContent === '📚'; }); soBar.insertBefore(b, lib ? lib.nextSibling : null); };
   soRender();
   el('style', null, document.head).textContent = '.cl-f{display:grid;gap:4px;max-width:560px}.cl-f label{font:11px var(--fn,monospace);color:var(--ink-mid);margin-top:4px}.cl-f input{font:13px var(--fn,monospace);padding:7px;border:1px solid var(--rule);border-radius:3px}'
+    + '.kc-tip{font:12px/1.45 var(--fn,sans-serif);opacity:.8;margin:6px 0;max-width:420px}.kc-err{font:12px var(--fm,monospace);color:#b3261e;min-height:1em;margin:4px 0}.kc-dots{font:22px/1 var(--fm,monospace);letter-spacing:.35em;text-align:center;margin:10px 0 6px;min-height:24px}.kc-step{font:600 13px var(--fn,sans-serif);text-align:center;margin:8px 0 0}.kc-pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:6px 0}.kc-pad button{height:52px;font:20px var(--fm,monospace);border-radius:10px;cursor:pointer}.kc-ov .cl-box{max-width:min(440px,94vw)}.kc-list{margin:4px 0 0 1.4em;display:grid;gap:3px}.kc-row a{white-space:nowrap}'
     + '.cl-rm{display:flex;gap:6px;align-items:center;font:12px var(--fn,monospace);color:var(--ink-mid)}.cl-tk{font:11px var(--fn,monospace);color:var(--ink-mid);display:grid;gap:4px;margin-top:6px;padding:6px;border:1px dashed var(--rule)}'
     + '.cl-st{font:12px var(--fn,monospace);margin:8px 0;display:grid;gap:6px}.cl-l{font:12px var(--fn,monospace);padding:6px;width:100%}'
     + '.cl-ov{position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px}.cl-box{background:var(--paper,#fff);padding:16px;border-radius:8px;display:grid;gap:10px;min-width:280px;font:13px var(--fn,monospace)}.cl-box input[type=password]{font:15px var(--fn,monospace);padding:9px}.cl-box .row{display:flex;gap:8px}.cl-box button{padding:8px 14px;border:1px solid var(--ink);background:var(--paper);border-radius:4px;cursor:pointer}.cl-box button.go{background:var(--ink);color:var(--paper)}';

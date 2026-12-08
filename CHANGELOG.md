@@ -4,6 +4,13 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Trousseau des soirées : un code PIN au lieu de retaper chaque mot de passe
+- Panneau ☁ → « 🔑 Trousseau » : on choisit un code PIN (4 à 8 chiffres, pavé numérique à l'écran ou clavier). Les mots de passe des soirées ouvertes ou enregistrées s'y ajoutent tout seuls.
+- Ouvert une fois, il sert à tous les onglets du site (lumière, son, setlist) jusqu'à leur fermeture. « Verrouiller » le referme partout ; « Quitter le mode régie » aussi.
+- En option, ouverture par empreinte / Face ID / Windows Hello sur l'appareil (clé d'accès, si le navigateur le permet). Le code marche toujours.
+- Les mots de passe restent chiffrés sur l'appareil, rien ne part en ligne. 10 codes faux de suite effacent le trousseau. « Gérer » : oublier une soirée, changer le code, retirer l'empreinte, supprimer.
+- Toujours possible de taper le mot de passe de la soirée à la place du code.
+
 ### Mode implantation sol : palette du stock et glisser-déposer
 - Toï Toï : stock du sol renseigné, sans compter le grill : 6 ParKolor 120HD (les 4 contres + 2 lat) et 6 PAR 56 courts ; la palette ne propose plus que ceux-là (ParKolor 0/6, PAR 56 4/6).
 - Toï Toï : les 2 PAR 56 courts posés sur les pieds sous les ParKolor latéraux sont sur le plan sol (circuit gradué à préciser), dessinés juste au-dessus du ParKolor pour ne plus être cachés par les subs.

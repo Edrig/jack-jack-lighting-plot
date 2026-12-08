@@ -371,6 +371,9 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 - 34. Toï Toï : 2 PAR 56 au sol sous les ParKolor lat, palette PAR 56 4/6, ParKolor 0/6 (stock sol seul) (OK, Playwright).
 
+- 35. Trousseau des soirées : création au pavé (codes différents refusés), partage entre onglets, verrouillage partout, code faux compté, « taper le mot de passe » à la place, 10 codes faux → effacé, empreinte PRF (authentificateur virtuel) (OK, Playwright). Régressions soirée en direct (6.x) et invités (7.x) OK.
+- À tester à la main : empreinte / Face ID sur un vrai téléphone (iPhone Safari, Android Chrome) et Windows Hello.
+
 ### Reste à tester à la main
 
 3.16 (déplacer un projecteur dans l'éditeur de grill), 4.13 (soirée ☁ sur la Freebox réelle), 5.11 (Live 11 + script PlanFeu), 5.12 (synchro et tchat entre deux appareils), 7.6 (envoi direct à la Freebox), 9.3 (OCR hors ligne sur l'appareil de régie), et un passage complet sur un vrai téléphone Android et un iPad.
