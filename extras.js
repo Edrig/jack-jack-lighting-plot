@@ -2341,7 +2341,7 @@
       function draw(){ d.textContent = v ? v.replace(/./g, '●') : '· · · ·'; }
       function key(k){ if (/^[0-9]$/.test(k)){ if (v.length < 8) v += k; } else if (k === '⌫') v = v.slice(0, -1); else if (k === '✓'){ onOk(v); return; } draw(); }
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'].forEach(function(k){ var x = el('button', { type: 'button', 'class': k === '✓' ? 'go' : '' }, g); x.textContent = k; if (k === '⌫') x.title = 'Effacer'; if (k === '✓') x.title = 'Valider'; x.onclick = function(){ key(k); }; });
-      function kd(e){ if (!g.isConnected){ document.removeEventListener('keydown', kd, true); return; } if (/^[0-9]$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('⌫'); else if (e.key === 'Enter') key('✓'); else return; e.preventDefault(); e.stopPropagation(); }
+      function kd(e){ if (!g.isConnected){ document.removeEventListener('keydown', kd, true); return; } if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; if (/^[0-9]$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('⌫'); else if (e.key === 'Enter') key('✓'); else return; e.preventDefault(); e.stopPropagation(); }
       document.addEventListener('keydown', kd, true); draw();
       return { get: function(){ return v; }, set: function(x){ v = x || ''; draw(); } }; }
     function msg(b){ var p = el('p', { 'class': 'kc-err' }, b); return p; }
@@ -2397,7 +2397,7 @@
             var l3 = el('a', { href: '#' }, r2); l3.textContent = 'supprimer le trousseau'; l3.onclick = function(e){ e.preventDefault(); if (confirm('Supprimer le trousseau de cet appareil ?')){ wipe(); draw(); } }; }); });
         g.className = 'kc-g'; }
       draw(); return w; }
-    return { ready: ready, on: function(){ return !!V(); }, open: function(){ return !!getMk(); }, ask: ask, createDlg: createDlg, note: note, keep: keep, forget: forget, lock: lock, wipe: wipe, row: row, pkAdd: pkAdd, unlockCode: unlockCode, create: create, pkOk: pkOk };
+    return { pad: pad, ready: ready, on: function(){ return !!V(); }, open: function(){ return !!getMk(); }, ask: ask, createDlg: createDlg, note: note, keep: keep, forget: forget, lock: lock, wipe: wipe, row: row, pkAdd: pkAdd, unlockCode: unlockCode, create: create, pkOk: pkOk };
   })();
   // salle de chaque soirée enregistrée : étiquette en clair à côté du contenu chiffré (+ mémoire locale), pour filtrer la liste par salle
   function salleMap(){ try { return JSON.parse(lsx('cl-salle') || '{}') || {}; } catch(e){ return {}; } }
@@ -2422,8 +2422,8 @@
      #u=<jeton>&fx=<adresse Freebox> dans le lien : le jeton remplace la clé régie sur cet appareil, avec des droits limités
      (lumière / son : modifier, lire ou rien) jusqu'à son expiration. */
   function guestMe(){ try { return JSON.parse(lsx('fbx-me') || 'null'); } catch(e){ return null; } }
-  function isGuest(){ var m = guestMe(); return !!(m && m.role === 'guest'); }
-  function gRight(part){ var m = guestMe(); return m && m.role === 'guest' ? (m[part] || '-') : 'w'; }
+  function isGuest(){ var m = guestMe(); return !!(m && (m.role === 'guest' || m.role === 'tech')); }   // un compte « tech » a les mêmes limites qu'un invité, sans date de fin
+  function gRight(part){ var m = guestMe(); return m && (m.role === 'guest' || m.role === 'tech') ? (m[part] || '-') : 'w'; }
   function partName(pt){ return pt === 'son' ? 'son' : 'lumière'; }
   function otherPage(){ var son = /\/son\.html$/.test(location.pathname); if (son) return location.pathname.replace(/son\.html$/, ''); return /toitoi\/?(index\.html)?$/.test(location.pathname) ? location.pathname.replace(/(index\.html)?$/, 'son.html') : null; }
   (function(){ var h = location.hash, u = /[#&]u=([A-Za-z0-9_-]{20,100})/.exec(h), fx = /[#&]fx=([^&]+)/.exec(h); if (!u) return;
@@ -2440,14 +2440,92 @@
     try { Object.keys(localStorage).forEach(function(k){ if (!/^(tour-done:|theme)/.test(k)) localStorage.removeItem(k); }); sessionStorage.clear(); } catch(e){} }
   if (isGuest() && gRight(PART) === 'r'){ window.RO_MODE = true; window.GUEST_RO = true; document.documentElement.classList.add('ro'); }
   if (fbxOn() && !window.GUEST_PENDING) fbx('/me').then(function(r){ var m = r && r.j; if (!m || !m.role) return; var old = lsx('fbx-me'); lsx('fbx-me', JSON.stringify(m));
-      if (m.role === 'guest' && old !== JSON.stringify(m)){ var o = {}; try { o = JSON.parse(old || '{}'); } catch(e){} if (o.lum !== m.lum || o.son !== m.son) location.reload(); } },
-    function(e){ if (/expir|refusée/.test(e.message || '') && isGuest()){ guestWipe(); toast('🔒 Ton accès invité ' + (/expir/.test(e.message) ? 'a expiré' : 'a été retiré') + ' : la soirée a été effacée de cet appareil.', [], 0); setTimeout(function(){ location.replace(location.pathname); }, 4000); } });
-  function guestBanner(){ var m = guestMe(); if (!m || m.role !== 'guest' || document.getElementById('guestBar')) return;
+      if ((m.role === 'guest' || m.role === 'tech') && old !== JSON.stringify(m)){ var o = {}; try { o = JSON.parse(old || '{}'); } catch(e){} if (o.lum !== m.lum || o.son !== m.son) location.reload(); } },
+    function(e){ var gm = guestMe(); if (gm && gm.acct && /refusée/.test(e.message || '')){ lsx('fbx-key', null); lsx('fbx-me', null); toast('👤 Ta session de compte est terminée (compte retiré, bloqué ou code changé) : reconnecte-toi.', [{ t: 'Se connecter', go: true, f: function(){ ACCT.login(); } }], 0); return; }
+      if (/expir|refusée/.test(e.message || '') && isGuest()){ guestWipe(); toast('🔒 Ton accès invité ' + (/expir/.test(e.message) ? 'a expiré' : 'a été retiré') + ' : la soirée a été effacée de cet appareil.', [], 0); setTimeout(function(){ location.replace(location.pathname); }, 4000); } });
+  function guestBanner(){ var m = guestMe(); if (!m || (m.role !== 'guest' && m.role !== 'tech') || document.getElementById('guestBar')) return;
     var b = el('div', { id: 'guestBar', 'class': 'guest-bar', role: 'status' }), pa = $('.plot-area') || document.body.firstChild; (pa && pa.parentNode || document.body).insertBefore(b, pa || null);
     var r = gRight(PART), left = Math.max(0, Math.round((m.exp * 1000 - Date.now()) / 3600000));
-    b.innerHTML = '<span>👤 <b>' + esc(m.name || 'Invité') + '</b> · partie ' + partName(PART) + ' : ' + (r === 'w' ? 'modification' : r === 'r' ? 'lecture seule' : 'pas d\'accès') + ' · accès encore ' + (left >= 24 ? Math.round(left / 24) + ' j' : left + ' h') + '</span>';
+    b.innerHTML = '<span>👤 <b>' + esc(m.name || 'Invité') + '</b> · partie ' + partName(PART) + ' : ' + (r === 'w' ? 'modification' : r === 'r' ? 'lecture seule' : 'pas d\'accès') + (m.acct ? ' · compte tech' : ' · accès encore ' + (left >= 24 ? Math.round(left / 24) + ' j' : left + ' h')) + '</span>';
     var op = otherPage(), o2 = PART === 'son' ? 'lum' : 'son'; if (op && gRight(o2) !== '-'){ var a = el('a', { href: op }, b); a.textContent = 'Partie ' + partName(o2) + ' →'; } }
   setTimeout(guestBanner, 300);
+  /* ── comptes perso (serveur régie de la Freebox) : identifiant + code PIN au pavé → jeton de session gardé à la place de la clé régie.
+     Rôles : admin (tout + comptes et historique), régie (soirées de ses salles, invités, fiches), tech (comme un invité, sans date de fin). */
+  var ACCT = window.ACCT = (function(){
+    var RN = { admin: 'admin', regie: 'régie', tech: 'tech' }, SN = { jj: 'Jack Jack', tt: 'Toï Toï' }, RTN = { w: 'modifie', r: 'lit', '-': '—' };
+    function me(){ var m = guestMe(); return m && m.acct ? m : null; }
+    function isAdmin(){ var m = guestMe(); return fbxOn() && !!m && m.role === 'admin'; }
+    function call(path, method, body){ return fetch(fbxU() + path, { method: method || 'GET', headers: Object.assign({ Authorization: 'Bearer ' + (lsx('fbx-key') || '') }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error((j && j.error) || ('erreur ' + r.status)); return j; }); }, function(){ throw new Error('serveur régie injoignable'); }); }
+    function login(){ if (!fbxU()){ toast('Adresse du serveur régie inconnue sur cet appareil.'); return; } if (document.querySelector('.ac-ov')) return;
+      var o = el('div', { 'class': 'cl-ov kc-ov ac-ov' }, document.body), b = el('div', { 'class': 'cl-box' }, o); el('b', null, b).textContent = '👤 Connexion à mon compte';
+      var lg = el('input', { placeholder: 'identifiant', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', 'class': 'ac-lg' }, b); try { lg.value = lsx('acct-last') || ''; } catch(e){}
+      el('p', { 'class': 'kc-step' }, b).textContent = 'Code PIN';
+      var busy = false, P = KC.pad(b, function(pin){ if (busy) return; if (!lg.value.trim()){ er.textContent = 'Identifiant ?'; lg.focus(); return; } if (pin.length < 4) return; busy = true; er.textContent = '…';
+        fetch(fbxU() + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: lg.value.trim().toLowerCase(), pin: pin }), cache: 'no-store' })
+          .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.error || 'erreur ' + r.status); return j; }); }, function(){ throw new Error('serveur régie injoignable'); })
+          .then(function(j){ lsx('fbx-url', fbxU()); lsx('fbx-key', j.token); lsx('fbx-me', JSON.stringify(j.me)); lsx('acct-last', j.me.login);
+            var s = j.me.salles || []; try { localStorage.setItem('regie-ok', s.length === 1 && s[0] === 'tt' ? 'tt' : '1'); } catch(e){}
+            o.remove(); toast('👤 Connecté : ' + esc(j.me.name) + ' (' + RN[j.me.role] + ')'); setTimeout(function(){ location.reload(); }, 700); },
+            function(e){ busy = false; P.set(''); er.textContent = e.message; }); });
+      lg.onkeydown = function(e){ e.stopPropagation(); if (e.key === 'Enter'){ e.preventDefault(); lg.blur(); } };
+      var er = el('p', { 'class': 'kc-err' }, b), row = el('div', { 'class': 'row' }, b), no = el('button', { type: 'button' }, row); no.textContent = 'Annuler'; no.onclick = function(){ o.remove(); };
+      el('p', { 'class': 'kc-tip' }, b).textContent = 'Ton compte est créé par l\'admin de la régie. Les soirées restent chiffrées : leur mot de passe (ou le trousseau) reste demandé.';
+      setTimeout(function(){ (lg.value ? null : lg) && lg.focus(); }, 30); }
+    function logout(go){ var k = lsx('fbx-key'); return fetch(fbxU() + '/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + k } }).catch(function(){}).then(function(){ lsx('fbx-key', null); lsx('fbx-me', null); if (go !== false) location.reload(); }); }
+    // ligne du panneau ☁
+    function row(p){ var m = guestMe(), w = el('div', { 'class': 'cl-tk ac-row' }, p);
+      function a(t, f){ var x = el('a', { href: '#' }, w); x.textContent = t; x.onclick = function(e){ e.preventDefault(); f(); }; w.appendChild(document.createTextNode(' ')); return x; }
+      if (m && m.acct){ el('span', null, w).textContent = '👤 ' + (m.name || m.login) + ' (' + RN[m.role] + (m.role !== 'admin' ? ' · ' + (m.salles || []).map(function(k){ return SN[k]; }).join(' + ') : '') + ') · '; a('se déconnecter', function(){ logout(); }); }
+      else if (!fbxOn()){ el('span', null, w).textContent = '👤 Compte perso : '; a('se connecter', login); }
+      if (isAdmin()){ w.appendChild(document.createTextNode('· ')); a('👥 comptes et historique', admin); } }
+    // fenêtre admin : comptes, invités, historique
+    function admin(){ var o = el('div', { 'class': 'cl-ov ac-ov' }, document.body), b = el('div', { 'class': 'cl-box ac-box' }, o);
+      var hd = el('div', { 'class': 'ac-hd' }, b); el('b', null, hd).textContent = '👥 Comptes et historique'; var cx = el('button', { type: 'button', title: 'Fermer' }, hd); cx.textContent = '✕'; cx.onclick = function(){ o.remove(); };
+      var tabs = el('div', { 'class': 'ac-tabs' }, b), body = el('div', { 'class': 'ac-body' }, b), cur = 'acc';
+      [['acc', 'Comptes'], ['inv', 'Invités'], ['log', 'Historique']].forEach(function(t){ var x = el('button', { type: 'button', 'data-t': t[0] }, tabs); x.textContent = t[1]; x.onclick = function(){ cur = t[0]; draw(); }; });
+      o.onkeydown = function(e){ if (e.key === 'Escape') o.remove(); };
+      function draw(){ [].forEach.call(tabs.children, function(x){ x.classList.toggle('on', x.dataset.t === cur); }); body.innerHTML = '…'; ({ acc: accTab, inv: invTab, log: logTab })[cur](); }
+      function errOut(e){ body.innerHTML = ''; el('p', { 'class': 'kc-err' }, body).textContent = e.message; }
+      function accTab(){ call('/accounts').then(function(L){ body.innerHTML = ''; var nb = el('button', { type: 'button', 'class': 'go' }, body); nb.textContent = '+ Nouveau compte'; nb.onclick = function(){ form(null); };
+        var t = el('table', { 'class': 'ac-t' }, body); t.innerHTML = '<tr><th>Identifiant</th><th>Nom</th><th>Rôle</th><th>Salles</th><th>Lumière</th><th>Son</th><th>Dernière connexion</th><th></th></tr>';
+        var mid = (guestMe() || {}).id;
+        L.forEach(function(x){ var r = el('tr', null, t);
+          [x.login, x.name, RN[x.role] + (x.locked ? ' 🔒 bloqué' : ''), (x.salles || []).map(function(k){ return SN[k]; }).join(' + '), x.role === 'tech' ? RTN[x.lum] : 'modifie', x.role === 'tech' ? RTN[x.son] : 'modifie', x.last ? new Date(x.last * 1000).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'jamais'].forEach(function(v){ el('td', null, r).textContent = v; });
+          var td = el('td', { 'class': 'ac-act' }, r), e1 = el('button', { type: 'button' }, td); e1.textContent = 'Modifier'; e1.onclick = function(){ form(x); };
+          if (x.id !== mid){ var d1 = el('button', { type: 'button', title: 'Supprimer le compte' }, td); d1.textContent = '✕'; d1.onclick = function(){ if (!confirm('Supprimer le compte « ' + x.login + ' » ?\nLa personne est déconnectée de tous ses appareils.')) return; call('/accounts/' + x.id, 'DELETE').then(draw, errOut); }; } });
+        if (!L.length) el('p', { 'class': 'kc-tip' }, body).textContent = 'Aucun compte pour l\'instant. Crée le tien (rôle admin), puis ceux des régisseurs et des techs.'; }, errOut); }
+      function form(x){ body.innerHTML = ''; var f = el('div', { 'class': 'ac-f' }, body); el('b', null, f).textContent = x ? 'Modifier « ' + x.login + ' »' : 'Nouveau compte';
+        function fld(lab, inp){ var l = el('label', null, f); l.textContent = lab; l.appendChild(inp); return inp; }
+        var lg = fld('Identifiant', el('input', { value: x ? x.login : '', placeholder: 'ex. marie', autocapitalize: 'none', spellcheck: 'false' })), nm = fld('Nom affiché', el('input', { value: x ? x.name : '', placeholder: 'ex. Marie (régie TT)' }));
+        var rs = fld('Rôle', el('select')); [['regie', 'Régie : soirées de ses salles, lumière + son, invités, fiches'], ['tech', 'Tech : lumière / son selon les droits ci-dessous'], ['admin', 'Admin : tout, plus les comptes et l\'historique']].forEach(function(o2){ var op = el('option', { value: o2[0] }, rs); op.textContent = o2[1]; }); rs.value = x ? x.role : 'regie';
+        var sw = el('div', { 'class': 'ac-sal' }, f); el('span', null, sw).textContent = 'Salles : '; var sc = {};
+        Object.keys(SN).forEach(function(k){ var l = el('label', null, sw); sc[k] = el('input', { type: 'checkbox' }, l); sc[k].checked = !x || (x.salles || []).indexOf(k) >= 0; l.appendChild(document.createTextNode(' ' + SN[k])); });
+        var rw = el('div', { 'class': 'ac-sal' }, f), rsel = {};
+        ['lum', 'son'].forEach(function(k){ var l = el('label', null, rw); l.appendChild(document.createTextNode(k === 'lum' ? 'Lumière ' : 'Son ')); var s2 = rsel[k] = el('select', null, l); [['w', 'modifie'], ['r', 'lit'], ['-', 'rien']].forEach(function(o2){ var op = el('option', { value: o2[0] }, s2); op.textContent = o2[1]; }); s2.value = x ? x[k] : (k === 'lum' ? 'w' : 'r'); });
+        function sync(){ rw.style.display = rs.value === 'tech' ? '' : 'none'; } rs.onchange = sync; sync();
+        var pn = fld(x ? 'Nouveau code PIN (vide = inchangé ; ferme ses sessions)' : 'Code PIN (4 à 8 chiffres, à donner à la personne)', el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '8', placeholder: '••••' }));
+        var gen = el('a', { href: '#' }, f); gen.textContent = 'tirer un code au hasard'; gen.onclick = function(e){ e.preventDefault(); var a2 = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000; pn.value = String(a2).padStart(6, '0'); };
+        var ul = null; if (x && x.locked){ var l2 = el('label', { 'class': 'cl-rm' }, f); ul = el('input', { type: 'checkbox' }, l2); ul.checked = true; l2.appendChild(document.createTextNode(' débloquer le compte (bloqué après 10 codes faux)')); }
+        var er = el('p', { 'class': 'kc-err' }, f), row2 = el('div', { 'class': 'row' }, f), ok = el('button', { type: 'button', 'class': 'go' }, row2), no = el('button', { type: 'button' }, row2); ok.textContent = x ? 'Enregistrer' : 'Créer le compte'; no.textContent = 'Retour'; no.onclick = draw;
+        ok.onclick = function(){ var sal = Object.keys(sc).filter(function(k){ return sc[k].checked; }); if (pn.value && !/^[0-9]{4,8}$/.test(pn.value)){ er.textContent = 'Code PIN : 4 à 8 chiffres.'; return; }
+          ok.disabled = true; call('/accounts', 'POST', { id: x ? x.id : undefined, login: lg.value.trim().toLowerCase(), name: nm.value.trim(), role: rs.value, salles: sal, lum: rsel.lum.value, son: rsel.son.value, pin: pn.value || undefined, unlock: ul && ul.checked ? 1 : undefined })
+            .then(function(a2){ toast((x ? 'Compte « ' : 'Compte créé : « ') + esc(a2.login) + ' »' + (pn.value ? ' · code PIN ' + esc(pn.value) + ' (à lui donner)' : ''), [], pn.value ? 15000 : 3500); draw(); }, function(e){ ok.disabled = false; er.textContent = e.message; }); };
+        setTimeout(function(){ (x ? nm : lg).focus(); }, 30); }
+      function invTab(){ call('/users').then(function(L){ body.innerHTML = ''; if (!L.length){ el('p', { 'class': 'kc-tip' }, body).textContent = 'Aucun accès invité en cours. Ils se créent soirée par soirée, depuis le panneau ☁.'; return; }
+        var t = el('table', { 'class': 'ac-t' }, body); t.innerHTML = '<tr><th>Invité</th><th>Soirées</th><th>Lumière</th><th>Son</th><th>Fin</th><th></th></tr>';
+        L.forEach(function(x){ var r = el('tr', null, t); [x.name, (x.soirees || []).join(', ').replace('*', 'toutes'), RTN[x.lum], RTN[x.son], new Date(x.exp * 1000).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })].forEach(function(v){ el('td', null, r).textContent = v; });
+          var d1 = el('button', { type: 'button' }, el('td', { 'class': 'ac-act' }, r)); d1.textContent = 'Retirer'; d1.onclick = function(){ if (confirm('Retirer l\'accès de « ' + x.name + ' » ?')) call('/users/' + x.id, 'DELETE').then(draw, errOut); }; }); }, errOut); }
+      function logTab(){ call('/log?n=400').then(function(L){ body.innerHTML = ''; var q = el('input', { placeholder: 'filtrer (nom, action, soirée, IP)…', 'class': 'ac-q' }, body), t = el('table', { 'class': 'ac-t' }, body);
+        function fill(){ var v = q.value.toLowerCase(); t.innerHTML = '<tr><th>Quand</th><th>Qui</th><th>Quoi</th><th>Détail</th><th>IP</th></tr>';
+          L.filter(function(e){ return !v || JSON.stringify(e).toLowerCase().indexOf(v) >= 0; }).slice(0, 300).forEach(function(e){ var r = el('tr', { 'class': /refus|bloqu|supprim|retir/.test(e.act) ? 'ac-warn' : '' }, t);
+            var KL = { soiree: 'soirée ', partie: 'partie ', compte: '', role: 'rôle ', salles: '', nom: '', lum: 'lumière ', son: 'son ', id: 'n° ' }, VL = { lum: 'lumière', son: 'son', regie: 'régie', jj: 'Jack Jack', tt: 'Toï Toï', w: 'modifie', r: 'lit', '-': 'rien' };
+            var det = Object.keys(e).filter(function(k){ return ['t', 'who', 'act', 'ip'].indexOf(k) < 0; }).map(function(k){ return (KL[k] != null ? KL[k] : k + ' ') + String(e[k]).split(',').map(function(v){ return VL[v] || v; }).join(' + '); }).join(' · ');
+            [new Date(e.t * 1000).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' }), e.who, e.act, det, e.ip].forEach(function(v){ el('td', null, r).textContent = v || ''; }); }); }
+        q.oninput = fill; q.onkeydown = function(e){ e.stopPropagation(); }; fill(); if (!L.length) el('p', { 'class': 'kc-tip' }, body).textContent = 'Rien pour l\'instant.'; }, errOut); }
+      draw(); }
+    return { me: me, login: login, logout: logout, row: row, admin: admin, isAdmin: isAdmin };
+  })();
   // fenêtre mot de passe
   function askPw(title, cb, remember){ var o = el('div', { 'class': 'cl-ov' }, document.body), b = el('div', { 'class': 'cl-box' }, o);
     el('b', null, b).textContent = title; var i = el('input', { type: 'password', placeholder: 'mot de passe de la soirée', autocomplete: 'current-password' }, b);
@@ -2532,7 +2610,7 @@
     var rl = el('label', { 'class': 'cl-rm' }, f), rc = el('input', { type: 'checkbox' }, rl); rl.appendChild(document.createTextNode(' mémoriser le mot de passe sur cet appareil')); rl.style.display = 'none';
     sn.oninput = function(){ var v = slugify(sn.value); if (pwFor(v)) pw.value = pwFor(v); };
     var fw = el('div', { 'class': 'cl-tk' }, f);
-    KC.row(f);
+    KC.row(f); ACCT.row(f);
     function fbDraw(){ fw.innerHTML = '';
       if (fbxOn()){ var s1 = el('span', null, fw); s1.textContent = '🏠 Freebox : ' + fbxU().replace(/^https:\/\//, '') + ' · ';
         var te = el('a', { href: '#' }, fw); te.textContent = 'tester'; te.onclick = function(e){ e.preventDefault(); te.textContent = '…'; fbx('/soirees').then(function(r){ te.textContent = '✓ connectée (' + ((r && r.j) || []).length + ' soirée(s))'; }, function(e2){ te.textContent = '✕ ' + e2.message; }); };
@@ -2694,6 +2772,7 @@
     var lib = Array.prototype.find.call(soBar.querySelectorAll('button'), function(x){ return x.textContent === '📚'; }); soBar.insertBefore(b, lib ? lib.nextSibling : null); };
   soRender();
   el('style', null, document.head).textContent = '.cl-f{display:grid;gap:4px;max-width:560px}.cl-f label{font:11px var(--fn,monospace);color:var(--ink-mid);margin-top:4px}.cl-f input{font:13px var(--fn,monospace);padding:7px;border:1px solid var(--rule);border-radius:3px}'
+    + '.ac-box{width:min(980px,96vw);max-width:none!important;max-height:90vh;overflow:auto}.ac-hd{display:flex;justify-content:space-between;align-items:center}.ac-tabs{display:flex;gap:6px;margin:10px 0}.ac-tabs button{padding:6px 12px;border-radius:6px;cursor:pointer}.ac-tabs button.on{background:#1C1A2B;color:#F3D77A}.ac-t{border-collapse:collapse;width:100%;font:12px var(--fm,monospace);margin-top:8px}.ac-t th,.ac-t td{border-bottom:1px solid rgba(0,0,0,.12);padding:5px 6px;text-align:left;vertical-align:top}.ac-t tr.ac-warn td{color:#b3261e}.ac-act{white-space:nowrap}.ac-act button{margin-left:4px;cursor:pointer}.ac-f{display:grid;gap:8px;max-width:520px}.ac-f label{display:grid;gap:3px;font:12px var(--fn,sans-serif)}.ac-f input,.ac-f select,.ac-q,.ac-lg{font:14px var(--fn,sans-serif);padding:7px;box-sizing:border-box;width:100%}.ac-sal{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font:12px var(--fn,sans-serif)}.ac-sal label{display:flex!important;gap:5px;align-items:center}'
     + '.kc-tip{font:12px/1.45 var(--fn,sans-serif);opacity:.8;margin:6px 0;max-width:420px}.kc-err{font:12px var(--fm,monospace);color:#b3261e;min-height:1em;margin:4px 0}.kc-dots{font:22px/1 var(--fm,monospace);letter-spacing:.35em;text-align:center;margin:10px 0 6px;min-height:24px}.kc-step{font:600 13px var(--fn,sans-serif);text-align:center;margin:8px 0 0}.kc-pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:6px 0}.kc-pad button{height:52px;font:20px var(--fm,monospace);border-radius:10px;cursor:pointer}.kc-ov .cl-box{max-width:min(440px,94vw)}.kc-list{margin:4px 0 0 1.4em;display:grid;gap:3px}.kc-row a{white-space:nowrap}'
     + '.cl-rm{display:flex;gap:6px;align-items:center;font:12px var(--fn,monospace);color:var(--ink-mid)}.cl-tk{font:11px var(--fn,monospace);color:var(--ink-mid);display:grid;gap:4px;margin-top:6px;padding:6px;border:1px dashed var(--rule)}'
     + '.cl-st{font:12px var(--fn,monospace);margin:8px 0;display:grid;gap:6px}.cl-l{font:12px var(--fn,monospace);padding:6px;width:100%}'

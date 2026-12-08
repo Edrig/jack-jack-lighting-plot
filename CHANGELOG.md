@@ -4,6 +4,13 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-08
 
+### Comptes perso : admin, régie, tech
+- Chacun se connecte avec son identifiant et un code PIN (pavé numérique) : « 🔑 Régie » → « 👤 Se connecter avec mon compte ». Session de 30 jours sur l'appareil.
+- Rôles : **admin** (tout, plus les comptes et l'historique), **régie** (soirées de ses salles, lumière et son, invités, fiches), **tech** (soirées de ses salles, lumière / son : modifier, lire ou rien).
+- Panneau ☁ → « 👥 comptes et historique » (admin) : créer, modifier, débloquer, supprimer un compte ; voir et retirer les accès invités ; historique des connexions, enregistrements, comptes et invités (filtrable).
+- 10 codes faux de suite bloquent le compte ; un compte supprimé ou un code changé déconnecte ses appareils.
+- Serveur régie de la Freebox à mettre à jour (voir freebox/README.md). Les groupes restent sans compte (formulaire de fiche).
+
 ### Trousseau des soirées : un code PIN au lieu de retaper chaque mot de passe
 - Panneau ☁ → « 🔑 Trousseau » : on choisit un code PIN (4 à 8 chiffres, pavé numérique à l'écran ou clavier). Les mots de passe des soirées ouvertes ou enregistrées s'y ajoutent tout seuls.
 - Ouvert une fois, il sert à tous les onglets du site (lumière, son, setlist) jusqu'à leur fermeture. « Verrouiller » le referme partout ; « Quitter le mode régie » aussi.

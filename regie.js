@@ -27,7 +27,8 @@
     var o = document.createElement('div'); o.id = 'rg-ov';
     o.innerHTML = '<div class="rg-box"><b>🔑 Accès régie</b><p>' + (msg || 'Plan complet, soirées, implantation, consignes, feuille de route, son.') + '</p>' +
       '<input type="password" placeholder="mot de passe régie" autocomplete="current-password"><p class="rg-err"></p>' +
-      '<div class="rg-row"><button type="button" class="rg-go">Entrer</button><button type="button" class="rg-no">Annuler</button></div></div>';
+      '<div class="rg-row"><button type="button" class="rg-go">Entrer</button><button type="button" class="rg-no">Annuler</button></div>' +
+      (window.ACCT ? '<p class="rg-acct"><a href="#">👤 Se connecter avec mon compte (identifiant + code PIN)</a></p>' : '') + '</div>';
     document.body.appendChild(o);
     var i = o.querySelector('input'), err = o.querySelector('.rg-err'), go = o.querySelector('.rg-go');
     function tryIt(){ if (!i.value) return; go.disabled = true; go.textContent = '…';
@@ -36,6 +37,7 @@
         err.textContent = 'Mot de passe incorrect.'; i.select(); }); }
     go.onclick = tryIt; i.onkeydown = function(e){ if (e.key === 'Enter') tryIt(); if (e.key === 'Escape') o.querySelector('.rg-no').click(); };
     o.querySelector('.rg-no').onclick = function(){ o.remove(); if (onCancel) onCancel(); };
+    var ac = o.querySelector('.rg-acct a'); if (ac) ac.onclick = function(e){ e.preventDefault(); o.remove(); window.ACCT.login(); };
     setTimeout(function(){ i.focus(); }, 30);
   }
   window.REGIE_ASK = ask;
@@ -45,7 +47,7 @@
     '.rg-box b{font-size:16px}.rg-box p{margin:6px 0 10px}.rg-box input{width:100%;box-sizing:border-box;font:15px system-ui;padding:9px;border:1px solid #999;border-radius:6px}' +
     '.rg-err{color:#C62828;min-height:1em;margin:6px 0!important}.rg-row{display:flex;gap:8px}.rg-row button{flex:1;font:14px system-ui;padding:9px;border-radius:6px;border:1px solid #1C1A2B;background:#fff;cursor:pointer}' +
     '.rg-row .rg-go{background:#1C1A2B;color:#F3D77A}' +
-    '.rg-btn{margin-left:6px}';
+    '.rg-btn{margin-left:6px}.rg-acct{margin:12px 0 0!important;font-size:13px}.rg-acct a{color:inherit}';
   document.head.appendChild(css);
   document.addEventListener('DOMContentLoaded', function(){
     var demo = false; try { demo = sessionStorage.getItem('demo-mode') === '1'; } catch(e){}
@@ -53,7 +55,7 @@
       var tb = document.getElementById('themeBtn'), b = document.createElement('button'); b.type = 'button'; b.className = 'theme-btn rg-btn';
       if (window.VISITOR){ b.textContent = '🔑 Régie'; if (!TT && localStorage.getItem('regie-ok') === 'tt') b.title = 'Ton accès régie ne couvre que le Toï Toï'; b.title = 'Accès régie : soirées, implantation, consignes, son'; b.onclick = function(){ ask(); }; }
       else { b.textContent = '🔒'; b.title = 'Quitter le mode régie sur cet appareil (retour au plan de base et au patch)';
-        b.onclick = function(){ if (!confirm('Quitter le mode régie sur cet appareil ?\nTes données restent enregistrées ; le mot de passe régie sera redemandé.')) return; try { localStorage.removeItem('regie-ok'); if (window.KC) KC.lock(); } catch(e){} location.reload(); }; }
+        b.onclick = function(){ if (!confirm('Quitter le mode régie sur cet appareil ?\nTes données restent enregistrées ; le mot de passe régie sera redemandé.')) return; try { localStorage.removeItem('regie-ok'); if (window.KC) KC.lock(); } catch(e){} var me = null; try { me = JSON.parse(localStorage.getItem('fbx-me') || 'null'); } catch(e){} if (me && me.acct && window.ACCT){ ACCT.logout(); return; } location.reload(); }; }
       if (tb && tb.parentNode) tb.parentNode.insertBefore(b, tb.nextSibling); else { var hd = document.querySelector('header'); if (hd) hd.appendChild(b); }
     }
     // pages réservées à la régie : son et éditeur de setlist

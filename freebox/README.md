@@ -225,6 +225,23 @@ Le serveur contrôle tout, lumière et son compris : sur la Freebox, chaque part
 
 **Mise à jour du serveur** : ces deux fonctions demandent la nouvelle version de `regie_store.py`. Avec Portainer, recolle `portainer-stack.yml` puis **Update the stack**. Avec l'ancien serveur, la synchro marche quand même, par vérification toutes les 12 secondes, mais sans accès invités.
 
+## Comptes perso (admin, régie, tech)
+
+Chacun se connecte avec **son identifiant et un code PIN** (4 à 8 chiffres, pavé numérique), au lieu de partager la clé régie.
+
+- **Premier compte** : sur ton appareil qui a la clé régie, panneau ☁ → « 👥 comptes et historique » → « + Nouveau compte ». Crée d'abord le tien avec le rôle **admin**.
+- **Rôles** :
+  - **admin** : tout, comme la clé régie, plus les comptes et l'historique ;
+  - **régie** : les soirées de ses salles (Jack Jack, Toï Toï ou les deux), lumière et son, accès invités, fiches reçues ;
+  - **tech** : les soirées de ses salles, avec pour la lumière et pour le son le droit de modifier, de lire ou rien.
+- **Connexion** : bouton « 🔑 Régie » → « 👤 Se connecter avec mon compte ». La session dure 30 jours sur l'appareil ; « 🔒 » la ferme.
+- **Sécurité** : le code est gardé haché (scrypt) dans `accounts.json`, jamais en clair. Après 10 codes faux de suite, le compte est bloqué : l'admin le débloque (« Modifier ») ou donne un nouveau code. Changer le code ou supprimer le compte ferme ses sessions.
+- **Historique** : connexions (et refus), enregistrements de soirée (qui, quelle partie), comptes, invités, avec l'adresse IP. Les 5 000 dernières lignes sont gardées dans `log.jsonl`.
+- Les soirées restent chiffrées par leur mot de passe : un compte donne l'accès au serveur, pas le contenu. Le mot de passe de la soirée (ou le trousseau 🔑) reste demandé.
+- Les groupes n'ont pas de compte : ils envoient leur fiche par le formulaire, sans connexion.
+
+**Mise à jour** : remplacer `regie_store.py` sur la VM (ou l'image Docker) puis redémarrer le service. Les données actuelles (soirées, invités, fiches) ne bougent pas.
+
 ## Sécurité
 
 - **La clé régie** ne doit jamais être dans le dépôt, un mail ou une capture. Pour la changer, modifie `/etc/regie-store.env`, lance `sudo systemctl restart regie-store` et reconnecte tes appareils.

@@ -16,6 +16,12 @@ Deux usages :
       DELETE /soirees/<nom>
       GET    /soirees/<nom>/wait?e=<etag> → attend (20 s max) qu'une autre personne enregistre la soirée : synchro en direct
       GET    /users  POST /users  DELETE /users/<id> → accès invités (régie seulement)
+      GET    /accounts  POST /accounts  DELETE /accounts/<id> → comptes perso (admin seulement)
+      GET    /log?n=<nombre>            → historique : connexions, enregistrements, comptes, invités (admin seulement)
+  · comptes perso : POST /login {"login", "pin"} → jeton de session (30 jours) ; POST /logout.
+      Rôles : admin (tout, comme la clé régie, + gestion des comptes), régie (soirées de ses salles,
+      lumière et son, invités, fiches reçues), tech (soirées de ses salles, lumière / son : modifier, lire ou rien).
+      Code PIN de 4 à 8 chiffres, gardé haché (scrypt) ; 10 codes faux de suite bloquent le compte (l'admin le débloque).
   · invités, avec leur jeton (même en-tête) : accès limité dans le temps, à certaines soirées,
       lecture ou modification de la partie lumière et/ou son (GET /me → leurs droits).
       Les parties sont séparées ici aussi : un invité ne reçoit que les parties qu'il a le droit de voir
@@ -68,6 +74,14 @@ _lock = threading.Lock()
 _hits, _bad = {}, {}
 _changed = threading.Condition()   # réveille les appareils qui attendent une nouvelle version d'une soirée
 MAX_USERS = 100
+MAX_ACCOUNTS = 60
+SESSION_DAYS = 30
+ACC_FAILS = 10                    # codes faux de suite avant blocage du compte
+LOGIN_RE = re.compile(r'^[a-z0-9][a-z0-9._-]{1,31}$')
+PIN_RE = re.compile(r'^[0-9]{4,8}$')
+ROLES = ('admin', 'regie', 'tech')
+SALLES = {'jj': 'Jack Jack', 'tt': 'Toï Toï'}
+MAX_LOG = 5000                    # lignes d'historique gardées
 RIGHTS = ('w', 'r', '-')
 UID_RE = re.compile(r'^[0-9a-f]{8}$')
 
@@ -98,6 +112,79 @@ def users_save(u):
 def tok_hash(t):
     import hashlib
     return hashlib.sha256(t.encode()).hexdigest()
+
+
+# ---------- comptes perso ----------
+def acc_path():
+    return os.path.join(DATA, 'accounts.json')
+
+
+def acc_load():
+    try:
+        with open(acc_path(), encoding='utf-8') as f:
+            a = json.load(f)
+        assert isinstance(a, dict)
+    except Exception:
+        a = {}
+    a.setdefault('accounts', {}); a.setdefault('sessions', {})
+    t = now()
+    a['sessions'] = {h: x for h, x in a['sessions'].items() if x.get('exp', 0) > t and x.get('id') in a['accounts']}
+    return a
+
+
+def acc_save(a):
+    tmp = acc_path() + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as fh:
+        json.dump(a, fh)
+    os.replace(tmp, acc_path())
+
+
+def pin_hash(pin, salt):
+    import hashlib
+    return hashlib.scrypt(pin.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1, dklen=32).hex()
+
+
+def acc_pub(x):
+    return {k: x.get(k) for k in ('id', 'login', 'name', 'role', 'salles', 'lum', 'son', 'at', 'last', 'locked')}
+
+
+def acc_user(x):
+    # ce que le reste du serveur voit d'un compte (même forme qu'un invité, sans date de fin)
+    r = x.get('role')
+    return {'acct': True, 'id': x['id'], 'name': x.get('name') or x.get('login'), 'login': x.get('login'), 'role': r,
+            'salles': list(x.get('salles') or []), 'soirees': ['*'],
+            'lum': 'w' if r == 'regie' else x.get('lum', '-'), 'son': 'w' if r == 'regie' else x.get('son', '-')}
+
+
+def soiree_salle(slug):
+    try:
+        with open(os.path.join(DATA, 'soirees', slug + '.json'), encoding='utf-8') as f:
+            return json.load(f).get('salle')
+    except Exception:
+        return None
+
+
+def salle_ok(u, salle):
+    # compte limité à certaines salles : une soirée sans salle connue n'est ouverte qu'aux comptes des deux salles
+    if not isinstance(u, dict) or not u.get('acct'):
+        return True
+    names = [SALLES[k] for k in u.get('salles') or [] if k in SALLES]
+    return salle in names if salle else len(names) == len(SALLES)
+
+
+def log_write(e):
+    fp = os.path.join(DATA, 'log.jsonl')
+    try:
+        with open(fp, 'a', encoding='utf-8') as fh:
+            fh.write(json.dumps(e, ensure_ascii=False) + '\n')
+        if os.path.getsize(fp) > MAX_LOG * 400:
+            with open(fp, encoding='utf-8') as fh:
+                lines = fh.readlines()[-MAX_LOG:]
+            with open(fp + '.tmp', 'w', encoding='utf-8') as fh:
+                fh.writelines(lines)
+            os.replace(fp + '.tmp', fp)
+    except Exception:
+        pass
 
 
 def pub(x):
@@ -138,6 +225,8 @@ def can(u, slug, write=False):
     if not isinstance(u, dict) or not slug:
         return False
     if '*' not in u.get('soirees', []) and slug not in u.get('soirees', []):
+        return False
+    if u.get('acct') and not salle_ok(u, soiree_salle(slug)):
         return False
     rs = (u.get('lum'), u.get('son'))
     return 'w' in rs if write else any(r in ('w', 'r') for r in rs)
@@ -266,9 +355,10 @@ class H(BaseHTTPRequestHandler):
         return self.u == 'admin'
 
     def who(self):
-        # 'admin' (clé régie), un invité (dict) ou None
+        # 'admin' (clé régie ou compte admin), un invité ou un compte (dict) ou None
         ip = self.ip()
         self.locked = False
+        self.acct = None
         with _lock:
             if len(_window(_bad, ip, BAD_AUTH[1])) >= BAD_AUTH[0]:
                 self.locked = True
@@ -285,6 +375,14 @@ class H(BaseHTTPRequestHandler):
                 u = g
             elif g:
                 self.expired = True   # jeton connu mais expiré : message clair, sans compter une erreur
+            else:
+                with _lock:
+                    a = acc_load()
+                ss = a['sessions'].get(tok_hash(h[7:]))
+                x = ss and a['accounts'].get(ss['id'])
+                if x and not x.get('locked'):
+                    u = 'admin' if x.get('role') == 'admin' else acc_user(x)
+                    self.acct = x
         if u:
             with _lock:
                 _bad.pop(ip, None)   # bonne clé : on efface les erreurs précédentes de cette adresse
@@ -305,6 +403,19 @@ class H(BaseHTTPRequestHandler):
 
     def forbid(self):
         return self.js(403, {'error': 'accès invité : pas le droit pour cette soirée'})
+
+    def regie(self, u):
+        return u == 'admin' or (isinstance(u, dict) and u.get('acct') and u.get('role') == 'regie')
+
+    def ev(self, act, **kw):
+        # une ligne d'historique : qui (compte, clé régie ou invité), quoi, quelle soirée
+        u = getattr(self, 'u', None)
+        x = getattr(self, 'acct', None)
+        who = (x.get('name') or x.get('login')) if x else 'clé régie' if u == 'admin' else ('invité · ' + (u.get('name') or '?')) if isinstance(u, dict) else kw.pop('who', '?')
+        e = {'t': int(now()), 'who': clip(who, 60), 'act': act, 'ip': self.ip()}
+        e.update({k: clip(str(v), 80) for k, v in kw.items() if v is not None})
+        with _lock:
+            log_write(e)
 
     def log_message(self, fmt, *a):
         sys.stderr.write('%s %s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), self.ip(), fmt % a))
@@ -336,13 +447,38 @@ class H(BaseHTTPRequestHandler):
         p = self.route()
         if p == '/ping':
             return self.js(200, {'ok': True})
-        u = self.who()
+        u = self.u = self.who()
         if not u:
             return self.refuse()
         if p == '/me':
+            if self.acct:
+                return self.js(200, dict(acc_pub(self.acct), acct=True, lum=(acc_user(self.acct)['lum']), son=(acc_user(self.acct)['son'])))
             return self.js(200, {'role': 'admin'} if u == 'admin' else dict(pub(u), role='guest'))
-        if u != 'admin':
+        if u != 'admin' and not (self.regie(u) and (p in ('/users', '/inbox') or p.startswith('/inbox/'))):
             return self.guest_get(p, u)
+        if p in ('/accounts', '/log') and u != 'admin':
+            return self.js(403, {'error': 'réservé à l\'admin'})
+        if p == '/accounts':
+            with _lock:
+                a = acc_load()
+            return self.js(200, sorted((acc_pub(x) for x in a['accounts'].values()), key=lambda x: (x.get('role') != 'admin', x.get('login'))))
+        if p == '/log':
+            q = self.path.split('?', 1)[1] if '?' in self.path else ''
+            try:
+                n = max(1, min(MAX_LOG, int(dict(x.split('=', 1) for x in q.split('&') if '=' in x).get('n', 300))))
+            except ValueError:
+                n = 300
+            out = []
+            try:
+                with open(os.path.join(DATA, 'log.jsonl'), encoding='utf-8') as fh:
+                    for ln in fh.readlines()[-n:]:
+                        try:
+                            out.append(json.loads(ln))
+                        except Exception:
+                            pass
+            except FileNotFoundError:
+                pass
+            return self.js(200, out[::-1])
         if p == '/users':
             with _lock:
                 lst = sorted((pub(x) for x in users_load().values() if x.get('exp', 0) > now()), key=lambda x: x.get('at') or 0, reverse=True)
@@ -433,8 +569,8 @@ class H(BaseHTTPRequestHandler):
         return self.js(200, guest_view(obj, u), {'ETag': self.etag(m.group(1))})
 
     def put_part(self, slug, part, u):
-        if u != 'admin' and (not can(u, slug, True) or u.get(part) != 'w'):
-            return self.forbid()
+        if u != 'admin' and os.path.isfile(os.path.join(DATA, 'soirees', slug + '.json')) and (not can(u, slug, True) or u.get(part) != 'w'):
+            return self.forbid()   # (soirée nouvelle : vérifié plus bas, seule la régie en crée, dans ses salles)
         raw = self.body(MAX_SOIREE)
         if raw is None:
             return self.js(413, {'error': 'partie trop grosse'})
@@ -452,8 +588,8 @@ class H(BaseHTTPRequestHandler):
                     doc = json.load(f)
                 if doc.get('v') != 2:
                     return self.js(409, {'error': 'conflit : soirée à l\'ancien format, à convertir'})
-            elif u != 'admin':
-                return self.forbid()   # un invité ne crée pas de soirée
+            elif u != 'admin' and not (self.regie(u) and salle_ok(u, obj.get('salle'))):
+                return self.forbid()   # un invité ou un tech ne crée pas de soirée
             doc = doc or {'v': 2, 'parts': {}}
             cur = (doc.get('parts') or {}).get(part)
             im = (self.headers.get('If-Match') or '').strip().strip('"')
@@ -472,6 +608,7 @@ class H(BaseHTTPRequestHandler):
             os.replace(tmp, fp)
         with _changed:
             _changed.notify_all()
+        self.ev('enregistre', soiree=slug, partie=part)
         return self.js(200, {'ok': True, 'st': obj['st']}, {'ETag': self.etag(slug)})
 
     def post_user(self):
@@ -492,6 +629,8 @@ class H(BaseHTTPRequestHandler):
         lum, son = d.get('lum'), d.get('son')
         if lum not in RIGHTS or son not in RIGHTS or (lum == '-' and son == '-'):
             return self.js(400, {'error': 'droits invalides'})
+        if self.u != 'admin' and ('*' in so or not all(salle_ok(self.u, soiree_salle(x)) for x in so)):
+            return self.js(403, {'error': 'compte régie : seulement des soirées de tes salles'})
         t = secrets.token_urlsafe(24)
         x = {'id': secrets.token_hex(4), 'name': clip(d.get('name') or 'Invité', 60), 'exp': int(now() + hours * 3600),
              'soirees': so, 'lum': lum, 'son': son, 'at': int(now())}
@@ -501,12 +640,29 @@ class H(BaseHTTPRequestHandler):
                 return self.js(507, {'error': 'trop d\'invités : supprime les anciens'})
             u[tok_hash(t)] = x
             users_save(u)
+        self.ev('invité créé', nom=x['name'], soiree=','.join(so), lum=lum, son=son)
         return self.js(201, dict(pub(x), token=t))
 
     def do_POST(self):
-        if self.route() == '/users':
-            if not self.authed():
+        r = self.route()
+        if r == '/login':
+            return self.login()
+        if r == '/logout':
+            u = self.u = self.who()
+            h = self.headers.get('Authorization', '')[7:]
+            if self.acct:
+                with _lock:
+                    a = acc_load(); a['sessions'].pop(tok_hash(h), None); acc_save(a)
+                self.ev('déconnexion')
+            return self.js(200, {'ok': True})
+        if r in ('/users', '/accounts'):
+            u = self.u = self.who()
+            if not u:
                 return self.refuse()
+            if r == '/accounts':
+                return self.post_account() if u == 'admin' else self.js(403, {'error': 'réservé à l\'admin'})
+            if not self.regie(u):
+                return self.js(403, {'error': 'réservé à la régie'})
             return self.post_user()
         if self.route() != '/inbox':
             return self.js(404, {'error': 'route inconnue'})
@@ -521,6 +677,90 @@ class H(BaseHTTPRequestHandler):
             return self.post_inbox()
         finally:
             BUSY.release()
+
+    def login(self):
+        ip = self.ip()
+        with _lock:
+            if len(_window(_bad, ip, BAD_AUTH[1])) >= BAD_AUTH[0]:
+                return self.js(429, {'error': 'trop d\'essais depuis cette adresse : réessaie dans 15 minutes'})
+        try:
+            d = json.loads(self.body(2048) or b'')
+            lg, pin = str(d.get('login') or '').strip().lower(), str(d.get('pin') or '')
+        except Exception:
+            return self.js(400, {'error': 'format invalide'})
+        with _lock:
+            a = acc_load()
+            x = next((v for v in a['accounts'].values() if v.get('login') == lg), None)
+            ok = bool(x) and PIN_RE.match(pin) and not x.get('locked') and hmac.compare_digest(pin_hash(pin, x['salt']), x['ph'])
+            if not ok:
+                _bad.setdefault(ip, []).append(now())
+                if x and not x.get('locked'):
+                    x['fails'] = x.get('fails', 0) + 1
+                    if x['fails'] >= ACC_FAILS:
+                        x['locked'] = True
+                    acc_save(a)
+            else:
+                t = secrets.token_urlsafe(32)
+                x['fails'] = 0; x['last'] = int(now())
+                a['sessions'][tok_hash(t)] = {'id': x['id'], 'exp': int(now() + SESSION_DAYS * 86400), 'at': int(now()), 'ip': ip}
+                acc_save(a)
+                _bad.pop(ip, None)
+        self.acct = x if ok else None
+        self.u = None
+        if not ok:
+            self.ev('connexion refusée', who=lg or '?', **({'compte': 'bloqué'} if x and x.get('locked') else {}))
+            if x and x.get('locked'):
+                return self.js(423, {'error': 'compte bloqué après %d codes faux : demande à l\'admin de le débloquer' % ACC_FAILS})
+            return self.js(401, {'error': 'identifiant ou code faux'})
+        self.ev('connexion')
+        return self.js(200, {'token': t, 'me': dict(acc_pub(x), acct=True, lum=acc_user(x)['lum'], son=acc_user(x)['son'])})
+
+    def post_account(self):
+        try:
+            d = json.loads(self.body(4096) or b'')
+            assert isinstance(d, dict)
+        except Exception:
+            return self.js(400, {'error': 'format invalide'})
+        lg = str(d.get('login') or '').strip().lower()
+        role, sal = d.get('role'), d.get('salles') or []
+        if not LOGIN_RE.match(lg):
+            return self.js(400, {'error': 'identifiant : 2 à 32 caractères, lettres minuscules, chiffres, . _ -'})
+        if role not in ROLES:
+            return self.js(400, {'error': 'rôle invalide'})
+        if not isinstance(sal, list) or not sal or not all(x in SALLES for x in sal):
+            return self.js(400, {'error': 'choisis au moins une salle'})
+        lum, son = d.get('lum', '-'), d.get('son', '-')
+        if role == 'tech' and (lum not in RIGHTS or son not in RIGHTS or (lum == '-' and son == '-')):
+            return self.js(400, {'error': 'droits lumière / son invalides'})
+        pin = d.get('pin')
+        if pin is not None and pin != '' and not PIN_RE.match(str(pin)):
+            return self.js(400, {'error': 'code PIN : 4 à 8 chiffres'})
+        with _lock:
+            a = acc_load()
+            x = a['accounts'].get(d.get('id') or '')
+            if any(v.get('login') == lg and v is not x for v in a['accounts'].values()):
+                return self.js(409, {'error': 'identifiant déjà pris'})
+            if not x:
+                if not pin:
+                    return self.js(400, {'error': 'code PIN obligatoire pour un nouveau compte'})
+                if len(a['accounts']) >= MAX_ACCOUNTS:
+                    return self.js(507, {'error': 'trop de comptes'})
+                x = {'id': secrets.token_hex(4), 'at': int(now())}
+                a['accounts'][x['id']] = x
+                act = 'compte créé'
+            else:
+                act = 'compte modifié'
+            x.update({'login': lg, 'name': clip(d.get('name') or lg, 60), 'role': role, 'salles': [k for k in SALLES if k in sal],
+                      'lum': lum if role == 'tech' else 'w', 'son': son if role == 'tech' else 'w'})
+            if pin:
+                x['salt'] = secrets.token_hex(16); x['ph'] = pin_hash(str(pin), x['salt']); x['fails'] = 0; x.pop('locked', None)
+                a['sessions'] = {h: v for h, v in a['sessions'].items() if v.get('id') != x['id']}   # nouveau code : sessions fermées
+                act += '' if act == 'compte créé' else ' (nouveau code)'
+            elif d.get('unlock'):
+                x['fails'] = 0; x.pop('locked', None); act += ' (débloqué)'
+            acc_save(a)
+        self.ev(act, compte=lg, role=role, salles=','.join(x['salles']))
+        return self.js(200, acc_pub(x))
 
     def post_inbox(self):
         d0 = os.path.join(DATA, 'inbox')
@@ -575,17 +815,17 @@ class H(BaseHTTPRequestHandler):
     def do_PUT(self):
         mp = re.match(r'^/soirees/([a-z0-9-]+)/(lum|son)$', self.route())
         if mp and SLUG_RE.match(mp.group(1)):
-            u = self.who()
+            u = self.u = self.who()
             if not u:
                 return self.refuse()
             return self.put_part(mp.group(1), mp.group(2), u)
         m = re.match(r'^/soirees/([a-z0-9-]+)$', self.route())
         if not (m and SLUG_RE.match(m.group(1))):
             return self.js(404, {'error': 'route inconnue'})
-        u = self.who()
+        u = self.u = self.who()
         if not u:
             return self.refuse()
-        if u != 'admin':
+        if u != 'admin' and not self.regie(u):
             return self.forbid()   # un invité n'écrit que partie par partie (PUT /soirees/<nom>/<lum|son>)
         raw = self.body(MAX_SOIREE)
         if raw is None:
@@ -595,6 +835,8 @@ class H(BaseHTTPRequestHandler):
             assert valid_doc(obj)   # toujours chiffrée
         except Exception:
             return self.js(400, {'error': 'soirée non chiffrée ou invalide'})
+        if u != 'admin' and not (salle_ok(u, obj.get('salle')) and (soiree_salle(m.group(1)) is None or salle_ok(u, soiree_salle(m.group(1))))):
+            return self.forbid()
         d = os.path.join(DATA, 'soirees'); os.makedirs(d, exist_ok=True)
         fp = os.path.join(d, m.group(1) + '.json')
         with _lock:
@@ -609,12 +851,29 @@ class H(BaseHTTPRequestHandler):
             os.replace(tmp, fp)
         with _changed:
             _changed.notify_all()
+        self.ev('enregistre', soiree=m.group(1))
         return self.js(200, {'ok': True}, {'ETag': '"%d"' % os.stat(fp).st_mtime_ns})
 
     def do_DELETE(self):
         p = self.route()
-        if not self.authed():
+        u = self.u = self.who()
+        if not u:
             return self.refuse()
+        m = re.match(r'^/accounts/([0-9a-f]+)$', p)
+        if m and UID_RE.match(m.group(1)):
+            if u != 'admin':
+                return self.js(403, {'error': 'réservé à l\'admin'})
+            with _lock:
+                a = acc_load(); x = a['accounts'].pop(m.group(1), None)
+                if x and self.acct and x['id'] == self.acct['id']:
+                    return self.js(409, {'error': 'tu ne peux pas supprimer ton propre compte'})
+                a['sessions'] = {h: v for h, v in a['sessions'].items() if v.get('id') != m.group(1)}
+                acc_save(a)
+            if x:
+                self.ev('compte supprimé', compte=x.get('login'))
+            return self.js(200 if x else 404, {'ok': bool(x)})
+        if not (u == 'admin' or (self.regie(u) and (p.startswith('/users/') or p.startswith('/inbox/')))):
+            return self.refuse() if not isinstance(u, dict) else self.js(403, {'error': 'réservé à la régie'})
         m = re.match(r'^/users/([0-9a-f]+)$', p)
         if m and UID_RE.match(m.group(1)):
             with _lock:
@@ -623,6 +882,8 @@ class H(BaseHTTPRequestHandler):
                 for h in k:
                     del u[h]
                 users_save(u)
+            if k:
+                self.ev('invité retiré', id=m.group(1))
             return self.js(200 if k else 404, {'ok': bool(k)})
         m = re.match(r'^/inbox/([^/]+)$', p)
         if m and ID_RE.match(m.group(1)) and os.path.isdir(os.path.join(DATA, 'inbox', m.group(1))):
@@ -632,6 +893,7 @@ class H(BaseHTTPRequestHandler):
         if m and SLUG_RE.match(m.group(1)) and os.path.isfile(os.path.join(DATA, 'soirees', m.group(1) + '.json')):
             with _lock:   # jamais d'effacement définitif : la soirée part dans .versions/
                 keep_version(os.path.join(DATA, 'soirees', m.group(1) + '.json'), m.group(1), shutil.move)
+            self.ev('soirée supprimée', soiree=m.group(1))
             return self.js(200, {'ok': True})
         return self.js(404, {'error': 'introuvable'})
 
