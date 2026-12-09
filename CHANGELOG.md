@@ -3,6 +3,8 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-09
+- Vue Iso : cadre fixe, la molette zoome vers la souris, Maj + glisser (ou clic droit) déplace, double-clic recadre.
+- Vues Face / Côté / Iso : clic sur un projecteur = sélection (Inspecteur, entouré en jaune), clic dans le vide = désélection ; on reste dans la vue.
 - Panneau : en sélectionnant un élément on passe à l'Inspecteur ; en le désélectionnant on revient à l'onglet d'avant (Ajouter, Calques…).
 - Vues Face / Côté / Iso : les calques (univers masqués dans la légende ou l'onglet Calques) s'appliquent aussi aux vues et à leur PNG.
 - Vues Face / Côté / Iso : chaque projecteur est dessiné avec son symbole du plan (plus de ronds).
