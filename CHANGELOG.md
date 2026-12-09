@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-09
+- Panneau : en sélectionnant un élément on passe à l'Inspecteur ; en le désélectionnant on revient à l'onglet d'avant (Ajouter, Calques…).
 - Vues Face / Côté / Iso : les calques (univers masqués dans la légende ou l'onglet Calques) s'appliquent aussi aux vues et à leur PNG.
 - Vues Face / Côté / Iso : chaque projecteur est dessiné avec son symbole du plan (plus de ronds).
 - Plan simple : la puissance (W) revient dans l'inspecteur ; le choix de ligne électrique reste masqué.

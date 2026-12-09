@@ -288,7 +288,13 @@
       el('style', null, document.head).textContent = '.sh-pane .lp-pal{display:flex;flex-wrap:wrap;gap:6px;padding:10px 8px;border:0;margin:0}.sh-pane .lp-pal button{flex:0 0 auto;min-height:32px;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap}'; }
     if (defs.length < 2) tl.style.display = 'none';
     tab('insp');
-    var ib = $('#ib'); if (ib) new MutationObserver(function(){ if (!ib.querySelector('.iempty') && SIDE.dataset.t !== 'insp') tab('insp'); grpBox(ib); }).observe(ib, { childList: true }); }
+    // sélection → Inspecteur ; désélection → retour à l'onglet d'avant (ex. « Ajouter ») s'il est toujours là
+    var ib = $('#ib'), BACK = null; if (ib) new MutationObserver(function(){ var empty = !!ib.querySelector('.iempty');
+      if (!empty && SIDE.dataset.t !== 'insp'){ BACK = SIDE.dataset.t; tab('insp'); }
+      else if (empty && BACK && SIDE.dataset.t === 'insp'){ var b = TABS[BACK]; if (b && !b.hidden) tab(BACK); BACK = null; }
+      else if (empty) BACK = null;
+      grpBox(ib); }).observe(ib, { childList: true });
+    Object.keys(TABS).forEach(function(k){ TABS[k].addEventListener('click', function(){ BACK = null; }); }); }
   // groupings touchés par la sélection (multi-sélection au plan, ou éléments de l'implantation)
   function grpBox(ib){ var G0 = window.GRP, Fx = window.F; if (!G0 || !Fx || SON) return;
     var fids = [], multi = false;
