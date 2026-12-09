@@ -30,6 +30,17 @@
     find: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'
   };
   function svg(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[k] + '</svg>'; }
+  // icônes des onglets du plan (Grill, Sol, Face, Côté, Iso) : les vues sont ajoutées par vues.js, d'où le passage au chargement
+  var TICO = {
+    'tab-grill': '<path d="M3 5h18M3 11h18"/><path d="M7 5v2M12 5v2M17 5v2M9 11v2M15 11v2"/><circle cx="7" cy="8.5" r="1.3"/><circle cx="12" cy="8.5" r="1.3"/><circle cx="17" cy="8.5" r="1.3"/><path d="M5 20h14"/>',
+    'tab-sol': '<rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="8" cy="15" r="1.8"/><circle cx="16" cy="15" r="1.8"/><path d="M8 13l-1-4M16 13l1-4"/>',
+    'tab-face': '<path d="M3 20h18M4 4h16M8 4v2M16 4v2"/><circle cx="8" cy="7.5" r="1.4"/><circle cx="16" cy="7.5" r="1.4"/><circle cx="12" cy="12" r="1.6"/><path d="M12 13.6V20M9.5 16h5"/>',
+    'tab-cote': '<path d="M3 20h18M4 4h16"/><circle cx="8" cy="7.5" r="1.4"/><circle cx="15" cy="7.5" r="1.4"/><path d="M14 20v-5h6v5"/><path d="M5 13h4M7 11l2 2-2 2"/>',
+    'tab-iso': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>' };
+  function tabIcons(){ Object.keys(TICO).forEach(function(id){ var b = document.getElementById(id); if (!b || b.querySelector('svg.tico')) return; b.insertAdjacentHTML('afterbegin', '<svg class="tico" viewBox="0 0 24 24" aria-hidden="true">' + TICO[id] + '</svg>'); }); }
+  tabIcons(); window.addEventListener('load', function(){ setTimeout(tabIcons, 30); });
+  el('style', null, document.head).textContent = '#plan .tab{display:inline-flex;align-items:center;gap:6px}#plan .tab svg.tico{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'
+    + '.sh-tb #plan .tab+.tab{border-radius:0}.sh-tb #plan .tab:last-of-type{border-radius:0 6px 6px 0}';
   // retrouve un bouton existant (souvent recréé par la barre de soirée) au moment du clic
   function findBtn(test, scope){ return $$('button,a', scope || document).filter(function(b){ return !b.closest('#shRail') && test(b); })[0] || null; }
   function byTxt(re, scope){ return findBtn(function(b){ return re.test((b.textContent || '').trim()); }, scope); }
