@@ -3929,13 +3929,13 @@
       '@media (max-width:700px){.plot-area.pl-edit #pltools{top:0;border-radius:8px}.plot-area.pl-edit #pltools button,.plot-area.pl-edit #pltools summary{min-height:40px}.plot-area.pl-edit .lp-pal button{min-height:40px}}'
     ].join('');
     // libellés courts et séparateurs (les boutons gardent leur infobulle)
-    function tidy(){ var t = $('#pltools'); if (!t || t.dataset.stu) return; t.dataset.stu = '1';
+    function tidy(){ var t0 = $('#pltools'); if (!t0 || t0.dataset.stu) return; t0.dataset.stu = '1'; var t = $('.pl-grp') || t0;   // .pl-grp : menu rangé dans l'onglet « Ajouter » (ui.js)
       var tg = $('#plToggle'); if (tg && !tg.title) tg.title = 'Terminer les modifications du plan sol';
       [['#plDup', '⧉ Dupliquer'], ['#plDel', '🗑 Supprimer'], ['#plShare', '🔗 Partager'], ['#plMail', '✉ Envoyer']].forEach(function(x){ var b = $(x[0]); if (b){ if (!b.title) b.title = b.textContent.trim(); b.textContent = x[1]; } });
       function sepBefore(sel){ var n = typeof sel === 'string' ? $(sel) : sel; if (n && n.parentNode && !(n.previousElementSibling && n.previousElementSibling.classList.contains('stu-sep'))) n.parentNode.insertBefore(el('span', { 'class': 'stu-sep' }), n); }
       sepBefore('#plRotL'); var und = Array.prototype.filter.call(t.querySelectorAll('button'), function(b){ return b.textContent.trim() === '↶'; })[0]; sepBefore(und);
       var cp = Array.prototype.filter.call(t.querySelectorAll('button'), function(b){ return b.textContent.trim() === '⧉'; })[0]; sepBefore(cp); sepBefore('#plShare');
-      var eb = $('#elecBtn'), pl = t.querySelector('.sh-plus'); if (eb && pl && pl.parentNode){ pl.parentNode.insertBefore(eb, pl); sepBefore(eb); } }
+      var eb = $('#elecBtn'), pl = t.querySelector('.sh-plus'); if (eb && pl && pl.parentNode && !$('.pl-grp')){ pl.parentNode.insertBefore(eb, pl); sepBefore(eb); } }
     function sync(){ var on = !!(window.PL && PL.on); area.classList.toggle('pl-edit', on); if (on) tidy(); }
     var _psS = plSet; plSet = function(){ var r = _psS.apply(this, arguments); sync(); return r; };
     var _pdS = plDraw; plDraw = function(){ _pdS.apply(this, arguments); sync(); };

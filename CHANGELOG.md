@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-09
+- Implantation sol (écran large) : tout le menu de modification (tourner, dupliquer, supprimer, annuler, copier, Oops, partager, Élec, groupe, fichiers) est rangé dans l'onglet « Ajouter » du panneau, sous la palette. Seul le bouton « Terminer les modifs » reste sur le plan.
 
 ### Implantation : palette dans le panneau, plan simple à part
 - Écran large : la palette « Ajouter » (projecteurs du stock, source du groupe, musicien, prato…) est rangée dans un onglet « Ajouter » du panneau de droite, à côté de l'Inspecteur. Il s'ouvre en mode modification ; sélectionner un élément repasse sur l'Inspecteur.
