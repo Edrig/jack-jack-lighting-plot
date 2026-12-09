@@ -3,6 +3,8 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-09
+- Vues Face / Côté / Iso : chaque projecteur est dessiné avec son symbole du plan (plus de ronds).
+- Plan simple : la puissance (W) revient dans l'inspecteur ; le choix de ligne électrique reste masqué.
 - Plan : une icône sur chaque onglet de vue (Grill, Sol, Face, Côté, Iso).
 - Plan simple (sans accès régie) : l'inspecteur n'affiche plus « Reste sur le plateau toute la soirée » ni le choix de ligne électrique / puissance.
 - Plan : nouveaux onglets Face, Côté (vu du jardin) et Iso (glisser pour tourner, molette pour zoomer), grill et sol en hauteur, pratos et musiciens ; ⬇ PNG enregistre la vue affichée. Hauteur des perches réglable (Jack Jack : celle de l'export MVR ; Toï Toï : 4 m à confirmer).

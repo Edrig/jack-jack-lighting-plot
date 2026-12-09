@@ -3889,15 +3889,16 @@
       ON = !ON; btn.classList.toggle('on', ON); pan.hidden = !ON; if (ON && typeof show === 'function' && svgs.sol.hasAttribute('hidden')) show('sol'); draw(); };
     var _pdE = plDraw; plDraw = function(){ _pdE.apply(this, arguments); if (ON) draw(); };
     // Inspecteur : ligne et puissance du projecteur sélectionné
-    var _piE = plInspector; plInspector = function(){ _piE.apply(this, arguments); var it = PL.items[PL.sel]; if (!ES || !PL.on || !powered(it) || VISITOR()) return;   // plan simple : pas de choix de ligne var ib = $('#ib'); if (!ib || ib.querySelector('.elx')) return;
+    var _piE = plInspector; plInspector = function(){ _piE.apply(this, arguments); var it = PL.items[PL.sel]; if (!ES || !PL.on || !powered(it)) return; var VIS0 = VISITOR();   // plan simple : puissance seulement, pas de choix de ligne var ib = $('#ib'); if (!ib || ib.querySelector('.elx')) return;
       var R = solve(PL.items), me = R.out.filter(function(x){ return x.it === it; })[0], box = el('div', { 'class': 'pli elx', style: 'margin-top:8px' }, ib.querySelector('.ib') || ib);
       var l1 = el('label', null, box); l1.textContent = '⚡ Ligne'; var s = el('select', { style: 'width:100%' }, box), g = isG(it);
       el('option', { value: '' }, s, 'Auto' + (me && me.l && me.how !== 'main' ? ' → ' + (me.l.k === 'direct' ? 'direct 16 A ' + me.l.at[0].lbl : 'gradué ' + me.l.n) : ''));
       R.arr.filter(function(l){ return l.k === (g ? 'grad' : 'direct'); }).forEach(function(l){ var o = el('option', { value: l.id }, s, (l.k === 'direct' ? 'Direct 16 A · ' + l.at[0].lbl : 'Gradué ' + l.n + ' · ' + l.at.map(function(b){ return b.lbl; }).join(' / ')) + ' (' + l.w + ' W)'); if (it.ln === l.id) o.selected = true; });
       s.onchange = function(){ if (s.value) it.ln = s.value; else delete it.ln; plSave(); INS.for = -1; plDraw(); };
+      if (VIS0){ l1.style.display = 'none'; s.style.display = 'none'; }
       var l2 = el('label', null, box); l2.textContent = 'Puissance (W)'; var p = el('input', { type: 'number', min: '0', max: '20000', step: '10', placeholder: String(watts(Object.assign({}, it, { pw: 0 })) || '?'), style: 'width:100%' }, box); if (+it.pw > 0) p.value = it.pw;
       p.onchange = function(){ var v = Math.max(0, Math.min(20000, Math.round(+p.value || 0))); if (v) it.pw = v; else delete it.pw; plSave(); plDraw(); };
-      if (me && me.l && me.l.w > me.l.max){ var w = el('div', { style: 'color:#C62828;margin-top:4px' }, box); w.textContent = '⚠ Ligne surchargée : ' + me.l.w + ' W pour ' + me.l.max + ' W.'; } };
+      if (!VIS0 && me && me.l && me.l.w > me.l.max){ var w = el('div', { style: 'color:#C62828;margin-top:4px' }, box); w.textContent = '⚠ Ligne surchargée : ' + me.l.w + ' W pour ' + me.l.max + ' W.'; } };
   })();
 
   /* ════════ 31b. SUPPORT DES PROJECTEURS SOL : au sol, sur pied ou surélevé (hauteur en m) ════════

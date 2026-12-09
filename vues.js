@@ -56,12 +56,12 @@
   function collect(){ var E = { fix: [], pr: [], mus: [] }, gz = pipeZ() - HANG, L = plItems();
     L.forEach(function(it){ if (isPr(it)) E.pr.push({ P: prBox(it), h: PR_H }); });
     function base(p){ return E.pr.some(function(b){ return inside(p, b.P); }) ? PR_H : 0; }
-    F.forEach(function(f){ if (f.v !== 'grill' || !T[f.t] || T[f.t].deco) return; var p = W(f.x, f.y); E.fix.push({ p: [p[0], p[1], gz], c: col(f.uni), n: f.addr || short(T[f.t].n), g: 1 }); });
+    F.forEach(function(f){ if (f.v !== 'grill' || !T[f.t] || T[f.t].deco) return; var p = W(f.x, f.y); E.fix.push({ p: [p[0], p[1], gz], c: col(f.uni), n: f.addr || short(T[f.t].n), g: 1, t: f.t, u: f.uni }); });
     L.forEach(function(it){ if (isPr(it) || !T[it.t]) return; var p = W(it.x, it.y);
       if (it.t === 'mus'){ E.mus.push({ p: [p[0], p[1], base(p)], n: it.lbl || 'Musicien' }); return; }
       if (T[it.t].deco) return;
       var z = it.sup === 'pied' ? (+it.h || SUP.pied) : it.sup === 'sur' ? (+it.h || SUP.sur) : base(p), c = it.t === 'ext' ? '#6A1B9A' : col(it.uni || 'G');
-      E.fix.push({ p: [p[0], p[1], z + 0.15], c: c, n: (typeof plLabel === 'function' ? plLabel(it) : '') || short(T[it.t].n), sup: it.sup, z0: z }); });
+      E.fix.push({ t: it.t, u: it.t === 'ext' ? 'X' : (it.uni || 'G'), p: [p[0], p[1], z + 0.15], c: c, n: (typeof plLabel === 'function' ? plLabel(it) : '') || short(T[it.t].n), sup: it.sup, z0: z }); });
     return E; }
 
   /* ── dessin commun : une projection p(x, prof, z) → [u, v, profondeur] ── */
@@ -100,14 +100,20 @@
       if (f.g){ var T0 = proj([f.p[0], f.p[1], f.p[2] + HANG]); sv('line', { x1: T0[0], y1: T0[1], x2: P[0], y2: P[1], stroke: '#7A6A48', 'stroke-width': 1 }, gg); }
       else if (f.z0 > 0.01){ var B = proj([f.p[0], f.p[1], 0]), Z = proj([f.p[0], f.p[1], f.z0]); sv('line', { x1: B[0], y1: B[1], x2: Z[0], y2: Z[1], stroke: '#5C4A28', 'stroke-width': f.sup === 'pied' ? 1.6 : 4, 'stroke-opacity': .7 }, gg);
         if (f.sup === 'pied'){ var w = 0.35; [[-w, 0], [w, 0], [0, -w], [0, w]].forEach(function(o){ var Q = proj([f.p[0] + o[0], f.p[1] + o[1], 0]); sv('line', { x1: Q[0], y1: Q[1], x2: Z[0], y2: Z[1], stroke: '#5C4A28', 'stroke-width': 0.8, 'stroke-opacity': .55 }, gg); }); } }
-      sv('circle', { cx: P[0], cy: P[1], r: 6, fill: f.c, stroke: '#1C1408', 'stroke-width': 0.8 }, gg);
-      if (kind !== 'iso' || CAM.zoom > 0.8) tx(gg, P[0], P[1] - 9, f.n, { fs: 8.5, fill: f.c }); } }); });
+      var top = icon(gg, f, P, kind === 'iso' ? Math.max(.35, Math.min(1.2, .55 * CAM.zoom)) : .55);
+      if (kind !== 'iso' || CAM.zoom > 0.8) tx(gg, P[0], top - 3, f.n, { fs: 8.5, fill: f.c }); } }); });
     obj.sort(function(a, c){ return c.d - a.d; }).forEach(function(o){ o.f(); });
     // cadre de la vue
     try { var bb = g.getBBox(), m = 24; svg.setAttribute('viewBox', [bb.x - m, bb.y - m - 18, bb.width + 2 * m, bb.height + 2 * m + 18].join(' '));
       tx(svg, bb.x - m + 8, bb.y - m - 2, (JJ ? 'Jack Jack' : 'Toï Toï') + ' · ' + (kind === 'face' ? 'vue de face (depuis le public)' : kind === 'cote' ? 'vue de côté (depuis le jardin)' : 'vue iso') + groupName(), { a: 'start', fs: 12, fill: '#1C1408', fw: 700 }); } catch(e){}
     var nG = E.fix.filter(function(f){ return f.g; }).length;
     info.textContent = nG + ' au grill · ' + (E.fix.length - nG) + ' au sol · ' + E.pr.length + ' prato' + (E.pr.length > 1 ? 's' : '') + ' · ' + E.mus.length + ' musicien' + (E.mus.length > 1 ? 's' : '') + ' · perches à ' + pipeZ() + ' m' + pipeSrc() + (kind === 'iso' ? ' · glisser pour tourner, molette pour zoomer' : ''); }
+  // projecteur dessiné avec son symbole du plan (sym() de la page), à l'échelle de la vue ; rond de couleur si le symbole manque
+  function icon(p, f, P, k){ var gi = sv('g', { transform: 'translate(' + P[0] + ' ' + P[1] + ') scale(' + k + ')' }, p), ok = false;
+    if (typeof sym === 'function' && T[f.t] && T[f.t].sym !== 'ruban' && UC[f.u]){ try { sym(gi, { t: f.t, uni: f.u, x: 0, y: 0, v: f.g ? 'grill' : 'sol' }); ok = gi.childNodes.length > 0; } catch(e){ ok = false; } }
+    if (!ok){ while (gi.firstChild) gi.removeChild(gi.firstChild); sv('circle', { cx: 0, cy: 0, r: 6 / k, fill: f.c, stroke: '#1C1408', 'stroke-width': 0.8 / k }, gi); }
+    var h = 12; try { var bb = gi.getBBox(); if (bb.height) h = -bb.y * k; } catch(e){}
+    return P[1] - Math.max(6, h); }
   function groupName(){ var g = document.getElementById('plGroup'); return g && g.value ? ' · ' + g.value : ''; }
   function draw(){ if (!CUR) return; hin.value = pipeZ(); render(CUR); }
 
