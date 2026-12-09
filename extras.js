@@ -1098,7 +1098,7 @@
     PL.items.forEach(function(it, i){ if (!it.perm || !gs[i]) return; var b = tbox(gs[i]); if (!b) return;
       var pin = e('g', { 'class': 'perm-pin', 'pointer-events': 'none' }, gs[i]); e('circle', { cx: b.x + b.width + 2, cy: b.y - 2, r: 5.5, fill: '#1C1408' }, pin); txt(pin, b.x + b.width + 2, b.y + 1, '◆', { fs: 7, fill: '#FFD58A' }).setAttribute('style', 'stroke:none'); });
     var host = $('#ib .ib'), it2 = PL.items[PL.sel];
-    if (!host || !it2 || PL.msel.length > 1 || host.querySelector('.perm-row')) return;
+    if (!host || !it2 || PL.msel.length > 1 || host.querySelector('.perm-row') || VISITOR()) return;   // plan simple : pas de réglage de soirée
     var row = el('label', { 'class': 'perm-row' }), cb = el('input', { type: 'checkbox' }, row); cb.checked = !!it2.perm;
     row.appendChild(document.createTextNode(' 📌 Reste sur le plateau toute la soirée'));
     cb.onchange = function(){ it2.perm = cb.checked; permSpread(it2, cb.checked); plSave(); plDraw(); };
@@ -3889,7 +3889,7 @@
       ON = !ON; btn.classList.toggle('on', ON); pan.hidden = !ON; if (ON && typeof show === 'function' && svgs.sol.hasAttribute('hidden')) show('sol'); draw(); };
     var _pdE = plDraw; plDraw = function(){ _pdE.apply(this, arguments); if (ON) draw(); };
     // Inspecteur : ligne et puissance du projecteur sélectionné
-    var _piE = plInspector; plInspector = function(){ _piE.apply(this, arguments); var it = PL.items[PL.sel]; if (!ES || !PL.on || !powered(it)) return; var ib = $('#ib'); if (!ib || ib.querySelector('.elx')) return;
+    var _piE = plInspector; plInspector = function(){ _piE.apply(this, arguments); var it = PL.items[PL.sel]; if (!ES || !PL.on || !powered(it) || VISITOR()) return;   // plan simple : pas de choix de ligne var ib = $('#ib'); if (!ib || ib.querySelector('.elx')) return;
       var R = solve(PL.items), me = R.out.filter(function(x){ return x.it === it; })[0], box = el('div', { 'class': 'pli elx', style: 'margin-top:8px' }, ib.querySelector('.ib') || ib);
       var l1 = el('label', null, box); l1.textContent = '⚡ Ligne'; var s = el('select', { style: 'width:100%' }, box), g = isG(it);
       el('option', { value: '' }, s, 'Auto' + (me && me.l && me.how !== 'main' ? ' → ' + (me.l.k === 'direct' ? 'direct 16 A ' + me.l.at[0].lbl : 'gradué ' + me.l.n) : ''));
