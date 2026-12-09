@@ -407,6 +407,10 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 - Écran ≥ 900 px, mode implantation sol : onglet « Ajouter » = palette + Outils + Groupe + Fichiers ; boutons fonctionnels ; barre du plan réduite au bouton du mode (JJ et Toï Toï). Téléphone inchangé.
 
+- Vues Face / Côté / Iso (JJ et Toï Toï) : affichage, rotation iso, ⬇ PNG téléchargé ; hauteur des perches modifiable.
+- Support « sur pied 2,2 m » : étiquette sur le plan, projecteur à 2,2 m dans les vues.
+- Export PNG sol avec et sans focus : deux fichiers, focus absents du second.
+
 ### Reste à tester à la main
 
 3.16 (déplacer un projecteur dans l'éditeur de grill), 4.13 (soirée ☁ sur la Freebox réelle), 5.11 (Live 11 + script PlanFeu), 5.12 (synchro et tchat entre deux appareils), 7.6 (envoi direct à la Freebox), 9.3 (OCR hors ligne sur l'appareil de régie), et un passage complet sur un vrai téléphone Android et un iPad.

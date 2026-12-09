@@ -3900,6 +3900,41 @@
       if (me && me.l && me.l.w > me.l.max){ var w = el('div', { style: 'color:#C62828;margin-top:4px' }, box); w.textContent = '⚠ Ligne surchargée : ' + me.l.w + ' W pour ' + me.l.max + ' W.'; } };
   })();
 
+  /* ════════ 31b. SUPPORT DES PROJECTEURS SOL : au sol, sur pied ou surélevé (hauteur en m) ════════
+     Noté sur l'élément (it.sup = 'pied' | 'sur', it.h en m), repris par les vues Face / Côté / Iso (vues.js). */
+  if (window.PAGE_MODE !== 'son' && window.PL && $('#pltools')) (function(){
+    var SUPL = { '': 'Au sol', pied: 'Sur pied', sur: 'Surélevé' };
+    function supDef(k){ return ((window.PL_SUP || {})[k]) || (k === 'pied' ? 1.8 : 0.4); }
+    function supOk(it){ return !!it && T[it.t] && !T[it.t].deco; }
+    function supTxt(it){ if (!it.sup) return ''; var h = +it.h || supDef(it.sup); return (it.sup === 'pied' ? '⊥ pied ' : '▭ ') + String(Math.round(h * 100) / 100).replace('.', ',') + ' m'; }
+    var _piSup = plInspector; plInspector = function(){ var r = _piSup.apply(this, arguments); var it = PL.items[PL.sel], ib = $('#ib'); if (!PL.on || !ib || !supOk(it) || ib.querySelector('.supx')) return r;
+      var box = el('div', { 'class': 'pli supx', style: 'margin-top:8px' }, ib.querySelector('.ib') || ib); el('label', null, box).textContent = 'Support';
+      var row = el('div', { style: 'display:flex;gap:4px;flex-wrap:wrap' }, box);
+      Object.keys(SUPL).forEach(function(k){ var on = (it.sup || '') === k, b = el('button', { type: 'button', style: 'flex:1 1 auto;padding:4px 8px;border:1px solid var(--rule);border-radius:8px;cursor:pointer;' + (on ? 'background:var(--ink);color:var(--paper)' : 'background:var(--paper);color:var(--ink)') }, row); b.textContent = SUPL[k];
+        b.onclick = function(){ if (k) it.sup = k; else { delete it.sup; delete it.h; } INS.for = -1; plSave(); plDraw(); }; });
+      if (it.sup){ var l2 = el('label', { style: 'display:block;margin-top:4px' }, box); l2.textContent = 'Hauteur ' + (it.sup === 'pied' ? 'du projecteur' : 'du support') + ' (m)';
+        var h = el('input', { type: 'number', min: '0', max: '12', step: '0.1', placeholder: String(supDef(it.sup)), style: 'width:100%' }, box); if (+it.h > 0) h.value = it.h;
+        h.onchange = function(){ var v = Math.max(0, Math.min(12, Math.round((+h.value || 0) * 100) / 100)); if (v) it.h = v; else delete it.h; plSave(); plDraw(); }; }
+      return r; };
+    var _pdSup = plDraw; plDraw = function(){ _pdSup.apply(this, arguments); if (!PL.layer) return;
+      PL.items.forEach(function(it){ var s = supOk(it) && supTxt(it); if (!s) return; var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('x', it.x + 13); t.setAttribute('y', it.y - 12); t.setAttribute('font-size', '8.5'); t.setAttribute('fill', '#5C4A28'); t.setAttribute('font-family', 'DM Mono, monospace'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', '2.5'); t.setAttribute('pointer-events', 'none'); t.setAttribute('class', 'sup-tag');
+        t.textContent = s; PL.layer.appendChild(t); }); };
+  })();
+
+  /* ════════ 31c. EXPORT PNG DU SOL : avec ou sans les focus ════════ */
+  if (window.PAGE_MODE !== 'son' && typeof plExport === 'function' && $('#plExport')) (function(){
+    var NOFOC = 0, _plExF = plExport;
+    plExport = function(){ toast('<b>Exporter le plan sol en PNG</b>', [{ t: 'Avec focus', go: 1, f: function(){ run(false); } }, { t: 'Sans focus', f: function(){ run(true); } }], 0); };
+    function run(sans){ if (!sans) return _plExF(); NOFOC = Date.now();
+      var oS = XMLSerializer.prototype.serializeToString, oC = HTMLAnchorElement.prototype.click;
+      XMLSerializer.prototype.serializeToString = function(n){ try { if (n && n.querySelectorAll) n.querySelectorAll('.focus-layer,.focus').forEach(function(x){ x.remove(); }); } catch(e){} return oS.apply(this, arguments); };
+      HTMLAnchorElement.prototype.click = function(){ if (NOFOC && /\.png$/.test(this.download || '')){ this.download = this.download.replace(/\.png$/, '_sans-focus.png'); NOFOC = 0; HTMLAnchorElement.prototype.click = oC; } return oC.apply(this, arguments); };
+      setTimeout(function(){ if (HTMLAnchorElement.prototype.click !== oC){ HTMLAnchorElement.prototype.click = oC; NOFOC = 0; } }, 8000);
+      try { _plExF(); } finally { XMLSerializer.prototype.serializeToString = oS; } }
+    $('#plExport').onclick = function(){ plExport(); };
+  })();
+
   /* ════════ 32. MODE IMPLANTATION SOL : barre d'outils compacte ════════
      Une ligne d'outils collée en haut du plan (défiler à l'horizontale), une ligne « Ajouter » (palette, projecteurs épuisés en fin),
      légende sur une ligne : le plan reste visible sans descendre, y compris sur téléphone. */

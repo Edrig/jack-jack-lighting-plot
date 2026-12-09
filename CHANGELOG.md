@@ -3,6 +3,9 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-09
+- Plan : nouveaux onglets Face, Côté (vu du jardin) et Iso (glisser pour tourner, molette pour zoomer), grill et sol en hauteur, pratos et musiciens ; ⬇ PNG enregistre la vue affichée. Hauteur des perches réglable (Jack Jack : celle de l'export MVR ; Toï Toï : 4 m à confirmer).
+- Implantation sol : réglage Support dans l'inspecteur (au sol / sur pied / surélevé, hauteur en m), noté sur le plan et repris dans les vues. Un projecteur posé sur un prato est vu à la hauteur du prato.
+- Export PNG du sol : choix « Avec focus » ou « Sans focus » (fichier « …_sans-focus.png »).
 - Implantation sol (écran large) : tout le menu de modification (tourner, dupliquer, supprimer, annuler, copier, Oops, partager, Élec, groupe, fichiers) est rangé dans l'onglet « Ajouter » du panneau, sous la palette. Seul le bouton « Terminer les modifs » reste sur le plan.
 
 ### Implantation : palette dans le panneau, plan simple à part
