@@ -316,7 +316,9 @@
     if (window.PL && PL.on) $$('#pl-layer .plitem').forEach(function(n, k){ var it = PL.items[k]; if (it) n.classList.toggle('sh-hid', !!HID[uniOf(it)]); });
     $$('[data-uni]').forEach(function(b){ var off = !!HID[b.dataset.uni]; b.classList.toggle('off', off); if (b.type === 'checkbox') b.checked = !off; else b.setAttribute('aria-pressed', off ? 'false' : 'true'); });
     var n = Object.keys(HID).length, ab = $('#shLegAll'); if (ab) ab.hidden = !n;
-    try { sessionStorage.setItem(HK, JSON.stringify(HID)); } catch(e){} }
+    try { sessionStorage.setItem(HK, JSON.stringify(HID)); } catch(e){}
+    try { document.dispatchEvent(new Event('ui-layers')); } catch(e){} }
+  window.UI_HIDDEN = function(u){ return !!HID[String(u)]; };   // calques : lus aussi par les vues Face / Côté / Iso (vues.js)
   function flip(k){ if (HID[k]) delete HID[k]; else HID[k] = 1; applyHide(); }
   function layers(cq){ var UC0 = window.UC, Fx = window.F; if (!UC0 || !Fx) return false;
     var keys = Object.keys(UC0).filter(function(k){ return Fx.some(function(f){ return String(f.uni) === k; }) || k === 'X'; }); if (!keys.length) return false;

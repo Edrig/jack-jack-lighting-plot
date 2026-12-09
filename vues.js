@@ -96,7 +96,7 @@
           sv('path', { d: 'M' + o.fc.map(function(q){ var P = proj(q); return P[0] + ' ' + P[1]; }).join('L') + 'z', fill: o.fc === tp ? '#D9C9A0' : '#BFAE84', stroke: '#7A6A48', 'stroke-width': 0.8, 'fill-opacity': 0.92 }, gg); }); } }); });
     E.mus.forEach(function(m){ var P = m.p, d = proj(P)[2]; obj.push({ d: d, f: function(){ var gg = sv('g', null, g), A = proj([P[0], P[1], P[2]]), H = proj([P[0], P[1], P[2] + 1.45]), Hd = proj([P[0], P[1], P[2] + 1.62]), r = Math.max(3, Math.abs(Hd[1] - H[1]));
       sv('line', { x1: A[0], y1: A[1], x2: H[0], y2: H[1], stroke: '#455A64', 'stroke-width': 3, 'stroke-linecap': 'round' }, gg); sv('circle', { cx: Hd[0], cy: Hd[1], r: r, fill: '#455A64' }, gg); tx(gg, Hd[0], Hd[1] - r - 3, m.n, { fs: 9, fill: '#455A64' }); } }); });
-    E.fix.forEach(function(f){ var P = proj(f.p); obj.push({ d: P[2], f: function(){ var gg = sv('g', null, g);
+    E.fix.forEach(function(f){ if (window.UI_HIDDEN && UI_HIDDEN(f.u)) return; var P = proj(f.p); obj.push({ d: P[2], f: function(){ var gg = sv('g', null, g);
       if (f.g){ var T0 = proj([f.p[0], f.p[1], f.p[2] + HANG]); sv('line', { x1: T0[0], y1: T0[1], x2: P[0], y2: P[1], stroke: '#7A6A48', 'stroke-width': 1 }, gg); }
       else if (f.z0 > 0.01){ var B = proj([f.p[0], f.p[1], 0]), Z = proj([f.p[0], f.p[1], f.z0]); sv('line', { x1: B[0], y1: B[1], x2: Z[0], y2: Z[1], stroke: '#5C4A28', 'stroke-width': f.sup === 'pied' ? 1.6 : 4, 'stroke-opacity': .7 }, gg);
         if (f.sup === 'pied'){ var w = 0.35; [[-w, 0], [w, 0], [0, -w], [0, w]].forEach(function(o){ var Q = proj([f.p[0] + o[0], f.p[1] + o[1], 0]); sv('line', { x1: Q[0], y1: Q[1], x2: Z[0], y2: Z[1], stroke: '#5C4A28', 'stroke-width': 0.8, 'stroke-opacity': .55 }, gg); }); } }
@@ -106,8 +106,9 @@
     // cadre de la vue
     try { var bb = g.getBBox(), m = 24; svg.setAttribute('viewBox', [bb.x - m, bb.y - m - 18, bb.width + 2 * m, bb.height + 2 * m + 18].join(' '));
       tx(svg, bb.x - m + 8, bb.y - m - 2, (JJ ? 'Jack Jack' : 'Toï Toï') + ' · ' + (kind === 'face' ? 'vue de face (depuis le public)' : kind === 'cote' ? 'vue de côté (depuis le jardin)' : 'vue iso') + groupName(), { a: 'start', fs: 12, fill: '#1C1408', fw: 700 }); } catch(e){}
+    var nH = window.UI_HIDDEN ? E.fix.filter(function(f){ return UI_HIDDEN(f.u); }).length : 0; E.fix = E.fix.filter(function(f){ return !(window.UI_HIDDEN && UI_HIDDEN(f.u)); });
     var nG = E.fix.filter(function(f){ return f.g; }).length;
-    info.textContent = nG + ' au grill · ' + (E.fix.length - nG) + ' au sol · ' + E.pr.length + ' prato' + (E.pr.length > 1 ? 's' : '') + ' · ' + E.mus.length + ' musicien' + (E.mus.length > 1 ? 's' : '') + ' · perches à ' + pipeZ() + ' m' + pipeSrc() + (kind === 'iso' ? ' · glisser pour tourner, molette pour zoomer' : ''); }
+    info.textContent = nG + ' au grill · ' + (E.fix.length - nG) + ' au sol · ' + E.pr.length + ' prato' + (E.pr.length > 1 ? 's' : '') + ' · ' + E.mus.length + ' musicien' + (E.mus.length > 1 ? 's' : '') + ' · perches à ' + pipeZ() + ' m' + pipeSrc() + (nH ? ' · ' + nH + ' masqué' + (nH > 1 ? 's' : '') + ' (calques)' : '') + (kind === 'iso' ? ' · glisser pour tourner, molette pour zoomer' : ''); }
   // projecteur dessiné avec son symbole du plan (sym() de la page), à l'échelle de la vue ; rond de couleur si le symbole manque
   function icon(p, f, P, k){ var gi = sv('g', { transform: 'translate(' + P[0] + ' ' + P[1] + ') scale(' + k + ')' }, p), ok = false;
     if (typeof sym === 'function' && T[f.t] && T[f.t].sym !== 'ruban' && UC[f.u]){ try { sym(gi, { t: f.t, uni: f.u, x: 0, y: 0, v: f.g ? 'grill' : 'sol' }); ok = gi.childNodes.length > 0; } catch(e){ ok = false; } }
@@ -136,6 +137,6 @@
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); }
 
   if (typeof plSave === 'function'){ var _psVu = plSave; plSave = function(){ var r = _psVu.apply(this, arguments); if (CUR) draw(); return r; }; }
-  document.addEventListener('so-switch', draw);
+  document.addEventListener('so-switch', draw); document.addEventListener('ui-layers', draw);
   window.VUES = { open: open, draw: draw, close: closeV, png: png };
 })();
