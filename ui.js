@@ -255,8 +255,14 @@
     if (lg && getComputedStyle(lg).display !== 'none' && layers(cq)) hasCalq = true;
     if (!VIS() && $('#soiree')){ var gw = el('div', { style: 'display:none' }, cq); el('h4', null, gw, 'Soirée'); GH = el('div', { style: 'display:flex;flex-direction:column;gap:8px' }, gw); hasCalq = true; }
     if (hasCalq) defs.push(['calq', 'Calques']);
+    // implantation sol : la palette « Ajouter » rangée dans un onglet du panneau (écran large), affiché seulement en mode modification
+    var PAL = innerWidth >= 900 ? $('.lp-pal') : null; if (PAL) defs.splice(1, 0, ['add', 'Ajouter']);
     defs.forEach(function(d){ var b = el('button', { type: 'button', role: 'tab', 'aria-selected': 'false' }, tl, d[1]); b.onclick = function(){ tab(d[0]); }; TABS[d[0]] = b; PANES[d[0]] = el('div', { 'class': 'sh-pane', role: 'tabpanel', hidden: '' }, SIDE); });
     PANES.insp.appendChild(insp); if (PANES.calq) PANES.calq.appendChild(cq);
+    if (PAL){ var palMove = function(){ if (PAL.parentNode !== PANES.add) PANES.add.appendChild(PAL); }; palMove(); setTimeout(palMove, 50); window.addEventListener('load', function(){ setTimeout(palMove, 60); });
+      var palSync = function(){ var on = PAL.style.display !== 'none' && PAL.children.length > 0; TABS.add.hidden = !on; if (!on && SIDE.dataset.t === 'add') tab('insp'); else if (on && !palSync.was && SIDE.dataset.t === 'insp' && $('#ib .iempty')) tab('add'); palSync.was = on; };
+      new MutationObserver(palSync).observe(PAL, { attributes: true, attributeFilter: ['style'], childList: true }); setTimeout(palSync, 100);
+      el('style', null, document.head).textContent = '.sh-pane .lp-pal{display:flex;flex-wrap:wrap;gap:6px;padding:10px 8px;border:0;margin:0}.sh-pane .lp-pal button{flex:0 0 auto;min-height:32px;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap}'; }
     if (defs.length < 2) tl.style.display = 'none';
     tab('insp');
     var ib = $('#ib'); if (ib) new MutationObserver(function(){ if (!ib.querySelector('.iempty') && SIDE.dataset.t !== 'insp') tab('insp'); grpBox(ib); }).observe(ib, { childList: true }); }

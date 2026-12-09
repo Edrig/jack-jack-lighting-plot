@@ -12,6 +12,11 @@
   var FK = 'focus-edit:' + location.pathname;
   // visiteur sans accès régie : plan de base et patch seulement (voir regie.js)
   var VISITOR = function(){ return document.documentElement.classList.contains('visitor'); };
+  /* plan simple (sans accès régie) : l'implantation dessinée se garde à part (« …-visiteur »), jamais dans la soirée ni le plan de la régie
+     gardés sur l'appareil ; la clé redevient la vraie dès que la régie est ouverte */
+  if (window.PL && typeof PL.KEY === 'string' && !Object.getOwnPropertyDescriptor(PL, 'KEY').get){ var PLK0 = PL.KEY;
+    Object.defineProperty(PL, 'KEY', { configurable: true, enumerable: true, get: function(){ return VISITOR() && !window.RO_MODE ? PLK0 + '-visiteur' : PLK0; } });
+    if (VISITOR()){ PL.items = []; try { if (typeof plLoad === 'function') plLoad(); } catch(e){} } }
   // visiteur : il peut dessiner un plan sol (gardé sur son appareil) et l'envoyer par mail à la régie (voir « ✉ Envoyer »)
   function $(s, r){ return (r || document).querySelector(s); }
   function el(tag, attrs, parent, html){
@@ -773,7 +778,7 @@
   var scb = $('#selClear'); if (scb){ var _o = scb.onclick; scb.onclick = function(e){ if (_o) _o.call(this, e); if (window.MULTI_ON) setMulti(false); }; }
 
   /* ════════ 8. SOIRÉE : plusieurs groupes, chacun son implantation et son patch ════════ */
-  var SOK = PL.KEY + '-soiree';
+  var SOK = (typeof PLK0 === 'string' ? PLK0 : PL.KEY) + '-soiree';   // la soirée de la régie (jamais celle d'un visiteur)
   function soLoad(){ try { var o = JSON.parse(localStorage.getItem(SOK) || 'null'); if (o && o.groups && o.groups.length) return o; } catch(e){} return null; }
   function soSave(o){ try { if (o) localStorage.setItem(SOK, JSON.stringify(o)); else localStorage.removeItem(SOK); } catch(e){} if (o && typeof SO_TAB === 'object' && !SO_TAB.stale) SO_TAB.cur = o.cur; }
   /* deux onglets de la même page partagent la soirée et le plan en cours (stockage du navigateur) : si un autre onglet
@@ -786,7 +791,7 @@
   function curImpl(){ try { return JSON.parse(localStorage.getItem(PL.KEY) || 'null'); } catch(e){ return null; } }
   function snap(g){ var im = curImpl(); if (PL.on) im = { items: PL.items, group: $('#plGroup').value, date: $('#plDate').value }; g.impl = im ? JSON.parse(JSON.stringify(im)) : null; g.son = window.SON ? JSON.parse(JSON.stringify(SON.get())) : null; if (im && im.group) g.name = im.group; return g; }
   function soInit(){ var o = soLoad(); if (o) return o; var g = snap({ name: $('#plGroup') && $('#plGroup').value || 'Groupe 1', bal: '', set: '' }); return { cur: 0, groups: [g] }; }
-  function soSync(o){ if (SO_TAB.stale) return; if (SO_TAB.cur != null && o.cur !== SO_TAB.cur){ soStale('La soirée a changé de groupe dans un autre onglet.'); return; } snap(o.groups[o.cur]); soSave(o); }
+  function soSync(o){ if (SO_TAB.stale || VISITOR()) return; if (SO_TAB.cur != null && o.cur !== SO_TAB.cur){ soStale('La soirée a changé de groupe dans un autre onglet.'); return; } snap(o.groups[o.cur]); soSave(o); }
   function soGo(o, i){
     if (SO_TAB.stale){ toast('⚠ Recharge la page avant de changer de groupe (un autre onglet a changé la soirée).', [{ t: 'Recharger', go: true, f: function(){ location.reload(); } }], 0); return; }
     soSync(o); if (SO_TAB.stale) return; o.cur = i; SO_TAB.cur = i; soSave(o);
@@ -1101,7 +1106,8 @@
   };
   // supprimer un élément permanent le retire de toute la soirée
   var _pSave = plSave; var permBefore = null;
-  plSave = function(){ if (SO_TAB.stale){ toast('⚠ Non enregistré : un autre onglet a changé de groupe. Recharge la page.', [{ t: 'Recharger', go: true, f: function(){ location.reload(); } }], 0); return; } var so = soLoad();
+  plSave = function(){ if (VISITOR() && !window.RO_MODE){ _pSave(); return; }   // plan simple : enregistré à part, sans toucher la soirée
+    if (SO_TAB.stale){ toast('⚠ Non enregistré : un autre onglet a changé de groupe. Recharge la page.', [{ t: 'Recharger', go: true, f: function(){ location.reload(); } }], 0); return; } var so = soLoad();
     if (so && permBefore){ var now = PL.items.filter(function(x){ return x.perm; }).map(function(x){ return x.uid; });
       var gone = permBefore.filter(function(u){ return now.indexOf(u) < 0 && !PL.items.some(function(x){ return x.uid === u; }); });
       if (gone.length){ so.groups.forEach(function(g, i){ if (i !== so.cur && g.impl && g.impl.items) g.impl.items = g.impl.items.filter(function(x){ return gone.indexOf(x.uid) < 0; }); }); soSave(so); } }
@@ -3371,7 +3377,7 @@
       if (kinds.Modifié && kinds.Modifié.length > 8){ kinds['Mise à jour'] = kinds.Modifié; delete kinds.Modifié; }
       if (add.length) lst('Ajouté', add); if (del.length) lst('Supprimé', del); Object.keys(kinds).forEach(function(k){ lst(k, kinds[k]); });
       return parts.join(' · ') || 'Modification'; }
-    function oopsPanel(){ if (window.UI_TAB){ UI_TAB('oops'); return; }   // interface à panneaux : onglet « Oops » à droite
+    function oopsPanel(){ if (VISITOR()) return; if (window.UI_TAB){ UI_TAB('oops'); return; }   // interface à panneaux : onglet « Oops » à droite
       var old = $('.oops-pan'); if (old){ old.remove(); window.OOPS_REFRESH = null; return; }
       var p = el('div', { 'class': 'oops-pan', style: 'position:fixed;right:12px;bottom:12px;z-index:9000;width:min(380px,92vw);max-height:60vh;overflow:auto;background:var(--paper,#F5EFE2);color:var(--ink,#1C1408);border:1.5px solid #1C1A2B;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:13px/1.35 system-ui,sans-serif' }, document.body);
       window.OOPS_REFRESH = function(){ oopsDraw(p, oopsPanel); }; OOPS_REFRESH(); }
@@ -3395,7 +3401,7 @@
           r.onclick = function(){ var n = st.undo || st.redo; for (var k = 0; k < n; k++){ if (st.undo) uhGo(UH.u, UH.r, '', true); else uhGo(UH.r, UH.u, '', true); }
             toast(st.undo ? '↶ Retour avant : ' + esc(st.d) : '↷ Rétabli : ' + esc(st.d), [], 2200); }; }); }
     var UB = null, rs = $('#plReset');
-    if (rs){ UB = {}; [['u', '↶', 'Annuler (Ctrl+Z)', undo], ['r', '↷', 'Rétablir (Ctrl+Y)', redo], ['c', '⧉', 'Copier la sélection (Ctrl+C)', function(){ copy(false); }], ['v', '📋', 'Coller (Ctrl+V)', paste], ['o', '🕘 Oops', 'Historique des modifications du plan (comme Oops sur grandMA)', oopsPanel]].forEach(function(b){
+    if (rs){ UB = {}; [['u', '↶', 'Annuler (Ctrl+Z)', undo], ['r', '↷', 'Rétablir (Ctrl+Y)', redo], ['c', '⧉', 'Copier la sélection (Ctrl+C)', function(){ copy(false); }], ['v', '📋', 'Coller (Ctrl+V)', paste], ['o', '🕘 Oops', 'Historique des modifications du plan (comme Oops sur grandMA)', oopsPanel]].filter(function(b){ return b[0] !== 'o' || !VISITOR(); }).forEach(function(b){
         var x = document.createElement('button'); x.type = 'button'; x.textContent = b[1]; x.title = b[2]; x.onclick = b[3]; rs.parentNode.insertBefore(x, rs); UB[b[0]] = x; }); uhBtns(); }
   }
   /* ════════ 22. DISPOSITION PLATEAU PARTAGÉE ENTRE PAGES LUMIÈRE ET SON (même salle, même groupe) ════════ */

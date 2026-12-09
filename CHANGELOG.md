@@ -4,6 +4,10 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 
 ## 2026-12-09
 
+### Implantation : palette dans le panneau, plan simple à part
+- Écran large : la palette « Ajouter » (projecteurs du stock, source du groupe, musicien, prato…) est rangée dans un onglet « Ajouter » du panneau de droite, à côté de l'Inspecteur. Il s'ouvre en mode modification ; sélectionner un élément repasse sur l'Inspecteur.
+- Plan simple (sans accès régie) : une implantation dessinée est gardée à part sur l'appareil et ne touche plus jamais la soirée ni le plan de la régie. Pas d'Oops en plan simple.
+
 ### Implantation sol : palette sans défilement
 - La palette « Ajouter » (projecteurs du stock, source du groupe, musicien, prato, aimant, lier / délier) passe sur plusieurs lignes au lieu de défiler de côté : tout est visible d'un coup.
 
