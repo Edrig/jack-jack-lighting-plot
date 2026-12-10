@@ -21,7 +21,18 @@ Setlist ▸ **🎵 Audio / Ableton / Chataigne ▸ Pont régie** :
 
 ## grandMA3
 
-**Télécommande OSC** : Menu ▸ In & Out ▸ OSC : une ligne avec l'adresse IP de l'ordinateur du pont, port 8000, *Send* activé. Puis dans une cue ou une macro : `SendOSC 1 "/setlist/next"` (1 = numéro de la ligne OSC). Pour un numéro : `SendOSC 1 "/setlist/go,i,5"`.
+**Télécommande OSC** : Menu ▸ In & Out ▸ OSC : une ligne avec l'adresse IP de l'ordinateur du pont, port 8000, *Send* activé. Puis dans une cue ou une macro (1 = numéro de la ligne OSC). Toujours mettre le type et la valeur dans les guillemets (`,i,1`), sinon grandMA3 affiche une erreur et n'envoie rien :
+
+| Commande | grandMA3 |
+|---|---|
+| suivant / précédent | `SendOSC 1 "/setlist/next,i,1"` · `SendOSC 1 "/setlist/prev,i,1"` |
+| top / lancer / reprendre | `SendOSC 1 "/setlist/start,i,1"` |
+| pause (chrono et NDI figés) | `SendOSC 1 "/setlist/stop,i,1"` |
+| lecture / pause (bascule) | `SendOSC 1 "/setlist/play,i,1"` |
+| morceau 5 | `SendOSC 1 "/setlist/go,i,5"` |
+| artiste 2 | `SendOSC 1 "/setlist/artist,i,2"` |
+
+Une valeur 0 (relâché d'un bouton) est ignorée pour suivant, précédent, start, stop, play.
 
 **Afficher le NDI sur la console (compact XT…)** : la console et l'ordinateur du pont sur le même réseau. Pool Videos ▸ éditer un objet vide ▸ *Source* ▸ **NDI** ▸ *Select Source* ▸ « … (Setlist Toï Toï) ». La vidéo s'utilise ensuite comme image d'une *Appearance*, par exemple sur un élément de Layout agrandi dans une vue. Si la liste NDI est vide : vérifier le réseau, et que les logiciels tiers / NDI sont activés dans la console.
 

@@ -357,14 +357,15 @@
   function rmPanel(b){ el('h3', { style: 'margin-top:14px;font-size:15px' }, b, '🎛 Pont régie : télécommande OSC / MIDI et écran NDI');
     el('p', null, b, 'Une console ou un logiciel pilote la setlist : morceau / perf suivant, précédent, aller au n°, top départ (ou lancer la perf), pause, artiste n. Le mode concert s\'ouvre tout seul.');
     var t = el('pre', { 'class': 'slp-log', style: 'white-space:pre-wrap' }, b);
-    t.textContent = 'OSC (passerelle)           MIDI (tous canaux)        grandMA3\n'
-      + '/setlist/next              note 1                    SendOSC … "/setlist/next"   ou  SendMIDI "Note" 1\n'
-      + '/setlist/prev              note 2                    SendMIDI "Note" 2\n'
-      + '/setlist/start             note 3                    top départ / ▶ lancer la perf\n'
-      + '/setlist/stop              note 4                    pause (chrono figé, bande son en pause)\n'
-      + '/setlist/play              note 5                    lecture / pause (bascule)\n'
-      + '/setlist/go 5              Program Change 5          SendMIDI "Program" 5  → morceau 5\n'
-      + '/setlist/artist 2          CC 1 valeur 2             drag show : artiste 2';
+    t.textContent = 'Commande                   MIDI (tous canaux)    grandMA3 (ligne OSC n° 1)\n'
+      + 'suivant                    note 1                SendOSC 1 "/setlist/next,i,1"\n'
+      + 'précédent                  note 2                SendOSC 1 "/setlist/prev,i,1"\n'
+      + 'top / lancer / reprendre   note 3                SendOSC 1 "/setlist/start,i,1"\n'
+      + 'pause (chrono figé)        note 4                SendOSC 1 "/setlist/stop,i,1"\n'
+      + 'lecture / pause (bascule)  note 5                SendOSC 1 "/setlist/play,i,1"\n'
+      + 'aller au morceau 5         Program Change 5      SendOSC 1 "/setlist/go,i,5"\n'
+      + 'artiste 2                  CC 1 valeur 2         SendOSC 1 "/setlist/artist,i,2"\n'
+      + '(grandMA3 : le type et la valeur dans les guillemets, « ,i,1 », sinon erreur et rien n\'est envoyé ; 1 = n° de la ligne OSC)';
     el('p', null, b, 'OSC et NDI : lance le programme « Pont régie » (Mac / Windows) sur cet ordinateur, puis « Connecter le pont ». Côté grandMA3 : une ligne OSC vers l\'adresse IP de cet ordinateur, port 8000, Send activé, puis SendOSC dans les cues ou les macros. MIDI : SendMIDI depuis la console (onPC : port MIDI virtuel loopMIDI / IAC ; console : câble MIDI vers une interface USB), sans le pont.');
     var zl = el('a', { href: 'https://github.com/Edrig/jack-jack-lighting-plot/releases/tag/pont-regie', target: '_blank', rel: 'noopener', style: 'display:inline-block;margin:0 0 8px' }, b); zl.textContent = '⬇ Télécharger le Pont régie (Mac / Windows)';
     var r1 = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), ob = el('button', { type: 'button' }, r1), ms = el('select', null, r1), ma = el('button', { type: 'button' }, r1, 'Activer le MIDI');

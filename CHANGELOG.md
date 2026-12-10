@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-10
+- Aide de la télécommande (setlist et notice du pont) : commandes grandMA3 écrites avec le type et la valeur, `SendOSC 1 "/setlist/prev,i,1"`, la seule forme que grandMA3 accepte.
 - Télécommande setlist (OSC grandMA3 / MIDI) : « artiste n » change d'artiste dans tous les modes (avant : drag show seulement), avec message à l'écran.
 - Télécommande : /setlist/stop (ou /pause) met vraiment en pause : chrono du morceau figé, bande son en pause, écran concert et NDI figés ; /setlist/start reprend. Nouveau /setlist/play (note MIDI 5) = bascule lecture / pause. La pause passe aussi aux autres appareils synchronisés.
 - Pont régie 1.7 : accepte /setlist/play et /setlist/pause, et garde la pause en suivant la synchro quand la page est fermée.
