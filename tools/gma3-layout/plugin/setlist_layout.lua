@@ -6,7 +6,7 @@ local OSC    = 1      -- n° de la ligne OSC (Menu ▸ In & Out ▸ OSC : IP de 
 local MACRO  = 1001   -- premier n° de macro utilisé (jusqu'à MACRO + 179)
 local LAYOUT = 101    -- n° du layout
 local APPEAR = 1001   -- premier n° d'apparence
-local IMAGES = 0      -- premier n° du pool Images où sont importées les icônes (dossier images-ordre), 0 = sans image
+local IMAGES = 0      -- premier n° du pool Images où sont importées les icônes (dossier images-ordre, 34 images), 0 = sans image
 local U      = 100    -- taille d'une touche dans le layout
 local ROWS = {
   { name = "Artiste 1", songs = { "Morceau 1", "Morceau 2", "Morceau 3", "Morceau 4", "Morceau 5", "Morceau 6", "Morceau 7", "Morceau 8", "Morceau 9", "Morceau 10", "Morceau 11", "Morceau 12" } },
@@ -75,7 +75,7 @@ local function Main()
   for k, r in ipairs(ROWS) do
     local base = MACRO + 20 * k
     macro(base, r.name, {osc('artist', k)}, PURPLE, k <= 8 and 6 + k or nil, 0, Y + (k - 1) * g)
-    appearance(APPEAR + 20 * k + 19, r.name .. ' (en cours)', ACTIVE, k <= 8 and 6 + k or nil)   -- couleur « artiste en cours », posée par le Pont régie
+    appearance(APPEAR + 20 * k + 19, r.name .. ' (en cours)', ACTIVE, k <= 8 and 26 + k or nil)   -- couleur « artiste en cours », posée par le Pont régie
     for j, s in ipairs(r.songs) do
       macro(base + j, s, {osc('artist', k), osc('go', j)}, TEAL, j <= 12 and 14 + j or nil, j * g, Y + (k - 1) * g)
     end
