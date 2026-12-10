@@ -3,6 +3,8 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-10
+- Concert : sécurité de changement de groupe. Si un morceau tourne (pas en pause ni arrêté), « artiste n » à la télécommande doit être envoyé deux fois en 4 s (le « morceau » qui suit est ignoré au 1er appui) ; la liste ☰ demande confirmation. En pause ou arrêté : changement direct.
+- grandMA3 : la touche de l'artiste en cours passe en vert dans le layout (Pont régie 1.8 : retour `/cmd` vers la console, réglages dans setlist ▸ Pont régie ▸ grandMA3). Le plugin crée l'apparence « en cours » de chaque artiste et suit les numéros réglés dans la setlist.
 - grandMA3 : plugin « Setlist layout » (setlist ▸ Pont régie ▸ « ⬇ Plugin grandMA3 : layout setlist ») qui crée les macros SendOSC aux noms de la soirée (artistes, morceaux), leurs apparences et le layout avec la place de l'écran NDI. Version générique et icônes numérotées pour le pool Images dans `tools/gma3-layout`.
 - grandMA3 : icônes « fonds » pour artistes et morceaux (n° en coin, le nom de la macro s'affiche par-dessus) ; setlist ▸ Pont régie ▸ « ⬇ Noms des macros grandMA3 » donne le nom et la ligne SendOSC de chaque macro d'après la soirée.
 - grandMA3 : icônes de télécommande (précédent, suivant, top, pause, lecture / pause, écran NDI, artistes 1–8, morceaux 1–12), en tuiles et en glyphes, avec un exemple de layout et la ligne de macro de chacune (`tools/gma3-layout`). Lien dans le panneau Pont régie de la setlist.

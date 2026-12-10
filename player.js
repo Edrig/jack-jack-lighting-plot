@@ -312,6 +312,11 @@
     if (window.SC_REMOTE){ window.SC_REMOTE(c, n, src); return; } var d = document.getElementById('d-play'); if (!d) return; d.click();   // concert fermé : on l'ouvre
     var k = 0; (function w(){ if (window.SC_REMOTE){ window.SC_REMOTE(c, n, src); return; } if (k++ < 20) setTimeout(w, 100); })(); }
   function oscOn(){ return lsx('slp-osc') === '1'; }
+  // réglages grandMA3 (plugin + retour « artiste en cours ») : ligne OSC, IP / port / préfixe de la console, 1re macro, 1re apparence
+  function gmaCfg(){ var c = {}; try { c = JSON.parse(lsx('slp-gma') || '{}') || {}; } catch(e){} return { on: !!c.on, host: String(c.host || ''), port: +c.port || 8000, pre: String(c.pre || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20), osc: +c.osc || 1, mac: +c.mac || 1001, app: +c.app || 1001 }; }
+  var GMS = '';
+  setInterval(function(){ var c = gmaCfg(); if (!c.on || !c.host || !RM.ws || RM.ws.readyState !== 1 || !window.SC_NDI_STATE || !window.SC_BUNDLE) return; var st, B; try { st = SC_NDI_STATE(); B = SC_BUNDLE(); } catch(e){ return; } if (!st || !B) return;
+    var m = JSON.stringify({ k: 'gma', on: 1, host: c.host, port: c.port, pre: c.pre, mac: c.mac, app: c.app, n: Math.min(20, B.groups.length), cur: +st.gi || 0 }); if (m === GMS) return; GMS = m; try { RM.ws.send(m); } catch(e){} }, 1000);
   /* NDI : la page dessine l'écran du concert (window.SC_NDI, dans setlist.html) et envoie les images au Pont régie, qui publie la source NDI */
   function ndiOn(){ return lsx('slp-ndi') === '1'; }
   function ndiName(){ return lsx('slp-ndi-name') || ('Setlist ' + (/^ttz/.test((window.SLX && SLX.K) || '') ? 'Toï Toï' : 'Jack Jack')); }
@@ -377,9 +382,15 @@
       B.groups.forEach(function(g, i){ if (!g.rows || !g.rows.length) return; L.push('', 'MORCEAUX DE ' + String(g.name || ('Artiste ' + (i + 1))).toUpperCase() + ' (les touches Morceau jouent dans l\'artiste en cours)');
         g.rows.forEach(function(r, j){ L.push(pad('morceau-' + (j < 9 ? '0' : '') + (j + 1), 16) + pad(r.t || ('Morceau ' + (j + 1)), 34) + 'SendOSC 1 "/setlist/go,i,' + (j + 1) + '"'); }); });
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' })); a.download = 'macros-grandma3-setlist.txt'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
+    var gd = el('details', { style: 'margin:0 0 8px' }, b); el('summary', null, gd, 'grandMA3 : numéros et retour « artiste en cours »');
+    el('p', null, gd, 'Le plugin crée les macros et apparences à partir de ces numéros. Retour : le pont colore la touche de l\'artiste en cours sur la console (ligne OSC de la console avec « Receive Command » activé). Pont régie 1.8 ou plus.');
+    var gf = el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center' }, gd), GC = gmaCfg();
+    function gin(lab, k, w, typ){ var l = el('label', null, gf, lab + ' '), i = el('input', { type: typ || 'number', style: 'width:' + w + 'px' }, l); i.value = GC[k]; i.onchange = function(){ var c = gmaCfg(); c[k] = typ === 'text' ? i.value.trim() : +i.value; lsx('slp-gma', JSON.stringify(c)); GMS = ''; }; return i; }
+    var gl0 = el('label', null, gf), gon = el('input', { type: 'checkbox' }, gl0); gl0.appendChild(document.createTextNode(' Retour vers la console')); gon.checked = GC.on; gon.onchange = function(){ var c = gmaCfg(); c.on = gon.checked; lsx('slp-gma', JSON.stringify(c)); GMS = ''; };
+    gin('IP console', 'host', 120, 'text'); gin('port', 'port', 70); gin('préfixe', 'pre', 70, 'text'); gin('ligne OSC', 'osc', 50); gin('1re macro', 'mac', 70); gin('1re apparence', 'app', 70);
     var pb = el('button', { type: 'button', style: 'margin:0 12px 8px 0' }, b, '⬇ Plugin grandMA3 : layout setlist'); pb.title = 'Plugin qui crée dans grandMA3 les macros (SendOSC), leurs apparences et un layout avec l\'écran NDI, aux noms des artistes et des morceaux de la soirée';
     pb.onclick = function(){ var B = null; try { B = window.SC_BUNDLE ? SC_BUNDLE() : null; } catch(e){} if (!B || !B.groups || !B.groups.length){ alert('Ouvre d\'abord la soirée dans la setlist.'); return; } if (!window.GMA3_PLUGIN) return;
-      var a = document.createElement('a'); a.href = URL.createObjectURL(GMA3_PLUGIN(B, {}).zip()); a.download = 'grandma3-setlist-layout.zip'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
+      var a = document.createElement('a'); var gc = gmaCfg(); a.href = URL.createObjectURL(GMA3_PLUGIN(B, { osc: gc.osc, macro: gc.mac, appear: gc.app }).zip()); a.download = 'grandma3-setlist-layout.zip'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
     var zl = el('a', { href: 'https://github.com/Edrig/jack-jack-lighting-plot/releases/tag/pont-regie', target: '_blank', rel: 'noopener', style: 'display:inline-block;margin:0 0 8px' }, b); zl.textContent = '⬇ Télécharger le Pont régie (Mac / Windows)';
     var r1 = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, b), ob = el('button', { type: 'button' }, r1), ms = el('select', null, r1), ma = el('button', { type: 'button' }, r1, 'Activer le MIDI');
     var nr = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px' }, b), nl = el('label', { style: 'display:flex;gap:6px;align-items:center;font:13px var(--fn)' }, nr), nc = el('input', { type: 'checkbox' }, nl); nl.appendChild(document.createTextNode('Écran du concert en NDI')); nc.checked = ndiOn();

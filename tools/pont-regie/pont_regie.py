@@ -12,7 +12,7 @@ puis python pont_regie.py  (options : --port 9000, --nogui).
 
 NDI® est une marque déposée de Vizrt NDI AB — https://ndi.video/
 """
-import asyncio, io, json, math, os, struct, sys, threading, time
+import asyncio, io, json, math, os, re, socket, struct, sys, threading, time
 
 try:
     import websockets
@@ -32,7 +32,7 @@ except ImportError as e:   # lancé avec Python sans les modules : dire quoi ins
 except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.7'
+VERSION = '1.8'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
 CMDS = {'next', 'prev', 'go', 'start', 'stop', 'pause', 'play', 'artist'}
@@ -143,6 +143,56 @@ def osc_command(addr, args):
         except (IndexError, ValueError, TypeError):
             return None
     return m
+
+
+# ── retour vers grandMA3 : la touche de l'artiste en cours prend sa couleur « actif » ──
+class GmaFeedback:
+    """La page dit quel groupe est en cours ; le pont envoie à la console « /cmd » (OSC, Receive Command activé sur la ligne OSC)
+    les commandes Assign Appearance qui colorent la touche de l'artiste en cours. Le pont fabrique lui-même les commandes à partir de nombres."""
+    def __init__(self):
+        self.cfg = None
+        self.sent = None
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    @staticmethod
+    def clean(m):
+        try:
+            host = str(m.get('host') or '').strip()
+            if not re.fullmatch(r'\d{1,3}(\.\d{1,3}){3}', host) or any(int(x) > 255 for x in host.split('.')):
+                return None
+            port, mac, app, n, cur = (int(m.get(k)) for k in ('port', 'mac', 'app', 'n', 'cur'))
+            pre = str(m.get('pre') or '')
+            if not (1 <= port <= 65535 and 1 <= mac <= 9000 and 1 <= app <= 9000 and 0 <= n <= 20 and -1 <= cur < max(n, 1) and re.fullmatch(r'[A-Za-z0-9_-]{0,20}', pre)):
+                return None
+            return (host, port, pre, mac, app, n, cur)
+        except (TypeError, ValueError, AttributeError):
+            return None
+
+    def update(self, m):
+        c = self.clean(m) if m.get('on') else None
+        if c is None or c == self.sent:
+            if c is None:
+                self.sent = None
+            return
+        host, port, pre, mac, app, n, cur = c
+        addr = ('/' + pre if pre else '') + '/cmd'
+        try:
+            for k in range(1, n + 1):
+                a = app + 20 * k + (19 if k - 1 == cur else 0)   # apparence normale, ou « actif » (numéro + 19), créées par le plugin
+                self.sock.sendto(osc_msg(addr, 'Assign Appearance %d At Macro %d' % (a, mac + 20 * k)), (host, port))
+            self.sent = c
+            ST.set(last='grandMA3 : artiste en cours = %s' % (cur + 1 if cur >= 0 else 'aucun'))
+        except OSError as e:
+            ST.set(last='grandMA3 : envoi impossible vers %s:%d (%s)' % (host, port, e.strerror or e))
+
+
+def osc_msg(addr, s):
+    def pad(b):
+        return b + b'\0' * (4 - len(b) % 4)
+    return pad(addr.encode()) + pad(b',s') + pad(s.encode('utf-8'))
+
+
+GMA = GmaFeedback()
 
 
 # ── NDI ──────────────────────────────────────────────────────────────────────
@@ -669,6 +719,9 @@ class Bridge:
                     continue
                 if isinstance(m, dict) and m.get('k') == 'scene':
                     SCENE.set(m.get('s'), m.get('w'), m.get('h'), m.get('bg'))
+                    continue
+                if isinstance(m, dict) and m.get('k') == 'gma':
+                    GMA.update(m)
                     continue
                 if isinstance(m, dict) and m.get('k') == 'ndi':
                     NDI.config(m.get('on'), m.get('name'))

@@ -9,7 +9,7 @@
 
   function lua(B, o){
     o = o || {}; var osc = num(o.osc, 1, 1, 99), mac = num(o.macro, 1001, 1, 9000), lay = num(o.layout, 101, 1, 9999), app = num(o.appear, 1001, 1, 9000), img = num(o.images, 0, 0, 9000);
-    var G = (B && B.groups && B.groups.length ? B.groups : []).slice(0, 20).map(function(g, i){ return { n: g.name || ('Artiste ' + (i + 1)), s: (g.rows || []).slice(0, 19).map(function(r, j){ return r.t || ('Morceau ' + (j + 1)); }) }; });
+    var G = (B && B.groups && B.groups.length ? B.groups : []).slice(0, 20).map(function(g, i){ return { n: g.name || ('Artiste ' + (i + 1)), s: (g.rows || []).slice(0, 18).map(function(r, j){ return r.t || ('Morceau ' + (j + 1)); }) }; });
     var rows = G.map(function(g){ return '  { name = ' + lstr(g.n) + ', songs = { ' + g.s.map(lstr).join(', ') + ' } },'; }).join('\n');
     return [
 '-- Setlist layout (plan feu Jack Jack / Toï Toï) : télécommande de la setlist depuis grandMA3, par le Pont régie (OSC).',
@@ -55,7 +55,7 @@ rows,
 '    setp(l, {\'Command\'}, c)',
 '    if i < #lines then setp(l, {\'Wait\'}, \'1\') end   -- 1 s après le changement d\'artiste, le temps que la page change de groupe',
 '  end',
-'  local a = APPEAR + made; made = made + 1',
+'  local a = APPEAR + (n - MACRO); made = made + 1   -- apparence n° = macro n° décalé (le Pont régie s\'en sert pour la touche active)',
 '  if appearance(a, name, rgb, im) then cmd(\'Assign Appearance \' .. a .. \' At Macro \' .. n) end',
 '  cmd(\'Assign Macro \' .. n .. \' At Layout \' .. LAYOUT)',
 '  local L = try(function() return DataPool().Layouts[LAYOUT] end)',
@@ -63,7 +63,7 @@ rows,
 '  if e then el = el + 1; setp(e, {\'PosX\', \'X\'}, x); setp(e, {\'PosY\', \'Y\'}, -y); setp(e, {\'PositionW\', \'Width\', \'W\'}, w or U); setp(e, {\'PositionH\', \'Height\', \'H\'}, h or U) end',
 'end',
 '',
-'local BLUE, GREEN, ORANGE, YELLOW, GREY, PURPLE, TEAL = {74,107,138}, {47,168,79}, {224,138,30}, {201,151,15}, {42,42,42}, {123,75,181}, {0,137,123}',
+'local BLUE, GREEN, ORANGE, YELLOW, GREY, PURPLE, TEAL, ACTIVE = {74,107,138}, {47,168,79}, {224,138,30}, {201,151,15}, {42,42,42}, {123,75,181}, {0,137,123}, {40,200,90}',
 '',
 'local function Main()',
 '  cmd(\'Delete Layout \' .. LAYOUT .. \' /NoConfirmation\'); cmd(\'Store Layout \' .. LAYOUT)',
@@ -82,11 +82,12 @@ rows,
 '  for k, r in ipairs(ROWS) do',
 '    local base = MACRO + 20 * k',
 '    macro(base, r.name, {osc(\'artist\', k)}, PURPLE, k <= 8 and 6 + k or nil, 0, Y + (k - 1) * g)',
+'    appearance(APPEAR + 20 * k + 19, r.name .. \' (en cours)\', ACTIVE, k <= 8 and 6 + k or nil)   -- couleur « artiste en cours », posée par le Pont régie',
 '    for j, s in ipairs(r.songs) do',
 '      macro(base + j, s, {osc(\'artist\', k), osc(\'go\', j)}, TEAL, j <= 12 and 14 + j or nil, j * g, Y + (k - 1) * g)',
 '    end',
 '  end',
-'  P(\'Setlist layout : %d macros (%d à %d), layout %d (%d éléments), apparences %d à %d.\', made, MACRO, MACRO + 20 * #ROWS + 19, LAYOUT, el, APPEAR, APPEAR + made - 1)',
+'  P(\'Setlist layout : %d macros (%d à %d), layout %d (%d éléments), apparences %d à %d.\', made, MACRO, MACRO + 20 * #ROWS + 19, LAYOUT, el, APPEAR, APPEAR + 20 * #ROWS + 19)',
 '  if el < made then P(\'Positions non réglées : placer les éléments à la main dans le layout %d.\', LAYOUT) end',
 'end',
 '',
@@ -115,6 +116,7 @@ rows,
     + '3. Il crée les macros (SendOSC vers le Pont régie), leurs apparences et le layout « Setlist ». Relancer = remplacer.\r\n'
     + '4. Écran NDI : pool Videos ▸ objet vide ▸ Source NDI ▸ « Setlist … » ; mettre cette vidéo dans l\'apparence de la macro « Écran NDI ».\r\n'
     + '5. Icônes (facultatif) : importer le dossier images-ordre de tools/gma3-layout dans le pool Images à la suite, puis régler IMAGES en tête de setlist_layout.lua et relancer.\r\n\r\n'
-    + 'Touches : artiste = met son 1er morceau en attente ; morceau = choisit l\'artiste puis lance ce morceau (1 s plus tard).\r\nNumeros, ligne OSC et taille : en tête de setlist_layout.lua.\r\nNon testé sur console : essayer d\'abord sur grandMA3 onPC.\r\n';
+    + '6. Artiste en cours en couleur : sur la console, ligne OSC avec Receive Command ; dans la setlist (panneau Pont régie ▸ grandMA3) cocher « Retour vers la console » avec l\'IP de la console. Pont régie 1.8 ou plus.\r\n\r\n'
+    + 'Touches : artiste = met son 1er morceau en attente ; morceau = choisit l\'artiste puis lance ce morceau (1 s plus tard).\r\nSécurité : si un morceau d\'un autre groupe tourne (pas en pause), il faut appuyer deux fois sur l\'artiste (dans les 4 s).\r\nNumeros, ligne OSC et taille : en tête de setlist_layout.lua.\r\nNon testé sur console : essayer d\'abord sur grandMA3 onPC.\r\n';
   window.GMA3_PLUGIN = function(B, o){ var L = lua(B, o), X = xml(); return { lua: L, xml: X, zip: function(){ return zip([['setlist_layout.xml', X], ['setlist_layout.lua', L], ['LISEZ-MOI.txt', LISEZ]]); } }; };
 })();

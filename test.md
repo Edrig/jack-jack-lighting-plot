@@ -415,7 +415,10 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 
 - Plugin grandMA3 : zip téléchargé depuis la setlist (3 fichiers, zip valide) ; Lua exécuté dans un faux grandMA3 (lupa) : macros, lignes SendOSC, attente 1 s, éléments du layout.
 
+- Sécurité de changement de groupe et retour grandMA3 (vrai pont, récepteur UDP) : 1er appui bloqué en cours de morceau, 2e appui passe, passage direct en pause, « artiste + morceau » bloqué au 1er appui ; commandes Assign Appearance reçues pour l'artiste en cours.
+
 ### Reste à tester à la main
+- Retour grandMA3 sur console : ligne OSC Receive Command, touche artiste verte au changement de groupe.
 - Plugin « Setlist layout » sur grandMA3 onPC / console : création des macros, apparences, positions du layout, images.
 - grandMA3 réelle : /setlist/play, /setlist/artist n vers le Pont régie 1.7 ; écran NDI figé pendant la pause.
 

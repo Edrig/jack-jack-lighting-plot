@@ -48,7 +48,7 @@ local function macro(n, name, lines, rgb, im, x, y, w, h)
     setp(l, {'Command'}, c)
     if i < #lines then setp(l, {'Wait'}, '1') end   -- 1 s après le changement d'artiste, le temps que la page change de groupe
   end
-  local a = APPEAR + made; made = made + 1
+  local a = APPEAR + (n - MACRO); made = made + 1   -- apparence n° = macro n° décalé (le Pont régie s'en sert pour la touche active)
   if appearance(a, name, rgb, im) then cmd('Assign Appearance ' .. a .. ' At Macro ' .. n) end
   cmd('Assign Macro ' .. n .. ' At Layout ' .. LAYOUT)
   local L = try(function() return DataPool().Layouts[LAYOUT] end)
@@ -56,7 +56,7 @@ local function macro(n, name, lines, rgb, im, x, y, w, h)
   if e then el = el + 1; setp(e, {'PosX', 'X'}, x); setp(e, {'PosY', 'Y'}, -y); setp(e, {'PositionW', 'Width', 'W'}, w or U); setp(e, {'PositionH', 'Height', 'H'}, h or U) end
 end
 
-local BLUE, GREEN, ORANGE, YELLOW, GREY, PURPLE, TEAL = {74,107,138}, {47,168,79}, {224,138,30}, {201,151,15}, {42,42,42}, {123,75,181}, {0,137,123}
+local BLUE, GREEN, ORANGE, YELLOW, GREY, PURPLE, TEAL, ACTIVE = {74,107,138}, {47,168,79}, {224,138,30}, {201,151,15}, {42,42,42}, {123,75,181}, {0,137,123}, {40,200,90}
 
 local function Main()
   cmd('Delete Layout ' .. LAYOUT .. ' /NoConfirmation'); cmd('Store Layout ' .. LAYOUT)
@@ -75,11 +75,12 @@ local function Main()
   for k, r in ipairs(ROWS) do
     local base = MACRO + 20 * k
     macro(base, r.name, {osc('artist', k)}, PURPLE, k <= 8 and 6 + k or nil, 0, Y + (k - 1) * g)
+    appearance(APPEAR + 20 * k + 19, r.name .. ' (en cours)', ACTIVE, k <= 8 and 6 + k or nil)   -- couleur « artiste en cours », posée par le Pont régie
     for j, s in ipairs(r.songs) do
       macro(base + j, s, {osc('artist', k), osc('go', j)}, TEAL, j <= 12 and 14 + j or nil, j * g, Y + (k - 1) * g)
     end
   end
-  P('Setlist layout : %d macros (%d à %d), layout %d (%d éléments), apparences %d à %d.', made, MACRO, MACRO + 20 * #ROWS + 19, LAYOUT, el, APPEAR, APPEAR + made - 1)
+  P('Setlist layout : %d macros (%d à %d), layout %d (%d éléments), apparences %d à %d.', made, MACRO, MACRO + 20 * #ROWS + 19, LAYOUT, el, APPEAR, APPEAR + 20 * #ROWS + 19)
   if el < made then P('Positions non réglées : placer les éléments à la main dans le layout %d.', LAYOUT) end
 end
 
