@@ -1,6 +1,6 @@
 /* Service worker : plans consultables hors ligne (Jack Jack + Toï Toï) */
-var V = 'plans-v229';
-var CORE = ['./', 'index.html', 'tour.js', 'extras.js', 'ui.js', 'vues.js', 'ui.css', 'player.js', 'ecoute.js', 'route.html', 'son.js', 'ocr.js', 'fiche.js', 'qr.js', 'consignes.js', 'demo.js', 'regie.js', 'config.js', 'regie.json', 'favicon.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+var V = 'plans-v230';
+var CORE = ['./', 'index.html', 'tour.js', 'extras.js', 'ui.js', 'vues.js', 'ui.css', 'player.js', 'gma3plug.js', 'ecoute.js', 'route.html', 'son.js', 'ocr.js', 'fiche.js', 'qr.js', 'consignes.js', 'demo.js', 'regie.js', 'config.js', 'regie.json', 'favicon.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
             'toitoi/', 'toitoi/index.html', 'toitoi/son.html', 'toitoi/groupe.html', 'setlist.html','groupe.html', 'toitoi/manifest.webmanifest'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(V).then(function(c){ return Promise.all(CORE.map(function(u){ return c.add(u).catch(function(){}); })).then(function(){

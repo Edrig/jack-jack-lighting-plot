@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GMA3 DataVersion="2.0.0.0">
+  <Plugin Name="Setlist layout" Version="1.0.0.0">
+    <ComponentLua Name="SetlistLayout" FileName="setlist_layout.lua"/>
+  </Plugin>
+</GMA3>

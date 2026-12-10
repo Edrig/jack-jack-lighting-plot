@@ -7,6 +7,18 @@ Icônes pour piloter la setlist (mode concert) depuis un layout grandMA3, avec l
 - `glyphes/` : le même dessin, blanc sur fond transparent, sans texte (la couleur et le nom viennent alors de l'élément grandMA3).
 - `exemple-layout.png` : une disposition possible (écran NDI 16:9 à gauche, transport à droite, artistes et morceaux en bas).
 
+## Plugin qui crée tout (macros, apparences, layout)
+
+- **Pour la soirée** : setlist ▸ panneau Pont régie ▸ **⬇ Plugin grandMA3 : layout setlist**. Le zip contient `setlist_layout.xml` + `setlist_layout.lua` aux noms des artistes et des morceaux de la soirée.
+- **Version générique** (Artiste 1–8, Morceau 1–12) : dossier `plugin/`.
+
+1. Copier les deux fichiers sur une clé dans `gma3_library/datapools/plugins/`, pool *Plugins* ▸ *Import*, puis lancer le plugin.
+2. Il crée : macro « Écran NDI » (vide, grande, à habiller avec la vidéo NDI), Précédent, Suivant, Top / reprise, Pause, Lecture / pause, puis une rangée par artiste : la touche de l'artiste (met son 1er morceau en attente) et une touche par morceau (choisit l'artiste, attend 1 s, lance le morceau). Chaque macro a son apparence de couleur, et le layout « Setlist » les range.
+3. Réglages en tête du `.lua` : n° de ligne OSC, premier n° de macro (1001), de layout (101), d'apparence (1001). Relancer le plugin remplace ce qu'il a créé à ces numéros.
+4. Icônes : importer `images-ordre/` (26 images, dans l'ordre) à la suite dans le pool *Images*, mettre le n° de la première dans `IMAGES`, relancer.
+
+Non testé sur console : l'essayer d'abord sur grandMA3 onPC. S'il ne peut pas régler une position ou une image, il le dit dans la ligne de commande et le reste est créé quand même.
+
 ## Commandes (une macro par tuile)
 
 1 = numéro de la ligne OSC (Menu ▸ In & Out ▸ OSC : IP de l'ordinateur du pont, port 8000, *Send* activé). Garder `,i,…` dans les guillemets, sinon grandMA3 refuse et n'envoie rien.
