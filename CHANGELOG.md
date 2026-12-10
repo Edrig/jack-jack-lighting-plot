@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-10
+- grandMA3 : icônes « fonds » pour artistes et morceaux (n° en coin, le nom de la macro s'affiche par-dessus) ; setlist ▸ Pont régie ▸ « ⬇ Noms des macros grandMA3 » donne le nom et la ligne SendOSC de chaque macro d'après la soirée.
 - grandMA3 : icônes de télécommande (précédent, suivant, top, pause, lecture / pause, écran NDI, artistes 1–8, morceaux 1–12), en tuiles et en glyphes, avec un exemple de layout et la ligne de macro de chacune (`tools/gma3-layout`). Lien dans le panneau Pont régie de la setlist.
 - Mode concert : changer de groupe (liste ☰ ou télécommande « artiste n ») met son premier morceau en attente sans lancer le chrono ; top départ (▶ ou /setlist/start) le lance. Le drag show garde sa perf en attente comme avant.
 - Aide de la télécommande (setlist et notice du pont) : commandes grandMA3 écrites avec le type et la valeur, `SendOSC 1 "/setlist/prev,i,1"`, la seule forme que grandMA3 accepte.

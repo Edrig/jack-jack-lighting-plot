@@ -3,6 +3,7 @@
 Icônes pour piloter la setlist (mode concert) depuis un layout grandMA3, avec l'écran du concert en NDI dans le même layout. Il faut le **Pont régie 1.7** (ou plus) lancé sur l'ordinateur de la setlist, voir `tools/pont-regie/README.md`.
 
 - `icones/` : tuiles 256 × 256 de couleur avec le texte (à utiliser telles quelles).
+- `fonds/` : artistes et morceaux sans texte, n° en coin : le **nom de la macro** (nom de l'artiste, titre du morceau) s'affiche par-dessus. La setlist donne ces noms : panneau Pont régie ▸ **⬇ Noms des macros grandMA3** (fichier texte : icône, nom de macro, ligne SendOSC, pour chaque artiste et chaque morceau de la soirée). Les touches Morceau jouent dans l'artiste en cours : renommer ou faire une rangée par artiste.
 - `glyphes/` : le même dessin, blanc sur fond transparent, sans texte (la couleur et le nom viennent alors de l'élément grandMA3).
 - `exemple-layout.png` : une disposition possible (écran NDI 16:9 à gauche, transport à droite, artistes et morceaux en bas).
 
