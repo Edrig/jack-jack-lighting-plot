@@ -307,7 +307,7 @@
      Commandes : next, prev, go n, start, stop, artist n. Elles ouvrent le mode concert s'il est fermé. */
   var RM = { ws: null, retry: null, last: '', st: null, mi: null };
   function rmLog(t){ RM.last = new Date().toTimeString().slice(0, 8) + ' · ' + t; if (RM.st) RM.st(); }
-  var RMTXT = { next: 'suivant', prev: 'précédent', go: 'aller à', start: 'top / lancer', stop: 'pause', artist: 'artiste' };
+  var RMTXT = { next: 'suivant', prev: 'précédent', go: 'aller à', start: 'top / lancer / reprendre', stop: 'pause', pause: 'pause', play: 'lecture / pause', artist: 'artiste' };
   function rmDo(c, n, src){ if (!RMTXT[c]) return; rmLog(src + ' ' + RMTXT[c] + (n != null ? ' ' + n : ''));
     if (window.SC_REMOTE){ window.SC_REMOTE(c, n, src); return; } var d = document.getElementById('d-play'); if (!d) return; d.click();   // concert fermé : on l'ouvre
     var k = 0; (function w(){ if (window.SC_REMOTE){ window.SC_REMOTE(c, n, src); return; } if (k++ < 20) setTimeout(w, 100); })(); }
@@ -348,7 +348,7 @@
   // MIDI : Program Change n = morceau n ; notes 1 à 4 = suivant, précédent, top / lancer, pause ; CC 1 valeur n = artiste n (drag show). Tous canaux.
   function rmMidiMsg(ev){ var d = ev.data, s = d[0] & 0xF0;
     if (s === 0xC0) rmDo('go', Math.max(1, d[1]), 'MIDI');
-    else if (s === 0x90 && d[2] > 0){ var c = { 1: 'next', 2: 'prev', 3: 'start', 4: 'stop' }[d[1]]; if (c) rmDo(c, null, 'MIDI'); }
+    else if (s === 0x90 && d[2] > 0){ var c = { 1: 'next', 2: 'prev', 3: 'start', 4: 'stop', 5: 'play' }[d[1]]; if (c) rmDo(c, null, 'MIDI'); }
     else if (s === 0xB0 && d[1] === 1 && d[2] > 0) rmDo('artist', d[2], 'MIDI'); }
   function rmMidi(name){ if (RM.mi){ RM.mi.removeEventListener('midimessage', rmMidiMsg); RM.mi = null; } if (!name || !MIDI.acc) return false;
     var i = midiInputs().filter(function(x){ return x.name === name; })[0]; if (!i) return false; RM.mi = i; i.addEventListener('midimessage', rmMidiMsg); if (i.open) i.open().catch(function(){}); return true; }
@@ -361,7 +361,8 @@
       + '/setlist/next              note 1                    SendOSC … "/setlist/next"   ou  SendMIDI "Note" 1\n'
       + '/setlist/prev              note 2                    SendMIDI "Note" 2\n'
       + '/setlist/start             note 3                    top départ / ▶ lancer la perf\n'
-      + '/setlist/stop              note 4                    pause de la lecture\n'
+      + '/setlist/stop              note 4                    pause (chrono figé, bande son en pause)\n'
+      + '/setlist/play              note 5                    lecture / pause (bascule)\n'
       + '/setlist/go 5              Program Change 5          SendMIDI "Program" 5  → morceau 5\n'
       + '/setlist/artist 2          CC 1 valeur 2             drag show : artiste 2';
     el('p', null, b, 'OSC et NDI : lance le programme « Pont régie » (Mac / Windows) sur cet ordinateur, puis « Connecter le pont ». Côté grandMA3 : une ligne OSC vers l\'adresse IP de cet ordinateur, port 8000, Send activé, puis SendOSC dans les cues ou les macros. MIDI : SendMIDI depuis la console (onPC : port MIDI virtuel loopMIDI / IAC ; console : câble MIDI vers une interface USB), sans le pont.');
@@ -411,6 +412,7 @@
     function upd(){ pl.textContent = extOn() ? (livePlaying() ? '⏸' : '▶') : (a.paused ? '▶' : '⏸'); }
     C.upd = upd;
     C.stop = function(){ if (extOn()){ if (livePlaying()) pl.click(); return; } if (C.has && !a.paused){ a.pause(); ctx.send(); upd(); } };   // télécommande : pause
+    C.play = function(){ if (extOn()){ if (!livePlaying()) pl.click(); return; } if (C.has && a.paused){ var pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); ctx.send(); upd(); } };   // télécommande : reprise
     // Ableton prioritaire : s'il pilote (transport MIDI ou Link avec un pair), le ▶ / ⏸ le commande au lieu de jouer la piste locale
     // Live aux commandes dès qu'une télécommande est réglée (même avant le premier Play), ou s'il envoie sa synchro, ou via Link
     function extOn(){ return !!(C && ((C.lv && LV.ws && LV.ws.readyState === 1) || (lsx('slp-midi-out') && midiOut()) || (C.xseen && Date.now() - (C.xlast || 0) < 600000) || (C.lk && LK.m && LK.m.n > 0))); }
@@ -555,7 +557,7 @@
   function audioState(){ return C && C.a ? { has: !!C.has, t: C.a.currentTime || 0, play: !!(C.has && !C.a.paused), lv: !!(liveOn() && LV.ws && LV.ws.readyState === 1 && LV.m && LV.m.play) } : null; }
   function resume(t, play){ var n = 0; (function w(){ if (!C || n++ > 60) return; if (!C.has || !(C.a.readyState >= 1)){ setTimeout(w, 100); return; }
       try { C.a.currentTime = Math.max(0, +t || 0); } catch(e){} if (play){ var pr = C.a.play(); if (pr && pr.catch) pr.catch(function(){ if (C && C.ctx && C.ctx.flash) C.ctx.flash('▶ Touchez lecture pour reprendre la piste'); }); } })(); }
-  window.SLP = { ndiLive: function(){ return ndiOn() && !!RM.ws && RM.ws.readyState === 1 && !!RM.ndi; }, rmidi: function(d){ rmMidiMsg({ data: d }); }, stop: function(){ if (C && C.stop) C.stop(); }, cue: cue, audioState: audioState, resume: resume, foAll: foAll, foPut: foPut, foReload: function(){ if (C && C.foLoad) C.foLoad(); }, demoFill: demoFill, remote: remote, hello: function(){ if (C && C.lv && C.lvHello) setTimeout(C.lvHello, 300); }, remotePk: remotePk, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
+  window.SLP = { ndiLive: function(){ return ndiOn() && !!RM.ws && RM.ws.readyState === 1 && !!RM.ndi; }, rmidi: function(d){ rmMidiMsg({ data: d }); }, stop: function(){ if (C && C.stop) C.stop(); }, play: function(){ if (C && C.play) C.play(); }, cue: cue, audioState: audioState, resume: resume, foAll: foAll, foPut: foPut, foReload: function(){ if (C && C.foLoad) C.foLoad(); }, demoFill: demoFill, remote: remote, hello: function(){ if (C && C.lv && C.lvHello) setTimeout(C.lvHello, 300); }, remotePk: remotePk, mount: mount, onGo: onGo, unmount: unmount, panel: panel, midi: function(m){ if (MIDI.h) MIDI.h(m); } };   // midi : même chemin qu'un message reçu (essais sans Ableton)
   document.addEventListener('DOMContentLoaded', function(){ var d = document.getElementById('d-play'); if (!d) return;
     var b = el('button', { type: 'button', id: 'd-audio', title: 'Pistes audio ou vidéo (lecture en mode concert), synchro Ableton Live et Chataigne' }); b.textContent = '🎵 Audio / Ableton / Chataigne'; b.onclick = panel; d.parentNode.insertBefore(b, d); });
 })();

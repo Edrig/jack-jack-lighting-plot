@@ -3,7 +3,7 @@
 
 Petit programme pour Mac et Windows, à lancer sur l'ordinateur où la setlist est ouverte (Chrome / Edge).
   • OSC : reçoit l'OSC du réseau (grandMA3, QLab, TouchOSC…) et passe les commandes à la page
-    (/setlist/next, /prev, /go n, /start, /stop, /artist n).
+    (/setlist/next, /prev, /go n, /start, /stop, /play, /artist n).
   • NDI : la page dessine l'écran du concert (sans boutons) et l'envoie ici ; il est publié comme
     source NDI sur le réseau (OBS, vMix, Resolume, NDI Studio Monitor…), avec fond transparent possible.
 
@@ -32,10 +32,10 @@ except ImportError as e:   # lancé avec Python sans les modules : dire quoi ins
 except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.6'
+VERSION = '1.7'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
-CMDS = {'next', 'prev', 'go', 'start', 'stop', 'artist'}
+CMDS = {'next', 'prev', 'go', 'start', 'stop', 'pause', 'play', 'artist'}
 CONF = os.path.join(os.path.expanduser('~'), '.pont-regie.json')
 
 
@@ -134,7 +134,7 @@ def osc_command(addr, args):
     if len(parts) != 1 or parts[0] not in CMDS:
         return None
     # un bouton envoie souvent 1 à l'appui et 0 au relâché : on ne garde que l'appui
-    if parts[0] in ('next', 'prev', 'start', 'stop') and args and isinstance(args[0], (int, float)) and args[0] == 0:
+    if parts[0] in ('next', 'prev', 'start', 'stop', 'pause', 'play') and args and isinstance(args[0], (int, float)) and args[0] == 0:
         return None
     m = {'k': 'osc', 'c': parts[0]}
     if parts[0] in ('go', 'artist'):
@@ -487,7 +487,8 @@ class Sync:
                         if not isinstance(d, dict) or d.get('k') != 'state' or abs(time.time() * 1000 - float(d.get('ts') or 0)) > 15000:
                             continue
                         lv = d.get('lv') if isinstance(d.get('lv'), dict) else None
-                        hold = float(lv.get('pos') or 0) if lv and not lv.get('play') and lv.get('pos') is not None else None
+                        ph = d.get('ph')   # pause de la page (télécommande) : chrono figé à ph secondes
+                        hold = float(ph) if isinstance(ph, (int, float)) else float(lv.get('pos') or 0) if lv and not lv.get('play') and lv.get('pos') is not None else None
                         with self.lock:
                             self.st = {'g': str(d.get('g') or ''), 'gi': d.get('gi'), 'i': d.get('i'), 't0': d.get('t0'), 's0': d.get('s0'), 'hold': hold, 'at': time.time()}
                         ST.set(last='Synchro : %s · morceau %s' % (d.get('g') or '?', (d.get('i') or 0) + 1))

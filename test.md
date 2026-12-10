@@ -411,7 +411,10 @@ Les scripts restent hors du dépôt (voir `AGENTS.md`). Ils lancent le serveur l
 - Support « sur pied 2,2 m » : étiquette sur le plan, projecteur à 2,2 m dans les vues.
 - Export PNG sol avec et sans focus : deux fichiers, focus absents du second.
 
+- OSC via le Pont régie (Playwright + vrai pont) : start, play (pause / reprise, chrono figé dans l'état NDI), stop puis start, artist 2 puis 1, en mode normal et drag show.
+
 ### Reste à tester à la main
+- grandMA3 réelle : /setlist/play, /setlist/artist n vers le Pont régie 1.7 ; écran NDI figé pendant la pause.
 
 3.16 (déplacer un projecteur dans l'éditeur de grill), 4.13 (soirée ☁ sur la Freebox réelle), 5.11 (Live 11 + script PlanFeu), 5.12 (synchro et tchat entre deux appareils), 7.6 (envoi direct à la Freebox), 9.3 (OCR hors ligne sur l'appareil de régie), et un passage complet sur un vrai téléphone Android et un iPad.
 - Visiteur (sans accès régie) : ✎ Mode implantation sol, poser 2 projecteurs, « ✉ Envoyer ce plan sol » → le mail s'ouvre vers la régie avec un lien #impl= ; ouvrir ce lien côté régie.

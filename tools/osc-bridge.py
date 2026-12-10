@@ -28,7 +28,7 @@ except ImportError:
 
 OSC_PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8000
 WS_HOST, WS_PORT = '127.0.0.1', 20811
-CMDS = {'next', 'prev', 'go', 'start', 'stop', 'artist'}
+CMDS = {'next', 'prev', 'go', 'start', 'stop', 'pause', 'play', 'artist'}
 CLIENTS = set()
 
 
@@ -82,7 +82,7 @@ def command(addr, args):
     if len(parts) != 1 or parts[0] not in CMDS:
         return None
     # un bouton envoie souvent 1 à l'appui et 0 au relâché : on ne garde que l'appui
-    if parts[0] in ('next', 'prev', 'start', 'stop') and args and isinstance(args[0], (int, float)) and args[0] == 0:
+    if parts[0] in ('next', 'prev', 'start', 'stop', 'pause', 'play') and args and isinstance(args[0], (int, float)) and args[0] == 0:
         return None
     m = {'k': 'osc', 'c': parts[0]}
     if parts[0] in ('go', 'artist'):
