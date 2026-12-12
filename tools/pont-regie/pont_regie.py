@@ -32,7 +32,7 @@ except ImportError as e:   # lancé avec Python sans les modules : dire quoi ins
 except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.10'
+VERSION = '1.11'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
 CMDS = {'next', 'prev', 'go', 'start', 'stop', 'pause', 'play', 'artist'}
@@ -152,6 +152,7 @@ class GmaFeedback:
     def __init__(self):
         self.cfg = None
         self.sent = None
+        self.sent_bpm = None
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     @staticmethod
@@ -170,9 +171,11 @@ class GmaFeedback:
 
     def update(self, m):
         c = self.clean(m) if m.get('on') else None
-        if c is None or c == self.sent:
-            if c is None:
-                self.sent = None
+        if c is None:
+            self.sent = self.sent_bpm = None
+            return
+        self.speed(c, m)
+        if c == self.sent:
             return
         host, port, pre, mac, app, n, cur = c
         addr = ('/' + pre if pre else '') + '/cmd'
@@ -182,6 +185,27 @@ class GmaFeedback:
                 self.sock.sendto(osc_msg(addr, 'Assign Appearance %d At Macro %d' % (a, mac + 20 * k)), (host, port))
             self.sent = c
             ST.set(last='grandMA3 : artiste en cours = %s' % (cur + 1 if cur >= 0 else 'aucun'))
+        except OSError as e:
+            ST.set(last='grandMA3 : envoi impossible vers %s:%d (%s)' % (host, port, e.strerror or e))
+
+
+    def speed(self, c, m):
+        # BPM du morceau → speed master de la console (« Master 3.n At BPM x », 0 à 225 BPM), quand il change
+        try:
+            sm, bpm = int(m.get('sm') or 0), float(m.get('bpm') or 0)
+        except (TypeError, ValueError):
+            return
+        if not (1 <= sm <= 16 and 0 < bpm <= 225):
+            return
+        bpm = round(bpm, 1)
+        key = c[:3] + (sm, bpm)
+        if key == self.sent_bpm:
+            return
+        host, port, pre = c[:3]
+        try:
+            self.sock.sendto(osc_msg(('/' + pre if pre else '') + '/cmd', 'Master 3.%d At BPM %s' % (sm, ('%g' % bpm))), (host, port))
+            self.sent_bpm = key
+            ST.set(last='grandMA3 : speed master %d à %g BPM' % (sm, bpm))
         except OSError as e:
             ST.set(last='grandMA3 : envoi impossible vers %s:%d (%s)' % (host, port, e.strerror or e))
 
@@ -379,8 +403,19 @@ def render_scene(sc, W, H, bg, now):
     for i, b in enumerate(bands):
         g.rectangle([x0 + i * wmax / len(bands), 88 * k, x0 + (i + 1) * wmax / len(bands), 102 * k], fill=col(b))
     txt(sc.get('title') or '—', x0, 210 * k, 104, '#ffffff', maxw=wmax)
+    try:
+        bpm = float(sc.get('bpm') or 0)
+    except (TypeError, ValueError):
+        bpm = 0
+    bw0 = 0
+    if 0 < bpm <= 400:   # BPM du morceau, à droite de la ligne d'ambiance, avec un point qui bat au tempo pendant le morceau
+        bt = '%g BPM' % round(bpm, 1)
+        bw0 = txt(bt, W - x0, 268 * k, 40, '#ffffff', al='right') + 40 * k
+        if run and int((se * bpm / 60.0) * 2) % 2 == 0:
+            r0 = 11 * k
+            g.ellipse([W - x0 - bw0 + 4 * k, 254 * k - r0, W - x0 - bw0 + 4 * k + 2 * r0, 254 * k + r0], fill=(240, 180, 76))
     if sc.get('amb'):
-        txt(sc['amb'], x0, 268 * k, 40, '#f0b44c', False, maxw=wmax)
+        txt(sc['amb'], x0, 268 * k, 40, '#f0b44c', False, maxw=wmax - bw0)
     if sc.get('arm'):
         txt('EN ATTENTE', x0, 420 * k, 96, '#f0b44c')
     elif run:

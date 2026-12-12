@@ -18,7 +18,8 @@ Icônes pour piloter la setlist (mode concert) depuis un layout grandMA3, avec l
 4. Icônes : importer `images-ordre/` (34 images, dans l'ordre, dont 27 à 34 = artistes « en cours ») à la suite dans le pool *Images*, mettre le n° de la première dans `IMAGES`, relancer.
 
 5. **Artiste en cours en couleur** : chaque artiste a deux apparences, normale (n° = macro décalé) et « en cours » (+ 19, vert). Sur la console, la ligne OSC doit avoir *Receive Command* ; dans la setlist (panneau Pont régie ▸ grandMA3) cocher « Retour vers la console » avec l'IP de la console, son port et son préfixe. Le Pont régie (1.8 ou plus) envoie alors `/cmd "Assign Appearance … At Macro …"` à chaque changement de groupe.
-6. **Sécurité** : si un morceau d'un autre groupe tourne (pas en pause ni arrêté), « artiste n » doit être envoyé deux fois en 4 s ; un morceau d'un autre artiste est ignoré au premier appui. Dans la setlist, la liste ☰ demande confirmation dans ce cas.
+6. **Speed master au BPM du morceau** : même réglage, champ « speed master » (1 à 16, 0 = non). Le pont envoie `Master 3.n At BPM …` à chaque morceau qui a un BPM.
+7. **Sécurité** : si un morceau d'un autre groupe tourne (pas en pause ni arrêté), « artiste n » doit être envoyé deux fois en 4 s ; un morceau d'un autre artiste est ignoré au premier appui. Dans la setlist, la liste ☰ demande confirmation dans ce cas.
 
 Non testé sur console : l'essayer d'abord sur grandMA3 onPC. S'il ne peut pas régler une position ou une image, il le dit dans la ligne de commande et le reste est créé quand même.
 

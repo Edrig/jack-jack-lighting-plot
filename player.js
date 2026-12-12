@@ -313,10 +313,10 @@
     var k = 0; (function w(){ if (window.SC_REMOTE){ window.SC_REMOTE(c, n, src); return; } if (k++ < 20) setTimeout(w, 100); })(); }
   function oscOn(){ return lsx('slp-osc') === '1'; }
   // réglages grandMA3 (plugin + retour « artiste en cours ») : ligne OSC, IP / port / préfixe de la console, 1re macro, 1re apparence
-  function gmaCfg(){ var c = {}; try { c = JSON.parse(lsx('slp-gma') || '{}') || {}; } catch(e){} return { on: !!c.on, host: String(c.host || ''), port: +c.port || 8000, pre: String(c.pre || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20), osc: +c.osc || 1, mac: +c.mac || 1001, app: +c.app || 1001 }; }
+  function gmaCfg(){ var c = {}; try { c = JSON.parse(lsx('slp-gma') || '{}') || {}; } catch(e){} return { on: !!c.on, host: String(c.host || ''), port: +c.port || 8000, pre: String(c.pre || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20), osc: +c.osc || 1, mac: +c.mac || 1001, app: +c.app || 1001, sm: Math.max(0, Math.min(16, +c.sm || 0)) }; }
   var GMS = '';
   setInterval(function(){ var c = gmaCfg(); if (!c.on || !c.host || !RM.ws || RM.ws.readyState !== 1 || !window.SC_NDI_STATE || !window.SC_BUNDLE) return; var st, B; try { st = SC_NDI_STATE(); B = SC_BUNDLE(); } catch(e){ return; } if (!st || !B) return;
-    var m = JSON.stringify({ k: 'gma', on: 1, host: c.host, port: c.port, pre: c.pre, mac: c.mac, app: c.app, n: Math.min(20, B.groups.length), cur: +st.gi || 0 }); if (m === GMS) return; GMS = m; try { RM.ws.send(m); } catch(e){} }, 1000);
+    var m = JSON.stringify({ k: 'gma', on: 1, host: c.host, port: c.port, pre: c.pre, mac: c.mac, app: c.app, n: Math.min(20, B.groups.length), cur: +st.gi || 0, sm: c.sm, bpm: +st.bpm || 0 }); if (m === GMS) return; GMS = m; try { RM.ws.send(m); } catch(e){} }, 1000);
   /* NDI : la page dessine l'écran du concert (window.SC_NDI, dans setlist.html) et envoie les images au Pont régie, qui publie la source NDI */
   function ndiOn(){ return lsx('slp-ndi') === '1'; }
   function ndiName(){ return lsx('slp-ndi-name') || ('Setlist ' + (/^ttz/.test((window.SLX && SLX.K) || '') ? 'Toï Toï' : 'Jack Jack')); }
@@ -333,7 +333,7 @@
     if (b === NDBU) return; NDBU = b; try { RM.ws.send('{"k":"show","b":' + b + '}'); } catch(e){} }, 2000);
   setInterval(function(){ if (!ndiOn() || !RM.draw || !RM.ws || RM.ws.readyState !== 1 || !RM.ndi) return; var st = null; try { st = window.SC_NDI_STATE ? SC_NDI_STATE() : null; } catch(e){ return; }
     var now = Date.now(); if (!st){ if (!NDS.nul) NDS.nul = now; if (now - NDS.nul < 2000) return; } else NDS.nul = 0;
-    if (st){ st = Object.assign({}, st); if (lsx('slp-ndi-notes') !== '1') delete st.notes; if (lsx('slp-ndi-chat') !== '1') delete st.msg; }   // options : notes du morceau, consignes du tchat
+    if (st){ st = Object.assign({}, st); if (lsx('slp-ndi-notes') !== '1') delete st.notes; if (lsx('slp-ndi-bpm') === '0') delete st.bpm; if (lsx('slp-ndi-chat') !== '1') delete st.msg; }   // options : notes du morceau, consignes du tchat
     var R = ndiRes(), m = JSON.stringify({ k: 'scene', s: st, w: R[0], h: R[1], bg: lsx('slp-ndi-bg') === 'alpha' ? 'alpha' : 'black', t: st ? 0 : 1 }), key = m;
     if (key === NDS.last && now - NDS.at < 3000) return; NDS.last = key; NDS.at = now; try { RM.ws.send(JSON.stringify(Object.assign(JSON.parse(m), { now: now }))); } catch(e){} }, 250);
   setInterval(function(){ if (!ndiOn() || RM.draw || NDB || !RM.ws || RM.ws.readyState !== 1 || !RM.ndi || document.hidden && !window.SC_NDI) return; var R = ndiRes(), W = R[0], H = R[1];
@@ -388,7 +388,7 @@
     var gf = el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center' }, gd), GC = gmaCfg();
     function gin(lab, k, w, typ){ var l = el('label', null, gf, lab + ' '), i = el('input', { type: typ || 'number', style: 'width:' + w + 'px' }, l); i.value = GC[k]; i.onchange = function(){ var c = gmaCfg(); c[k] = typ === 'text' ? i.value.trim() : +i.value; lsx('slp-gma', JSON.stringify(c)); GMS = ''; }; return i; }
     var gl0 = el('label', null, gf), gon = el('input', { type: 'checkbox' }, gl0); gl0.appendChild(document.createTextNode(' Retour vers la console')); gon.checked = GC.on; gon.onchange = function(){ var c = gmaCfg(); c.on = gon.checked; lsx('slp-gma', JSON.stringify(c)); GMS = ''; };
-    gin('IP console', 'host', 120, 'text'); gin('port', 'port', 70); gin('préfixe', 'pre', 70, 'text'); gin('ligne OSC', 'osc', 50); gin('1re macro', 'mac', 70); gin('1re apparence', 'app', 70);
+    gin('IP console', 'host', 120, 'text'); gin('port', 'port', 70); gin('préfixe', 'pre', 70, 'text'); gin('ligne OSC', 'osc', 50); gin('1re macro', 'mac', 70); gin('1re apparence', 'app', 70); gin('speed master (0 = non)', 'sm', 50).title = 'BPM du morceau envoyé à ce speed master à chaque changement de morceau : Master 3.n At BPM …';
     var pb = el('button', { type: 'button', style: 'margin:0 12px 8px 0' }, b, '⬇ Plugin grandMA3 : layout setlist'); pb.title = 'Plugin qui crée dans grandMA3 les macros (SendOSC), leurs apparences et un layout avec l\'écran NDI, aux noms des artistes et des morceaux de la soirée';
     pb.onclick = function(){ var B = null; try { B = window.SC_BUNDLE ? SC_BUNDLE() : null; } catch(e){} if (!B || !B.groups || !B.groups.length){ alert('Ouvre d\'abord la soirée dans la setlist.'); return; } if (!window.GMA3_PLUGIN) return;
       var a = document.createElement('a'); var gc = gmaCfg(); a.href = URL.createObjectURL(GMA3_PLUGIN(B, { osc: gc.osc, macro: gc.mac, appear: gc.app }).zip()); a.download = 'grandma3-setlist-layout.zip'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
@@ -400,7 +400,7 @@
     [['', 'fond noir'], ['alpha', 'fond transparent (incrustation)']].forEach(function(x){ var op = el('option', { value: x[0] }, nbg, x[1]); if ((lsx('slp-ndi-bg') || '') === x[0]) op.selected = true; });
     nc.onchange = function(){ lsx('slp-ndi', nc.checked ? '1' : null); if (nc.checked && !oscOn()){ lsx('slp-osc', '1'); oscConnect(); } ndiCfg(); sd(); };
     nn.onchange = function(){ var v = nn.value.replace(/[^\p{L}\p{N} ._()'-]/gu, '').trim().slice(0, 60); nn.value = v || ndiName(); lsx('slp-ndi-name', v || null); ndiCfg(); sd(); };
-    [['slp-ndi-notes', 'notes du morceau'], ['slp-ndi-chat', 'consignes du tchat (20 s)']].forEach(function(o){ var l = el('label', { style: 'display:flex;gap:4px;align-items:center;font:12px var(--fn)', title: 'Afficher sur l\'écran NDI (Pont régie 1.10 ou plus)' }, nr), c = el('input', { type: 'checkbox' }, l); l.appendChild(document.createTextNode(o[1])); c.checked = lsx(o[0]) === '1'; c.onchange = function(){ lsx(o[0], c.checked ? '1' : null); }; });
+    [['slp-ndi-bpm', 'BPM'], ['slp-ndi-notes', 'notes du morceau'], ['slp-ndi-chat', 'consignes du tchat (20 s)']].forEach(function(o){ var l = el('label', { style: 'display:flex;gap:4px;align-items:center;font:12px var(--fn)', title: 'Afficher sur l\'écran NDI (Pont régie 1.10 ou plus)' }, nr), c = el('input', { type: 'checkbox' }, l); l.appendChild(document.createTextNode(o[1])); var dOn = o[0] === 'slp-ndi-bpm'; c.checked = dOn ? lsx(o[0]) !== '0' : lsx(o[0]) === '1'; c.onchange = function(){ lsx(o[0], c.checked ? '1' : dOn ? '0' : null); }; });
     nrs.onchange = function(){ lsx('slp-ndi-res', nrs.value || null); }; nbg.onchange = function(){ lsx('slp-ndi-bg', nbg.value || null); };
     var st = el('div', { 'class': 'slp-log' }, b);
     function fill(){ ms.innerHTML = ''; el('option', { value: '' }, ms, '— pas d\'entrée MIDI —'); midiInputs().forEach(function(i){ var op = el('option', { value: i.name }, ms, i.name); if (i.name === lsx('slp-rmidi')) op.selected = true; }); ma.hidden = !!MIDI.acc; ms.hidden = !MIDI.acc; }
