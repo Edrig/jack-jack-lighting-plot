@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-12
+- Écran NDI (Pont régie 1.10) : options « notes du morceau » (à droite du chrono, notes lumière ou son selon la vue) et « consignes du tchat » (la dernière consigne, ex. « Son : Problème micro », en bandeau rouge 20 s à la place de « Ensuite »). Cases à cocher à côté du réglage NDI de la setlist.
 - Pont régie 1.9 (Mac) : NDI de nouveau disponible sur les Mac en macOS 13 (numpy et Pillow compatibles macOS 13, contrôle à la construction qu'aucune bibliothèque ne demande plus récent). Avant : « import of module 'numpy' failed » sur Mac Intel.
 
 ## 2026-12-10

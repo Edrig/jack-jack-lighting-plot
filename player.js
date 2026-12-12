@@ -333,6 +333,7 @@
     if (b === NDBU) return; NDBU = b; try { RM.ws.send('{"k":"show","b":' + b + '}'); } catch(e){} }, 2000);
   setInterval(function(){ if (!ndiOn() || !RM.draw || !RM.ws || RM.ws.readyState !== 1 || !RM.ndi) return; var st = null; try { st = window.SC_NDI_STATE ? SC_NDI_STATE() : null; } catch(e){ return; }
     var now = Date.now(); if (!st){ if (!NDS.nul) NDS.nul = now; if (now - NDS.nul < 2000) return; } else NDS.nul = 0;
+    if (st){ st = Object.assign({}, st); if (lsx('slp-ndi-notes') !== '1') delete st.notes; if (lsx('slp-ndi-chat') !== '1') delete st.msg; }   // options : notes du morceau, consignes du tchat
     var R = ndiRes(), m = JSON.stringify({ k: 'scene', s: st, w: R[0], h: R[1], bg: lsx('slp-ndi-bg') === 'alpha' ? 'alpha' : 'black', t: st ? 0 : 1 }), key = m;
     if (key === NDS.last && now - NDS.at < 3000) return; NDS.last = key; NDS.at = now; try { RM.ws.send(JSON.stringify(Object.assign(JSON.parse(m), { now: now }))); } catch(e){} }, 250);
   setInterval(function(){ if (!ndiOn() || RM.draw || NDB || !RM.ws || RM.ws.readyState !== 1 || !RM.ndi || document.hidden && !window.SC_NDI) return; var R = ndiRes(), W = R[0], H = R[1];
@@ -399,6 +400,7 @@
     [['', 'fond noir'], ['alpha', 'fond transparent (incrustation)']].forEach(function(x){ var op = el('option', { value: x[0] }, nbg, x[1]); if ((lsx('slp-ndi-bg') || '') === x[0]) op.selected = true; });
     nc.onchange = function(){ lsx('slp-ndi', nc.checked ? '1' : null); if (nc.checked && !oscOn()){ lsx('slp-osc', '1'); oscConnect(); } ndiCfg(); sd(); };
     nn.onchange = function(){ var v = nn.value.replace(/[^\p{L}\p{N} ._()'-]/gu, '').trim().slice(0, 60); nn.value = v || ndiName(); lsx('slp-ndi-name', v || null); ndiCfg(); sd(); };
+    [['slp-ndi-notes', 'notes du morceau'], ['slp-ndi-chat', 'consignes du tchat (20 s)']].forEach(function(o){ var l = el('label', { style: 'display:flex;gap:4px;align-items:center;font:12px var(--fn)', title: 'Afficher sur l\'écran NDI (Pont régie 1.10 ou plus)' }, nr), c = el('input', { type: 'checkbox' }, l); l.appendChild(document.createTextNode(o[1])); c.checked = lsx(o[0]) === '1'; c.onchange = function(){ lsx(o[0], c.checked ? '1' : null); }; });
     nrs.onchange = function(){ lsx('slp-ndi-res', nrs.value || null); }; nbg.onchange = function(){ lsx('slp-ndi-bg', nbg.value || null); };
     var st = el('div', { 'class': 'slp-log' }, b);
     function fill(){ ms.innerHTML = ''; el('option', { value: '' }, ms, '— pas d\'entrée MIDI —'); midiInputs().forEach(function(i){ var op = el('option', { value: i.name }, ms, i.name); if (i.name === lsx('slp-rmidi')) op.selected = true; }); ma.hidden = !!MIDI.acc; ms.hidden = !MIDI.acc; }

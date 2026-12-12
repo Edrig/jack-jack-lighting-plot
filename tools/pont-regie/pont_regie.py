@@ -32,7 +32,7 @@ except ImportError as e:   # lancé avec Python sans les modules : dire quoi ins
 except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.9'
+VERSION = '1.10'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
 CMDS = {'next', 'prev', 'go', 'start', 'stop', 'pause', 'play', 'artist'}
@@ -389,6 +389,27 @@ def render_scene(sc, W, H, bg, now):
             txt('/ ' + str(sc['durTxt']), x0 + cw + 24 * k, 420 * k, 44, '#888888', False)
     else:
         txt(sc.get('durTxt') or '', x0, 420 * k, 60, '#888888', False)
+    notes = str(sc.get('notes') or '').strip()
+    if notes:   # option de la page : notes du morceau, à droite du chrono
+        nx0, nw = x0 + wmax * 0.52, wmax * 0.48
+        txt('NOTES', nx0, 306 * k, 20, '#f0b44c')
+        wrap_n = notes.replace('\n', ' ')
+        f = font(28 * k, False)
+        words, L, cur = wrap_n.split(), [], ''
+        for wd in words:
+            t2 = (cur + ' ' + wd) if cur else wd
+            if tw(t2, f) > nw and cur:
+                L.append(cur)
+                cur = wd
+            else:
+                cur = t2
+        if cur:
+            L.append(cur)
+        if len(L) > 4:
+            L = L[:4]
+            L[-1] = L[-1][:-1] + '…'
+        for n, l in enumerate(L):
+            g.text((nx0, 342 * k + n * 33 * k), l, font=f, fill=(255, 255, 255), anchor='ls')
     py = 450 * k
     g.rectangle([x0, py, x0 + wmax, py + 10 * k], fill=(51, 51, 51))
     if dur and run:
@@ -468,6 +489,15 @@ def render_scene(sc, W, H, bg, now):
             txt('SUIVANTE', bx + ix, by + 32 * k, 22, '#888888')
             txt('plus de consigne', bx + ix, by + 72 * k, 28, '#666666', False)
     g.rectangle([0, H - 92 * k, W, H - 91 * k], fill=(34, 34, 34))
+    msg = sc.get('msg') if isinstance(sc.get('msg'), dict) else None
+    if msg and msg.get('t'):   # option de la page : dernière consigne du tchat, 20 s à la place de « Ensuite »
+        a = float(msg.get('a') or 0)
+        blink = a < 4 and int(now * 2) % 2
+        g.rectangle([0, H - 91 * k, W, H], fill=(200, 60, 40) if blink else (150, 40, 25))
+        who = str(msg.get('n') or '')[:30]
+        ww = txt(who + ' :', x0, H - 32 * k, 34, '#ffd7cf', maxw=300 * k) if who else 0
+        txt(str(msg.get('t'))[:140], x0 + ww + (16 * k if who else 0), H - 30 * k, 44, '#ffffff', maxw=wmax - ww - 16 * k)
+        return im
     nt = sc.get('next') or ''
     txt('Ensuite : ' + nt if nt else (sc.get('end') or 'Fin du set'), x0, H - 36 * k, 36, '#aaaaaa', False, maxw=wmax)
     return im
