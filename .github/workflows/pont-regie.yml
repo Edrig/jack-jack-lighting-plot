@@ -26,6 +26,14 @@ jobs:
           python-version: '3.12'
       - name: Modules
         run: python -m pip install --upgrade pip pyinstaller -r tools/pont-regie/requirements.txt
+      # Mac : pip prend sur le runner (macOS 15) des numpy « macOS 14 et plus » ; l'app doit tourner dès macOS 13 (minimum de cyndilib)
+      - name: Modules compatibles macOS 13 (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          pl=macosx_13_0_$(uname -m)
+          python -m pip download --only-binary=:all: --platform $pl --python-version 3.12 --no-deps -d /tmp/whl13 numpy pillow
+          python -m pip install --force-reinstall --no-deps /tmp/whl13/*.whl
+          python -c "import numpy, PIL; print('numpy', numpy.__version__, '· pillow', PIL.__version__)"
       - name: Essai rapide (NDI chargé)
         run: python -c "import sys; sys.path.insert(0,'tools/pont-regie'); import pont_regie as p; assert p.NDI_OK, p.NDI_ERR; print('NDI ok')"
       # Mac : application compilée (Nuitka), en un seul « Pont regie.app », sans rien à déballer au lancement
@@ -37,6 +45,10 @@ jobs:
           v=$(sed -n "s/^VERSION = '\([0-9.]*\)'.*/\1/p" pont_regie.py)
           python -m nuitka --standalone --macos-create-app-bundle --macos-app-name="Pont regie" --macos-app-version="$v" --enable-plugin=tk-inter --include-package=cyndilib --include-package-data=cyndilib --include-package=websockets --include-package-data=certifi --output-dir=dist --output-filename="Pont regie" --assume-yes-for-downloads pont_regie.py
           rm -rf "dist/Pont regie.app"; mv dist/pont_regie.app "dist/Pont regie.app"
+          # aucune bibliothèque de l'app ne doit demander plus que macOS 13
+          m=$(find "dist/Pont regie.app" \( -name '*.so' -o -name '*.dylib' -o -perm -u+x -type f \) -exec sh -c 'otool -l "$1" 2>/dev/null | awk "/LC_BUILD_VERSION/{f=1} f&&/minos/{print \$2; f=0}"' _ {} \; | sort -t. -k1,1n -k2,2n | tail -1)
+          echo "macOS minimum demandé par l'app : $m"
+          [ "$(printf '%s\n13.0\n' "$m" | sort -t. -k1,1n -k2,2n | tail -1)" = "13.0" ] || { echo "Une bibliothèque demande macOS $m (> 13.0)"; find "dist/Pont regie.app" \( -name '*.so' -o -name '*.dylib' \) -exec sh -c 'v=$(otool -l "$1" | awk "/LC_BUILD_VERSION/{f=1} f&&/minos/{print \$2; f=0}"); echo "$v $1"' _ {} \; | sort -rn | head; exit 1; }
           cd dist && "Pont regie.app/Contents/MacOS/Pont regie" --ndicheck; r=$?; cat ndicheck.txt; rm -f ndicheck.txt; [ $r -eq 0 ] || exit $r
           "Pont regie.app/Contents/MacOS/Pont regie" --synccheck; r=$?; cat synccheck.txt; rm -f synccheck.txt; exit $r
       # Windows : un seul .exe compilé (Nuitka : Python traduit en C, difficile à décompiler). Il se déballe une seule fois

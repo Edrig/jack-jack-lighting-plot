@@ -2,6 +2,9 @@
 
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
+## 2026-12-12
+- Pont régie 1.9 (Mac) : NDI de nouveau disponible sur les Mac en macOS 13 (numpy et Pillow compatibles macOS 13, contrôle à la construction qu'aucune bibliothèque ne demande plus récent). Avant : « import of module 'numpy' failed » sur Mac Intel.
+
 ## 2026-12-10
 - grandMA3 : icônes « en cours » des artistes 1–8 (tuile verte, `fonds/artiste-N-en-cours.png`, images 27–34 de `images-ordre`), reprises par le plugin pour l'apparence active.
 - Concert : sécurité de changement de groupe. Si un morceau tourne (pas en pause ni arrêté), « artiste n » à la télécommande doit être envoyé deux fois en 4 s (le « morceau » qui suit est ignoré au 1er appui) ; la liste ☰ demande confirmation. En pause ou arrêté : changement direct.
