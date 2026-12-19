@@ -665,6 +665,8 @@
     'Robe@Robin LEDBeam 350.gdtf': { spec: 'Robe Lighting@Robin LEDBeam 350.gdtf', modes: { 'Mode 1': 'Mode 1 - Standard 16 - bit' } },                 // 22 canaux
     'Chauvet@COLORado 3 Quad Zoom.gdtf': { spec: 'Chauvet Professional@COLORado 3 Quad Zoom.gdtf', modes: { '16 channel': '16CH' } },                  // 16 canaux
     'Chauvet@Color Strike M.gdtf': { spec: 'Chauvet Professional@Color Strike M.gdtf', modes: { '30 channel': '30Ch Mode' } },                       // 30 canaux
+    'Acme@Atom 3000.gdtf': { spec: 'Martin Professional@Atomic 3000 DMX.gdtf', modes: { '4 channel': '4 Channel' } },                                  // 4 canaux
+    'Eurolite@Audience Blinder 2x100W LED COB WW.gdtf': { spec: 'Eurolite@Audience Blinder 2x100W LED COB WW (Jack Jack).gdtf', modes: { '4 channel': '4 channel' } },   // fait d'après le manuel Eurolite
     'Robe Lighting@Robin iPainte.gdtf': { spec: 'Black Light Design@Robe Robin Painte.gdtf', modes: { 'Mode 2 - enhanced gobo control': 'Mode 2 - enhanced gobo control' } }   // Painte, 45 canaux
   };
   function buildMvr(){
