@@ -664,6 +664,7 @@
   var GDTF_FULL = {
     'Robe@Robin LEDBeam 350.gdtf': { spec: 'Robe Lighting@Robin LEDBeam 350.gdtf', modes: { 'Mode 1': 'Mode 1 - Standard 16 - bit' } },                 // 22 canaux
     'Chauvet@COLORado 3 Quad Zoom.gdtf': { spec: 'Chauvet Professional@COLORado 3 Quad Zoom.gdtf', modes: { '16 channel': '16CH' } },                  // 16 canaux
+    'Chauvet@Color Strike M.gdtf': { spec: 'Chauvet Professional@Color Strike M.gdtf', modes: { '30 channel': '30Ch Mode' } },                       // 30 canaux
     'Robe Lighting@Robin iPainte.gdtf': { spec: 'Black Light Design@Robe Robin Painte.gdtf', modes: { 'Mode 2 - enhanced gobo control': 'Mode 2 - enhanced gobo control' } }   // Painte, 45 canaux
   };
   function buildMvr(){
