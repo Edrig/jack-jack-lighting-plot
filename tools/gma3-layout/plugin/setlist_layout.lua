@@ -8,6 +8,7 @@ local LAYOUT = 101    -- n° du layout
 local APPEAR = 1001   -- premier n° d'apparence
 local IMAGES = 0      -- premier n° du pool Images où sont importées les icônes (dossier images-ordre, 34 images), 0 = sans image
 local U      = 100    -- taille d'une touche dans le layout
+local LOWLIGHT = 15   -- % du gradateur pour le lowlight (macro « Lowlight »)
 local ROWS = {
   { name = "Artiste 1", songs = { "Morceau 1", "Morceau 2", "Morceau 3", "Morceau 4", "Morceau 5", "Morceau 6", "Morceau 7", "Morceau 8", "Morceau 9", "Morceau 10", "Morceau 11", "Morceau 12" } },
   { name = "Artiste 2", songs = { "Morceau 1", "Morceau 2", "Morceau 3", "Morceau 4", "Morceau 5", "Morceau 6", "Morceau 7", "Morceau 8", "Morceau 9", "Morceau 10", "Morceau 11", "Morceau 12" } },
@@ -46,7 +47,7 @@ local function macro(n, name, lines, rgb, im, x, y, w, h)
     local l = try(function() return m:Append() end) or try(function() return m:Acquire() end) or try(function() return m:Create(i) end)
     if not l then P('Macro %d : impossible d\'ajouter la ligne %d (%s)', n, i, c); break end
     setp(l, {'Command'}, c)
-    if i < #lines then setp(l, {'Wait'}, '1') end   -- 1 s après le changement d'artiste, le temps que la page change de groupe
+    if i < #lines and c:find('SendOSC', 1, true) then setp(l, {'Wait'}, '1') end   -- 1 s après le changement d'artiste, le temps que la page change de groupe
   end
   local a = APPEAR + (n - MACRO); made = made + 1   -- apparence n° = macro n° décalé (le Pont régie s'en sert pour la touche active)
   if appearance(a, name, rgb, im) then cmd('Assign Appearance ' .. a .. ' At Macro ' .. n) end
@@ -71,6 +72,8 @@ local function Main()
   macro(MACRO + 3, 'Top / reprise', {osc('start', 1)}, GREEN, 3, X, g)
   macro(MACRO + 4, 'Pause', {osc('stop', 1)}, ORANGE, 4, X + g, g)
   macro(MACRO + 5, 'Lecture / pause', {osc('play', 1)}, YELLOW, 5, X, 2 * g)
+  -- lowlight : gradateur de tous les projecteurs à LOWLIGHT % (seul le dimmer est stocké : pas de pan / tilt ni couleur)
+  macro(MACRO + 6, 'Lowlight ' .. LOWLIGHT .. ' %', {'ClearAll', 'Fixture Thru', 'At ' .. LOWLIGHT, 'Store Lowlight', 'ClearAll'}, GREY, nil, X + g, 2 * g)
   local Y = math.floor((6 * g - 10) * 9 / 16) + 30
   for k, r in ipairs(ROWS) do
     local base = MACRO + 20 * k
