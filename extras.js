@@ -3089,7 +3089,7 @@
       function dropHash(){ history.replaceState(null, '', location.pathname + location.search); }
       no.onclick = function(){ bn.remove(); dropHash(); };
       ok.onclick = function(){
-        try { var had = applyShare(d, true); if (!LIVE_RX) sessionStorage.setItem('x-opened', JSON.stringify({ g: d.g || '', had: had })); } catch(e){}
+        try { var had = applyShare(d, true); if (!LIVE_RX) sessionStorage.setItem('x-opened', JSON.stringify({ g: d.g || '', d: d.d || '', had: had, i: d.i })); } catch(e){}
         LIVE_RX = false; location.replace(location.pathname + location.search);
       };
       if (RX_AUTO){ RX_AUTO = false; bn.style.display = 'none'; ok.onclick(); }
@@ -3099,6 +3099,9 @@
   (function(){ var o = null; try { o = JSON.parse(sessionStorage.getItem('x-opened') || 'null'); sessionStorage.removeItem('x-opened'); } catch(e){} if (!o) return;
     window.X_OPENED = true;   // implantation ouverte par un lien : la montrer, même en plan simple
     show('sol'); plSet(true, true);
+    // filet : si autre chose a vidé ou remplacé le plan au chargement (synchro, accès qui change), on remet l'implantation du lien
+    var fix = function(){ if (!Array.isArray(o.i) || !o.i.length || PL.items.length) return; PL.items = JSON.parse(JSON.stringify(o.i)); var gi = $('#plGroup'), di = $('#plDate'); if (gi && !gi.value) gi.value = o.g || ''; if (di && !di.value) di.value = o.d || ''; try { plSave(); } catch(e){} plDraw(); };
+    fix(); setTimeout(fix, 1500); setTimeout(fix, 4000);
     var plot = $('.plot-area'); if (plot) setTimeout(function(){ plot.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
     toast('Plan « ' + esc(o.g || 'sans nom') + ' » ouvert.' + (o.had ? ' Ta version précédente est mise de côté.' : ''), o.had ? [{ t: 'Restaurer la mienne', f: function(){ try { var a = localStorage.getItem(PL.KEY + '-avant-lien'), b = localStorage.getItem(FK + '-avant-lien'); if (a) localStorage.setItem(PL.KEY, a); else localStorage.removeItem(PL.KEY); if (b) localStorage.setItem(FK, b); else localStorage.removeItem(FK); var c = localStorage.getItem(PL.KEY + '-soiree-avant-lien'); if (c) localStorage.setItem(PL.KEY + '-soiree', c); else localStorage.removeItem(PL.KEY + '-soiree'); } catch(e){} location.reload(); } }] : [], 15000);
   })();
