@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-19
+- CSV de l'implantation sol : nouvelles colonnes « support » (sol / pied / sureleve) et « hauteur_m », exportées et relues à l'import (Jack Jack et Toï Toï). Les anciens CSV s'importent toujours.
 - Export MVR : Martin Atomic 3000 DMX (GDTF Martin, 4 Channel) et Eurolite Audience Blinder (GDTF fait d'après le manuel Eurolite 41604121 : master, strobe 0–20 Hz, COB 1, COB 2) en profils complets. Tous les projecteurs du MVR ont maintenant un profil complet.
 - Export MVR : Chauvet Color Strike M en profil GDTF complet (30Ch Mode). Restent réduits : Audience Blinder, Atomic 3000.
 - Export MVR : profils GDTF complets (GDTF Share) pour les Robe LEDBeam 350 (Mode 1, 22 ch), Chauvet COLORado 3 Quad Zoom (16CH) et Robe Painte (Mode 2, 45 ch, à la place du type iPainte), à la place des profils réduits de l'export console. Restent réduits : Color Strike M, Audience Blinder, Atomic 3000.
