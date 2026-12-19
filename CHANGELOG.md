@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-19
+- Jack Jack : bouton « MVR » dans le menu de gauche (aussi dans le plan simple, sans compte ; dans « Plus » sur téléphone) pour l'export MVR grandMA3.
 - grandMA3 : le plugin « Setlist layout » crée aussi une macro « Lowlight bleu » (valeurs de highlight de chaque projecteur, en bleu, à lancer après l'import du MVR : le lowlight n'existe pas dans GDTF / MVR).
 
 ## 2026-12-12
