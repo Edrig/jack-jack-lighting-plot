@@ -908,7 +908,7 @@
     var _pk = plLock; plLock = function(on){ _pk(on); if (ready && !ro() && PL.on) try { localStorage.setItem(KE, on ? '0' : '1'); } catch(e){} };
     var _sh = show; show = function(v){ _sh.apply(this, arguments); if (ready && !ro() && (v === 'grill' || v === 'sol')) try { localStorage.setItem(KV, v); } catch(e){} };
     var go = function(fn){ if (document.readyState === 'complete') setTimeout(fn, 0); else window.addEventListener('load', function(){ setTimeout(fn, 0); }); };   // après tous les scripts de la page
-    go(function(){ if (VISITOR() && !window.RO_MODE && PL.on){ try { plSet(false); } catch(e){} }   // plan simple : toujours le plan de base (grill et sol), jamais l'implantation d'un groupe
+    go(function(){ if (VISITOR() && !window.RO_MODE && PL.on && !window.X_OPENED){ try { plSet(false); } catch(e){} }   // plan simple : toujours le plan de base (grill et sol), jamais l'implantation d'un groupe
       if (!ro()){ var v = lsx(KV), e = lsx(KE) === '1';
         if (e){ if (svgs.sol.hasAttribute('hidden')) show('sol'); if (!PL.on) plSet(true); } else if (PL.on) plLock(true);   /* verrouillé par défaut (lumière et son) */ if (!e && v && svgs[v] && svgs[v].hasAttribute('hidden')) show(v); }
       ready = true;
@@ -3056,6 +3056,7 @@
     var prev = localStorage.getItem(PL.KEY), prevFO = localStorage.getItem(FK);
     if (bak){ localStorage.setItem(PL.KEY + '-avant-lien', prev || ''); localStorage.setItem(FK + '-avant-lien', prevFO || ''); }
     localStorage.setItem(PL.KEY, JSON.stringify({ items: d.i, group: d.g || '', date: d.d || '' }));
+    if (VISITOR() && !window.RO_MODE) return !!prev;   // plan simple sans compte : seulement l'implantation sol, rangée à part (PL.KEY visiteur) ; rien d'autre n'est écrit
     saveFO(d.fo || {});
     if (d.son && window.SON) SON.put(d.son);
     if (d.rt && window.ROUTE) ROUTE.put(d.rt);
@@ -3067,12 +3068,12 @@
   var LIVE_RX = false;
   function receive(){
     // lien court vers une soirée rangée dans le dépôt : #demo=nom (fichier demos/nom.txt)
-    if (VISITOR() && /[#&](impl|demo)=/.test(location.hash)){ if (window.REGIE_ASK) setTimeout(function(){ REGIE_ASK('Ce lien ouvre une soirée : accès régie nécessaire.'); }, 0); return; }
+    if (VISITOR() && /[#&]demo=/.test(location.hash)){ if (window.REGIE_ASK) setTimeout(function(){ REGIE_ASK('Ce lien ouvre une soirée : accès régie nécessaire.'); }, 0); return; }   // #impl= s'ouvre aussi sans compte (implantation seule)
     var dm = /[#&]demo=([A-Za-z0-9_-]+)/.exec(location.hash);
     if (dm){ var base = (($('script[src*="extras.js"]') || {}).src || 'extras.js').replace(/extras\.js[^/]*$/, '');
       fetch(base + 'demos/' + dm[1] + '.txt', { cache: 'no-cache' }).then(function(r){ if (!r.ok) throw 0; return r.text(); }).then(function(t){ var c = (/impl=([A-Za-z0-9_-]+)/.exec(t) || [])[1]; if (!c) throw 0; history.replaceState(null, '', location.pathname + location.search + '#impl=' + c); receive(); }, function(){ toast('Démo introuvable.', [], 5000); });
       return; }
-    if (VISITOR() && /[#&](impl|demo)=/.test(location.hash)){ if (window.REGIE_ASK) setTimeout(function(){ REGIE_ASK('Ce lien ouvre une soirée : accès régie nécessaire.'); }, 0); return; }
+
     var m = /[#&]impl=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return;
     decode(m[1]).then(function(d){
       if (d && +d.x && Date.now() > +d.x){ history.replaceState(null, '', location.pathname + location.search);
@@ -3096,6 +3097,7 @@
   }
   receive();
   (function(){ var o = null; try { o = JSON.parse(sessionStorage.getItem('x-opened') || 'null'); sessionStorage.removeItem('x-opened'); } catch(e){} if (!o) return;
+    window.X_OPENED = true;   // implantation ouverte par un lien : la montrer, même en plan simple
     show('sol'); plSet(true, true);
     var plot = $('.plot-area'); if (plot) setTimeout(function(){ plot.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
     toast('Plan « ' + esc(o.g || 'sans nom') + ' » ouvert.' + (o.had ? ' Ta version précédente est mise de côté.' : ''), o.had ? [{ t: 'Restaurer la mienne', f: function(){ try { var a = localStorage.getItem(PL.KEY + '-avant-lien'), b = localStorage.getItem(FK + '-avant-lien'); if (a) localStorage.setItem(PL.KEY, a); else localStorage.removeItem(PL.KEY); if (b) localStorage.setItem(FK, b); else localStorage.removeItem(FK); var c = localStorage.getItem(PL.KEY + '-soiree-avant-lien'); if (c) localStorage.setItem(PL.KEY + '-soiree', c); else localStorage.removeItem(PL.KEY + '-soiree'); } catch(e){} location.reload(); } }] : [], 15000);
@@ -3918,12 +3920,13 @@
     var SUPL = { '': 'Au sol', pied: 'Sur pied', sur: 'Surélevé' };
     function supDef(k){ return ((window.PL_SUP || {})[k]) || (k === 'pied' ? 1.8 : 0.4); }
     function supOk(it){ return !!it && T[it.t] && !T[it.t].deco; }
-    function supTxt(it){ if (!it.sup) return ''; var h = +it.h || supDef(it.sup); return (it.sup === 'pied' ? '⊥ pied ' : '▭ ') + String(Math.round(h * 100) / 100).replace('.', ',') + ' m'; }
+    function supTxt(it){ if (!it.sup) return ''; var h = +it.h || supDef(it.sup); return (it.sup === 'pied' ? (it.vert ? '⊥ pied, debout ' : '⊥ pied ') : '▭ ') + String(Math.round(h * 100) / 100).replace('.', ',') + ' m'; }
     var _piSup = plInspector; plInspector = function(){ var r = _piSup.apply(this, arguments); var it = PL.items[PL.sel], ib = $('#ib'); if (!PL.on || !ib || !supOk(it) || ib.querySelector('.supx')) return r;
       var box = el('div', { 'class': 'pli supx', style: 'margin-top:8px' }, ib.querySelector('.ib') || ib); el('label', null, box).textContent = 'Support';
       var row = el('div', { style: 'display:flex;gap:4px;flex-wrap:wrap' }, box);
       Object.keys(SUPL).forEach(function(k){ var on = (it.sup || '') === k, b = el('button', { type: 'button', style: 'flex:1 1 auto;padding:4px 8px;border:1px solid var(--rule);border-radius:8px;cursor:pointer;' + (on ? 'background:var(--ink);color:var(--paper)' : 'background:var(--paper);color:var(--ink)') }, row); b.textContent = SUPL[k];
-        b.onclick = function(){ if (k) it.sup = k; else { delete it.sup; delete it.h; } INS.for = -1; plSave(); plDraw(); }; });
+        b.onclick = function(){ if (k) it.sup = k; else { delete it.sup; delete it.h; } if (k !== 'pied') delete it.vert; INS.for = -1; plSave(); plDraw(); }; });
+      if (it.sup === 'pied'){ var lv = el('label', { style: 'display:flex;gap:6px;align-items:center;margin-top:4px' }, box), cv = el('input', { type: 'checkbox' }, lv); lv.appendChild(document.createTextNode('Debout (rampe verticale sur le pied)')); cv.checked = !!it.vert; cv.onchange = function(){ if (cv.checked) it.vert = 1; else delete it.vert; plSave(); plDraw(); }; }
       if (it.sup){ var l2 = el('label', { style: 'display:block;margin-top:4px' }, box); l2.textContent = 'Hauteur ' + (it.sup === 'pied' ? 'du projecteur' : 'du support') + ' (m)';
         var h = el('input', { type: 'number', min: '0', max: '12', step: '0.1', placeholder: String(supDef(it.sup)), style: 'width:100%' }, box); if (+it.h > 0) h.value = it.h;
         h.onchange = function(){ var v = Math.max(0, Math.min(12, Math.round((+h.value || 0) * 100) / 100)); if (v) it.h = v; else delete it.h; plSave(); plDraw(); }; }
@@ -3932,6 +3935,7 @@
       PL.items.forEach(function(it){ var s = supOk(it) && supTxt(it); if (!s) return; var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         t.setAttribute('x', it.x + 13); t.setAttribute('y', it.y - 12); t.setAttribute('font-size', '8.5'); t.setAttribute('fill', '#5C4A28'); t.setAttribute('font-family', 'DM Mono, monospace'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', '2.5'); t.setAttribute('pointer-events', 'none'); t.setAttribute('class', 'sup-tag');
         t.textContent = s; PL.layer.appendChild(t); }); };
+    if (PL.on) try { plDraw(); } catch(e){}   // plan déjà dessiné avant cette section (lien ouvert, soirée) : on remet les étiquettes
   })();
 
   /* ════════ 31c. EXPORT PNG DU SOL : avec ou sans les focus ════════ */

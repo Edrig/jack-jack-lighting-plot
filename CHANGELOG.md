@@ -3,6 +3,9 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-19
+- Liens d'implantation (#impl=) : ils s'ouvrent aussi dans le plan simple, sans compte. Seule l'implantation sol est chargée, rangée à part du plan de la régie (rien d'autre n'est écrit) ; elle s'affiche à l'ouverture.
+- Support « sur pied » : case « Debout (rampe verticale sur le pied) », étiquette « ⊥ pied, debout » sur le plan, gardée dans le lien et le CSV (support = « pied debout »).
+- Étiquettes de support : affichées dès l'ouverture d'un lien ou d'une soirée.
 - CSV de l'implantation sol : nouvelles colonnes « support » (sol / pied / sureleve) et « hauteur_m », exportées et relues à l'import (Jack Jack et Toï Toï). Les anciens CSV s'importent toujours.
 - Export MVR : Martin Atomic 3000 DMX (GDTF Martin, 4 Channel) et Eurolite Audience Blinder (GDTF fait d'après le manuel Eurolite 41604121 : master, strobe 0–20 Hz, COB 1, COB 2) en profils complets. Tous les projecteurs du MVR ont maintenant un profil complet.
 - Export MVR : Chauvet Color Strike M en profil GDTF complet (30Ch Mode). Restent réduits : Audience Blinder, Atomic 3000.
