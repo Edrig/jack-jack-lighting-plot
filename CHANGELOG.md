@@ -3,7 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-19
-- grandMA3 : le plugin « Setlist layout » crée aussi une macro « Lowlight 15 % » (gradateur de tous les projecteurs, à lancer après l'import du MVR : le lowlight n'existe pas dans GDTF / MVR).
+- grandMA3 : le plugin « Setlist layout » crée aussi une macro « Lowlight bleu » (valeurs de highlight de chaque projecteur, en bleu, à lancer après l'import du MVR : le lowlight n'existe pas dans GDTF / MVR).
 
 ## 2026-12-12
 - Écran NDI (Pont régie 1.11) : BPM du morceau à droite de l'ambiance, avec un point qui bat au tempo pendant le morceau (case « BPM », cochée par défaut).

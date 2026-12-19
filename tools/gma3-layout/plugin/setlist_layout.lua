@@ -8,7 +8,6 @@ local LAYOUT = 101    -- n° du layout
 local APPEAR = 1001   -- premier n° d'apparence
 local IMAGES = 0      -- premier n° du pool Images où sont importées les icônes (dossier images-ordre, 34 images), 0 = sans image
 local U      = 100    -- taille d'une touche dans le layout
-local LOWLIGHT = 15   -- % du gradateur pour le lowlight (macro « Lowlight »)
 local ROWS = {
   { name = "Artiste 1", songs = { "Morceau 1", "Morceau 2", "Morceau 3", "Morceau 4", "Morceau 5", "Morceau 6", "Morceau 7", "Morceau 8", "Morceau 9", "Morceau 10", "Morceau 11", "Morceau 12" } },
   { name = "Artiste 2", songs = { "Morceau 1", "Morceau 2", "Morceau 3", "Morceau 4", "Morceau 5", "Morceau 6", "Morceau 7", "Morceau 8", "Morceau 9", "Morceau 10", "Morceau 11", "Morceau 12" } },
@@ -72,8 +71,8 @@ local function Main()
   macro(MACRO + 3, 'Top / reprise', {osc('start', 1)}, GREEN, 3, X, g)
   macro(MACRO + 4, 'Pause', {osc('stop', 1)}, ORANGE, 4, X + g, g)
   macro(MACRO + 5, 'Lecture / pause', {osc('play', 1)}, YELLOW, 5, X, 2 * g)
-  -- lowlight : gradateur de tous les projecteurs à LOWLIGHT % (seul le dimmer est stocké : pas de pan / tilt ni couleur)
-  macro(MACRO + 6, 'Lowlight ' .. LOWLIGHT .. ' %', {'ClearAll', 'Fixture Thru', 'At ' .. LOWLIGHT, 'Store Lowlight', 'ClearAll'}, GREY, nil, X + g, 2 * g)
+  -- lowlight = valeurs de highlight de chaque projecteur, mais en bleu (pan / tilt : pas de valeur de highlight, donc inchangés)
+  macro(MACRO + 6, 'Lowlight bleu', {'ClearAll', 'Fixture Thru', 'At Highlight', 'Attribute "ColorRGB_R" At 0', 'Attribute "ColorRGB_G" At 0', 'Attribute "ColorRGB_B" At 100', 'Store Lowlight', 'ClearAll'}, {30, 60, 200}, nil, X + g, 2 * g)
   local Y = math.floor((6 * g - 10) * 9 / 16) + 30
   for k, r in ipairs(ROWS) do
     local base = MACRO + 20 * k
