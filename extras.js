@@ -514,7 +514,9 @@
   function uuid(){ var b = crypto.getRandomValues(new Uint8Array(16)), h = Array.prototype.map.call(b, function(x){ return ('0' + x.toString(16)).slice(-2); }).join('').toUpperCase(); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20); }
   function vnorm(v){ var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
   function cross(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
-  function mm(f){ return [(f.x - OX) / PPM * 1000, -(f.y - OY) / PPM * 1000, (f.v === 'grill' ? MVR.gz - MVR.hang : MVR.sz) * 1000]; }
+  // hauteur au sol : support de l'implantation (sur pied / surélevé, hauteur notée ou par défaut), sinon posé au sol
+  function supZ(f){ var d = window.PL_SUP || { pied: 1.8, sur: 0.4 }; return f.sup === 'pied' ? (+f.h || d.pied) : f.sup === 'sur' ? (+f.h || d.sur) + MVR.sz : MVR.sz; }
+  function mm(f){ return [(f.x - OX) / PPM * 1000, -(f.y - OY) / PPM * 1000, (f.v === 'grill' ? MVR.gz - MVR.hang : supZ(f)) * 1000]; }
   function matrixOf(list){
     var p = [0, 0, 0]; list.forEach(function(f){ var q = mm(f); p[0] += q[0]; p[1] += q[1]; p[2] += q[2]; }); p = p.map(function(v){ return v / list.length; });
     var f = list[0], u, v, w;
@@ -690,7 +692,13 @@
         var list = byFid[fid]; if (!list) return;
         seen[fid] = 1; var sp = kid(n, 'GDTFSpec'); if (sp) specOf[list[0].t] = { spec: sp.textContent, node: n };
         if (solAddr[fid]){ var ad0 = kid(n, 'Addresses'), pa0 = solAddr[fid].split('.'); if (ad0 && pa0.length === 2){ ad0.textContent = ''; var a0 = doc.createElement('Address'); a0.setAttribute('break', '0'); a0.textContent = String((+pa0[0] - 1) * 512 + (+pa0[1])); ad0.appendChild(a0); } }
-        setMatrix(doc, n, matrixOf(list)); placed++;
+        if (list.length > 1 && list.every(function(f){ return f.uni === 'G'; })){   // même circuit gradué pour plusieurs projecteurs (2 ACL, 2 Versatile…) : un projecteur par position, même adresse
+          setMatrix(doc, n, matrixOf([list[0]]));
+          list.slice(1).forEach(function(f, k){ var c = n.cloneNode(true); c.setAttribute('uuid', uuid()); c.setAttribute('name', n.getAttribute('name') + ' (' + (k + 2) + ')');
+            var ci = kid(c, 'FixtureID'); if (ci) ci.textContent = ''; var cn = kid(c, 'FixtureIDNumeric'); if (cn) cn.textContent = '0'; var cc = kid(c, 'ChildList'); if (cc) c.removeChild(cc);
+            setMatrix(doc, c, matrixOf([f])); n.parentNode.insertBefore(c, n.nextSibling); placed++; });
+        } else setMatrix(doc, n, matrixOf(list));
+        placed++;
       });
       // projecteurs DMX ajoutés : copie d'une fixture du même type
       Object.keys(byFid).forEach(function(fid){ if (seen[fid]) return; var list = byFid[fid], f = list[0]; if (f.uni === 'G') return;
@@ -728,6 +736,10 @@
       // profils GDTF complets (GDTF Share) à la place des profils réduits de l'export console : même nombre de canaux, mode correspondant
       var nRep = 0; Array.prototype.forEach.call(doc.getElementsByTagName('Fixture'), function(n){ var gs = kid(n, 'GDTFSpec'), gm = kid(n, 'GDTFMode'); if (!gs || !gm) return;
         var r = GDTF_FULL[gs.textContent.trim()], m = r && r.modes[gm.textContent.trim()]; if (!m) return; gs.textContent = r.spec; gm.textContent = m; nRep++; });
+      if (MVR.flat){   // ChamSys MagicQ et autres : sans les groupings grandMA3 (projecteurs remontés à la place du grouping)
+        var unwrap = function(){ var g = allFx().find(function(n){ var sp = kid(n, 'GDTFSpec'); return sp && /Grouping/.test(sp.textContent); }); if (!g) return false;
+          var cl = kid(g, 'ChildList'); while (cl && cl.firstElementChild) g.parentNode.insertBefore(cl.firstElementChild, g); g.parentNode.removeChild(g); return true; };
+        while (unwrap()); groupings = 0; }
       var out = new XMLSerializer().serializeToString(doc);
       if (!/^<\?xml/.test(out)) out = '<?xml version="1.0" encoding="UTF-8"?>\n' + out;
       var specs = {}; Array.prototype.forEach.call(doc.getElementsByTagName('GDTFSpec'), function(s){ var t = s.textContent.trim(); if (t) specs[t] = 1; });
@@ -746,12 +758,13 @@
     var ld = el('label', { style: 'display:flex;gap:4px;align-items:center' }); var cd = el('input', { type: 'checkbox', checked: '', style: 'flex:0;min-width:0' }, ld); ld.appendChild(document.createTextNode('décor 3D')); t.insertBefore(ld, t.lastChild);
     var lp = el('label', { style: 'display:flex;gap:4px;align-items:center', title: 'Pratos et musiciens (avec instruments) du groupe affiché, dans un calque à part' }); var cp = el('input', { type: 'checkbox', style: 'flex:0;min-width:0' }, lp); lp.appendChild(document.createTextNode('plateau du groupe')); t.insertBefore(lp, t.lastChild);
     try { cp.checked = localStorage.getItem('mvr-stage') === '1'; } catch(e){}
+    var lf = el('label', { style: 'display:flex;gap:4px;align-items:center', title: 'Pour ChamSys MagicQ et les autres logiciels : sans les groupings grandMA3' }); var cf = el('input', { type: 'checkbox', style: 'flex:0;min-width:0' }, lf); lf.appendChild(document.createTextNode('MagicQ (sans groupings)')); t.insertBefore(lf, t.lastChild);
     var go = el('button', { 'class': 'go', type: 'button' }); go.textContent = '⬇ Télécharger'; t.insertBefore(go, t.lastChild);
     go.onclick = function(){
-      MVR.gz = parseFloat(inp.value) || 5.5; MVR.cz = parseFloat(inc.value) || MVR.gz + 1; MVR.decor = cd.checked; MVR.stage = cp.checked; try { localStorage.setItem('mvr-stage', cp.checked ? '1' : '0'); } catch(e){} try { localStorage.setItem('mvr-pipe-z', MVR.gz); localStorage.setItem('mvr-ceil-z', MVR.cz); } catch(e){}
+      MVR.gz = parseFloat(inp.value) || 5.5; MVR.cz = parseFloat(inc.value) || MVR.gz + 1; MVR.decor = cd.checked; MVR.stage = cp.checked; MVR.flat = cf.checked; try { localStorage.setItem('mvr-stage', cp.checked ? '1' : '0'); } catch(e){} try { localStorage.setItem('mvr-pipe-z', MVR.gz); localStorage.setItem('mvr-ceil-z', MVR.cz); } catch(e){}
       go.disabled = true; go.textContent = '…';
       buildMvr().then(function(r){
-        var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'JackJack_' + new Date().toISOString().slice(0, 10) + '.mvr'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'JackJack_' + new Date().toISOString().slice(0, 10) + (MVR.flat ? '_MagicQ' : '') + '.mvr'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
         toast('MVR exporté : ' + r.placed + ' projecteurs placés' + (r.created ? ', ' + r.created + ' ajoutés' : '') + (r.removed ? ', ' + r.removed + ' retirés' : '') + (r.full ? ', ' + r.full + ' en profil GDTF complet' : '') + (r.groupings ? ', ' + r.groupings + ' groupings numérotés' : '') + (r.renum ? ', ' + r.renum + ' trad renumérotés en 9xx' : '') + (r.skipped.length ? '. Non exportés (type absent du show) : ' + esc(r.skipped.join(', ')) : '') + (r.decor ? ', décor 3D (' + r.decor + ' éléments)' : '') + '. Perches à ' + MVR.gz + ' m, focus visés à ' + MVR.tz + ' m au-dessus du plateau.', [], 12000);
       }).catch(function(e){ toast('Export MVR impossible : ' + esc(e.message)); });
     };
