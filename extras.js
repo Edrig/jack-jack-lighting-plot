@@ -661,6 +661,11 @@
     return Promise.reject(); }
   function loadExtra(){ return Promise.all(Object.keys(EXTRA).map(function(k){ var x = EXTRA[k]; x.ok = false;
     return fetch(MVR.dir + encodeURIComponent(x.spec)).then(function(r){ if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function(b){ return gdtfMode(b, x.ch); }).then(function(m){ x.mode = m; x.ok = true; }, function(){}); })); }
+  var GDTF_FULL = {
+    'Robe@Robin LEDBeam 350.gdtf': { spec: 'Robe Lighting@Robin LEDBeam 350.gdtf', modes: { 'Mode 1': 'Mode 1 - Standard 16 - bit' } },                 // 22 canaux
+    'Chauvet@COLORado 3 Quad Zoom.gdtf': { spec: 'Chauvet Professional@COLORado 3 Quad Zoom.gdtf', modes: { '16 channel': '16CH' } },                  // 16 canaux
+    'Robe Lighting@Robin iPainte.gdtf': { spec: 'Black Light Design@Robe Robin Painte.gdtf', modes: { 'Mode 2 - enhanced gobo control': 'Mode 2 - enhanced gobo control' } }   // Painte, 45 canaux
+  };
   function buildMvr(){
     return loadExtra().then(function(){ return fetch(MVR.dir + 'scene.xml'); }).then(function(r){ if (!r.ok) throw new Error('scene.xml introuvable'); return r.text(); }).then(function(xml){
       var doc = new DOMParser().parseFromString(xml, 'application/xml'), fx = Array.prototype.slice.call(doc.getElementsByTagName('Fixture'));
@@ -717,11 +722,14 @@
         subs[0].parentNode.insertBefore(par, subs[0]);
         subs.forEach(function(n){ pcl.appendChild(n); }); groupings++;
       });
+      // profils GDTF complets (GDTF Share) à la place des profils réduits de l'export console : même nombre de canaux, mode correspondant
+      var nRep = 0; Array.prototype.forEach.call(doc.getElementsByTagName('Fixture'), function(n){ var gs = kid(n, 'GDTFSpec'), gm = kid(n, 'GDTFMode'); if (!gs || !gm) return;
+        var r = GDTF_FULL[gs.textContent.trim()], m = r && r.modes[gm.textContent.trim()]; if (!m) return; gs.textContent = r.spec; gm.textContent = m; nRep++; });
       var out = new XMLSerializer().serializeToString(doc);
       if (!/^<\?xml/.test(out)) out = '<?xml version="1.0" encoding="UTF-8"?>\n' + out;
       var specs = {}; Array.prototype.forEach.call(doc.getElementsByTagName('GDTFSpec'), function(s){ var t = s.textContent.trim(); if (t) specs[t] = 1; });
       return Promise.all(Object.keys(specs).map(function(nm){ return fetch(MVR.dir + encodeURIComponent(nm)).then(function(r){ if (!r.ok) throw new Error(nm + ' introuvable'); return r.arrayBuffer(); }).then(function(b){ return { name: nm, data: new Uint8Array(b) }; }); }))
-        .then(function(gd){ return { blob: zipStore([{ name: 'GeneralSceneDescription.xml', data: new TextEncoder().encode(out) }].concat(gd, extra)), decor: ndec, placed: placed, removed: removed, created: created, skipped: skipped, groupings: groupings, renum: renum }; });
+        .then(function(gd){ return { blob: zipStore([{ name: 'GeneralSceneDescription.xml', data: new TextEncoder().encode(out) }].concat(gd, extra)), decor: ndec, placed: placed, removed: removed, created: created, skipped: skipped, groupings: groupings, renum: renum, full: nRep }; });
     });
   }
   window.buildMvr = buildMvr;
@@ -741,7 +749,7 @@
       go.disabled = true; go.textContent = '…';
       buildMvr().then(function(r){
         var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'JackJack_' + new Date().toISOString().slice(0, 10) + '.mvr'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-        toast('MVR exporté : ' + r.placed + ' projecteurs placés' + (r.created ? ', ' + r.created + ' ajoutés' : '') + (r.removed ? ', ' + r.removed + ' retirés' : '') + (r.groupings ? ', ' + r.groupings + ' groupings numérotés' : '') + (r.renum ? ', ' + r.renum + ' trad renumérotés en 9xx' : '') + (r.skipped.length ? '. Non exportés (type absent du show) : ' + esc(r.skipped.join(', ')) : '') + (r.decor ? ', décor 3D (' + r.decor + ' éléments)' : '') + '. Perches à ' + MVR.gz + ' m, focus visés à ' + MVR.tz + ' m au-dessus du plateau.', [], 12000);
+        toast('MVR exporté : ' + r.placed + ' projecteurs placés' + (r.created ? ', ' + r.created + ' ajoutés' : '') + (r.removed ? ', ' + r.removed + ' retirés' : '') + (r.full ? ', ' + r.full + ' en profil GDTF complet' : '') + (r.groupings ? ', ' + r.groupings + ' groupings numérotés' : '') + (r.renum ? ', ' + r.renum + ' trad renumérotés en 9xx' : '') + (r.skipped.length ? '. Non exportés (type absent du show) : ' + esc(r.skipped.join(', ')) : '') + (r.decor ? ', décor 3D (' + r.decor + ' éléments)' : '') + '. Perches à ' + MVR.gz + ' m, focus visés à ' + MVR.tz + ' m au-dessus du plateau.', [], 12000);
       }).catch(function(e){ toast('Export MVR impossible : ' + esc(e.message)); });
     };
   }
