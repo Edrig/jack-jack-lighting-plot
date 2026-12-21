@@ -11,6 +11,7 @@
   var JJ = !/\/toitoi\//.test(location.pathname), HK = 'vue-pipe-z:' + (JJ ? 'jj' : 'tt'), HANG = 0.25, PR_H = (typeof PRATO_H === 'number' ? PRATO_H : 0.4);
   var SUP = window.PL_SUP = { pied: 1.8, sur: 0.4 };   // hauteurs par défaut quand le support n'a pas de hauteur notée
   function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){ return null; } }
+  window.VUE_PIPEZ = function(){ return pipeZ(); };
   function pipeZ(){ var v = +ls(HK) || (JJ ? +ls('mvr-pipe-z') : 0); return v > 0 ? v : (JJ ? 5.5 : 4); }
   function pipeSrc(){ return +ls(HK) > 0 || (JJ && +ls('mvr-pipe-z') > 0) ? '' : JJ ? ' (valeur de l\'export MVR)' : ' (à confirmer)'; }
   function $(s, r){ return (r || document).querySelector(s); }
@@ -106,6 +107,16 @@
         if (f.fi >= 0 && typeof selClick === 'function'){ KEEP = true; try { selClick(f.fi, ev); } finally { KEEP = false; } draw(); } else info.textContent = f.n + ' : élément de la soirée sans projecteur du plan correspondant (sélection en mode implantation sur le plan Sol).'; });
       if (kind !== 'iso' || CAM.zoom > 0.8) tx(gg, P[0], top - 3, f.n, { fs: 8.5, fill: f.c }); } }); });
     obj.sort(function(a, c){ return c.d - a.d; }).forEach(function(o){ o.f(); });
+    // cône du faisceau des projecteurs sélectionnés, jusqu'au plan de focus (outils.js : angle de champ et éclairement)
+    if (window.OUTILS_BEAM) E.fix.forEach(function(f){ if (!isSel(f.fi) || !F[f.fi]) return; var src = F[f.fi], zt = +ls('ot-fz') || 1.5, e = null;
+      try { e = src.v === 'grill' && window.FOCUS_END ? FOCUS_END(src) : null; } catch(er){}
+      var tp = e ? W(e.x, e.y) : [f.p[0], f.p[1] + (f.g ? 0 : 4)], c = [tp[0], tp[1], zt], d = Math.hypot(c[0] - f.p[0], c[1] - f.p[1], c[2] - f.p[2]), o = OUTILS_BEAM(f.t, d); if (!o || d < 0.3) return;
+      var r = o.dia / 2, ring = [], cg = sv('g', { 'pointer-events': 'none' }, g); for (var i = 0; i < 32; i++){ var a = i / 32 * 2 * Math.PI; ring.push(proj([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), zt])); }
+      var A = proj(f.p), hull = ring.slice().sort(function(m, n){ return Math.atan2(m[1] - A[1], m[0] - A[0]) - Math.atan2(n[1] - A[1], n[0] - A[0]); });
+      sv('path', { d: 'M' + A[0] + ' ' + A[1] + 'L' + hull[0][0] + ' ' + hull[0][1] + 'L' + hull[hull.length - 1][0] + ' ' + hull[hull.length - 1][1] + 'z', fill: f.c, 'fill-opacity': .12, stroke: 'none' }, cg);
+      sv('path', { d: 'M' + ring.map(function(q){ return q[0] + ' ' + q[1]; }).join('L') + 'z', fill: f.c, 'fill-opacity': .18, stroke: f.c, 'stroke-width': 1, 'stroke-dasharray': '4 2' }, cg);
+      var mx = ring.reduce(function(s, q){ return [s[0] + q[0] / 32, s[1] + q[1] / 32]; }, [0, 0]);
+      tx(cg, mx[0], mx[1] + 15, 'Ø ' + o.dia.toFixed(1).replace('.', ',') + ' m' + (o.lux ? ' · ' + Math.round(o.lux) + ' lx' + (o.ap ? ' ≈' : '') : '') + ' · ' + Math.round(o.ang) + '°', { fs: 9.5, fill: '#1C1408', fw: 700 }); });
     // cadre de la vue
     try { var bb = g.getBBox(), m = 24;
       if (kind === 'iso'){ var Rr = 0.5 * Math.hypot(b[1] - b[0], b[3] - b[2], pipeZ()), Wv = 2.3 * Rr * S, Hv = Wv * 0.62; bb = { x: -Wv / 2 + m, y: -Hv / 2 + m, width: Wv - 2 * m, height: Hv - 2 * m }; }   // iso : cadre fixe, le zoom et la rotation ne le changent pas

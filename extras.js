@@ -163,6 +163,7 @@
     var L = FOCUS_LEN * (o.throw || 1), a = aimDeg(o) * Math.PI / 180;
     return { x: o.x - Math.sin(a) * L, y: o.y + Math.cos(a) * L, L: L };
   }
+  window.FOCUS_END = endPoint;   // outils.js et vues.js : point visé par le focus (coordonnées du plan)
   function drawHandle(layer, o, onDrag, onEnd){
     var p = endPoint(o);
     var line = sv('line', { x1: o.x, y1: o.y, x2: p.x, y2: p.y, stroke: '#C9A227', 'stroke-width': 1.2, 'stroke-dasharray': '3 3', 'pointer-events': 'none' }, layer);
@@ -3877,6 +3878,7 @@
           l = c.filter(function(x){ return x.w + w <= x.max; })[0] || c[0] || null; }
         if (l){ l.its.push({ it: it, w: w }); l.w += w; } out.push({ it: it, i: i, w: w, g: g, l: l, how: how }); });
       return { L: L, arr: arr, out: out }; }
+    window.ELEC_W = watts; window.ELEC_POWERED = powered; window.ELEC_ISG = isG; if (ES && ES.boxes) window.ELEC_SOLVE = solve;   // outils.js (bilan par phase)
     function ptm(){ return window.PPM || 81; }   // points du plan par mètre
     function cable(it, l){ var m = near(it, l).d / ptm() + 2; return [5, 10, 15, 20, 25, 30, 40, 50].filter(function(c){ return c >= m; })[0] || Math.ceil(m); }
     function name(it){ return it.t === 'ext' ? (it.lbl || 'Source groupe') : (T[it.t] ? T[it.t].n : it.t) + (it.lbl ? ' « ' + it.lbl + ' »' : ''); }

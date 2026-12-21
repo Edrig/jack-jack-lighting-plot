@@ -3,6 +3,8 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-22
+- Nouveau menu « Outils » (rail) : bilan de puissance L1/L2/L3 (répartition auto ou à la main, alerte au-delà de 20 % de déséquilibre), feuille réseau (univers, Art-Net, sACN, canaux, chevauchements, IP gardées sur l'appareil), étiquettes projecteurs avec QR, faisceau (diamètre et lux selon distance et zoom, tableau du plan), dip switch (adresse et patch entier), gélatines LEE avec CCT et équivalents RGB, RGBW, RGB + Lime. CSV et impression / PDF. Les visiteurs ont Faisceau, Dip et Gélatines.
+- Vues Face, Côté, Iso : le projecteur sélectionné montre son cône de faisceau jusqu'au plan de focus, avec diamètre et lux.
 - Export MVR : l'option sans groupings s'appelle « Capture / MagicQ » (Capture ne lit pas les projecteurs rangés dans un grouping grandMA3 : il n'affichait que l'Atomic et l'Unique). Fichier « …_sans-groupings.mvr ».
 
 ## 2026-12-19

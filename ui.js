@@ -13,6 +13,7 @@
   function el(tag, attrs, parent, txt){ var n = document.createElement(tag); if (attrs) for (var k in attrs){ if (k === 'html') n.innerHTML = attrs[k]; else n.setAttribute(k, attrs[k]); } if (txt != null) n.textContent = txt; if (parent) parent.appendChild(n); return n; }
   function toast(t, ms){ if (X) X.toast(esc(t), [], ms || 3000); }
   var ICO = {
+    tools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
     mvr: '<path d="M12 3v11M7 9l5 5 5-5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
     plan: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M8 9v11M16 9v11"/>',
     cons: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
@@ -122,6 +123,7 @@
   }
   // export MVR (Jack Jack) : aussi pour le plan simple, sans compte
   if (!SL && $('#mvrOut')) RX.mvr = ri('mvr', 'MVR', function(){ var b = $('#mvrOut'); if (b) b.click(); }, { title: 'Fichier MVR pour grandMA3 : patch, positions et focus du plan' });
+  if (!SL && window.OUTILS) RX.tools = ri('tools', 'Outils', function(){ OUTILS.open(); }, { title: 'Outils : phases, réseau, étiquettes, faisceau, dip switch, gélatines' });
   el('div', { 'class': 'sh-sp' }, R);
   // bascule lumière / son (Toï Toï) : en bas du menu principal
   if (!SL && window.PL && !VIS() && X && X.short === 'Toï Toï'){ ri(SON ? 'lum' : 'son', SON ? 'Lumière' : 'Son', function(){ if (!fire('swap')) location.href = SON ? 'index.html' : 'son.html'; }); el('div', { 'class': 'sh-sep' }, R); }
@@ -129,7 +131,7 @@
   RX.lock = ri('lock', 'Régie', function(){ fire('lock'); });
   RX.help = ri('help', 'Aide', function(){ fire('help'); });
   /* téléphone : la barre du bas garde l'essentiel, le reste passe dans « Plus » (sinon les derniers boutons sortent de l'écran) */
-  (function(){ var sec = [R.querySelector('[data-v="mat"]'), RX.mvr, RX.lib, RX.theme, RX.lock, RX.help].filter(Boolean); if (sec.length < 2) return;
+  (function(){ var sec = [R.querySelector('[data-v="mat"]'), RX.mvr, RX.tools, RX.lib, RX.theme, RX.lock, RX.help].filter(Boolean); if (sec.length < 2) return;
     sec.forEach(function(b){ b.classList.add('sh-2'); });
     var mb = el('button', { type: 'button', 'class': 'sh-ri sh-more', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, R); mb.innerHTML = '<b aria-hidden="true">⋯</b><span>Plus</span>';
     mb.addEventListener('click', function(){ var old = $('.sh-mpop'); if (old){ old.remove(); mb.setAttribute('aria-expanded', 'false'); return; }
