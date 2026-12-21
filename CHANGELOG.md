@@ -2,6 +2,9 @@
 
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
+## 2026-12-22
+- Export MVR : l'option sans groupings s'appelle « Capture / MagicQ » (Capture ne lit pas les projecteurs rangés dans un grouping grandMA3 : il n'affichait que l'Atomic et l'Unique). Fichier « …_sans-groupings.mvr ».
+
 ## 2026-12-19
 - Export MVR : hauteur des projecteurs sol selon leur support (sur pied, surélevé) ; un projecteur par position quand plusieurs partagent un circuit gradué (2 ACL, 2 Versatile…), même adresse ; option « MagicQ (sans groupings) » pour ChamSys et les autres logiciels.
 - Lien d'implantation : si le plan se retrouve vide après l'ouverture (synchro ou accès qui change au chargement), l'implantation du lien est remise automatiquement.
