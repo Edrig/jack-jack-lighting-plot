@@ -105,6 +105,7 @@
     + '.ot-sw{display:inline-block;width:22px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.3);vertical-align:middle}.ot-mono{font-family:DM Mono,ui-monospace,monospace}'
     + '.ot-lbls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}.ot-lb{border:1px dashed #9B8560;border-radius:6px;padding:6px;display:flex;gap:6px;align-items:center;break-inside:avoid;background:#fff;color:#000}.ot-lb svg{width:64px;height:64px;flex:none}.ot-lb b{font-size:20px;display:block}.ot-lb small{display:block;font-size:10.5px;line-height:1.3}'
     + '.ot-dip{display:inline-flex;gap:3px;padding:4px;background:#B3261E;border-radius:4px}.ot-dip span{width:14px;height:30px;background:#fff;border-radius:2px;position:relative;font-size:8px;text-align:center;color:#000}.ot-dip span i{position:absolute;left:2px;right:2px;height:11px;background:#1C1408;border-radius:1px}.ot-dip span.on i{top:2px}.ot-dip span.off i{bottom:2px}'
+    + '.ot-dipx{display:inline-flex;gap:4px;padding:10px 10px 6px;background:#B3261E;border-radius:6px;margin:8px 0;flex-wrap:wrap}.ot-sw10{position:relative;width:30px;height:96px;border:0;border-radius:4px;background:#fff;cursor:pointer;padding:0;font:inherit;color:#1C1408}.ot-sw10 i{position:absolute;left:5px;right:5px;height:28px;top:46px;background:#1C1408;border-radius:3px;transition:top .1s}.ot-sw10.on i{top:14px;background:#1A6B1A}.ot-sw10 .ot-on{position:absolute;top:3px;left:0;right:0;font-size:8px;opacity:.6}.ot-sw10 b{position:absolute;bottom:10px;left:0;right:0;font-size:12px}.ot-sw10 small{position:absolute;bottom:1px;left:0;right:0;font-size:8px;opacity:.7}.ot-sw10:focus-visible{outline:3px solid #F3D77A}.ot-sw10.ot-no{animation:otno .4s}@keyframes otno{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}'
     + '@media (max-width:640px){.ot-ph{grid-template-columns:1fr}.ot-ov{padding:0}.ot-box{border-radius:0;height:100%}}'
     + '@media print{body.ot-printing>*:not(.ot-print){display:none!important}.ot-print{display:block!important;color:#000;font:12px system-ui,sans-serif}.ot-print table{border-collapse:collapse;width:100%}.ot-print th,.ot-print td{border-bottom:1px solid #999;padding:3px 5px;text-align:left}.ot-print .ot-bar,.ot-print .noprint{display:none}}'
     + '.ot-print{display:none}';
@@ -221,11 +222,19 @@
   /* ── ⚙ dip switch ── */
   function dipHTML(a, n){ n = n || 10; var h = '<span class="ot-dip" role="img" aria-label="Dip pour l\'adresse ' + a + '">'; for (var i = 0; i < n; i++){ var on = i < 9 && (a >> i) & 1; h += '<span class="' + (on ? 'on' : 'off') + '" title="' + (i + 1) + (i < 9 ? ' = ' + (1 << i) : ' (fonction)') + '"><i></i></span>'; } return h + '</span>'; }
   function dipList(a){ var o = []; for (var i = 0; i < 9; i++) if ((a >> i) & 1) o.push(i + 1); return o.join(', '); }
-  R.dip = function(p){ var a = +ls('ot-dipa') || 1, r = el('div', { 'class': 'ot-row' }, p); el('label', null, r, 'Adresse DMX'); var ia = el('input', { type: 'number', min: 1, max: 511, value: a, style: 'width:80px' }, r), out = el('div', { 'class': 'ot-row' }, p);
-    function upd(){ a = Math.max(1, Math.min(511, Math.round(+ia.value || 1))); ls('ot-dipa', String(a)); out.innerHTML = dipHTML(a) + '<span>ON : <b class="ot-mono">' + (dipList(a) || 'aucun') + '</b><br><small>1 = 1, 2 = 2, 3 = 4, 4 = 8, 5 = 16, 6 = 32, 7 = 64, 8 = 128, 9 = 256 · le 10e sert souvent de réglage (voir la notice)</small></span>'; }
-    ia.oninput = upd; upd();
-    el('p', { 'class': 'ot-note' }, p, 'Codage binaire standard (dip 1 = bit de poids faible). Certains appareils comptent depuis 0 ou inversent ON/OFF : vérifier la notice.');
-  };
+  R.dip = function(p){ var a = +ls('ot-dipa') || 1, f10 = ls('ot-dip10') === '1', r = el('div', { 'class': 'ot-row' }, p); el('label', { 'for': 'ot-dipin' }, r, 'Adresse DMX');
+    var ia = el('input', { id: 'ot-dipin', type: 'number', min: 1, max: 511, value: a, style: 'width:80px;font-size:18px' }, r);
+    var mn = el('button', { type: 'button', 'class': 'ot-bt', 'aria-label': 'Adresse précédente' }, r, '−'), pl = el('button', { type: 'button', 'class': 'ot-bt', 'aria-label': 'Adresse suivante' }, r, '+');
+    var box = el('div', { 'class': 'ot-dipx', role: 'group', 'aria-label': 'Dip switch : cliquer un interrupteur pour le basculer' }, p), info = el('div', { 'class': 'ot-row' }, p), sw = [];
+    for (var i = 0; i < 10; i++) (function(i){ var b = el('button', { type: 'button', 'class': 'ot-sw10', 'aria-pressed': 'false' }, box); b.innerHTML = '<span class="ot-on">ON</span><i></i><b>' + (i + 1) + '</b><small>' + (i < 9 ? (1 << i) : 'fct') + '</small>';
+      b.onclick = function(){ if (i === 9){ f10 = !f10; ls('ot-dip10', f10 ? '1' : '0'); } else { var n = a ^ (1 << i); if (n >= 1 && n <= 511) a = n; else return flash(b); } draw(true); }; sw.push(b); })(i);
+    function flash(b){ b.classList.add('ot-no'); setTimeout(function(){ b.classList.remove('ot-no'); }, 400); }
+    function draw(fromSw){ if (!fromSw) a = Math.max(1, Math.min(511, Math.round(+ia.value || 1))); else ia.value = a; ls('ot-dipa', String(a));
+      sw.forEach(function(b, i){ var on = i < 9 ? !!((a >> i) & 1) : f10; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.title = 'Dip ' + (i + 1) + (i < 9 ? ' = ' + (1 << i) : ' (fonction, voir la notice)') + ' : ' + (on ? 'ON' : 'OFF'); });
+      var on = dipList(a); info.innerHTML = 'ON : <b class="ot-mono">' + (on || 'aucun') + '</b> &nbsp;·&nbsp; ' + on.split(', ').filter(Boolean).map(function(n){ return 1 << (n - 1); }).join(' + ') + ' = <b>' + a + '</b>'; }
+    ia.oninput = function(){ draw(false); }; mn.onclick = function(){ a = Math.max(1, a - 1); draw(true); }; pl.onclick = function(){ a = Math.min(511, a + 1); draw(true); };
+    draw(true);
+    el('p', { 'class': 'ot-note' }, p, 'Clique les interrupteurs pour lire une adresse, ou tape l\'adresse pour voir les interrupteurs à basculer. Codage binaire standard (dip 1 = 1 … dip 9 = 256). Certains appareils comptent depuis 0 ou inversent ON/OFF : vérifier la notice. Le 10e sert souvent de réglage.'); };
 
   /* ── 🎨 gélatines ── */
   R.gel = function(p){ var q = ls('ot-gq') || '', em = ls('ot-gem') || 'gen'; if (!EM[em]) em = 'gen';
