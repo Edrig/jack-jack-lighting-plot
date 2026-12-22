@@ -32,7 +32,7 @@ except ImportError as e:   # lancé avec Python sans les modules : dire quoi ins
 except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.12'
+VERSION = '1.13'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
 CMDS = {'next', 'prev', 'go', 'start', 'stop', 'pause', 'play', 'artist'}
@@ -153,6 +153,7 @@ class GmaFeedback:
         self.cfg = None
         self.sent = None
         self.sent_bpm = None
+        self.sent_lab = {}   # (console, n° de macro) → nom déjà envoyé
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     @staticmethod
@@ -184,8 +185,10 @@ class GmaFeedback:
         c = self.clean(m) if m.get('on') else None
         if c is None:
             self.sent = self.sent_bpm = None
+            self.sent_lab = {}
             return
         self.speed(c, m)
+        self.labels(c, m.get('lab'))
         if c == self.sent:
             return
         host, port, pre, mac, app, n, cur, macs, apn, apa = c
@@ -204,6 +207,38 @@ class GmaFeedback:
         except OSError as e:
             ST.set(last='grandMA3 : envoi impossible vers %s:%d (%s)' % (host, port, e.strerror or e))
 
+
+    @staticmethod
+    def label(v):
+        # le nom part dans une ligne de commande de la console : aucun guillemet ni caractère de commande ne passe
+        v = ''.join(' ' if ord(ch) < 32 or ch in '"\\;$`<>{}[]|@' else ch for ch in str(v))
+        return re.sub(r'\s+', ' ', v).strip()[:40]
+
+    def labels(self, c, lab):
+        # noms des groupes et des morceaux → « Label Macro n "nom" », seulement ceux qui changent
+        if not isinstance(lab, list):
+            self.sent_lab = {}
+            return
+        host, port, pre = c[:3]
+        addr, k = ('/' + pre if pre else '') + '/cmd', 0
+        for x in lab[:400]:
+            try:
+                n, name = int(x[0]), self.label(x[1])
+            except (TypeError, ValueError, IndexError, KeyError):
+                continue
+            key = (host, port, pre, n)
+            if not (1 <= n <= 9999 and name) or self.sent_lab.get(key) == name:
+                continue
+            try:
+                self.sock.sendto(osc_msg(addr, 'Label Macro %d "%s"' % (n, name)), (host, port))
+            except OSError as e:
+                ST.set(last='grandMA3 : envoi impossible vers %s:%d (%s)' % (host, port, e.strerror or e))
+                return
+            self.sent_lab[key] = name
+            k += 1
+            time.sleep(0.002)   # la console traite les commandes une par une
+        if k:
+            ST.set(last='grandMA3 : %d nom%s de macro envoyé%s' % (k, 's' if k > 1 else '', 's' if k > 1 else ''))
 
     def speed(self, c, m):
         # BPM du morceau → speed master de la console (« Master 3.n At BPM x », 0 à 225 BPM), quand il change
