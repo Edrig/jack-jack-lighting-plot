@@ -3,8 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-22
-- Pont régie 1.13 : envoi des noms des groupes et des morceaux sur les macros grandMA3 (option) ; les touches de morceaux suivent le groupe en cours.
-- Pont régie 1.12 : la couleur « artiste en cours » peut viser tes propres touches grandMA3 (numéros de macros et d'apparences au choix), plus seulement celles du plugin.
+- Pont régie 1.13 : envoi des noms des groupes et des morceaux sur les macros grandMA3 du plugin (option, numéros fixes).
 - Outils : calibre, watts, poids, crochets, gélatines, phases et départs DMX suivent la soirée sur les autres appareils de régie (pas les IP) ; jamais dans un lien d'implantation.
 - Gélatines : couleur libre (échantillon Rosco, logo) avec équivalents LED et LEE la plus proche. Faisceau corrigé pour la découpe Juliat 613SX (28 à 54°). Poids ajoutés : 613SX, Beamspot 4BAR, PAR 64 (≈), Unique. Beamspot compté à 71 W. Étape « Outils » dans la visite guidée.
 - Étiquettes de blocs élec : une par bloc (gradués, direct 16 A, ce qui est branché), une par prise de bloc, ou une par circuit gradué ; avec ce qui est branché, ou permanente. Une prise de bloc dont le circuit sert au grill est signalée.
