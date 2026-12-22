@@ -123,7 +123,7 @@
   }
   // export MVR (Jack Jack) : aussi pour le plan simple, sans compte
   if (!SL && $('#mvrOut')) RX.mvr = ri('mvr', 'MVR', function(){ var b = $('#mvrOut'); if (b) b.click(); }, { title: 'Fichier MVR pour grandMA3 : patch, positions et focus du plan' });
-  if (!SL && window.OUTILS) RX.tools = ri('tools', 'Outils', function(){ OUTILS.open(); }, { title: 'Outils : phases, réseau, étiquettes, faisceau, dip switch, gélatines' });
+  if (!SL && window.OUTILS) RX.tools = ri('tools', 'Outils', function(){ OUTILS.open(); }, { title: 'Outils : contrôle, phases, réseau, étiquettes, câbles, comptages, magic sheet, MVR, faisceau, dip switch, gélatines' });
   el('div', { 'class': 'sh-sp' }, R);
   // bascule lumière / son (Toï Toï) : en bas du menu principal
   if (!SL && window.PL && !VIS() && X && X.short === 'Toï Toï'){ ri(SON ? 'lum' : 'son', SON ? 'Lumière' : 'Son', function(){ if (!fire('swap')) location.href = SON ? 'index.html' : 'son.html'; }); el('div', { 'class': 'sh-sep' }, R); }

@@ -126,18 +126,20 @@
     show(tab || CUR); }
   function esck(e){ if (e.key === 'Escape') close(); }
   function close(){ if (OV) OV.remove(); OV = null; document.removeEventListener('keydown', esck); }
-  function show(t){ CUR = t; ls('ot-tab', t); Array.prototype.forEach.call(OV.querySelectorAll('.ot-tabs button'), function(b){ b.setAttribute('aria-selected', b.getAttribute('data-t') === t ? 'true' : 'false'); });
+  function show(t){ CUR = t; ls('ot-tab', t); Array.prototype.forEach.call(OV.querySelectorAll('.ot-tabs button'), function(b){ var on = b.getAttribute('data-t') === t, tb = b.parentNode; b.setAttribute('aria-selected', on ? 'true' : 'false'); if (on && tb.scrollWidth > tb.clientWidth) tb.scrollLeft = b.offsetLeft - tb.offsetLeft - 40; });
     BODY.innerHTML = ''; try { R[t](BODY); } catch(e){ BODY.textContent = 'Erreur : ' + e.message; } }
   function btns(p, list){ var r = el('div', { 'class': 'ot-row noprint' }, p); list.forEach(function(b){ var x = el('button', { type: 'button', 'class': 'ot-bt' }, r, b[0]); x.onclick = b[1]; }); return r; }
   var R = {};
 
   /* ── ⚡ phases ── */
-  function units(){ var U = [], W = window.ELEC_W || function(){ return 0; }, isG = window.ELEC_ISG || function(it){ return it.uni === 'G'; }, PW = window.ELEC_POWERED || function(it){ return !!T[it.t] && !T[it.t].deco; };
+  // puissance : fiche ou Inspecteur, sinon valeur saisie par type dans l'onglet Phases
+  function wattsOf(f){ var w = window.ELEC_W ? ELEC_W(f) : 0; return w || +(lj('ot-pw', {})[f.t]) || 0; }
+  function units(){ var U = [], W = wattsOf, isG = window.ELEC_ISG || function(it){ return it.uni === 'G'; }, PW = window.ELEC_POWERED || function(it){ return !!T[it.t] && !T[it.t].deco; };
     var sol = solItems().filter(PW);
-    if (window.ELEC_SOLVE){ var S = ELEC_SOLVE(sol); S.arr.forEach(function(l){ if (l.its.length) U.push({ id: 'S' + l.id, lbl: (l.k === 'direct' ? 'Direct 16 A' : 'Gradué ' + l.n) + ' · ' + l.at.map(function(b){ return b.lbl; }).join(' / '), w: l.w, n: l.its.length, z: 'Sol' }); });
+    if (window.ELEC_SOLVE){ var S = ELEC_SOLVE(sol); S.arr.forEach(function(l){ l.w = l.its.reduce(function(q, x){ return q + (x.w || wattsOf(x.it)); }, 0); if (l.its.length) U.push({ id: 'S' + l.id, lbl: (l.k === 'direct' ? 'Direct 16 A' : 'Gradué ' + l.n) + ' · ' + l.at.map(function(b){ return b.lbl; }).join(' / '), w: l.w, n: l.its.length, z: 'Sol' }); });
       S.out.filter(function(o){ return !o.l; }).forEach(function(o, i){ U.push({ id: 'Sx' + i, lbl: tn(o.it.t) + ' (sans ligne)', w: o.w, n: 1, z: 'Sol' }); }); }
     else { var g = {}; sol.forEach(function(it){ var k = (isG(it) ? 'grad' : 'dir') + '|' + (it.ln || ''); g[k] = g[k] || { id: 'S' + k, lbl: (isG(it) ? 'Gradués' : 'Directs') + ' sol' + (it.ln ? ' · ' + it.ln : ''), w: 0, n: 0, z: 'Sol' }; g[k].w += W(it); g[k].n++; }); for (var k in g) U.push(g[k]); }
-    var gr = {}; F.forEach(function(f){ if (f.v !== 'grill' || !PW(f)) return; var k = (f.pos || 'grill').replace(/[·].*$/, '').trim() + '|' + (isG(f) ? 'g' : 'd');
+    var gr = {}; F.forEach(function(f){ if (f.v !== 'grill' || !PW(f)) return; var k = pont(f.pos) + '|' + (isG(f) ? 'g' : 'd');
       gr[k] = gr[k] || { id: 'G' + k, lbl: 'Grill ' + k.split('|')[0] + (isG(f) ? ' · gradués' : ' · directs'), w: 0, n: 0, z: 'Grill' }; gr[k].w += W(f); gr[k].n++; });
     for (var q in gr) U.push(gr[q]); return U; }
   function phases(U){ var man = lj('ot-ph:' + KEY(), {}), P = { L1: 0, L2: 0, L3: 0 };
@@ -149,15 +151,21 @@
     var r = el('div', { 'class': 'ot-row' }, p); el('label', null, r, 'Calibre par phase (A)'); var ia = el('input', { type: 'number', min: 6, max: 400, step: 1, value: A, style: 'width:70px' }, r); ia.onchange = function(){ ls('ot-phA', String(Math.max(6, +ia.value || 32))); show('ph'); };
     var rs = el('button', { type: 'button', 'class': 'ot-bt' }, r, 'Répartition automatique'); rs.onclick = function(){ ls('ot-ph:' + KEY(), null); show('ph'); };
     var g = el('div', { 'class': 'ot-ph' }, p);
-    ['L1', 'L2', 'L3'].forEach(function(k){ var a = P[k] / V, pc = Math.round(a / A * 100), c = el('div', null, g); c.innerHTML = '<b>' + k + '</b><big>' + nf(a) + ' A</big>' + Math.round(P[k]) + ' W · ' + pc + ' % de ' + A + ' A<div class="ot-bar"><i class="' + (pc > 100 ? 'k' : pc > 80 ? 'w' : '') + '" style="width:' + Math.min(100, pc) + '%"></i></div>' + (pc > 100 ? '<div class="ot-warn">⚠ phase en surcharge</div>' : ''); });
+    ['L1', 'L2', 'L3'].forEach(function(k){ var a = P[k] / V, pc = Math.round(a / A * 100), c = el('div', null, g); c.innerHTML = '<b>' + k + '</b><big>' + nf(a) + ' A</big>' + Math.round(P[k]) + ' W · ' + pc + ' % de ' + A + ' A<br><small>disjoncteur conseillé (marge 80 %) : ' + ([10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 400].filter(function(c){ return c * 0.8 >= a; })[0] || '> 400') + ' A</small><div class="ot-bar"><i class="' + (pc > 100 ? 'k' : pc > 80 ? 'w' : '') + '" style="width:' + Math.min(100, pc) + '%"></i></div>' + (pc > 100 ? '<div class="ot-warn">⚠ phase en surcharge</div>' : pc > 80 ? '<div class="ot-warn">⚠ au-dessus de la marge de 80 %</div>' : ''); });
     el('p', { 'class': deq > 20 ? 'ot-warn' : 'ot-ok' }, p, 'Total ' + nf(tot / 1000, 2) + ' kW (' + nf(tot / V / 3) + ' A par phase en moyenne) · déséquilibre ' + deq + ' %' + (deq > 20 ? ' : ⚠ au-dessus de 20 %, déplacer une ligne' : ' : équilibré'));
+    var unk = {}; fixtures().forEach(function(x){ if ((!window.ELEC_POWERED || ELEC_POWERED(x.f)) && !(window.ELEC_W && ELEC_W(x.f))) unk[x.t] = (unk[x.t] || 0) + 1; });
+    if (Object.keys(unk).length){ var pw = lj('ot-pw', {}), nu = Object.keys(unk).reduce(function(q, t){ return q + (pw[t] ? 0 : unk[t]); }, 0), ru = el('div', { 'class': 'ot-row' }, p); el('span', { 'class': nu ? 'ot-warn' : '' }, ru, nu ? '⚠ ' + nu + ' projecteurs sans puissance connue ne sont pas comptés. Watts par projecteur :' : 'Puissances saisies (W par projecteur) :');
+      Object.keys(unk).forEach(function(t){ var lb = el('label', null, ru, unk[t] + ' × ' + tn(t) + ' '), iw = el('input', { type: 'number', min: 0, max: 5000, value: pw[t] || null, placeholder: 'W', style: 'width:70px' }, lb); iw.onchange = function(){ var m = lj('ot-pw', {}); if (+iw.value > 0) m[t] = +iw.value; else delete m[t]; ls('ot-pw', JSON.stringify(m)); show('ph'); }; }); }
+    var i1 = P.L1 / V, i2 = P.L2 / V, i3 = P.L3 / V, iN = Math.sqrt(Math.max(0, i1 * i1 + i2 * i2 + i3 * i3 - i1 * i2 - i2 * i3 - i1 * i3)), hi = Math.max(i1, i2, i3);
+    el('p', null, p, 'Neutre : ' + nf(iN) + ' A calculés sur le déséquilibre. Avec des gradateurs et des alimentations LED (harmoniques), il peut atteindre ou dépasser le courant d\'une phase (jusqu\'à ' + nf(hi * 1.73) + ' A dans le pire cas théorique) : ne pas sous-dimensionner le neutre.');
     var t = el('table', null, p); t.innerHTML = '<thead><tr><th>Ligne</th><th>Proj.</th><th>Charge</th><th>Phase</th></tr></thead>'; var tb = el('tbody', null, t);
     U.sort(function(a, b){ return a.z.localeCompare(b.z) || a.lbl.localeCompare(b.lbl); }).forEach(function(u){ var tr = el('tr', null, tb); el('td', null, tr, u.lbl); el('td', null, tr, String(u.n)); el('td', null, tr, Math.round(u.w) + ' W · ' + nf(u.w / V) + ' A');
-      var td = el('td', null, tr), s = el('select', { 'aria-label': 'Phase de ' + u.lbl }, td); ['L1', 'L2', 'L3'].forEach(function(k){ var o = el('option', { value: k }, s, k + (u.man ? '' : ' (auto)')); if (u.ph === k) o.selected = true; });
+      var td = el('td', null, tr), s = el('select', { 'aria-label': 'Phase de ' + u.lbl }, td); ['L1', 'L2', 'L3'].forEach(function(k){ var o = el('option', { value: k }, s, k + (u.man ? '' : ' (auto)')); if (u.ph === k){ o.selected = true; o.setAttribute('selected', ''); } });
       s.onchange = function(){ var m = lj('ot-ph:' + KEY(), {}); m[u.id] = s.value; ls('ot-ph:' + KEY(), JSON.stringify(m)); show('ph'); }; });
     el('p', { 'class': 'ot-note' }, p, 'Puissances : fiches fabricant ou puissance saisie dans l\'Inspecteur ; lignes du sol d\'après la répartition ⚡ Élec, grill regroupé par perche. 230 V par phase. Le câblage réel des gradateurs sur les phases est à vérifier sur place.');
     btns(p, [['⬇ CSV', function(){ dl('phases-' + SITE + '.csv', csv([['ligne', 'zone', 'projecteurs', 'watts', 'ampères', 'phase']].concat(U.map(function(u){ return [u.lbl, u.z, u.n, Math.round(u.w), nf(u.w / V), u.ph]; })))); }],
-      ['🖨 Imprimer / PDF', function(){ printHTML('Bilan de puissance par phase', g.outerHTML + '<p>' + esc(p.querySelector('p').textContent) + '</p>' + t.outerHTML.replace(/<select[\s\S]*?<\/select>/g, function(m){ var v = /selected[^>]*>([^<]+)/.exec(m) || /<option[^>]*value="(L\d)"/.exec(m); return v ? v[1].replace(' (auto)', '') : ''; })); }]]); };
+      ['🔗 Lien de cette feuille', function(){ OUTILS.share('Bilan de puissance par phase', [{ r: [['phase', 'ampères', 'watts', '% de ' + A + ' A']].concat(['L1', 'L2', 'L3'].map(function(k){ return [k, nf(P[k] / V), Math.round(P[k]), Math.round(P[k] / V / A * 100)]; })) }, { h: 'Lignes', r: [['ligne', 'projecteurs', 'watts', 'ampères', 'phase']].concat(U.map(function(u){ return [u.lbl, u.n, Math.round(u.w), nf(u.w / V), u.ph]; })) }]); }],
+      ['🖨 Imprimer / PDF', function(){ printHTML('Bilan de puissance par phase', g.outerHTML + Array.prototype.map.call(p.querySelectorAll('p:not(.ot-note)'), function(q){ return '<p>' + esc(q.textContent) + '</p>'; }).join('') + t.outerHTML.replace(/<select[\s\S]*?<\/select>/g, function(m){ var v = /selected[^>]*>([^<]+)/.exec(m); return v ? v[1].replace(' (auto)', '') : ''; })); }]]); };
 
   /* ── 🌐 réseau ── */
   R.net = function(p){ var L = fixtures(), off = ls('ot-anoff'); off = off == null ? -1 : +off; var by = {};
@@ -183,8 +191,9 @@
       var x = el('button', { type: 'button', 'class': 'ot-bt noprint', 'aria-label': 'Supprimer' }, el('td', null, tr), '✕'); x.onclick = function(){ ips.splice(i, 1); saveIp(); show('net'); }; });
     btns(p, [['+ Appareil', function(){ ips.push(['', '', '255.0.0.0']); saveIp(); show('net'); }],
       ['⬇ CSV', function(){ dl('reseau-' + SITE + '.csv', csv(rows.concat([[]], [['appareil', 'ip', 'masque']], ips))); }],
+      ['🔗 Lien de cette feuille', function(){ OUTILS.share('Feuille réseau', [{ r: rows }, { h: 'Adresses IP', r: [['appareil', 'ip', 'masque']].concat(ips) }]); }],
       ['🖨 Imprimer / PDF', function(){ printHTML('Feuille réseau', t.outerHTML + '<h3>Adresses IP</h3><table><tr><th>Appareil</th><th>IP</th><th>Masque</th></tr>' + ips.map(function(r){ return '<tr><td>' + r.map(esc).join('</td><td>') + '</td></tr>'; }).join('') + '</table>'); }]]);
-    el('p', { 'class': 'ot-note' }, p, 'Les IP restent sur cet appareil (pas dans le plan partagé). Art-Net : réseau 2.x.x.x ou 10.x.x.x, masque 255.0.0.0.'); };
+    el('p', { 'class': 'ot-note' }, p, 'Les IP restent sur cet appareil (pas dans le plan partagé), sauf si tu envoies le lien de cette feuille. Art-Net : réseau 2.x.x.x ou 10.x.x.x, masque 255.0.0.0.'); };
 
   /* ── 🏷 étiquettes ── */
   function loadQR(){ return new Promise(function(ok){ if (window.qrcode) return ok(); var src = (($('script[src*="outils.js"]') || {}).src || 'outils.js').replace(/outils\.js[^/]*$/, 'qr.js'); var sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = ok; document.head.appendChild(sc); }); }
@@ -192,11 +201,14 @@
   R.lbl = function(p){ var L = fixtures().filter(function(x){ return x.t !== 'ext'; }), zone = ls('ot-lz') || 'all';
     var r = el('div', { 'class': 'ot-row noprint' }, p), s = el('select', { 'aria-label': 'Zone' }, r); [['all', 'Grill et sol'], ['grill', 'Grill'], ['sol', 'Sol']].forEach(function(o){ var e = el('option', { value: o[0] }, s, o[1]); if (o[0] === zone) e.selected = true; }); s.onchange = function(){ ls('ot-lz', s.value); show('lbl'); };
     var pr = el('button', { type: 'button', 'class': 'ot-bt' }, r, '🖨 Imprimer / PDF'); el('span', { 'class': 'ot-note' }, r, 'Planche A4 à découper ; le QR contient la fiche du projecteur en texte (lisible hors ligne).');
+    var kd = ls('ot-lk') || 'fx', sk = el('select', { 'aria-label': 'Type d\'étiquettes' }); r.insertBefore(sk, r.firstChild); [['fx', 'Projecteurs'], ['dmx', 'Câbles DMX (2 bouts)'], ['line', 'Lignes élec']].forEach(function(o){ var e = el('option', { value: o[0] }, sk, o[1]); if (o[0] === kd) e.selected = true; }); sk.onchange = function(){ ls('ot-lk', sk.value); show('lbl'); };
+    if (kd !== 'fx'){ s.remove(); r.lastChild.textContent = kd === 'dmx' ? 'Deux étiquettes par câble, d\'après l\'onglet 🧵 Câbles.' : 'Une étiquette par ligne, avec sa phase (onglet ⚡ Phases).'; var gc = el('div', { 'class': 'ot-lbls' }, p); OUTILS.cableLabels(kd).forEach(function(c){ var d = el('div', { 'class': 'ot-lb' }, gc), b = el('div', null, d); el('small', null, b, c[0] + (kd === 'dmx' ? ' · ' + c[3] : '')); el('b', kd === 'dmx' ? null : { style: 'font-size:14px' }, b, c[1]); el('small', null, b, c[2] + (kd === 'line' ? ' · ' + c[3] : '')); }); pr.onclick = function(){ lbPrint(kd === 'dmx' ? 'Étiquettes câbles DMX' : 'Étiquettes lignes élec', gc); }; return; }
     if (zone !== 'all') L = L.filter(function(x){ return x.v === zone; });
     var g = el('div', { 'class': 'ot-lbls' }, p);
     loadQR().then(function(){ L.sort(function(a, b){ return (+a.fid || 1e9) - (+b.fid || 1e9); }).forEach(function(x){ var ty = T[x.t] || {}, ad = adTxt(x), info = [x.fid ? 'FID ' + x.fid : '', ty.n, ty.mode && ty.mode !== '—' ? 'Mode ' + ty.mode : '', x.fp ? x.fp + ' ch' : '', 'Adresse ' + ad, x.pos, x.lbl].filter(Boolean);
         var d = el('div', { 'class': 'ot-lb' }, g); d.innerHTML = qr(info.join('\n') + '\n' + (JJ ? 'Jack Jack' : 'Toï Toï')) + '<div><b>' + esc(x.fid || '—') + '</b><small><strong>' + esc(ty.n || x.t) + '</strong></small><small>' + esc(ad) + (x.fp ? ' · ' + x.fp + ' ch' : '') + '</small><small>' + esc(ty.mode && ty.mode !== '—' ? ty.mode : '') + '</small><small>' + esc(x.pos + (x.lbl ? ' · ' + x.lbl : '')) + '</small></div>'; }); });
-    pr.onclick = function(){ printHTML('Étiquettes projecteurs', '<style>.ot-lbls{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.ot-lb{border:1px dashed #666;padding:2mm;display:flex;gap:2mm;align-items:center;break-inside:avoid}.ot-lb svg{width:20mm;height:20mm}.ot-lb b{font-size:18pt;display:block}.ot-lb small{display:block;font-size:7.5pt}</style>' + g.outerHTML); }; };
+    pr.onclick = function(){ lbPrint('Étiquettes projecteurs', g); }; };
+  function lbPrint(t, g){ printHTML(t, '<style>.ot-lbls{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.ot-lb{border:1px dashed #666;padding:2mm;display:flex;gap:2mm;align-items:center;break-inside:avoid}.ot-lb svg{width:20mm;height:20mm}.ot-lb b{font-size:18pt;display:block}.ot-lb small{display:block;font-size:7.5pt}</style>' + g.outerHTML); }
 
   /* ── 🔦 faisceau ── */
   R.beam = function(p){ var types = Object.keys(T).filter(function(t){ return beamOf(t); }), z = lj('ot-zoom', {}), cur = ls('ot-bt') || 'ledbeam'; if (types.indexOf(cur) < 0) cur = types[0];
@@ -217,7 +229,7 @@
       [x.fid || '', tn(x.t), x.pos, nf(g.z) + ' m', nf(g.d) + ' m', nf(o.dia, 2) + ' m', o.lux ? Math.round(o.lux).toLocaleString('fr-FR') + ' lx' + (o.ap ? ' ≈' : '') : '—'].forEach(function(c){ el('td', null, tr, String(c)); });
       rows.push([x.fid, tn(x.t), x.pos, nf(g.z), nf(g.d), nf(o.dia, 2), o.lux ? Math.round(o.lux) : '', nf(o.ang), beamOf(x.t).s]); });
     el('p', { 'class': 'ot-note' }, p, 'Distance : hauteur jusqu\'au plan de focus et portée du focus dessiné au grill ; au sol, 4 m de portée supposés. Zoom : milieu de plage, sauf réglage ci-dessus.');
-    btns(p, [['⬇ CSV', function(){ dl('faisceaux-' + SITE + '.csv', csv(rows)); }], ['🖨 Imprimer / PDF', function(){ printHTML('Faisceaux et éclairement', t.outerHTML); }]]); };
+    btns(p, [['⬇ CSV', function(){ dl('faisceaux-' + SITE + '.csv', csv(rows)); }], ['🔗 Lien de cette feuille', function(){ OUTILS.share('Faisceaux et éclairement', [{ r: rows }]); }], ['🖨 Imprimer / PDF', function(){ printHTML('Faisceaux et éclairement', t.outerHTML); }]]); };
 
   /* ── ⚙ dip switch ── */
   function dipHTML(a, n){ n = n || 10; var h = '<span class="ot-dip" role="img" aria-label="Dip pour l\'adresse ' + a + '">'; for (var i = 0; i < n; i++){ var on = i < 9 && (a >> i) & 1; h += '<span class="' + (on ? 'on' : 'off') + '" title="' + (i + 1) + (i < 9 ? ' = ' + (1 << i) : ' (fonction)') + '"><i></i></span>'; } return h + '</span>'; }
@@ -281,5 +293,8 @@
     el('p', { 'class': 'ot-note' }, p, 'Couleur de la gélatine devant une lampe tungstène 3200 K (coordonnées x, y LEE Filters). CCT et mired seulement pour les teintes proches du blanc (correcteurs CTO, CTB, Straw…). Équivalents : mélange qui donne la même chromaticité, au maximum de puissance ; blanc ou lime extraits au maximum. Avec les émetteurs génériques, c\'est une base à ajuster à l\'œil ; avec les émetteurs d\'un projecteur (GDTF), c\'est plus fidèle. Rosco : pas de données fiables accessibles, non inclus.');
     btns(p, [['⬇ CSV (toutes)', function(){ var E = EM[se.value]; dl('gelatines-lee.csv', csv([['lee', 'nom', 'x', 'y', 'cct', 'rgb_%', 'rgbw_%', 'rgbl_%', 'emetteurs']].concat(LEE.map(function(g){ var c = cct(g.x, g.y), m3 = mix(g.x, g.y, E), mw = E.W ? mix(g.x, g.y, E, 'W') : null, ml = E.L ? mix(g.x, g.y, E, 'L') : null; function pc(m){ return m ? m.v.map(function(v){ return Math.round(v * 100); }).join('/') : ''; } return [g.n, g.nm, g.x, g.y, c || '', pc(m3), pc(mw), pc(ml), E.n]; })))); }]]); };
 
-  window.OUTILS = { open: open, lee: LEE, mix: mix, cct: cct, calc: calc, beams: BEAMS };
+  // nom de perche sans jardin / cour / centre ni flèches
+  function pont(pos){ var p = String(pos || '').replace(/\((?:centre|plateau)\)/g, '').replace(/[<>·]+/g, ' ').replace(/\s+/g, ' ').trim(), q = p.replace(/^(P\d|Contre|Face|Mid|Douche)\b(?! \/)( (?:jardin|cour|centre|contre batterie|Mittard|pont de face))?$/, '$1').trim(); return q || 'Autres positions'; }
+  window.OUTILS = { close: close, hex: srgb, kit: { el: el, esc: esc, ls: ls, lj: lj, nf: nf, tn: tn, dl: dl, csv: csv, site: SITE, jj: JJ, R: R, btns: btns, adTxt: adTxt, show: show, print: printHTML, fixtures: fixtures, solItems: solItems, beamOf: beamOf, watts: wattsOf, units: units, phases: phases, pont: pont, tabs: TABS },
+    open: open, lee: LEE, mix: mix, cct: cct, calc: calc, beams: BEAMS };
 })();

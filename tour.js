@@ -301,5 +301,5 @@
 
   var seen = /[#&](demande\b|rl=)/.test(location.hash); try { seen = seen || localStorage.getItem(KEY) === '1'; } catch(e){}   // demande régie lumière : pas de visite guidée
   if (want) setTimeout(start, 1200);
-  else if (!seen && !SL && !window.DEMO && !/[?&]notour\b/.test(location.search) && !/impl=/.test(location.hash)) setTimeout(start, 700);
+  else if (!seen && !SL && !window.DEMO && !/[?&]notour\b/.test(location.search) && !/impl=|feuille=/.test(location.hash)) setTimeout(start, 700);
 })();

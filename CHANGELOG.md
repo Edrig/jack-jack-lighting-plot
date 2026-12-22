@@ -3,6 +3,9 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-22
+- Outils, 6 nouveaux onglets : Contrôle du plan (adresses, FID, circuits, puissances, lignes élec, pannes ; un clic ouvre le projecteur), Magic sheet, Câbles (tirage DMX par univers, liste à sortir), Comptages (poids par perche, crochets, élingues, gélatines), Travail (notes et pannes par personne ou par jour), MVR (lecture d'un .mvr, comparaison au plan, ajout au sol).
+- Outils : « 🔗 Lien de cette feuille » ouvre une seule feuille, en lecture seule et sans compte. Étiquettes de câbles DMX et de lignes élec.
+- Phases : marge de 80 %, disjoncteur conseillé, courant de neutre, projecteurs sans puissance signalés (watts à saisir), grill regroupé par pont. Corrigé : l'impression mettait toutes les lignes sur L1. Blinder Eurolite compté à 200 W.
 - Accessibilité : champ date de la soirée nommé pour les lecteurs d'écran ; boutons ◀ ▶ ⧉ ✕ de l'Inspecteur agrandis à 32 px sur écran tactile.
 - Outils · Dip switch Atomic 3000 : bloc mode interactif (choisir 4 canaux, 3 canaux, 1 canal, autonome, Detonator, ou cliquer les pins pour lire le mode ; pin 6 puissance).
 - Outils · Dip switch : réglages des Martin Atomic 3000 DMX du plan (bloc adresse, pin 10 OFF ; bloc mode 4 canaux, puissance pleine ou réduite), imprimable.

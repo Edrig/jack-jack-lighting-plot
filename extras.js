@@ -2922,6 +2922,7 @@
     var p = kind === 'z' ? pipe(bytes, new DecompressionStream('deflate-raw')) : Promise.resolve(bytes);
     return p.then(function(u){ return JSON.parse(new TextDecoder().decode(u)); });
   }
+  window.SHARE_CODE = { encode: encode, decode: decode };   // feuilles.js : lien d'une seule feuille
   // lien plus court : rien en double, rien d'inutile
   function cleanItems(items, keepUid){ return (items || []).map(function(it){ var c = {}; for (var k in it){ var v = it[k]; if (k === 'fid' || v === '' || v == null || (k === 'rot' && !v) || k === '_orig') continue; if (k === 'uid' && !it.perm && !keepUid[v]) continue; c[k] = v; } return c; }); }
   function packShare(d){
@@ -3860,7 +3861,7 @@
     var ES = window.ELEC_SOL, V = 230, DIR_W = 16 * V;
     // puissances (fiches fabricant ou puissance de lampe) ; 0 = inconnue, à saisir sur le projecteur
     var PW = { parkolor: 111, mac: 323, rush: 78, proton: 843, look: 1500, smoke: 1500, fresnel: 650, pc650: 650, par56: 500, pc1000: 1000, par64: 1000, acl: 1000, dec: 1000,
-      tenore: 135, beamspot: 60, quad: 260, ledbeam: 450, painte: 440, csm: 696, atomic: 1840, funstripe: 100, nonabeam: 730 };
+      tenore: 135, beamspot: 60, quad: 260, ledbeam: 450, painte: 440, csm: 696, blinder: 200, atomic: 1840, funstripe: 100, nonabeam: 730 };
     function isG(it){ if (it.t === 'ext') return it.alim === 'grad'; return it.uni === 'G' || !!(T[it.t] && T[it.t].mode === 'Gradateur'); }
     function watts(it){ if (+it.pw > 0) return Math.round(+it.pw); if (it.t === 'ext') return (+it.qty || 1) * (+it.w || 0); return PW[it.t] || 0; }
     function powered(it){ return !!it && !(T[it.t] && T[it.t].deco) && T[it.t] !== undefined && !(it.t === 'ext' && it.alim === 'none'); }
@@ -3881,6 +3882,7 @@
     window.ELEC_W = watts; window.ELEC_POWERED = powered; window.ELEC_ISG = isG; if (ES && ES.boxes) window.ELEC_SOLVE = solve;   // outils.js (bilan par phase)
     function ptm(){ return window.PPM || 81; }   // points du plan par mètre
     function cable(it, l){ var m = near(it, l).d / ptm() + 2; return [5, 10, 15, 20, 25, 30, 40, 50].filter(function(c){ return c >= m; })[0] || Math.ceil(m); }
+    if (ES && ES.boxes) window.ELEC_CABLE = cable;
     function name(it){ return it.t === 'ext' ? (it.lbl || 'Source groupe') : (T[it.t] ? T[it.t].n : it.t) + (it.lbl ? ' « ' + it.lbl + ' »' : ''); }
     function amp(w){ return (w / V).toFixed(1).replace('.', ',') + ' A'; }
     // tableau (panneau du plan et fiche technique)
