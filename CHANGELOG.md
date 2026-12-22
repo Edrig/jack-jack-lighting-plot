@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-22
+- Accessibilité : champ date de la soirée nommé pour les lecteurs d'écran ; boutons ◀ ▶ ⧉ ✕ de l'Inspecteur agrandis à 32 px sur écran tactile.
 - Outils · Dip switch Atomic 3000 : bloc mode interactif (choisir 4 canaux, 3 canaux, 1 canal, autonome, Detonator, ou cliquer les pins pour lire le mode ; pin 6 puissance).
 - Outils · Dip switch : réglages des Martin Atomic 3000 DMX du plan (bloc adresse, pin 10 OFF ; bloc mode 4 canaux, puissance pleine ou réduite), imprimable.
 - Outils · Dip switch interactif : cliquer un interrupteur change l'adresse, taper l'adresse bascule les interrupteurs, boutons − / +, 10e interrupteur « fonction ».
