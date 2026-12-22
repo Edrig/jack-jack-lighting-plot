@@ -234,6 +234,18 @@
       var on = dipList(a); info.innerHTML = 'ON : <b class="ot-mono">' + (on || 'aucun') + '</b> &nbsp;·&nbsp; ' + on.split(', ').filter(Boolean).map(function(n){ return 1 << (n - 1); }).join(' + ') + ' = <b>' + a + '</b>'; }
     ia.oninput = function(){ draw(false); }; mn.onclick = function(){ a = Math.max(1, a - 1); draw(true); }; pl.onclick = function(){ a = Math.min(511, a + 1); draw(true); };
     draw(true);
+    // Martin Atomic 3000 DMX : 2 blocs de dip (notice Martin UM Atomic 3000)
+    var at = fixtures().filter(function(x){ return x.t === 'atomic' && x.ad && !x.ad.g; });
+    if (at.length){ el('h3', null, p, 'Martin Atomic 3000 DMX (' + at.length + ' au plan)');
+      var mode = [0, 0, 0, 1, 0, ls('ot-atlow') === '1' ? 1 : 0];
+      function mini(bits, lbl){ return '<span class="ot-dip" role="img" aria-label="' + esc(lbl) + '">' + bits.map(function(o, i){ return '<span class="' + (o ? 'on' : 'off') + '" title="' + (i + 1) + ' : ' + (o ? 'ON' : 'OFF') + '"><i></i></span>'; }).join('') + '</span>'; }
+      var md = el('div', { 'class': 'ot-row' }, p); md.innerHTML = '<span><b>Mode</b> (6 pins) : 4 canaux = <b>pin 4 ON</b>, 1, 2, 3, 5 OFF ; pin 6 OFF = pleine puissance, ON = puissance réduite (≈ 50 %, lampe qui dure plus)</span> ' + mini(mode, 'Dip mode Atomic');
+      var lo = el('label', null, md); var cb = el('input', { type: 'checkbox' }, lo); cb.checked = mode[5] === 1; lo.appendChild(document.createTextNode(' puissance réduite')); cb.onchange = function(){ ls('ot-atlow', cb.checked ? '1' : '0'); show('dip'); };
+      var t = el('table', null, p); t.innerHTML = '<thead><tr><th>FID</th><th>Position</th><th>Adresse</th><th>Dip adresse ON (pin 10 OFF)</th><th></th></tr></thead>'; var tb = el('tbody', null, t);
+      at.sort(function(a, b){ return a.ad.u - b.ad.u || a.ad.a - b.ad.a; }).forEach(function(x){ var bits = []; for (var i = 0; i < 10; i++) bits.push(i < 9 ? (x.ad.a >> i) & 1 : 0);
+        var tr = el('tr', null, tb); [x.fid || '', x.pos + (x.lbl ? ' · ' + x.lbl : ''), adTxt(x), dipList(x.ad.a)].forEach(function(c, i){ el('td', i === 3 ? { 'class': 'ot-mono' } : null, tr, String(c)); }); el('td', null, tr).innerHTML = mini(bits, 'Dip adresse ' + x.ad.a); });
+      el('p', { 'class': 'ot-note' }, p, 'Pin 10 du bloc adresse sur OFF en DMX (en autonome il règle le mode normalement éteint / allumé). Mode 4 canaux comme dans le show (profil Acme Atom 3000, 4 channel).');
+      btns(p, [['🖨 Imprimer / PDF', function(){ printHTML('Dip switch Atomic 3000', '<style>.ot-dip{display:inline-flex;gap:2px;padding:2px;background:#B3261E}.ot-dip span{width:8px;height:18px;background:#fff;position:relative;display:inline-block}.ot-dip span i{position:absolute;left:1px;right:1px;height:7px;background:#000}.ot-dip span.on i{top:1px}.ot-dip span.off i{bottom:1px}</style>' + md.innerHTML.replace(/<label[\s\S]*$/, '') + t.outerHTML); }]]); }
     el('p', { 'class': 'ot-note' }, p, 'Clique les interrupteurs pour lire une adresse, ou tape l\'adresse pour voir les interrupteurs à basculer. Codage binaire standard (dip 1 = 1 … dip 9 = 256). Certains appareils comptent depuis 0 ou inversent ON/OFF : vérifier la notice. Le 10e sert souvent de réglage.'); };
 
   /* ── 🎨 gélatines ── */

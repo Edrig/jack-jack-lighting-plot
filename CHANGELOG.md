@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-22
+- Outils · Dip switch : réglages des Martin Atomic 3000 DMX du plan (bloc adresse, pin 10 OFF ; bloc mode 4 canaux, puissance pleine ou réduite), imprimable.
 - Outils · Dip switch interactif : cliquer un interrupteur change l'adresse, taper l'adresse bascule les interrupteurs, boutons − / +, 10e interrupteur « fonction ».
 - Outils · Faisceau : flux ou intensité ajoutés pour le MAC 250 Krypton, le Proton Eclypse, le ParKolor 120HD (selon le zoom), le Tenore 1, le Nonabeam et le blinder Eurolite (≈). Dip switch : la liste du patch est retirée.
 - Nouveau menu « Outils » (rail) : bilan de puissance L1/L2/L3 (répartition auto ou à la main, alerte au-delà de 20 % de déséquilibre), feuille réseau (univers, Art-Net, sACN, canaux, chevauchements, IP gardées sur l'appareil), étiquettes projecteurs avec QR, faisceau (diamètre et lux selon distance et zoom, tableau du plan), dip switch (adresse et patch entier), gélatines LEE avec CCT et équivalents RGB, RGBW, RGB + Lime. CSV et impression / PDF. Les visiteurs ont Faisceau, Dip et Gélatines.
