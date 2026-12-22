@@ -2972,6 +2972,8 @@
     try { if (PL.items.length && fixUids(PL.items, '') && typeof plSave === 'function') plSave();
       var o = curImpl(); if (o && fixUids(o.items, '')) localStorage.setItem(PL.KEY, JSON.stringify(o));
       var so = soLoad(); if (so){ var ch = false; so.groups.forEach(function(g, gi){ if (g.impl && fixUids(g.impl.items, '')) ch = true; }); if (ch) localStorage.setItem(SOK, JSON.stringify(so)); } } catch(e){} }
+  // liens envoyés : sans les notes de travail de l'équipe (R.wk), qui ne voyagent qu'avec la soirée enregistrée en régie
+  function linkData(){ var d = shareData(); if (d.rt && d.rt.wk){ d.rt = JSON.parse(JSON.stringify(d.rt)); delete d.rt.wk; } return d; }
   function shareData(){
     if (!PL.on) try { plLoad(); } catch(e){}   // hors mode modif : l'implantation enregistrée (et pas le plan de base)
     ensureUids();
@@ -2993,7 +2995,7 @@
   function qrSafe(d, pdf){ if (!pdf) return d; if (d.rt){ d.rt = JSON.parse(JSON.stringify(d.rt)); var pub = {}; (RDEF.c || []).forEach(function(r){ String(r[2] || '').split('·').forEach(function(x){ x = x.trim().toLowerCase(); if (x) pub[x] = 1; }); });   // contacts publics de la salle (site, annuaires) : on les garde
     d.rt.c = (d.rt.c || []).filter(function(r){ var xs = String(r[2] || '').split('·').map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean); return xs.length && xs.every(function(x){ return pub[x]; }); }).map(function(r){ return [r[0], '', r[2]]; });
     if (d.rt.p) delete d.rt.p.wifi; } d.x = qrExp(); return d; }
-  function qrLink(pdf){ var base = location.origin + location.pathname + '#impl=', SD = function(){ return qrSafe(shareData(), pdf); };
+  function qrLink(pdf){ var base = location.origin + location.pathname + '#impl=', SD = function(){ return qrSafe(linkData(), pdf); };
     return encode(packShare(SD())).then(function(c){ if ((base + c).length <= QR_MAX) return { url: base + c, part: false };
       var d0 = SD(); delete d0.rt;   // sans la feuille de route
       return encode(packShare(d0)).then(function(c1){ if ((base + c1).length <= QR_MAX) return { url: base + c1, part: false, nort: true };
@@ -3023,7 +3025,7 @@
   function shareLink(){
     if (!PL.on){ plLoad(); }
     var nfo = Object.keys(loadFO()).filter(function(k){ return k !== '+'; }).length + ((loadFO()['+'] || []).filter(function(a){ return a && !a.del; }).length);
-    encode(packShare(shareData())).then(function(code){
+    encode(packShare(linkData())).then(function(code){
       var url = location.origin + location.pathname + '#impl=' + code;
       var done = function(ok){
         var t = toast((ok ? '🔗 Lien copié. ' : '🔗 Lien du plan : ') + 'Il contient l\'implantation sol' + (nfo ? ' et ' + nfo + ' réglage' + (nfo > 1 ? 's' : '') + ' du grill / sol (focus, placements)' : '') + ' : la personne qui l\'ouvre retrouve exactement ce plan.', [], 12000);
@@ -3046,7 +3048,7 @@
     if (!PL.on) plLoad();
     if (!PL.items.length){ toast('Le plan sol est vide : place d\'abord tes projecteurs (✎ Mode implantation sol).', [], 6000); return; }
     var to = ''; (RDEF.c || []).forEach(function(r){ if (!to && /r[ée]gie/i.test(r[0])){ var m = String(r[2] || '').match(/[\w.+-]+@[\w-]+\.[\w.]+/); if (m) to = m[0]; } });
-    encode(packShare(shareData())).then(function(code){
+    encode(packShare(linkData())).then(function(code){
       var url = location.origin + location.pathname + '#impl=' + code, g = (($('#plGroup') || {}).value || '').trim() || 'ma compagnie';
       var body = 'Bonjour,\n\nVoici notre plan sol pour le ' + SHORT + ' (' + PL.items.length + ' élément' + (PL.items.length > 1 ? 's' : '') + ') :\n' + url + '\n\nLe lien ouvre le plan directement sur le site de la salle.\n\n' + g;
       var href = 'mailto:' + to + '?subject=' + encodeURIComponent('Plan sol ' + g) + '&body=' + encodeURIComponent(body);

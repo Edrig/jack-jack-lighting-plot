@@ -198,17 +198,7 @@
   /* ── 🏷 étiquettes ── */
   function loadQR(){ return new Promise(function(ok){ if (window.qrcode) return ok(); var src = (($('script[src*="outils.js"]') || {}).src || 'outils.js').replace(/outils\.js[^/]*$/, 'qr.js'); var sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = ok; document.head.appendChild(sc); }); }
   function qr(txt){ if (!window.qrcode) return ''; try { var q = qrcode(0, 'M'); q.addData(txt, 'Byte'); q.make(); return q.createSvgTag({ cellSize: 2, margin: 1, scalable: true }); } catch(e){ return ''; } }
-  R.lbl = function(p){ var L = fixtures().filter(function(x){ return x.t !== 'ext'; }), zone = ls('ot-lz') || 'all';
-    var r = el('div', { 'class': 'ot-row noprint' }, p), s = el('select', { 'aria-label': 'Zone' }, r); [['all', 'Grill et sol'], ['grill', 'Grill'], ['sol', 'Sol']].forEach(function(o){ var e = el('option', { value: o[0] }, s, o[1]); if (o[0] === zone) e.selected = true; }); s.onchange = function(){ ls('ot-lz', s.value); show('lbl'); };
-    var pr = el('button', { type: 'button', 'class': 'ot-bt' }, r, '🖨 Imprimer / PDF'); el('span', { 'class': 'ot-note' }, r, 'Planche A4 à découper ; le QR contient la fiche du projecteur en texte (lisible hors ligne).');
-    var kd = ls('ot-lk') || 'fx', sk = el('select', { 'aria-label': 'Type d\'étiquettes' }); r.insertBefore(sk, r.firstChild); [['fx', 'Projecteurs'], ['dmx', 'Câbles DMX (2 bouts)'], ['line', 'Lignes élec']].forEach(function(o){ var e = el('option', { value: o[0] }, sk, o[1]); if (o[0] === kd) e.selected = true; }); sk.onchange = function(){ ls('ot-lk', sk.value); show('lbl'); };
-    if (kd !== 'fx'){ s.remove(); r.lastChild.textContent = kd === 'dmx' ? 'Deux étiquettes par câble, d\'après l\'onglet 🧵 Câbles.' : 'Une étiquette par ligne, avec sa phase (onglet ⚡ Phases).'; var gc = el('div', { 'class': 'ot-lbls' }, p); OUTILS.cableLabels(kd).forEach(function(c){ var d = el('div', { 'class': 'ot-lb' }, gc), b = el('div', null, d); el('small', null, b, c[0] + (kd === 'dmx' ? ' · ' + c[3] : '')); el('b', kd === 'dmx' ? null : { style: 'font-size:14px' }, b, c[1]); el('small', null, b, c[2] + (kd === 'line' ? ' · ' + c[3] : '')); }); pr.onclick = function(){ lbPrint(kd === 'dmx' ? 'Étiquettes câbles DMX' : 'Étiquettes lignes élec', gc); }; return; }
-    if (zone !== 'all') L = L.filter(function(x){ return x.v === zone; });
-    var g = el('div', { 'class': 'ot-lbls' }, p);
-    loadQR().then(function(){ L.sort(function(a, b){ return (+a.fid || 1e9) - (+b.fid || 1e9); }).forEach(function(x){ var ty = T[x.t] || {}, ad = adTxt(x), info = [x.fid ? 'FID ' + x.fid : '', ty.n, ty.mode && ty.mode !== '—' ? 'Mode ' + ty.mode : '', x.fp ? x.fp + ' ch' : '', 'Adresse ' + ad, x.pos, x.lbl].filter(Boolean);
-        var d = el('div', { 'class': 'ot-lb' }, g); d.innerHTML = qr(info.join('\n') + '\n' + (JJ ? 'Jack Jack' : 'Toï Toï')) + '<div><b>' + esc(x.fid || '—') + '</b><small><strong>' + esc(ty.n || x.t) + '</strong></small><small>' + esc(ad) + (x.fp ? ' · ' + x.fp + ' ch' : '') + '</small><small>' + esc(ty.mode && ty.mode !== '—' ? ty.mode : '') + '</small><small>' + esc(x.pos + (x.lbl ? ' · ' + x.lbl : '')) + '</small></div>'; }); });
-    pr.onclick = function(){ lbPrint('Étiquettes projecteurs', g); }; };
-  function lbPrint(t, g){ printHTML(t, '<style>.ot-lbls{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.ot-lb{border:1px dashed #666;padding:2mm;display:flex;gap:2mm;align-items:center;break-inside:avoid}.ot-lb svg{width:20mm;height:20mm}.ot-lb b{font-size:18pt;display:block}.ot-lb small{display:block;font-size:7.5pt}</style>' + g.outerHTML); }
+  // R.lbl : feuilles.js (formats de planches et rouleaux)
 
   /* ── 🔦 faisceau ── */
   R.beam = function(p){ var types = Object.keys(T).filter(function(t){ return beamOf(t); }), z = lj('ot-zoom', {}), cur = ls('ot-bt') || 'ledbeam'; if (types.indexOf(cur) < 0) cur = types[0];
@@ -295,6 +285,6 @@
 
   // nom de perche sans jardin / cour / centre ni flèches
   function pont(pos){ var p = String(pos || '').replace(/\((?:centre|plateau)\)/g, '').replace(/[<>·]+/g, ' ').replace(/\s+/g, ' ').trim(), q = p.replace(/^(P\d|Contre|Face|Mid|Douche)\b(?! \/)( (?:jardin|cour|centre|contre batterie|Mittard|pont de face))?$/, '$1').trim(); return q || 'Autres positions'; }
-  window.OUTILS = { close: close, hex: srgb, kit: { el: el, esc: esc, ls: ls, lj: lj, nf: nf, tn: tn, dl: dl, csv: csv, site: SITE, jj: JJ, R: R, btns: btns, adTxt: adTxt, show: show, print: printHTML, fixtures: fixtures, solItems: solItems, beamOf: beamOf, watts: wattsOf, units: units, phases: phases, pont: pont, tabs: TABS },
+  window.OUTILS = { close: close, hex: srgb, kit: { el: el, esc: esc, ls: ls, lj: lj, nf: nf, tn: tn, dl: dl, csv: csv, site: SITE, jj: JJ, vis: VIS, R: R, btns: btns, adTxt: adTxt, show: show, print: printHTML, fixtures: fixtures, solItems: solItems, beamOf: beamOf, watts: wattsOf, units: units, phases: phases, pont: pont, tabs: TABS, loadQR: loadQR, qr: qr },
     open: open, lee: LEE, mix: mix, cct: cct, calc: calc, beams: BEAMS };
 })();

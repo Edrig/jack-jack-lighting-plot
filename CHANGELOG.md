@@ -3,6 +3,9 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-22
+- Étiquettes : vrais formats imprimables. Planches A4 Avery (L7160, L7159, 3474, L7163, 3657, L7651), étiqueteuses Brother et Dymo, rubans 24 et 12 mm, taille au choix, ou papier à découper. Aperçu à l'échelle, première étiquette libre d'une planche entamée, exemplaires, tri par perche.
+- Travail : les notes suivent la soirée sur les autres appareils de régie, comme les pannes ; elles ne partent jamais dans un lien d'implantation.
+- MVR : lit aussi les plans d'autres logiciels sans FID commun ; le matériel absent du parc s'ajoute comme « Source du groupe ». Bouton « Éditer le grill » agrandi au tactile.
 - Outils, 6 nouveaux onglets : Contrôle du plan (adresses, FID, circuits, puissances, lignes élec, pannes ; un clic ouvre le projecteur), Magic sheet, Câbles (tirage DMX par univers, liste à sortir), Comptages (poids par perche, crochets, élingues, gélatines), Travail (notes et pannes par personne ou par jour), MVR (lecture d'un .mvr, comparaison au plan, ajout au sol).
 - Outils : « 🔗 Lien de cette feuille » ouvre une seule feuille, en lecture seule et sans compte. Étiquettes de câbles DMX et de lignes élec.
 - Phases : marge de 80 %, disjoncteur conseillé, courant de neutre, projecteurs sans puissance signalés (watts à saisir), grill regroupé par pont. Corrigé : l'impression mettait toutes les lignes sur L1. Blinder Eurolite compté à 200 W.
