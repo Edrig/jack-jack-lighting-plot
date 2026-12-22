@@ -3,6 +3,8 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-22
+- Étiquettes de blocs élec : une par bloc (gradués, direct 16 A, ce qui est branché), une par prise de bloc, ou une par circuit gradué ; avec ce qui est branché, ou permanente. Une prise de bloc dont le circuit sert au grill est signalée.
+- Contrôle : circuits gradués dépassés (grill + sol) ou partagés entre grill et sol.
 - Étiquettes : vrais formats imprimables. Planches A4 Avery (L7160, L7159, 3474, L7163, 3657, L7651), étiqueteuses Brother et Dymo, rubans 24 et 12 mm, taille au choix, ou papier à découper. Aperçu à l'échelle, première étiquette libre d'une planche entamée, exemplaires, tri par perche.
 - Travail : les notes suivent la soirée sur les autres appareils de régie, comme les pannes ; elles ne partent jamais dans un lien d'implantation.
 - MVR : lit aussi les plans d'autres logiciels sans FID commun ; le matériel absent du parc s'ajoute comme « Source du groupe ». Bouton « Éditer le grill » agrandi au tactile.
