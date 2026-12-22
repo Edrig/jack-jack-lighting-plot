@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-22
+- Outils · Dip switch Atomic 3000 : bloc mode interactif (choisir 4 canaux, 3 canaux, 1 canal, autonome, Detonator, ou cliquer les pins pour lire le mode ; pin 6 puissance).
 - Outils · Dip switch : réglages des Martin Atomic 3000 DMX du plan (bloc adresse, pin 10 OFF ; bloc mode 4 canaux, puissance pleine ou réduite), imprimable.
 - Outils · Dip switch interactif : cliquer un interrupteur change l'adresse, taper l'adresse bascule les interrupteurs, boutons − / +, 10e interrupteur « fonction ».
 - Outils · Faisceau : flux ou intensité ajoutés pour le MAC 250 Krypton, le Proton Eclypse, le ParKolor 120HD (selon le zoom), le Tenore 1, le Nonabeam et le blinder Eurolite (≈). Dip switch : la liste du patch est retirée.

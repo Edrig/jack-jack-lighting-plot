@@ -237,15 +237,30 @@
     // Martin Atomic 3000 DMX : 2 blocs de dip (notice Martin UM Atomic 3000)
     var at = fixtures().filter(function(x){ return x.t === 'atomic' && x.ad && !x.ad.g; });
     if (at.length){ el('h3', null, p, 'Martin Atomic 3000 DMX (' + at.length + ' au plan)');
-      var mode = [0, 0, 0, 1, 0, ls('ot-atlow') === '1' ? 1 : 0];
       function mini(bits, lbl){ return '<span class="ot-dip" role="img" aria-label="' + esc(lbl) + '">' + bits.map(function(o, i){ return '<span class="' + (o ? 'on' : 'off') + '" title="' + (i + 1) + ' : ' + (o ? 'ON' : 'OFF') + '"><i></i></span>'; }).join('') + '</span>'; }
-      var md = el('div', { 'class': 'ot-row' }, p); md.innerHTML = '<span><b>Mode</b> (6 pins) : 4 canaux = <b>pin 4 ON</b>, 1, 2, 3, 5 OFF ; pin 6 OFF = pleine puissance, ON = puissance réduite (≈ 50 %, lampe qui dure plus)</span> ' + mini(mode, 'Dip mode Atomic');
-      var lo = el('label', null, md); var cb = el('input', { type: 'checkbox' }, lo); cb.checked = mode[5] === 1; lo.appendChild(document.createTextNode(' puissance réduite')); cb.onchange = function(){ ls('ot-atlow', cb.checked ? '1' : '0'); show('dip'); };
+      // bloc mode interactif : choisir un mode ou basculer les pins
+      var MODES = [['4 canaux (show)', '00010'], ['3 canaux', '00000'], ['1 canal', '00001'], ['Autonome', '10000'], ['Detonator maître', '01100'], ['Detonator esclave', '01000']];
+      var mb = (ls('ot-atmode') || '000100').split('').map(Number); if (mb.length !== 6) mb = [0, 0, 0, 1, 0, 0];
+      el('h4', { style: 'margin:8px 0 2px' }, p, 'Bloc mode (6 pins)');
+      var mr = el('div', { 'class': 'ot-row' }, p), mbtn = MODES.map(function(m){ var b = el('button', { type: 'button', 'class': 'ot-bt' }, mr, m[0]); b.onclick = function(){ m[1].split('').forEach(function(c, k){ mb[k] = +c; }); mdraw(); }; return b; });
+      var pw = el('button', { type: 'button', 'class': 'ot-bt' }, mr); pw.onclick = function(){ mb[5] = mb[5] ? 0 : 1; mdraw(); };
+      var mbox = el('div', { 'class': 'ot-dipx', role: 'group', 'aria-label': 'Dip mode Atomic : cliquer un pin pour le basculer' }, p), msw = [], mout = el('div', { 'class': 'ot-row' }, p);
+      for (var k = 0; k < 6; k++) (function(k){ var b = el('button', { type: 'button', 'class': 'ot-sw10', 'aria-pressed': 'false' }, mbox); b.innerHTML = '<span class="ot-on">ON</span><i></i><b>' + (k + 1) + '</b><small>' + (k === 5 ? 'puiss.' : '') + '</small>'; b.onclick = function(){ mb[k] = mb[k] ? 0 : 1; mdraw(); }; msw.push(b); })(k);
+      var md = el('div', null, p);
+      function mdraw(){ ls('ot-atmode', mb.join('')); var key = mb.slice(0, 5).join(''), m = MODES.filter(function(x){ return x[1] === key; })[0];
+        msw.forEach(function(b, k){ b.classList.toggle('on', !!mb[k]); b.setAttribute('aria-pressed', mb[k] ? 'true' : 'false'); b.title = 'Pin ' + (k + 1) + ' : ' + (mb[k] ? 'ON' : 'OFF'); });
+        mbtn.forEach(function(b, n){ b.setAttribute('aria-pressed', MODES[n][1] === key ? 'true' : 'false'); b.style.background = MODES[n][1] === key ? '#1C1408' : ''; b.style.color = MODES[n][1] === key ? '#FBF7EE' : ''; });
+        pw.textContent = mb[5] ? '⚡ Puissance réduite (pin 6 ON)' : '⚡ Pleine puissance (pin 6 OFF)';
+        var on = mb.map(function(v, k){ return v ? k + 1 : 0; }).filter(Boolean);
+        mout.innerHTML = '<span>Mode lu : <b class="' + (m ? (key === '00010' ? 'ot-ok' : '') : 'ot-warn') + '">' + (m ? m[0] : 'réglage non reconnu') + '</b>' + (m && key !== '00010' ? ' <span class="ot-warn">(le show attend 4 canaux)</span>' : '') + ' · ' + (mb[5] ? 'puissance réduite, ≈ 50 %, lampe qui dure plus' : 'pleine puissance') + ' · pins ON : <b class="ot-mono">' + (on.join(', ') || 'aucun') + '</b></span>';
+        md.innerHTML = mini(mb, 'Dip mode Atomic'); md.hidden = true; }
+      mdraw();
+      el('p', { 'class': 'ot-note' }, p, 'Notice Martin : 4 canaux = pin 4 ON ; 3 canaux = pins 1 à 5 OFF ; 1 canal = pin 5 ON ; autonome = pin 1 ON ; Detonator maître = pins 2 et 3 ON, esclave = pin 2 ON. Pin 6 : ON = puissance réduite, OFF = pleine puissance. Les modes Detonator sont à vérifier dans la notice de ton appareil.');
       var t = el('table', null, p); t.innerHTML = '<thead><tr><th>FID</th><th>Position</th><th>Adresse</th><th>Dip adresse ON (pin 10 OFF)</th><th></th></tr></thead>'; var tb = el('tbody', null, t);
       at.sort(function(a, b){ return a.ad.u - b.ad.u || a.ad.a - b.ad.a; }).forEach(function(x){ var bits = []; for (var i = 0; i < 10; i++) bits.push(i < 9 ? (x.ad.a >> i) & 1 : 0);
         var tr = el('tr', null, tb); [x.fid || '', x.pos + (x.lbl ? ' · ' + x.lbl : ''), adTxt(x), dipList(x.ad.a)].forEach(function(c, i){ el('td', i === 3 ? { 'class': 'ot-mono' } : null, tr, String(c)); }); el('td', null, tr).innerHTML = mini(bits, 'Dip adresse ' + x.ad.a); });
       el('p', { 'class': 'ot-note' }, p, 'Pin 10 du bloc adresse sur OFF en DMX (en autonome il règle le mode normalement éteint / allumé). Mode 4 canaux comme dans le show (profil Acme Atom 3000, 4 channel).');
-      btns(p, [['🖨 Imprimer / PDF', function(){ printHTML('Dip switch Atomic 3000', '<style>.ot-dip{display:inline-flex;gap:2px;padding:2px;background:#B3261E}.ot-dip span{width:8px;height:18px;background:#fff;position:relative;display:inline-block}.ot-dip span i{position:absolute;left:1px;right:1px;height:7px;background:#000}.ot-dip span.on i{top:1px}.ot-dip span.off i{bottom:1px}</style>' + md.innerHTML.replace(/<label[\s\S]*$/, '') + t.outerHTML); }]]); }
+      btns(p, [['🖨 Imprimer / PDF', function(){ printHTML('Dip switch Atomic 3000', '<style>.ot-dip{display:inline-flex;gap:2px;padding:2px;background:#B3261E}.ot-dip span{width:8px;height:18px;background:#fff;position:relative;display:inline-block}.ot-dip span i{position:absolute;left:1px;right:1px;height:7px;background:#000}.ot-dip span.on i{top:1px}.ot-dip span.off i{bottom:1px}</style>' + '<p>Bloc mode : ' + esc(mout.textContent) + ' ' + md.innerHTML + '</p>' + t.outerHTML); }]]); }
     el('p', { 'class': 'ot-note' }, p, 'Clique les interrupteurs pour lire une adresse, ou tape l\'adresse pour voir les interrupteurs à basculer. Codage binaire standard (dip 1 = 1 … dip 9 = 256). Certains appareils comptent depuis 0 ou inversent ON/OFF : vérifier la notice. Le 10e sert souvent de réglage.'); };
 
   /* ── 🎨 gélatines ── */
