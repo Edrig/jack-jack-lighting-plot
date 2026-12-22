@@ -49,7 +49,7 @@
     parkolor: { f: [19, 50], cdz: 85000, s: 'fiche Starway : 3 400 lx à 5 m au zoom serré' }, rush: { f: [17, 17], s: 'fiche Martin · flux non publié' },
     par64: { f: [26, 26], cd: 125000, s: '≈ CP62 1 kW', ap: 1 }, acl: { f: [8, 8], cd: 350000, s: '≈ ACL 250 W, par lampe', ap: 1 },
     pc1000: { f: [10, 60], lm: [5500, 9000], s: '≈ PC 1 kW', ap: 1 }, pc650: { f: [10, 60], lm: [3000, 5000], s: '≈ PC 650 W', ap: 1 },
-    fresnel: { f: [10, 60], lm: [3000, 5000], s: '≈ fresnel 650 W', ap: 1 }, dec: { f: [15, 40], lm: 9000, s: '≈ découpe 1 kW', ap: 1 },
+    fresnel: { f: [10, 60], lm: [3000, 5000], s: '≈ fresnel 650 W', ap: 1 }, dec: { f: [28, 54], lm: 9000, s: 'angle : fiche Juliat 613SX · flux ≈ découpe 1 kW', ap: 1 },
     par56: { f: [25, 25], cd: 70000, s: '≈ PAR 56 500 W', ap: 1 }, versa: { f: [45, 45], s: '≈', ap: 1 }, quartz: { f: [100, 100], s: '≈ quartz', ap: 1 } };
   function beamOf(t){ var b = BEAMS[t]; if (b) return b; var a = window.BEAM && BEAM[t]; return a ? { f: [a, a], s: '≈ angle du plan', ap: 1 } : null; }
   function lmAt(b, ang){ if (b.lm == null) return null; if (!Array.isArray(b.lm)) return b.lm; var k = b.f[1] > b.f[0] ? (ang - b.f[0]) / (b.f[1] - b.f[0]) : 1; return b.lm[0] + (b.lm[1] - b.lm[0]) * Math.max(0, Math.min(1, k)); }
@@ -81,7 +81,7 @@
   // mélange de même chromaticité : sommets de l'ensemble des solutions positives, on garde celui qui utilise le plus le 4e émetteur (blanc ou lime)
   function mix(x, y, E, extra){ var t = xyz(x, y, 1), K = ['R', 'G', 'B'].concat(extra && E[extra] ? [extra] : []), best = null;
     var tri = K.length === 3 ? [[0, 1, 2]] : [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]];
-    tri.forEach(function(tr){ var a = solve3(tr.map(function(i){ return E[K[i]]; }), t); if (a.some(function(v){ return v < -1e-9; })) return; var v = [0, 0, 0, 0].slice(0, K.length); tr.forEach(function(i, n){ v[i] = Math.max(0, a[n]); });
+    tri.forEach(function(tr){ var a = solve3(tr.map(function(i){ return E[K[i]]; }), t); if (a.some(function(v){ return v < -1e-2; })) return; var v = [0, 0, 0, 0].slice(0, K.length); tr.forEach(function(i, n){ v[i] = Math.max(0, a[n]); });
       var mx = Math.max.apply(null, v) || 1; v = v.map(function(q){ return q / mx; }); var sc = K.length === 4 ? v[3] : 0; if (!best || sc > best.sc + 1e-9) best = { v: v, sc: sc }; });
     if (best) return { v: best.v, out: false };
     var a = solve3([E.R, E.G, E.B], t).map(function(v){ return Math.max(0, v); }); if (K.length === 4) a.push(0); var m = Math.max.apply(null, a) || 1; return { v: a.map(function(v){ return v / m; }), out: true }; }
@@ -269,6 +269,12 @@
   R.gel = function(p){ var q = ls('ot-gq') || '', em = ls('ot-gem') || 'gen'; if (!EM[em]) em = 'gen';
     var r = el('div', { 'class': 'ot-row' }, p), iq = el('input', { type: 'search', placeholder: 'n° ou nom (ex. 201, steel, CTO)', value: q, 'aria-label': 'Rechercher une gélatine', style: 'width:230px' }, r);
     el('label', null, r, 'Émetteurs'); var se = el('select', null, r); Object.keys(EM).forEach(function(k){ var o = el('option', { value: k }, se, EM[k].n); if (k === em) o.selected = true; });
+    // couleur libre : échantillon Rosco, logo, photo…
+    var rl = el('div', { 'class': 'ot-row' }, p), cp = el('input', { type: 'color', value: ls('ot-gc') || '#ff8a3d', 'aria-label': 'Couleur libre' }, el('label', null, rl, 'Autre couleur (Rosco, échantillon, logo) ')), co = el('span', { 'class': 'ot-mono', style: 'font-size:12px' }, rl);
+    function free(){ var h = cp.value, c = [1, 3, 5].map(function(i){ var v = parseInt(h.substr(i, 2), 16) / 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }), X = .4124 * c[0] + .3576 * c[1] + .1805 * c[2], Y = .2126 * c[0] + .7152 * c[1] + .0722 * c[2], Z = .0193 * c[0] + .1192 * c[1] + .9505 * c[2], S = X + Y + Z, E = EM[se.value]; ls('ot-gc', h);
+      if (S < 1e-6){ co.textContent = 'noir : tout à 0'; return; } var x = X / S, y = Y / S, near = LEE.map(function(g){ var a = uv(g.x, g.y), b = uv(x, y); return { g: g, d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; }).sort(function(a, b){ return a.d - b.d; })[0].g;
+      co.textContent = [['RGB', mix(x, y, E)], ['RGBW', E.W && mix(x, y, E, 'W')], ['RGB+Lime', E.L && mix(x, y, E, 'L')]].filter(function(o){ return o[1]; }).map(function(o){ return o[0] + ' ' + dmx(o[1].v) + (o[1].out ? ' (approché)' : ''); }).join('  ·  ') + '  ·  LEE la plus proche : ' + near.n + ' ' + near.nm; }
+    cp.oninput = free;
     var t = el('table', null, p); t.innerHTML = '<thead><tr><th>LEE</th><th>Nom</th><th>Teinte</th><th>CCT</th><th>RGB</th><th>RGBW</th><th>RGB + Lime</th></tr></thead>'; var tb = el('tbody', null, t);
     function fmt(v, lb){ return v.map(function(x, i){ return lb[i] + ' ' + Math.round(x * 100); }).join(' ') + ' %'; }
     function dmx(v){ return v.map(function(x){ return Math.round(x * 255); }).join(' / '); }
@@ -279,12 +285,12 @@
         el('td', null, tr, c ? c + ' K' + ' (' + (Math.round(1e6 / c - 1e6 / 3200) > 0 ? '+' : '') + Math.round(1e6 / c - 1e6 / 3200) + ' mired)' : '—');
         [[m3, ['R', 'G', 'B']], [mw, ['R', 'G', 'B', 'W']], [ml, ['R', 'G', 'B', 'L']]].forEach(function(o){ var td = el('td', null, tr); if (!o[0]){ td.textContent = '—'; return; } td.innerHTML = '<span class="ot-mono">' + esc(fmt(o[0].v, o[1])) + '</span><br><small class="ot-mono">DMX ' + dmx(o[0].v) + '</small>' + (o[0].out ? '<br><small class="ot-warn">hors gamut, approché</small>' : ''); }); });
       if (!list.length) tb.innerHTML = '<tr><td colspan="7">Aucune gélatine trouvée.</td></tr>'; }
-    iq.oninput = upd; se.onchange = upd; upd();
-    el('p', { 'class': 'ot-note' }, p, 'Couleur de la gélatine devant une lampe tungstène 3200 K (coordonnées x, y LEE Filters). CCT et mired seulement pour les teintes proches du blanc (correcteurs CTO, CTB, Straw…). Équivalents : mélange qui donne la même chromaticité, au maximum de puissance ; blanc ou lime extraits au maximum. Avec les émetteurs génériques, c\'est une base à ajuster à l\'œil ; avec les émetteurs d\'un projecteur (GDTF), c\'est plus fidèle. Rosco : pas de données fiables accessibles, non inclus.');
+    iq.oninput = upd; se.onchange = function(){ upd(); free(); }; upd(); free();
+    el('p', { 'class': 'ot-note' }, p, 'Couleur de la gélatine devant une lampe tungstène 3200 K (coordonnées x, y LEE Filters). CCT et mired seulement pour les teintes proches du blanc (correcteurs CTO, CTB, Straw…). Équivalents : mélange qui donne la même chromaticité, au maximum de puissance ; blanc ou lime extraits au maximum. Avec les émetteurs génériques, c\'est une base à ajuster à l\'œil ; avec les émetteurs d\'un projecteur (GDTF), c\'est plus fidèle. Rosco : pas de données fiables accessibles ; choisis la couleur de l\'échantillon ci-dessus (c\'est la teinte seule, sans le blanc chaud de la lampe).');
     btns(p, [['⬇ CSV (toutes)', function(){ var E = EM[se.value]; dl('gelatines-lee.csv', csv([['lee', 'nom', 'x', 'y', 'cct', 'rgb_%', 'rgbw_%', 'rgbl_%', 'emetteurs']].concat(LEE.map(function(g){ var c = cct(g.x, g.y), m3 = mix(g.x, g.y, E), mw = E.W ? mix(g.x, g.y, E, 'W') : null, ml = E.L ? mix(g.x, g.y, E, 'L') : null; function pc(m){ return m ? m.v.map(function(v){ return Math.round(v * 100); }).join('/') : ''; } return [g.n, g.nm, g.x, g.y, c || '', pc(m3), pc(mw), pc(ml), E.n]; })))); }]]); };
 
   // nom de perche sans jardin / cour / centre ni flèches
   function pont(pos){ var p = String(pos || '').replace(/\((?:centre|plateau)\)/g, '').replace(/[<>·]+/g, ' ').replace(/\s+/g, ' ').trim(), q = p.replace(/^(P\d|Contre|Face|Mid|Douche)\b(?! \/)( (?:jardin|cour|centre|contre batterie|Mittard|pont de face))?$/, '$1').trim(); return q || 'Autres positions'; }
-  window.OUTILS = { close: close, hex: srgb, kit: { el: el, esc: esc, ls: ls, lj: lj, nf: nf, tn: tn, dl: dl, csv: csv, site: SITE, jj: JJ, vis: VIS, R: R, btns: btns, adTxt: adTxt, show: show, print: printHTML, fixtures: fixtures, solItems: solItems, beamOf: beamOf, watts: wattsOf, units: units, phases: phases, pont: pont, tabs: TABS, loadQR: loadQR, qr: qr },
+  window.OUTILS = { close: close, hex: srgb, kit: { el: el, esc: esc, ls: ls, lj: lj, nf: nf, tn: tn, dl: dl, csv: csv, site: SITE, jj: JJ, vis: VIS, key: KEY, R: R, btns: btns, adTxt: adTxt, show: show, print: printHTML, fixtures: fixtures, solItems: solItems, beamOf: beamOf, watts: wattsOf, units: units, phases: phases, pont: pont, tabs: TABS, loadQR: loadQR, qr: qr },
     open: open, lee: LEE, mix: mix, cct: cct, calc: calc, beams: BEAMS };
 })();

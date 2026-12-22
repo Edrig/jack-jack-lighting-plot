@@ -104,7 +104,7 @@
 
   /* ════════ 🧮 comptages ════════ */
   // poids (kg) : GDTF du dossier mvr/ ou fiche ; les projecteurs traditionnels ne sont pas devinés, à saisir
-  var KG = { ledbeam: [9.85, 'GDTF'], painte: [19.6, 'GDTF'], quad: [8.3, 'GDTF'], csm: [11.9, 'GDTF'], nonabeam: [16, 'GDTF'], blinder: [5.22, 'fiche'], funstripe: [5.4, 'notice OXO'], atomic: [7.8, 'fiche, avec lyre'], mac: [22.4, 'fiche'], parkolor: [7.2, 'fiche'], rush: [6, 'fiche Martin'], proton: [15.7, 'fiche Elation'], tenore: [5.6, 'DTS'] };
+  var KG = { ledbeam: [9.85, 'GDTF'], painte: [19.6, 'GDTF'], quad: [8.3, 'GDTF'], csm: [11.9, 'GDTF'], nonabeam: [16, 'GDTF'], blinder: [5.22, 'fiche'], funstripe: [5.4, 'notice OXO'], atomic: [7.8, 'fiche, avec lyre'], mac: [22.4, 'fiche'], parkolor: [7.2, 'fiche'], rush: [6, 'fiche Martin'], proton: [15.7, 'fiche Elation'], tenore: [5.6, 'DTS'], dec: [11, 'fiche Juliat'], beamspot: [6.74, 'fiche Briteq'], par64: [3, '≈ avec lampe'], smoke: [9.7, 'fiche, bidon en plus'], look: [9.7, 'fiche, bidon en plus'] };
   var HK = { acl: 2, funstripe: 2, beamspot: 2, proton: 2, csm: 2, mac: 2, painte: 2, ledbeam: 2 };
   function kgOf(t){ var m = lj('ot-kg', {}); return m[t] > 0 ? +m[t] : KG[t] ? KG[t][0] : 0; }
   function hkOf(t){ var m = lj('ot-hk', {}); return m[t] >= 0 ? +m[t] : HK[t] || 1; }
@@ -130,7 +130,7 @@
       var d = el('details', { 'class': 'ot-dt' }, p); d.open = !!window._otGl; d.ontoggle = function(){ window._otGl = d.open; }; el('summary', null, d, 'Noter les gélatines (' + tr2.length + ' projecteurs traditionnels)'); var gr = el('div', { 'class': 'ot-gl' }, d);
       tr2.forEach(function(x){ var lb = el('label', null, gr), sw = el('span', { 'class': 'ot-sw' }, lb), v = D.G[gKey(x)] || '', g = v && lee(v), i; if (g) sw.style.background = O.hex(g.x, g.y); el('span', null, lb, ' ' + [x.fid || adTxt(x), tn(x.t), x.pos].join(' · ') + ' '); i = el('input', { value: v, inputmode: 'numeric', maxlength: 4, placeholder: 'LEE', style: 'width:56px' }, lb);
         i.onchange = function(){ var G = lj('ot-gl:' + SITE, {}), r = i.value.replace(/\D/g, ''); if (r) G[gKey(x)] = r; else delete G[gKey(x)]; save('ot-gl:' + SITE, G); show('cnt'); }; });
-      el('p', { 'class': 'ot-note' }, p, 'Une feuille par projecteur, 4 par rampe ACL. Les gélatines, poids et crochets saisis restent sur cet appareil ; le lien de la feuille les transmet.'); }
+      el('p', { 'class': 'ot-note' }, p, 'Une feuille par projecteur, 4 par rampe ACL. Les gélatines, poids et crochets saisis suivent la soirée sur tes autres appareils de régie.'); }
     outs(p, 'Comptages', 'comptages', cntSheets); };
 
   /* ════════ 🎛 magic sheet ════════ */
@@ -186,7 +186,14 @@
       if (!o[k] || u > o[k].u) o[k] = v.x ? { x: 1, u: u } : { t: String(v.t || '').slice(0, 200), who: String(v.who || '').slice(0, 40), day: /^\d{4}-\d\d-\d\d$/.test(v.day) ? v.day : '', done: v.done ? 1 : 0, u: u }; }); }); var r = {}; Object.keys(o).sort().forEach(function(k){ r[k] = o[k]; }); return r; }
   function wkSync(){ if (K.vis() || window.RO_MODE || !window.ROUTE) return false; var R0 = ROUTE.get(); if (!R0) return false; var loc = wk(), m = wkMerge(loc, R0.wk), J = JSON.stringify(m), ch = J !== JSON.stringify(wkMerge(loc, null)); if (ch) save(WK, m); if (Object.keys(m).length && J !== JSON.stringify(R0.wk || {})){ R0.wk = m; ROUTE.put(R0); } return ch; }
   function wkPut(id, v){ var o = wk(); v.u = Date.now(); o[id] = v; save(WK, o); wkSync(); }
-  setInterval(function(){ if (!wkSync()) return; var a = document.activeElement, bd = $('.ot-ov .ot-wkl'); if (bd && !(a && bd.contains(a) && /INPUT/.test(a.tagName))) show('wrk'); }, 3000);
+  // réglages de salle (calibre, watts, poids, crochets, gélatines, phases, départs DMX, zooms) : même chemin (R.rg), le plus récent gagne ; pas les IP, qui restent sur l'appareil
+  var RG = ['ot-phA', 'ot-pw', 'ot-kg', 'ot-hk', 'ot-fz', 'ot-zoom', 'ot-gl:' + SITE, 'ot-dep:' + SITE, 'ot-ph:' + K.key()], RU = 'ot-rgu:' + SITE;
+  function rgSync(){ if (K.vis() || window.RO_MODE || !window.ROUTE) return false; var R0 = ROUTE.get(); if (!R0) return false; var U = lj(RU, {}), first = ls(RU) == null, rem = R0.rg || {}, out = {}, ch = false;
+    RG.forEach(function(k){ var cur = ls(k), u = U[k], r = rem[k]; if (!u && cur != null) u = U[k] = { v: cur, u: first ? 1 : Date.now() }; else if (u && u.v !== cur) u = U[k] = { v: cur, u: Date.now() };
+      if (r && typeof r === 'object' && +r.u && (r.v === null || (typeof r.v === 'string' && r.v.length < 20000)) && (!u || +r.u > u.u || (+r.u === u.u && String(r.v) > String(u.v)))){ if (r.v !== cur){ var good = true; if (r.v !== null) try { var j = JSON.parse(r.v); good = typeof j === 'number' || (j && typeof j === 'object'); } catch(e){ good = false; } if (!good) return; ls(k, r.v); ch = true; } u = U[k] = { v: r.v, u: +r.u }; }
+      if (u) out[k] = { v: u.v, u: u.u }; });
+    ls(RU, JSON.stringify(U)); if (Object.keys(out).length && JSON.stringify(out) !== JSON.stringify(rem)){ R0.rg = out; ROUTE.put(R0); } return ch; }
+  setInterval(function(){ var w = wkSync(), g = rgSync(); if (!w && !g) return; var a = document.activeElement, bd = $('.ot-ov .ot-bd'), t = ls('ot-tab'); if (bd && !(a && bd.contains(a) && /INPUT|SELECT/.test(a.tagName)) && (g ? /^(chk|ph|cab|cnt|beam|wrk)$/.test(t) : t === 'wrk')) show(t); }, 3000);
   function wkList(){ var o = wk(), L = Object.keys(o).filter(function(k){ return k[0] === 'N' && !o[k].x; }).map(function(k){ var n = o[k]; return { t: n.t, who: n.who, day: n.day, done: n.done, id: k, n: 1 }; }); if (window.PANNES){ var P = PANNES.all(); Object.keys(P).forEach(function(k){ var a = o['P:' + k] || {}; L.push({ t: '🔧 ' + (P[k].n ? P[k].n + ' : ' : '') + P[k].t, who: a.who, day: a.day, id: 'P:' + k }); }); } return L; }
   function dayT(d){ return d ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) : 'Sans date'; }
   R.wrk = function(p){ p = el('div', { 'class': 'ot-wkl' }, p); var by = ls('ot-wkby') === 'day' ? 'day' : 'who', L = wkList(), who = {}; L.forEach(function(x){ if (x.who) who[x.who] = 1; });

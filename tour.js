@@ -36,6 +36,8 @@
       h: 'Date, horaires, contacts et besoins électriques par zone (calculés depuis l’implantation). Elle est commune aux pages lumière et son de la salle, et ouvre la fiche PDF.' },
     { el: '#patch', t: 'Patch complet',
       h: 'Tout le patch grill + sol. Cliquez une ligne pour retrouver le projecteur sur le plan. Le bouton <b>CSV</b> exporte le patch.' },
+    { el: function(){ return Array.prototype.filter.call(document.querySelectorAll('#shRail .sh-ri'), function(b){ return /Outils/.test(b.textContent); })[0]; }, t: 'Outils',
+      h: 'Calculés sur le plan affiché : <b>contrôle</b> du plan, <b>phases</b>, réseau, <b>étiquettes</b> à imprimer, magic sheet, câbles, comptages, notes de travail, lecture d’un <b>MVR</b>, faisceau, dip switch et gélatines. Sans accès régie : faisceau, dip switch et gélatines.' },
     { el: '#ficheBtn', t: 'Fiche technique PDF',
       h: 'Plan grill, implantation sol, besoins de la compagnie et patch, prêts à imprimer ou à « Enregistrer en PDF ».' },
     { el: '#themeBtn', t: 'Thème',

@@ -2972,8 +2972,8 @@
     try { if (PL.items.length && fixUids(PL.items, '') && typeof plSave === 'function') plSave();
       var o = curImpl(); if (o && fixUids(o.items, '')) localStorage.setItem(PL.KEY, JSON.stringify(o));
       var so = soLoad(); if (so){ var ch = false; so.groups.forEach(function(g, gi){ if (g.impl && fixUids(g.impl.items, '')) ch = true; }); if (ch) localStorage.setItem(SOK, JSON.stringify(so)); } } catch(e){} }
-  // liens envoyés : sans les notes de travail de l'équipe (R.wk), qui ne voyagent qu'avec la soirée enregistrée en régie
-  function linkData(){ var d = shareData(); if (d.rt && d.rt.wk){ d.rt = JSON.parse(JSON.stringify(d.rt)); delete d.rt.wk; } return d; }
+  // liens envoyés : sans les notes de travail (R.wk) ni les réglages de salle (R.rg) de l'équipe, qui ne voyagent qu'avec la soirée enregistrée en régie
+  function linkData(){ var d = shareData(); if (d.rt && (d.rt.wk || d.rt.rg)){ d.rt = JSON.parse(JSON.stringify(d.rt)); delete d.rt.wk; delete d.rt.rg; } return d; }
   function shareData(){
     if (!PL.on) try { plLoad(); } catch(e){}   // hors mode modif : l'implantation enregistrée (et pas le plan de base)
     ensureUids();
@@ -3863,7 +3863,7 @@
     var ES = window.ELEC_SOL, V = 230, DIR_W = 16 * V;
     // puissances (fiches fabricant ou puissance de lampe) ; 0 = inconnue, à saisir sur le projecteur
     var PW = { parkolor: 111, mac: 323, rush: 78, proton: 843, look: 1500, smoke: 1500, fresnel: 650, pc650: 650, par56: 500, pc1000: 1000, par64: 1000, acl: 1000, dec: 1000,
-      tenore: 135, beamspot: 60, quad: 260, ledbeam: 450, painte: 440, csm: 696, blinder: 200, atomic: 1840, funstripe: 100, nonabeam: 730 };
+      tenore: 135, beamspot: 71, quad: 260, ledbeam: 450, painte: 440, csm: 696, blinder: 200, atomic: 1840, funstripe: 100, nonabeam: 730 };
     function isG(it){ if (it.t === 'ext') return it.alim === 'grad'; return it.uni === 'G' || !!(T[it.t] && T[it.t].mode === 'Gradateur'); }
     function watts(it){ if (+it.pw > 0) return Math.round(+it.pw); if (it.t === 'ext') return (+it.qty || 1) * (+it.w || 0); return PW[it.t] || 0; }
     function powered(it){ return !!it && !(T[it.t] && T[it.t].deco) && T[it.t] !== undefined && !(it.t === 'ext' && it.alim === 'none'); }

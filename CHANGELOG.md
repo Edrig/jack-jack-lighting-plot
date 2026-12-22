@@ -3,6 +3,8 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-22
+- Outils : calibre, watts, poids, crochets, gélatines, phases et départs DMX suivent la soirée sur les autres appareils de régie (pas les IP) ; jamais dans un lien d'implantation.
+- Gélatines : couleur libre (échantillon Rosco, logo) avec équivalents LED et LEE la plus proche. Faisceau corrigé pour la découpe Juliat 613SX (28 à 54°). Poids ajoutés : 613SX, Beamspot 4BAR, PAR 64 (≈), Unique. Beamspot compté à 71 W. Étape « Outils » dans la visite guidée.
 - Étiquettes de blocs élec : une par bloc (gradués, direct 16 A, ce qui est branché), une par prise de bloc, ou une par circuit gradué ; avec ce qui est branché, ou permanente. Une prise de bloc dont le circuit sert au grill est signalée.
 - Contrôle : circuits gradués dépassés (grill + sol) ou partagés entre grill et sol.
 - Étiquettes : vrais formats imprimables. Planches A4 Avery (L7160, L7159, 3474, L7163, 3657, L7651), étiqueteuses Brother et Dymo, rubans 24 et 12 mm, taille au choix, ou papier à découper. Aperçu à l'échelle, première étiquette libre d'une planche entamée, exemplaires, tri par perche.
