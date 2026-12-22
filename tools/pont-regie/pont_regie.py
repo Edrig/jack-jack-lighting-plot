@@ -32,7 +32,7 @@ except ImportError as e:   # lancé avec Python sans les modules : dire quoi ins
 except Exception as e:   # bibliothèque NDI introuvable
     NDI_OK, NDI_ERR = False, str(e)
 
-VERSION = '1.11'
+VERSION = '1.12'
 WS_HOST, WS_PORT = '127.0.0.1', 20811
 ORIGINS = ['https://edrig.github.io', 'http://localhost:8765', None]
 CMDS = {'next', 'prev', 'go', 'start', 'stop', 'pause', 'play', 'artist'}
@@ -156,6 +156,17 @@ class GmaFeedback:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     @staticmethod
+    def nums(v):
+        # liste de numéros du pool (macros ou apparences des touches faites à la main) ; liste vide = numéros du plugin
+        v = v or []
+        if not isinstance(v, list) or len(v) > 20:
+            raise ValueError
+        v = tuple(int(x) for x in v)
+        if any(not 1 <= x <= 9999 for x in v):
+            raise ValueError
+        return v
+
+    @staticmethod
     def clean(m):
         try:
             host = str(m.get('host') or '').strip()
@@ -165,7 +176,7 @@ class GmaFeedback:
             pre = str(m.get('pre') or '')
             if not (1 <= port <= 65535 and 1 <= mac <= 9000 and 1 <= app <= 9000 and 0 <= n <= 20 and -1 <= cur < max(n, 1) and re.fullmatch(r'[A-Za-z0-9_-]{0,20}', pre)):
                 return None
-            return (host, port, pre, mac, app, n, cur)
+            return (host, port, pre, mac, app, n, cur) + tuple(GmaFeedback.nums(m.get(k)) for k in ('macs', 'apn', 'apa'))
         except (TypeError, ValueError, AttributeError):
             return None
 
@@ -177,12 +188,17 @@ class GmaFeedback:
         self.speed(c, m)
         if c == self.sent:
             return
-        host, port, pre, mac, app, n, cur = c
+        host, port, pre, mac, app, n, cur, macs, apn, apa = c
         addr = ('/' + pre if pre else '') + '/cmd'
         try:
-            for k in range(1, n + 1):
-                a = app + 20 * k + (19 if k - 1 == cur else 0)   # apparence normale, ou « actif » (numéro + 19), créées par le plugin
-                self.sock.sendto(osc_msg(addr, 'Assign Appearance %d At Macro %d' % (a, mac + 20 * k)), (host, port))
+            for k in range(1, (min(n, len(macs)) if macs else n) + 1):
+                on = k - 1 == cur
+                own = apa if on else apn   # apparences choisies : une par artiste, ou une seule pour tous
+                if own:
+                    a = own[k - 1] if k <= len(own) else own[-1]
+                else:
+                    a = app + 20 * k + (19 if on else 0)   # apparence normale, ou « actif » (numéro + 19), créées par le plugin
+                self.sock.sendto(osc_msg(addr, 'Assign Appearance %d At Macro %d' % (a, macs[k - 1] if macs else mac + 20 * k)), (host, port))
             self.sent = c
             ST.set(last='grandMA3 : artiste en cours = %s' % (cur + 1 if cur >= 0 else 'aucun'))
         except OSError as e:

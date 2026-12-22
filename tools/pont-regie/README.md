@@ -34,7 +34,7 @@ Setlist ▸ **🎵 Audio / Ableton / Chataigne ▸ Pont régie** :
 
 Une valeur 0 (relâché d'un bouton) est ignorée pour suivant, précédent, start, stop, play.
 
-**Retour vers la console (1.8)** : le pont peut colorer la touche de l'artiste en cours dans le layout. Sur la console : ligne OSC avec *Receive Command*. Dans la setlist : panneau Pont régie ▸ grandMA3 ▸ « Retour vers la console » (IP, port, préfixe). Le pont envoie seulement des `Assign Appearance <n> At Macro <n>` construits à partir de ces numéros (voir `tools/gma3-layout`).
+**Retour vers la console (1.8)** : le pont peut colorer la touche de l'artiste en cours dans le layout. Sur la console : ligne OSC avec *Receive Command*. Dans la setlist : panneau Pont régie ▸ grandMA3 ▸ « Retour vers la console » (IP, port, préfixe). Le pont envoie seulement des `Assign Appearance <n> At Macro <n>` construits à partir de ces numéros (voir `tools/gma3-layout`). Touches faites à la main (1.12) : champ « macros des artistes », dans l'ordre de passage (ex. `3, 8, 13, 18`), avec au besoin les numéros d'apparences normales et en cours.
 
 **Afficher le NDI sur la console (compact XT…)** : la console et l'ordinateur du pont sur le même réseau. Pool Videos ▸ éditer un objet vide ▸ *Source* ▸ **NDI** ▸ *Select Source* ▸ « … (Setlist Toï Toï) ». La vidéo s'utilise ensuite comme image d'une *Appearance*, par exemple sur un élément de Layout agrandi dans une vue. Si la liste NDI est vide : vérifier le réseau, et que les logiciels tiers / NDI sont activés dans la console.
 
