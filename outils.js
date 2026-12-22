@@ -3,7 +3,7 @@
    🌐 Réseau : univers, adresses Art-Net / sACN, canaux utilisés, chevauchements, adresses IP (gardées sur cet appareil), CSV et impression.
    🏷 Étiquettes : une étiquette par projecteur (FID, type, mode, univers.adresse, position) avec QR, à imprimer.
    🔦 Faisceau : diamètre et éclairement moyen selon la distance et le zoom, tableau des projecteurs du plan ; cône sur les vues Face, Côté, Iso.
-   ⚙ Dip : interrupteurs pour une adresse DMX (1 = 1, 2 = 2, 3 = 4 … 9 = 256), et pour tout le patch.
+   ⚙ Dip : interrupteurs pour une adresse DMX (1 = 1, 2 = 2, 3 = 4 … 9 = 256).
    🎨 Gélatines : LEE (x, y sous tungstène 3200 K, données du fabricant), température de couleur, équivalents RGB, RGBW, RGB + Lime.
    Valeurs de faisceau : GDTF du dossier mvr/ ou fiche fabricant quand elles existent, sinon valeurs types marquées « ≈ ».
    Équivalents de couleur : calcul colorimétrique (CIE 1931) avec les émetteurs choisis, à vérifier à l'œil sur le projecteur. */
@@ -43,8 +43,10 @@
   var BEAMS = {
     ledbeam: { f: [3.8, 60], lm: 6574, s: 'GDTF Robe' }, painte: { f: [8, 48], lm: 12000, s: 'GDTF' },
     quad: { f: [6, 52.6], lm: [3350, 5974], s: 'fiche Chauvet' }, csm: { f: [138, 138], lm: 54381, s: 'GDTF Chauvet (plaques)' },
-    atomic: { f: [135, 135], lm: 180000, s: 'GDTF Martin (flash)' }, funstripe: { f: [30, 30], s: 'GDTF OXO, par LED' }, blinder: { f: [70, 70], s: 'fiche Eurolite' },
-    tenore: { f: [8, 68], s: 'fiche DTS' }, beamspot: { f: [4, 4], s: 'fiche Briteq' }, nonabeam: { f: [4, 4], s: 'fiche Briteq (cellule)' },
+    atomic: { f: [135, 135], lm: 180000, s: 'GDTF Martin (flash)' }, funstripe: { f: [30, 30], s: 'GDTF OXO, par LED · flux non publié' }, blinder: { f: [70, 70], lm: 9500, s: '≈ moitié du RUSH Blinder 1 (4 COB 100 W, 19 000 lm) · flux Eurolite non publié', ap: 1 },
+    tenore: { f: [8, 68], lm: 3800, s: 'DTS : 3 800 à 6 100 lm selon la version (valeur basse)' }, beamspot: { f: [4, 4], s: 'fiche Briteq · flux non publié' }, nonabeam: { f: [4, 4], cd: 1350000, s: 'notice Briteq : 150 000 lx à 3 m, 9 cellules' },
+    mac: { f: [19.2, 19.2], lm: 5000, s: 'fiche Martin MAC 250 Krypton' }, proton: { f: [58.5, 58.5], lm: 22640, s: 'rapport Elation Protron Eclypse' },
+    parkolor: { f: [19, 50], cdz: 85000, s: 'fiche Starway : 3 400 lx à 5 m au zoom serré' }, rush: { f: [17, 17], s: 'fiche Martin · flux non publié' },
     par64: { f: [26, 26], cd: 125000, s: '≈ CP62 1 kW', ap: 1 }, acl: { f: [8, 8], cd: 350000, s: '≈ ACL 250 W, par lampe', ap: 1 },
     pc1000: { f: [10, 60], lm: [5500, 9000], s: '≈ PC 1 kW', ap: 1 }, pc650: { f: [10, 60], lm: [3000, 5000], s: '≈ PC 650 W', ap: 1 },
     fresnel: { f: [10, 60], lm: [3000, 5000], s: '≈ fresnel 650 W', ap: 1 }, dec: { f: [15, 40], lm: 9000, s: '≈ découpe 1 kW', ap: 1 },
@@ -53,7 +55,8 @@
   function lmAt(b, ang){ if (b.lm == null) return null; if (!Array.isArray(b.lm)) return b.lm; var k = b.f[1] > b.f[0] ? (ang - b.f[0]) / (b.f[1] - b.f[0]) : 1; return b.lm[0] + (b.lm[1] - b.lm[0]) * Math.max(0, Math.min(1, k)); }
   // diamètre du champ à d m, éclairement moyen sur ce disque (flux) ou au centre (intensité)
   function calc(b, ang, d){ var r = d * Math.tan(ang * Math.PI / 360), A = Math.PI * r * r, lm = lmAt(b, ang), o = { dia: 2 * r, A: A };
-    if (b.cd) o.lux = b.cd / (d * d), o.kind = 'centre'; else if (lm) o.lux = lm / A, o.kind = 'moyen'; return o; }
+    var cd = b.cd || (b.cdz ? b.cdz * Math.pow(Math.tan(b.f[0] * Math.PI / 360) / Math.tan(ang * Math.PI / 360), 2) : 0);
+    if (cd) o.lux = cd / (d * d), o.kind = 'centre'; else if (lm) o.lux = lm / A, o.kind = 'moyen'; return o; }
   window.OUTILS_BEAM = function(t, d){ var b = beamOf(t); if (!b || !(d > 0)) return null; var ang = (b.f[0] + b.f[1]) / 2, z = lj('ot-zoom', {}); if (z[t] > 0) ang = z[t]; var o = calc(b, ang, d); o.ang = ang; o.ap = b.ap; return o; };
   function pipeZ(){ return typeof window.VUE_PIPEZ === 'function' ? VUE_PIPEZ() : (JJ ? 5.5 : 4); }
   // hauteur et distance au plan de focus (1,5 m) d'un projecteur du plan
@@ -222,11 +225,7 @@
     function upd(){ a = Math.max(1, Math.min(511, Math.round(+ia.value || 1))); ls('ot-dipa', String(a)); out.innerHTML = dipHTML(a) + '<span>ON : <b class="ot-mono">' + (dipList(a) || 'aucun') + '</b><br><small>1 = 1, 2 = 2, 3 = 4, 4 = 8, 5 = 16, 6 = 32, 7 = 64, 8 = 128, 9 = 256 · le 10e sert souvent de réglage (voir la notice)</small></span>'; }
     ia.oninput = upd; upd();
     el('p', { 'class': 'ot-note' }, p, 'Codage binaire standard (dip 1 = bit de poids faible). Certains appareils comptent depuis 0 ou inversent ON/OFF : vérifier la notice.');
-    var L = fixtures().filter(function(x){ return x.ad && !x.ad.g; }).sort(function(a, b){ return a.ad.u - b.ad.u || a.ad.a - b.ad.a; });
-    if (!L.length || VIS()) return; el('h3', null, p, 'Patch du plan');
-    var t = el('table', null, p); t.innerHTML = '<thead><tr><th>FID</th><th>Projecteur</th><th>Adresse</th><th>Dip ON</th><th></th></tr></thead>'; var tb = el('tbody', null, t);
-    L.forEach(function(x){ var tr = el('tr', null, tb); [x.fid || '', tn(x.t), adTxt(x), dipList(x.ad.a)].forEach(function(c, i){ el('td', i === 3 ? { 'class': 'ot-mono' } : null, tr, String(c)); }); el('td', null, tr).innerHTML = dipHTML(x.ad.a); });
-    btns(p, [['🖨 Imprimer / PDF', function(){ printHTML('Dip switch du patch', '<style>.ot-dip{display:inline-flex;gap:2px;padding:2px;background:#B3261E}.ot-dip span{width:8px;height:18px;background:#fff;position:relative;display:inline-block}.ot-dip span i{position:absolute;left:1px;right:1px;height:7px;background:#000}.ot-dip span.on i{top:1px}.ot-dip span.off i{bottom:1px}</style>' + t.outerHTML); }]]); };
+  };
 
   /* ── 🎨 gélatines ── */
   R.gel = function(p){ var q = ls('ot-gq') || '', em = ls('ot-gem') || 'gen'; if (!EM[em]) em = 'gen';
