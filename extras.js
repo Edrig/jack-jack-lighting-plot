@@ -3890,8 +3890,9 @@
       function put(o, l, how){ o.l = l; o.how = how; if (l){ l.its.push({ it: o.it, w: o.w }); l.w += o.w; if (o.w >= BIG && !o.g) l.big = true; } }
       (list || []).forEach(function(it, i){ if (!powered(it)) return; var g = isG(it), o = { it: it, i: i, w: watts(it), g: g, l: null, how: 'auto' }; out.push(o);
         if (it.ln && L[it.ln]) put(o, L[it.ln], 'main'); else if (g && /^\d+$/.test(String(it.addr || '')) && L['G' + it.addr]) put(o, L['G' + it.addr], 'circuit'); });
-      out.filter(function(o){ return !o.l; }).sort(function(a, b){ return (b.w >= BIG) - (a.w >= BIG) || a.i - b.i; }).forEach(function(o){ var it = o.it, g = o.g, w = o.w, l = g ? null : arr.filter(function(x){ return x.ded === it.t && !x.its.length; })[0] || null, b = g || l ? null : boxOf(it);
-        if (b){ var d = arr.filter(function(x){ return x.k === 'direct' && x.at[0] === b; }); l = w >= BIG ? d.slice().reverse().filter(function(x){ return !x.its.length && w <= x.max; })[0] : d.filter(function(x){ return !x.big && x.w + w <= x.max * .8; })[0]; }
+      out.filter(function(o){ return !o.l; }).sort(function(a, b){ return (b.w >= BIG) - (a.w >= BIG) || (uniOf(a.it) < uniOf(b.it) ? -1 : uniOf(a.it) > uniOf(b.it) ? 1 : 0) || a.i - b.i; }).forEach(function(o){ var it = o.it, g = o.g, w = o.w, l = g ? null : arr.filter(function(x){ return x.ded === it.t && !x.its.length; })[0] || null, b = g || l ? null : boxOf(it);
+        if (b){ var d = arr.filter(function(x){ return x.k === 'direct' && x.at[0] === b; }); l = w >= BIG ? d.slice().reverse().filter(function(x){ return !x.its.length && w <= x.max; })[0] : (function(){ var u = uniOf(it), ok = function(x){ return !x.big && x.w + w <= x.max * .8; }, C = arr.filter(function(x){ return x.k === 'direct' && !x.ded && side(x.at[0]) === side(b); }).sort(function(a, z){ return a.at[0].y - z.at[0].y; });
+            return C.filter(function(x){ return x.gu === u && ok(x); })[0] || C.filter(function(x){ return !x.its.length; })[0] || C.filter(ok)[0]; })(); if (l && w < BIG) l.gu = uniOf(it); }
         if (!l){ var c = arr.filter(function(x){ return x.k === (g ? 'grad' : 'direct') && !x.ded; }).sort(function(a, z){ return near(it, a).d - near(it, z).d || (a.w + w > a.max * .6) - (z.w + w > z.max * .6); });
           l = c.filter(function(x){ return load(x) + w <= x.max && !(x.gi && x.gi.length) && !x.big && !(w >= BIG && !g && x.its.length); })[0] || c.filter(function(x){ return load(x) + w <= x.max; })[0] || c[0] || null; }
         put(o, l, 'auto'); });
@@ -3899,10 +3900,15 @@
     // ordre d'une guirlande depuis le bloc : au plus proche, puis inversions tant que ça raccourcit
     var LENS = [2, 3, 5, 10, 15, 20, 25, 30, 40, 50];
     function md(a, b){ return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
-    function chain(b, its){ var L = its.slice(), o = [], p = b; while (L.length){ L.sort(function(a, z){ return md(p, a) - md(p, z); }); p = L.shift(); o.push(p); }
-      function tot(q){ return q.reduce(function(s, x, i){ return s + md(i ? q[i - 1] : b, x); }, 0); }
+    // passage des câbles : au maximum le long du lointain (régisseur, 23/12/2026). Traverser le plateau de côté « coûte » 4 fois plus que longer le fond ; entre voisins, on va tout droit.
+    function via(a, b){ var Y = ES && ES.back; if (Y == null) return false; var dx = Math.abs(a.x - b.x), up = Math.abs(a.y - Y) + Math.abs(b.y - Y); return dx / ptm() > 1.3 && up + dx < Math.abs(a.y - b.y) + 4 * dx; }
+    function hz(p){ return p.sup ? (+p.h || (p.sup === 'pied' ? 1.8 : .4)) * ptm() : 0; }   // monter sur le pied ou le cube
+    function rl(a, b){ return hz(a) + hz(b) + (via(a, b) ? Math.abs(a.y - ES.back) + Math.abs(b.y - ES.back) + Math.abs(a.x - b.x) : md(a, b)); }   // longueur réelle
+    function rc(a, b){ return via(a, b) ? rl(a, b) : Math.abs(a.y - b.y) + (Math.abs(a.x - b.x) / ptm() > 1.3 ? 4 : 1) * Math.abs(a.x - b.x); }   // coût pour choisir l'ordre
+    function chain(b, its){ var L = its.slice(), o = [], p = b; while (L.length){ L.sort(function(a, z){ return rc(p, a) - rc(p, z); }); p = L.shift(); o.push(p); }
+      function tot(q){ return q.reduce(function(s, x, i){ return s + rc(i ? q[i - 1] : b, x); }, 0); }
       for (var go = true, n = 0; go && n < 20; n++){ go = false; for (var i = 0; i < o.length - 1; i++) for (var j = i + 1; j < o.length; j++){ var q = o.slice(0, i).concat(o.slice(i, j + 1).reverse(), o.slice(j + 1)); if (tot(q) < tot(o) - .5){ o = q; go = true; } } }
-      return { its: o, m: o.map(function(x, i){ var m = md(i ? o[i - 1] : b, x) / ptm() + (i ? 1 : 2); return LENS.filter(function(c){ return c >= m; })[0] || Math.ceil(m); }) }; }
+      return { its: o, m: o.map(function(x, i){ var m = rl(i ? o[i - 1] : b, x) / ptm() + (i ? 1 : 2); return LENS.filter(function(c){ return c >= m; })[0] || Math.ceil(m); }) }; }
     // tirages DMX du sol : [{ b, u, s: prise, its, m }]
     function dmxRuns(list){ var g = {}; (list || []).forEach(function(it){ if (T[it.t] && T[it.t].deco) return; var u = uniOf(it), b = u && boxOf(it); if (!b || (it.t === 'ext' && !+it.ch)) return; var k = b.id + '|' + u; (g[k] = g[k] || { b: b, u: u, L: [] }).L.push(it); });
       return Object.keys(g).map(function(k){ var r = g[k], c = chain(r.b, r.L); return { b: r.b, u: r.u, s: r.b.dmx.filter(function(d){ return d[1].indexOf('U' + r.u) === 0; })[0][0], its: c.its, m: c.m }; }); }
@@ -3914,7 +3920,7 @@
         R.arr.filter(function(l){ return l.its.length && (l.k === 'direct' ? l.at[0] === b : near(l.its[0].it, l).b === b); }).forEach(function(l){ var c = l.k === 'direct' ? path(l) : chain(b, l.its.map(function(x){ return x.it; })); r.push({ k: l.k === 'direct' ? l.dn || 'Direct' : l.n + 'G3', c: l.k === 'direct' ? 'élec' : 'gradué', o: c.its, m: c.m, r: l.k === 'direct' ? ralTxt(l) : '', t: load(l) ? load(l) + ' W · ' + Math.round(load(l) / l.max * 100) + ' %' : 'puissance à saisir' }); });
         return { b: b, r: r }; }).filter(function(x){ return x.r.length; }); }
     // rallonges à doublette intégrée, triplettes séparées (matériel du régisseur, 23/12/2026) : une sortie repart vers la suite, les projecteurs voisins (à 1,3 m, sur leur propre cordon) se partagent les autres ; au-delà de 2 sorties, une triplette au bout (4 en tout)
-    function ral(l){ if (l.ral) return l.ral; var o = path(l).its.slice(), r = [], p = l.at[0], first = true; while (o.length){ var k = 1; while (k < 3 && k < o.length && md(o[k - 1], o[k]) / ptm() <= 1.3) k++; var g = o.splice(0, k), q = g[k === 3 ? 1 : 0], n = k + (o.length ? 1 : 0), m = md(p, q) / ptm() + (first ? 2 : 1); r.push({ its: g, n: n, m: LENS.filter(function(c){ return c >= m; })[0] || Math.ceil(m) }); p = q; first = false; } return l.ral = r; }
+    function ral(l){ if (l.ral) return l.ral; var o = path(l).its.slice(), r = [], p = l.at[0], first = true; while (o.length){ var k = 1; while (k < 3 && k < o.length && md(o[k - 1], o[k]) / ptm() <= 1.3) k++; var g = o.splice(0, k), q = g[k === 3 ? 1 : 0], n = k + (o.length ? 1 : 0), m = rl(p, q) / ptm() + (first ? 2 : 1); r.push({ its: g, n: n, m: LENS.filter(function(c){ return c >= m; })[0] || Math.ceil(m) }); p = q; first = false; } return l.ral = r; }
     function ralTxt(l){ return ral(l).map(function(x){ return x.m + ' m' + (x.n > 2 ? ' + triplette' : '') + (x.its.length > 1 || ral(l).length > 1 ? ' (' + x.its.map(rf).join(', ') + ')' : ''); }).join(' → '); }
     window.ELEC_RAL = function(l){ return l.k === 'direct' ? ral(l).reduce(function(o, x){ o.push([x.m, 'doublette']); if (x.n > 2) o.push([0, 'triplette séparée']); return o; }, []) : chain(near(l.its[0].it, l).b, l.its.map(function(x){ return x.it; })).m.map(function(m){ return [m, 'gradué']; }); };
     function path(l){ return l.path || (l.path = chain(l.at[0], l.its.map(function(x){ return x.it; }))); }
@@ -3922,7 +3928,7 @@
     window.SOL_DEP = function(list){ return deps(solve(list), list).map(function(x){ return { n: x.b.lbl.replace(/ \(.*$/, ''), r: x.r.map(function(q){ return [q.k + ' · ' + q.c, q.o.map(rf).join(' → '), q.r || q.m.join(' + ') + ' m', q.t]; }) }; }); };
     window.ELEC_LOAD = load; window.ELEC_W = watts; window.ELEC_POWERED = powered; window.ELEC_ISG = isG; if (ES && ES.boxes) window.ELEC_SOLVE = solve;   // outils.js (bilan par phase)
     function ptm(){ return window.PPM || 81; }   // points du plan par mètre
-    function cable(it, l){ if (l.k === 'direct'){ var P = path(l), i0 = P.its.indexOf(it); if (i0 >= 0) return P.m[i0]; } var m = near(it, l).d / ptm() + 2; return [5, 10, 15, 20, 25, 30, 40, 50].filter(function(c){ return c >= m; })[0] || Math.ceil(m); }
+    function cable(it, l){ if (l.k === 'direct'){ var P = path(l), i0 = P.its.indexOf(it); if (i0 >= 0) return P.m[i0]; } var m = rl(near(it, l).b, it) / ptm() + 2; return [5, 10, 15, 20, 25, 30, 40, 50].filter(function(c){ return c >= m; })[0] || Math.ceil(m); }
     if (ES && ES.boxes) window.ELEC_CABLE = cable;
     function name(it){ return it.t === 'ext' ? (it.lbl || 'Source groupe') : (T[it.t] ? T[it.t].n : it.t) + (it.lbl ? ' « ' + it.lbl + ' »' : ''); }
     function amp(w){ return (w / V).toFixed(1).replace('.', ',') + ' A'; }
@@ -3951,18 +3957,18 @@
     function draw(){ var old = svgs.sol.querySelector('#elecg'); if (old) old.remove(); if (!ON || !ES) return;
       var R = solve(items()), NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'g'); g.id = 'elecg'; g.setAttribute('pointer-events', 'none'); svgs.sol.appendChild(g);
       function mk(t, a, p){ var n = document.createElementNS(NS, t); for (var k in a) n.setAttribute(k, a[k]); (p || g).appendChild(n); return n; }
-      function wire(b, its, dx, a){ var d = 'M' + (b.x + dx) + ',' + b.y, y = b.y; its.forEach(function(p){ d += ' V' + (p.y + dx) + ' H' + (p.x + dx); }); mk('path', Object.assign({ d: d, fill: 'none', 'stroke-linejoin': 'round' }, a)); }
+      function wire(b, its, dx, a){ var d = 'M' + (b.x + dx) + ',' + b.y, y = b.y; var q = b; its.forEach(function(p){ d += via(q, p) ? ' V' + (ES.back + dx) + ' H' + (p.x + dx) + ' V' + (p.y + dx) : Math.abs(p.x - q.x) < 2 ? ' V' + (p.y + dx) : ' V' + (p.y + dx) + ' H' + (p.x + dx); q = p; }); mk('path', Object.assign({ d: d, fill: 'none', 'stroke-linejoin': 'round' }, a)); }
       if (window.SOL_DMX) dmxRuns(items()).forEach(function(r){ wire(r.b, r.its, -4, { stroke: (UC[r.u] || {}).c || '#555', 'stroke-width': 2.2, opacity: .8, 'class': 'wd' }); });
       R.arr.forEach(function(l){ if (l.k === 'direct' && l.its.length) wire(l.at[0], path(l).its, 4, { stroke: load(l) > l.max ? '#C62828' : '#1565C0', 'stroke-width': 1.5, 'stroke-dasharray': '5 3', opacity: .9, 'class': 'we' }); });
+      R.arr.forEach(function(l){ if (l.k !== 'direct' && l.its.length){ var nb = near(l.its[0].it, l).b; wire(nb, chain(nb, l.its.map(function(x){ return x.it; })).its, 0, { stroke: load(l) > l.max ? '#C62828' : '#B8860B', 'stroke-width': 1.6, opacity: .9, 'class': 'wg' }); } });
       R.out.forEach(function(x){ if (!x.l) return; var b = near(x.it, x.l).b, over = load(x.l) > x.l.max, col = over ? '#C62828' : x.g ? '#B8860B' : '#1565C0';
-        if (x.l.k !== 'direct') mk('path', { d: 'M' + x.it.x + ',' + x.it.y + ' L' + b.x + ',' + x.it.y + ' L' + b.x + ',' + b.y, fill: 'none', stroke: col, 'stroke-width': over ? 2.4 : 1.4, 'stroke-dasharray': x.how === 'auto' ? '5 3' : '', opacity: .85 });
         if (x.l.k === 'direct' && path(x.l).its[0] !== x.it) return;   // une étiquette par départ
         var t = mk('text', { x: x.it.x + 9, y: x.it.y - 9, 'font-size': 10, 'font-weight': 700, fill: col, 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 3 }); t.textContent = '⚡' + (x.g ? x.l.n : x.l.dn || 'D') + (x.l.k === 'direct' ? ' · ' + x.l.w + ' W' : x.w ? ' ' + x.w + 'W' : ''); });
       (ES.boxes || []).forEach(function(b){ var ds = R.arr.filter(function(l){ return l.k === 'direct' && l.at[0] === b; }), over = ds.some(function(l){ return l.w > l.max; }); mk('rect', { x: b.x - 9, y: b.y - 9, width: 18, height: 18, rx: 3, fill: '#F2A33A', stroke: over ? '#C62828' : '#5C4A28', 'stroke-width': over ? 2.5 : 1.2 });
         var t = mk('text', { x: b.x, y: b.y + 4, 'font-size': 11, 'text-anchor': 'middle', fill: '#111' }); t.textContent = '⚡';
         var lab = mk('text', { x: b.x + (b.x < (window.OX || 595) ? 14 : -14), y: b.y + 22, 'font-size': 10, 'text-anchor': b.x < (window.OX || 595) ? 'start' : 'end', fill: '#5C4A28', 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 3 });
         lab.textContent = ds.map(function(l){ return (l.dn || 'D 16 A') + ' ' + Math.round(l.w / DIR_W * 100) + ' %'; }).join(' · ') + ' · G ' + (b.grad && b.grad.length > 3 ? b.grad[0] + ' à ' + b.grad[b.grad.length - 1] : (b.grad || []).join('/')); });
-      pan.innerHTML = depHTML(R, items()) + '<h3 class="dph">⚡ Répartition électrique du sol</h3>' + table(R) + '<div class="note">Sur le plan : trait plein de la couleur de l\'univers = DMX, pointillé = élec, dans l\'ordre du tirage. En automatique, l\'élec sort du même bloc que le DMX, et un strobe ou une machine à brouillard a sa prise. Pour changer : sélectionne le projecteur en mode implantation ▸ Inspecteur ▸ Ligne.</div>'; }
+      pan.innerHTML = depHTML(R, items()) + '<h3 class="dph">⚡ Répartition électrique du sol</h3>' + table(R) + '<div class="note">Les câbles longent le lointain, puis descendent vers chaque groupe. Sur le plan : trait plein de la couleur de l\'univers = DMX, pointillé = élec, dans l\'ordre du tirage. En automatique, l\'élec sort d\'abord des blocs du lointain, une ligne par univers et par côté, et un strobe ou une machine à brouillard a sa prise. Pour changer : sélectionne le projecteur en mode implantation ▸ Inspecteur ▸ Ligne.</div>'; }
     btn.onclick = function(){ if (!ES || !ES.boxes || !ES.boxes.length){ toast('Arrivées électriques du sol pas encore renseignées pour cette salle.', [], 5000); return; }
       ON = !ON; btn.classList.toggle('on', ON); pan.hidden = !ON; if (ON && typeof show === 'function' && svgs.sol.hasAttribute('hidden')) show('sol'); draw(); };
     // fiche d'un bloc mural : carré ⚡ cliquable en permanence sur le plan du sol
@@ -4042,10 +4048,10 @@
   /* ════════ 31b. SUPPORT DES PROJECTEURS SOL : au sol, sur pied ou surélevé (hauteur en m) ════════
      Noté sur l'élément (it.sup = 'pied' | 'sur', it.h en m), repris par les vues Face / Côté / Iso (vues.js). */
   if (window.PAGE_MODE !== 'son' && window.PL && $('#pltools')) (function(){
-    var SUPL = { '': 'Au sol', pied: 'Sur pied', sur: 'Surélevé' };
+    var SUPL = { '': 'Au sol', pied: 'Sur pied', sur: 'Sur cube' };
     function supDef(k){ return ((window.PL_SUP || {})[k]) || (k === 'pied' ? 1.8 : 0.4); }
     function supOk(it){ return !!it && T[it.t] && !T[it.t].deco; }
-    function supTxt(it){ if (!it.sup) return ''; var h = +it.h || supDef(it.sup); return (it.sup === 'pied' ? (it.vert ? '⊥ pied, debout ' : '⊥ pied ') : '▭ ') + String(Math.round(h * 100) / 100).replace('.', ',') + ' m'; }
+    function supTxt(it){ if (!it.sup) return ''; var h = +it.h || supDef(it.sup); return (it.sup === 'pied' ? (it.vert ? '⊥ pied, debout ' : '⊥ pied ') : h >= .6 ? '▭ cube haut ' : '▭ cube bas ') + String(Math.round(h * 100) / 100).replace('.', ',') + ' m'; }
     var _piSup = plInspector; plInspector = function(){ var r = _piSup.apply(this, arguments); var it = PL.items[PL.sel], ib = $('#ib'); if (!PL.on || !ib || !supOk(it) || ib.querySelector('.supx')) return r;
       var box = el('div', { 'class': 'pli supx', style: 'margin-top:8px' }, ib.querySelector('.ib') || ib); el('label', null, box).textContent = 'Support';
       var row = el('div', { style: 'display:flex;gap:4px;flex-wrap:wrap' }, box);
@@ -4057,7 +4063,7 @@
         h.onchange = function(){ var v = Math.max(0, Math.min(12, Math.round((+h.value || 0) * 100) / 100)); if (v) it.h = v; else delete it.h; plSave(); plDraw(); }; }
       return r; };
     var _pdSup = plDraw; plDraw = function(){ _pdSup.apply(this, arguments); if (!PL.layer) return;
-      PL.items.forEach(function(it){ var s = supOk(it) && supTxt(it); if (!s) return; var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      PL.items.forEach(function(it){ var s = supOk(it) && supTxt(it); if (!s) return; if (it.sup === 'sur'){ var q = document.createElementNS('http://www.w3.org/2000/svg', 'rect'), H = (+it.h || supDef('sur')) >= .6, A = { x: it.x - 15, y: it.y - 15, width: 30, height: 30, rx: 1.5, fill: H ? '#D9C79A' : '#EFE4C4', 'fill-opacity': .55, stroke: '#5C4A28', 'stroke-width': H ? 1.6 : .9, 'pointer-events': 'none', 'class': 'cube' }; for (var k in A) q.setAttribute(k, A[k]); PL.layer.insertBefore(q, PL.layer.firstChild); if (Math.abs((+it.h || .4) - (H ? .8 : .4)) < .01) return; }   // hauteur écrite seulement si elle n'est pas l'habituelle var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         t.setAttribute('x', it.x + 13); t.setAttribute('y', it.y - 12); t.setAttribute('font-size', '8.5'); t.setAttribute('fill', '#5C4A28'); t.setAttribute('font-family', 'DM Mono, monospace'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', '2.5'); t.setAttribute('pointer-events', 'none'); t.setAttribute('class', 'sup-tag');
         t.textContent = s; PL.layer.appendChild(t); }); };
     if (PL.on) try { plDraw(); } catch(e){}   // plan déjà dessiné avant cette section (lien ouvert, soirée) : on remet les étiquettes
