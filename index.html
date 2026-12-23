@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <script>try{if(sessionStorage.getItem('so-open'))document.documentElement.classList.add('so-boot');}catch(e){}</script><style>.so-boot #plot-grill{visibility:hidden}</style>
-<script src="demo.js?v=2612232251"></script>
+<script src="demo.js?v=2612232253"></script>
 <script>try{if(!(sessionStorage.getItem('demo-mode')==='1'||/[?&]visite\b/.test(location.search)||localStorage.getItem('regie-ok')==='1'))document.documentElement.classList.add('visitor');}catch(e){}</script><style>.visitor #stock,.visitor #carte,.visitor #liste,.visitor #types,.visitor #consignes,.visitor #route,.visitor #changements,.visitor #soiree,.visitor #ficheBtn,.visitor #plShare,.visitor #shareBtn,.visitor #geBtn,.visitor .cl-pan,.visitor .lib-pan,.visitor .son-tg,.visitor .nav a[href="#stock"],.visitor .nav a[href="#carte"],.visitor .nav a[href="#liste"],.visitor .nav a[href="#types"],.visitor .nav a[href="#consignes"],.visitor .nav a[href="#route"],.visitor .nav a[href="#changements"],.visitor .nav a[href="#son"],.visitor footer a[href="son.html"]{display:none!important}</style>
-<script src="regie.js?v=2612232251"></script>
+<script src="regie.js?v=2612232253"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -201,7 +201,7 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
 }
 svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-linejoin:round;stroke-opacity:.92}
 </style>
-<link rel="stylesheet" href="ui.css?v=2612232251">
+<link rel="stylesheet" href="ui.css?v=2612232253">
 </head>
 <body>
 <a href="#main" class="skip-link">Aller au contenu</a>
@@ -375,14 +375,14 @@ add('grill','painte',4,'4.001',361,396,'P4');add('grill','painte',4,'4.046',830,
 F.forEach(function(f){if(f.t==='quartz'||f.t==='publicl')f.throw=0.4;});
 F.forEach(function(f){if(f.pos==='Perche public'&&f.t==='pc650')f.rot=180;}); // face depuis la salle, vers le plateau
 // ═════ SOL ═════ (emplacements fictifs — encodage de base)
-add('sol','acl','G','6',303,142,'Sol lointain jardin');add('sol','acl','G','6',906,142,'Sol lointain cour');
+add('sol','acl','G','15',303,142,'Sol lointain jardin');add('sol','acl','G','15',906,142,'Sol lointain cour');
 add('sol','atomic',6,'6.400',601,138,'Sol lointain centre');
 [['7.100',435],['7.115',481],['7.130',528]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain jardin');});
 [['7.145',681],['7.160',728],['7.175',770]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain cour');});
-add('sol','versa','G','3',303,234,'Sol jardin','Pointé vers le ciel, incliné côté face (faisceaux en l\'air, au-dessus du public).');F[F.length-1].throw=0.55;add('sol','versa','G','18',902,234,'Sol cour','Pointé vers le ciel, incliné côté face (faisceaux en l\'air, au-dessus du public).');F[F.length-1].throw=0.55;
+add('sol','versa','G','9',303,234,'Sol jardin','Pointé vers le ciel, incliné côté face (faisceaux en l\'air, au-dessus du public).');F[F.length-1].throw=0.55;add('sol','versa','G','18',902,234,'Sol cour','Pointé vers le ciel, incliné côté face (faisceaux en l\'air, au-dessus du public).');F[F.length-1].throw=0.55;
 // latéraux sol : COLORado (ex-PAR 64 trad, circuits 9/8/7 et 18/17/16) — patch proposé, à reporter dans le show
-[['6.089',292,9],['6.105',334,8],['6.121',383,7]].forEach(function(p){add('sol','quad',6,p[0],301,p[1],'Latéral sol jardin','Pointé vers cour. Remplace le PAR 64 du circuit '+p[2]+' (prise graduée toujours dispo). Patch proposé, à reporter dans le show.');F[F.length-1].rot=270;F[F.length-1].side=1;});
-[['6.137',288,18],['6.153',335,17],['6.169',393,16]].forEach(function(p){add('sol','quad',6,p[0],911,p[1],'Latéral sol cour','Pointé vers jardin. Remplace le PAR 64 du circuit '+p[2]+' (prise graduée toujours dispo). Patch proposé, à reporter dans le show.');F[F.length-1].rot=90;F[F.length-1].side=-1;});
+[['6.089',292,9],['6.105',334,8],['6.121',383,7]].forEach(function(p){add('sol','quad',6,p[0],301,p[1],'Latéral sol jardin','Pointé vers cour. Remplace le PAR 64 du circuit '+p[2]+(p[2]===9||p[2]===18?' (prise graduée reprise par le Versatile du sol).':' (prise graduée toujours dispo).')+' Patch proposé, à reporter dans le show.');F[F.length-1].rot=270;F[F.length-1].side=1;});
+[['6.137',288,18],['6.153',335,17],['6.169',393,16]].forEach(function(p){add('sol','quad',6,p[0],911,p[1],'Latéral sol cour','Pointé vers jardin. Remplace le PAR 64 du circuit '+p[2]+(p[2]===9||p[2]===18?' (prise graduée reprise par le Versatile du sol).':' (prise graduée toujours dispo).')+' Patch proposé, à reporter dans le show.');F[F.length-1].rot=90;F[F.length-1].side=-1;});
 [['6.001',435],['6.023',509],['6.045',686],['6.067',766]].forEach(function(p){add('sol','ledbeam',6,p[0],p[1],264,'Sol milieu');});
 // Painte entre les Funstrip et les LEDBeam (régisseur, 23/12/2026)
 add('sol','painte',7,'7.001',472,232,'Sol milieu jardin');add('sol','painte',7,'7.046',727,232,'Sol milieu cour');
@@ -1142,13 +1142,13 @@ svgs.sol.addEventListener('click',function(){if(PL.on){PL.msel=[];}});
   if(typeof INS.for==='string')INS.for=-1;
   _pi();};})();
 </script>
-<script src="consignes.js?v=2612232251"></script>
-<script src="config.js?v=2612232251"></script>
-<script src="extras.js?v=2612232251"></script>
-<script src="outils.js?v=2612232251"></script>
-<script src="feuilles.js?v=2612232251"></script>
-<script src="ui.js?v=2612232251"></script>
-<script src="vues.js?v=2612232251"></script>
-<script src="tour.js?v=2612232251"></script>
+<script src="consignes.js?v=2612232253"></script>
+<script src="config.js?v=2612232253"></script>
+<script src="extras.js?v=2612232253"></script>
+<script src="outils.js?v=2612232253"></script>
+<script src="feuilles.js?v=2612232253"></script>
+<script src="ui.js?v=2612232253"></script>
+<script src="vues.js?v=2612232253"></script>
+<script src="tour.js?v=2612232253"></script>
 </body>
 </html>
