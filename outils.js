@@ -196,7 +196,7 @@
     var ng = L.filter(function(x){ return x.ad && x.ad.g; }).length, np = L.filter(function(x){ return !x.ad && x.t !== 'ext'; }).length;
     el('p', { 'class': 'ot-note' }, p, ng + ' projecteurs sur gradateurs (circuits)' + (np ? ' · ' + np + ' sans adresse' : '') + '. Adresses identiques sur un même type = projecteurs couplés (même canal), pas une erreur.');
     if (NODE){ el('h3', null, p, 'Node DMX · Netron 12 sorties'); var tn2 = el('table', null, p); NODE.forEach(function(r, i){ var tr = el('tr', null, tn2); r.forEach(function(c){ el(i ? 'td' : 'th', null, tr, String(c)); }); });
-      el('p', { 'class': 'ot-note' }, p, 'Relevé sur photos du rack (décembre 2026). Baie RJ45 : 23 = éclairage salle. Prises DMX murales : XLR 5 + RJ45. Réseau au mur : ETH 01 à 04 jardin face, ETH 05 à 08 jardin lointain.'); }
+      el('p', { 'class': 'ot-note' }, p, 'Relevé sur photos du rack (décembre 2026). Baie RJ45 : 23 = éclairage salle. Prises DMX murales : XLR 5 + RJ45. Boîtier jardin face : ETH 01 à 04, MIC 01 à 04, MOD 05 et 06, VID 01. Boîtier jardin lointain : ETH 05 à 08, MIC 07 à 10, MOD 11 et 12, VID 02.'); }
     // adresses IP : sur cet appareil seulement
     el('h3', null, p, 'Adresses IP'); var ips = lj('ot-ip:' + (JJ ? 'jj' : 'tt'), [['Console', '', '255.0.0.0'], ['Pont régie (Mac / PC)', '', '255.0.0.0'], ['Node Art-Net 1', '', '255.0.0.0']]);
     var ti = el('table', null, p); ti.innerHTML = '<thead><tr><th>Appareil</th><th>IP</th><th>Masque</th><th class="noprint"></th></tr></thead>'; var tbi = el('tbody', null, ti);
