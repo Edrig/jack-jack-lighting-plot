@@ -3868,20 +3868,23 @@
     function watts(it){ if (+it.pw > 0) return Math.round(+it.pw); if (it.t === 'ext') return (+it.qty || 1) * (+it.w || 0); return PW[it.t] || 0; }
     function powered(it){ return !!it && !(T[it.t] && T[it.t].deco) && T[it.t] !== undefined && !(it.t === 'ext' && it.alim === 'none'); }
     function items(){ if (PL.on) return PL.items; var c = curImpl(); return c && c.items && c.items.length ? c.items : (typeof plBase === 'function' ? plBase() : []); }
+    // gr / gi : ce que le grill met déjà sur le même circuit (circuits muraux = circuits du grill, confirmé par le régisseur 23/12/2026)
     function lines(){ var L = {}; (ES.boxes || []).forEach(function(b){
         (b.dir && b.dir.length ? b.dir : ['']).forEach(function(d, i){ var id = 'D' + b.id + (i ? i + 1 : ''); L[id] = { id: id, k: 'direct', dn: d, lbl: 'Direct ' + (d || '16 A') + ' · ' + b.lbl, max: DIR_W, at: [b], its: [], w: 0 }; });
-        (b.grad || []).forEach(function(n){ var id = 'G' + n; L[id] = L[id] || { id: id, k: 'grad', n: n, lbl: 'Gradué ' + n, max: ES.gradW || 2000, at: [], its: [], w: 0 }; L[id].at.push(b); }); });
+        (b.grad || []).forEach(function(n){ var id = 'G' + n; L[id] = L[id] || { id: id, k: 'grad', n: n, lbl: 'Gradué ' + n, max: ES.gradW || 2000, at: [], its: [], w: 0, gr: 0, gi: [] }; L[id].at.push(b); }); });
+      F.forEach(function(f){ if (f.v !== 'grill' || !isG(f)) return; var m = /(\d+)\s*$/.exec(String(f.addr || '')), l = m && L['G' + (+m[1])]; if (l){ l.gr += watts(f); l.gi.push(f); } });
       return L; }
+    function load(l){ return l.w + (l.gr || 0); }
     function near(it, l){ var best = null, d = Infinity; l.at.forEach(function(b){ var k = Math.abs(b.x - it.x) + Math.abs(b.y - it.y); if (k < d){ d = k; best = b; } }); return { b: best, d: d }; }
     function solve(list){ var L = lines(), arr = Object.keys(L).map(function(k){ return L[k]; }), out = [];
       (list || []).forEach(function(it, i){ if (!powered(it)) return; var g = isG(it), w = watts(it), l = null, how = 'auto';
         if (it.ln && L[it.ln]){ l = L[it.ln]; how = 'main'; }
         else if (g && /^\d+$/.test(String(it.addr || '')) && L['G' + it.addr]){ l = L['G' + it.addr]; how = 'circuit'; }
         else { var c = arr.filter(function(x){ return x.k === (g ? 'grad' : 'direct'); }).sort(function(a, b){ return near(it, a).d - near(it, b).d || (a.w + w > a.max * .6) - (b.w + w > b.max * .6); });   // deux directs au même endroit : on remplit le premier jusqu'à 60 %
-          l = c.filter(function(x){ return x.w + w <= x.max; })[0] || c[0] || null; }
+          l = c.filter(function(x){ return load(x) + w <= x.max && !(x.gi && x.gi.length); })[0] || c.filter(function(x){ return load(x) + w <= x.max; })[0] || c[0] || null; }
         if (l){ l.its.push({ it: it, w: w }); l.w += w; } out.push({ it: it, i: i, w: w, g: g, l: l, how: how }); });
       return { L: L, arr: arr, out: out }; }
-    window.ELEC_W = watts; window.ELEC_POWERED = powered; window.ELEC_ISG = isG; if (ES && ES.boxes) window.ELEC_SOLVE = solve;   // outils.js (bilan par phase)
+    window.ELEC_LOAD = load; window.ELEC_W = watts; window.ELEC_POWERED = powered; window.ELEC_ISG = isG; if (ES && ES.boxes) window.ELEC_SOLVE = solve;   // outils.js (bilan par phase)
     function ptm(){ return window.PPM || 81; }   // points du plan par mètre
     function cable(it, l){ var m = near(it, l).d / ptm() + 2; return [5, 10, 15, 20, 25, 30, 40, 50].filter(function(c){ return c >= m; })[0] || Math.ceil(m); }
     if (ES && ES.boxes) window.ELEC_CABLE = cable;
@@ -3890,10 +3893,10 @@
     // tableau (panneau du plan et fiche technique)
     function table(R, forPrint){ var rows = R.arr.filter(function(l){ return l.its.length; }).sort(function(a, b){ return a.k === b.k ? (a.n || 0) - (b.n || 0) || a.id.localeCompare(b.id) : a.k === 'direct' ? -1 : 1; });
       var h = '<table class="elt"><thead><tr><th>Ligne</th><th>Projecteurs</th><th>Charge</th><th>Câble</th></tr></thead><tbody>';
-      rows.forEach(function(l){ var pc = Math.round(l.w / l.max * 100), over = l.w > l.max;
+      rows.forEach(function(l){ var pc = Math.round(load(l) / l.max * 100), over = load(l) > l.max;
         var cab = l.its.map(function(x){ return cable(x.it, l); }), cm = Math.max.apply(null, cab);
         h += '<tr class="' + (over ? 'over' : '') + '"><td><b>' + esc(l.k === 'direct' ? 'Direct ' + (l.dn || '16 A') : 'Gradué ' + l.n) + '</b><br><small>' + esc(l.at.map(function(b){ return b.lbl; }).join(' / ')) + '</small></td><td>'
-          + (function(){ var g = {}, ord = []; l.its.forEach(function(x){ var k = name(x.it) + '|' + x.w; if (!g[k]){ g[k] = { n: 0, x: x }; ord.push(k); } g[k].n++; }); return ord.map(function(k){ var o = g[k]; return (o.n > 1 ? o.n + '× ' : '') + esc(name(o.x.it)) + ' <small>' + (o.x.w ? (o.n > 1 ? o.n + ' × ' : '') + o.x.w + ' W' : '? W') + '</small>'; }).join('<br>'); })() + '</td><td>' + l.w + ' W · ' + amp(l.w)
+          + (function(){ var g = {}, ord = []; l.its.forEach(function(x){ var k = name(x.it) + '|' + x.w; if (!g[k]){ g[k] = { n: 0, x: x }; ord.push(k); } g[k].n++; }); return ord.map(function(k){ var o = g[k]; return (o.n > 1 ? o.n + '× ' : '') + esc(name(o.x.it)) + ' <small>' + (o.x.w ? (o.n > 1 ? o.n + ' × ' : '') + o.x.w + ' W' : '? W') + '</small>'; }).join('<br>'); })() + (l.gi && l.gi.length ? '<br><small>+ grill : ' + esc(l.gi.map(name).filter(function(n, i, a){ return a.indexOf(n) === i; }).map(function(n){ return l.gi.filter(function(f){ return name(f) === n; }).length + '× ' + n; }).join(', ')) + ' ' + (l.gr ? l.gr + ' W' : '? W') + '</small>' : '') + '</td><td>' + load(l) + ' W · ' + amp(load(l))
           + (forPrint ? '' : '<div class="elb"><i style="width:' + Math.min(100, pc) + '%"></i></div>') + '<small>' + pc + ' % de ' + (l.k === 'direct' ? '16 A' : (l.max / 1000).toString().replace('.', ',') + ' kW') + (over ? ' · <b>⚠ dépassé</b>' : '') + '</small></td><td>' + cm + ' m</td></tr>'; });
       var none = R.out.filter(function(x){ return !x.l; }), unk = R.out.filter(function(x){ return !x.w; });
       h += '</tbody></table>';
@@ -3912,7 +3915,7 @@
     function draw(){ var old = svgs.sol.querySelector('#elecg'); if (old) old.remove(); if (!ON || !ES) return;
       var R = solve(items()), NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'g'); g.id = 'elecg'; g.setAttribute('pointer-events', 'none'); svgs.sol.appendChild(g);
       function mk(t, a, p){ var n = document.createElementNS(NS, t); for (var k in a) n.setAttribute(k, a[k]); (p || g).appendChild(n); return n; }
-      R.out.forEach(function(x){ if (!x.l) return; var b = near(x.it, x.l).b, over = x.l.w > x.l.max, col = over ? '#C62828' : x.g ? '#B8860B' : '#1565C0';
+      R.out.forEach(function(x){ if (!x.l) return; var b = near(x.it, x.l).b, over = load(x.l) > x.l.max, col = over ? '#C62828' : x.g ? '#B8860B' : '#1565C0';
         mk('path', { d: 'M' + x.it.x + ',' + x.it.y + ' L' + b.x + ',' + x.it.y + ' L' + b.x + ',' + b.y, fill: 'none', stroke: col, 'stroke-width': over ? 2.4 : 1.4, 'stroke-dasharray': x.how === 'auto' ? '5 3' : '', opacity: .85 });
         var t = mk('text', { x: x.it.x + 9, y: x.it.y - 9, 'font-size': 10, 'font-weight': 700, fill: col, 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 3 }); t.textContent = '⚡' + (x.g ? x.l.n : x.l.dn || 'D') + (x.w ? ' ' + x.w + 'W' : ''); });
       (ES.boxes || []).forEach(function(b){ var ds = R.arr.filter(function(l){ return l.k === 'direct' && l.at[0] === b; }), over = ds.some(function(l){ return l.w > l.max; }); mk('rect', { x: b.x - 9, y: b.y - 9, width: 18, height: 18, rx: 3, fill: '#F2A33A', stroke: over ? '#C62828' : '#5C4A28', 'stroke-width': over ? 2.5 : 1.2 });
@@ -3929,12 +3932,12 @@
       var R = solve(PL.items), me = R.out.filter(function(x){ return x.it === it; })[0], box = el('div', { 'class': 'pli elx', style: 'margin-top:8px' }, ib.querySelector('.ib') || ib);
       var l1 = el('label', null, box); l1.textContent = '⚡ Ligne'; var s = el('select', { style: 'width:100%' }, box), g = isG(it);
       el('option', { value: '' }, s, 'Auto' + (me && me.l && me.how !== 'main' ? ' → ' + (me.l.k === 'direct' ? 'direct ' + (me.l.dn || '16 A') + ' ' + me.l.at[0].lbl : 'gradué ' + me.l.n) : ''));
-      R.arr.filter(function(l){ return l.k === (g ? 'grad' : 'direct'); }).forEach(function(l){ var o = el('option', { value: l.id }, s, (l.k === 'direct' ? 'Direct ' + (l.dn || '16 A') + ' · ' + l.at[0].lbl : 'Gradué ' + l.n + ' · ' + l.at.map(function(b){ return b.lbl; }).join(' / ')) + ' (' + l.w + ' W)'); if (it.ln === l.id) o.selected = true; });
+      R.arr.filter(function(l){ return l.k === (g ? 'grad' : 'direct'); }).forEach(function(l){ var o = el('option', { value: l.id }, s, (l.k === 'direct' ? 'Direct ' + (l.dn || '16 A') + ' · ' + l.at[0].lbl : 'Gradué ' + l.n + ' · ' + l.at.map(function(b){ return b.lbl; }).join(' / ')) + ' (' + load(l) + ' W' + (l.gi && l.gi.length ? ', pris au grill' : '') + ')'); if (it.ln === l.id) o.selected = true; });
       s.onchange = function(){ if (s.value) it.ln = s.value; else delete it.ln; plSave(); INS.for = -1; plDraw(); };
       if (VIS0){ l1.style.display = 'none'; s.style.display = 'none'; }
       var l2 = el('label', null, box); l2.textContent = 'Puissance (W)'; var p = el('input', { type: 'number', min: '0', max: '20000', step: '10', placeholder: String(watts(Object.assign({}, it, { pw: 0 })) || '?'), style: 'width:100%' }, box); if (+it.pw > 0) p.value = it.pw;
       p.onchange = function(){ var v = Math.max(0, Math.min(20000, Math.round(+p.value || 0))); if (v) it.pw = v; else delete it.pw; plSave(); plDraw(); };
-      if (!VIS0 && me && me.l && me.l.w > me.l.max){ var w = el('div', { style: 'color:#C62828;margin-top:4px' }, box); w.textContent = '⚠ Ligne surchargée : ' + me.l.w + ' W pour ' + me.l.max + ' W.'; } };
+      if (!VIS0 && me && me.l && load(me.l) > me.l.max){ var w = el('div', { style: 'color:#C62828;margin-top:4px' }, box); w.textContent = '⚠ Ligne surchargée : ' + load(me.l) + ' W pour ' + me.l.max + ' W.'; } };
   })();
 
   /* ════════ 31b. SUPPORT DES PROJECTEURS SOL : au sol, sur pied ou surélevé (hauteur en m) ════════
