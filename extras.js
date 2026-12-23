@@ -3868,9 +3868,11 @@
     function watts(it){ if (+it.pw > 0) return Math.round(+it.pw); if (it.t === 'ext') return (+it.qty || 1) * (+it.w || 0); return PW[it.t] || 0; }
     function powered(it){ return !!it && !(T[it.t] && T[it.t].deco) && T[it.t] !== undefined && !(it.t === 'ext' && it.alim === 'none'); }
     function items(){ if (PL.on) return PL.items; var c = curImpl(); return c && c.items && c.items.length ? c.items : (typeof plBase === 'function' ? plBase() : []); }
+    // disjoncteur d'une prise directe : « 7D3 » → { n: 7, q: 'Q13', g: 'Q6', a: 40 }
+    function brk(dn){ var n = parseInt(dn, 10), r = n && (ES.dirs || []).filter(function(d){ return n >= d.from && n <= d.to; })[0]; return r ? { n: n, q: 'Q' + (r.q1 + n - r.from), g: r.q, a: r.a } : null; }
     // gr / gi : ce que le grill met déjà sur le même circuit (circuits muraux = circuits du grill, confirmé par le régisseur 23/12/2026)
     function lines(){ var L = {}; (ES.boxes || []).forEach(function(b){
-        (b.dir && b.dir.length ? b.dir : ['']).forEach(function(d, i){ var id = 'D' + b.id + (i ? i + 1 : ''); L[id] = { id: id, k: 'direct', dn: d, lbl: 'Direct ' + (d || '16 A') + ' · ' + b.lbl, max: DIR_W, at: [b], its: [], w: 0 }; });
+        (b.dir && b.dir.length ? b.dir : ['']).forEach(function(d, i){ var id = 'D' + b.id + (i ? i + 1 : ''); L[id] = { id: id, k: 'direct', dn: d, br: brk(d), lbl: 'Direct ' + (d || '16 A') + ' · ' + b.lbl, max: DIR_W, at: [b], its: [], w: 0 }; });
         (b.grad || []).forEach(function(n){ var id = 'G' + n; L[id] = L[id] || { id: id, k: 'grad', n: n, lbl: 'Gradué ' + n, max: ES.gradW || 2000, at: [], its: [], w: 0, gr: 0, gi: [] }; L[id].at.push(b); }); });
       F.forEach(function(f){ if (f.v !== 'grill' || !isG(f)) return; var m = /(\d+)\s*$/.exec(String(f.addr || '')), l = m && L['G' + (+m[1])]; if (l){ l.gr += watts(f); l.gi.push(f); } });
       return L; }
@@ -3895,7 +3897,7 @@
       var h = '<table class="elt"><thead><tr><th>Ligne</th><th>Projecteurs</th><th>Charge</th><th>Câble</th></tr></thead><tbody>';
       rows.forEach(function(l){ var pc = Math.round(load(l) / l.max * 100), over = load(l) > l.max;
         var cab = l.its.map(function(x){ return cable(x.it, l); }), cm = Math.max.apply(null, cab);
-        h += '<tr class="' + (over ? 'over' : '') + '"><td><b>' + esc(l.k === 'direct' ? 'Direct ' + (l.dn || '16 A') : 'Gradué ' + l.n) + '</b><br><small>' + esc(l.at.map(function(b){ return b.lbl; }).join(' / ')) + '</small></td><td>'
+        h += '<tr class="' + (over ? 'over' : '') + '"><td><b>' + esc(l.k === 'direct' ? 'Direct ' + (l.dn || '16 A') : 'Gradué ' + l.n) + '</b><br><small>' + esc(l.at.map(function(b){ return b.lbl; }).join(' / ')) + (l.br ? '<br>' + l.br.q + ' · général ' + l.br.g : '') + '</small></td><td>'
           + (function(){ var g = {}, ord = []; l.its.forEach(function(x){ var k = name(x.it) + '|' + x.w; if (!g[k]){ g[k] = { n: 0, x: x }; ord.push(k); } g[k].n++; }); return ord.map(function(k){ var o = g[k]; return (o.n > 1 ? o.n + '× ' : '') + esc(name(o.x.it)) + ' <small>' + (o.x.w ? (o.n > 1 ? o.n + ' × ' : '') + o.x.w + ' W' : '? W') + '</small>'; }).join('<br>'); })() + (l.gi && l.gi.length ? '<br><small>+ grill : ' + esc(l.gi.map(name).filter(function(n, i, a){ return a.indexOf(n) === i; }).map(function(n){ return l.gi.filter(function(f){ return name(f) === n; }).length + '× ' + n; }).join(', ')) + ' ' + (l.gr ? l.gr + ' W' : '? W') + '</small>' : '') + '</td><td>' + load(l) + ' W · ' + amp(load(l))
           + (forPrint ? '' : '<div class="elb"><i style="width:' + Math.min(100, pc) + '%"></i></div>') + '<small>' + pc + ' % de ' + (l.k === 'direct' ? '16 A' : (l.max / 1000).toString().replace('.', ',') + ' kW') + (over ? ' · <b>⚠ dépassé</b>' : '') + '</small></td><td>' + cm + ' m</td></tr>'; });
       var none = R.out.filter(function(x){ return !x.l; }), unk = R.out.filter(function(x){ return !x.w; });

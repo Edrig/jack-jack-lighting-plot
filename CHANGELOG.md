@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Directs du sol au Jack Jack : disjoncteur de chaque prise (C16) et son général (C40, 30 mA) dans ⚡ Élec et sur les étiquettes de prise ; charge du général Q6 dans ⚡ Phases.
 - ⚡ Phases : charge de chaque gradateur du Jack Jack par phase, face à son disjoncteur (Q2 pour AG1, Q3 pour AG2, 80 A, 30 mA) ; Contrôle signale un dépassement.
 - Gradateurs du Jack Jack relevés : ADB Eurorack AG1 (circuits 1 à 24) et AG2 (25 à 48), disjoncteurs C16, 3 kW par circuit au lieu des 2 kW supposés.
 - ⚡ Élec du sol : la charge d'un circuit gradué additionne le sol et le grill (mêmes circuits, confirmé) ; le choix automatique évite les circuits déjà pris au grill.
