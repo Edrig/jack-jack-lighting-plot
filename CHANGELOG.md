@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- ⚡ Élec : tracé refait, vue Élec et vue DMX séparées, une couleur et un couloir par ligne, ordre numéroté en DMX, projecteurs reliés à leur doublette ou triplette.
 - ⚡ Élec : doublettes et triplettes dessinées sur le plan, avec la longueur de chaque rallonge.
 - Sol du Jack Jack : Painte sur 2 cubes hauts, LEDBeam sur 4 cubes bas, dessinés sur le plan et les vues (hauteurs estimées).
 - Sol du Jack Jack : les câbles longent le lointain ; Painte reculées entre les Funstrip et les LEDBeam.
