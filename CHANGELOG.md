@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Sol du Jack Jack repatché : U6 (prises du lointain) = fixe, avec les Painte en 6.201 et 6.246 ; U7 (prises de face) = options, avec les COLORado de 7.201 à 7.281. Les FID ne changent pas.
 - DMX du sol au Jack Jack : COLORado et Funstrip, facultatifs, passés en bout de ligne.
 - Sol du Jack Jack : Versatile de jardin en 9G3 (FID 909) et rampes ACL en 15G3 (FID 915) ; plus aucun câble élec ne vient de la face.
 - Sol du Jack Jack : raccords élec au lointain, une seule descente par groupe, tous les directs pris sur les blocs du lointain ; en DMX, plus de remontée inutile entre les groupes.
