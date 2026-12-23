@@ -3863,7 +3863,7 @@
     var ES = window.ELEC_SOL, V = 230, DIR_W = 16 * V;
     // puissances (fiches fabricant ou puissance de lampe) ; 0 = inconnue, à saisir sur le projecteur
     var PW = { parkolor: 111, mac: 323, rush: 78, proton: 843, look: 1500, smoke: 1500, fresnel: 650, pc650: 650, par56: 500, pc1000: 1000, par64: 1000, acl: 1000, dec: 1000,
-      tenore: 135, beamspot: 71, quad: 260, ledbeam: 450, painte: 440, csm: 696, blinder: 200, atomic: 1840, funstripe: 100, nonabeam: 730 };
+      tenore: 135, beamspot: 71, quad: 260, ledbeam: 450, painte: 440, csm: 696, blinder: 200, versa: 1000 /* Coemar Versatile, lampe Rondolux GX9,5 : 1000 W maxi (800 W en GE) */, atomic: 1840, funstripe: 100, nonabeam: 730 };
     function isG(it){ if (it.t === 'ext') return it.alim === 'grad'; return it.uni === 'G' || !!(T[it.t] && T[it.t].mode === 'Gradateur'); }
     function watts(it){ if (+it.pw > 0) return Math.round(+it.pw); if (it.t === 'ext') return (+it.qty || 1) * (+it.w || 0); return PW[it.t] || 0; }
     function powered(it){ return !!it && !(T[it.t] && T[it.t].deco) && T[it.t] !== undefined && !(it.t === 'ext' && it.alim === 'none'); }
@@ -3874,6 +3874,7 @@
     function lines(){ var L = {}; (ES.boxes || []).forEach(function(b){
         (b.dir && b.dir.length ? b.dir : ['']).forEach(function(d, i){ var id = 'D' + b.id + (i ? i + 1 : ''); L[id] = { id: id, k: 'direct', dn: d, br: brk(d), lbl: 'Direct ' + (d || '16 A') + ' · ' + b.lbl, max: DIR_W, at: [b], its: [], w: 0 }; });
         (b.grad || []).forEach(function(n){ var id = 'G' + n; L[id] = L[id] || { id: id, k: 'grad', n: n, lbl: 'Gradué ' + n, max: ES.gradW || 2000, at: [], its: [], w: 0, gr: 0, gi: [] }; L[id].at.push(b); }); });
+      (ES.ded || []).forEach(function(d){ L[d.id] = { id: d.id, k: 'direct', ded: d.t, dn: d.nom, br: null, lbl: d.nom + ' · ' + d.lbl, max: DIR_W, at: [d], its: [], w: 0 }; });   // prise réservée à un appareil
       F.forEach(function(f){ if (f.v !== 'grill' || !isG(f)) return; var m = /(\d+)\s*$/.exec(String(f.addr || '')), l = m && L['G' + (+m[1])]; if (l){ l.gr += watts(f); l.gi.push(f); } });
       return L; }
     function load(l){ return l.w + (l.gr || 0); }
@@ -3889,9 +3890,9 @@
       function put(o, l, how){ o.l = l; o.how = how; if (l){ l.its.push({ it: o.it, w: o.w }); l.w += o.w; if (o.w >= BIG && !o.g) l.big = true; } }
       (list || []).forEach(function(it, i){ if (!powered(it)) return; var g = isG(it), o = { it: it, i: i, w: watts(it), g: g, l: null, how: 'auto' }; out.push(o);
         if (it.ln && L[it.ln]) put(o, L[it.ln], 'main'); else if (g && /^\d+$/.test(String(it.addr || '')) && L['G' + it.addr]) put(o, L['G' + it.addr], 'circuit'); });
-      out.filter(function(o){ return !o.l; }).sort(function(a, b){ return (b.w >= BIG) - (a.w >= BIG) || a.i - b.i; }).forEach(function(o){ var it = o.it, g = o.g, w = o.w, l = null, b = g ? null : boxOf(it);
+      out.filter(function(o){ return !o.l; }).sort(function(a, b){ return (b.w >= BIG) - (a.w >= BIG) || a.i - b.i; }).forEach(function(o){ var it = o.it, g = o.g, w = o.w, l = g ? null : arr.filter(function(x){ return x.ded === it.t && !x.its.length; })[0] || null, b = g || l ? null : boxOf(it);
         if (b){ var d = arr.filter(function(x){ return x.k === 'direct' && x.at[0] === b; }); l = w >= BIG ? d.slice().reverse().filter(function(x){ return !x.its.length && w <= x.max; })[0] : d.filter(function(x){ return !x.big && x.w + w <= x.max * .8; })[0]; }
-        if (!l){ var c = arr.filter(function(x){ return x.k === (g ? 'grad' : 'direct'); }).sort(function(a, z){ return near(it, a).d - near(it, z).d || (a.w + w > a.max * .6) - (z.w + w > z.max * .6); });
+        if (!l){ var c = arr.filter(function(x){ return x.k === (g ? 'grad' : 'direct') && !x.ded; }).sort(function(a, z){ return near(it, a).d - near(it, z).d || (a.w + w > a.max * .6) - (z.w + w > z.max * .6); });
           l = c.filter(function(x){ return load(x) + w <= x.max && !(x.gi && x.gi.length) && !x.big && !(w >= BIG && !g && x.its.length); })[0] || c.filter(function(x){ return load(x) + w <= x.max; })[0] || c[0] || null; }
         put(o, l, 'auto'); });
       return { L: L, arr: arr, out: out }; }
@@ -3908,7 +3909,7 @@
     if (ES && ES.boxes && ES.boxes.some(function(b){ return b.dmx; })) window.SOL_DMX = dmxRuns;
     function rf(it){ return it.fid ? String(it.fid) : it.t === 'ext' ? name(it) : isG(it) ? 'circuit ' + it.addr : (uniOf(it) + '.' + String(it.addr || '?')); }
     // départs du sol, un bloc à la fois : DMX et élec sortent ensemble
-    function deps(R, list){ var D = dmxRuns(list); return (ES.boxes || []).map(function(b){ var r = [];
+    function deps(R, list){ var D = dmxRuns(list); return (ES.boxes || []).concat(ES.ded || []).map(function(b){ var r = [];
         D.filter(function(d){ return d.b === b; }).forEach(function(d){ r.push({ k: d.s, c: 'U' + d.u, u: d.u, o: d.its, m: d.m, t: '' }); });
         R.arr.filter(function(l){ return l.its.length && (l.k === 'direct' ? l.at[0] === b : near(l.its[0].it, l).b === b); }).forEach(function(l){ var c = l.k === 'direct' ? path(l) : chain(b, l.its.map(function(x){ return x.it; })); r.push({ k: l.k === 'direct' ? l.dn || 'Direct' : l.n + 'G3', c: l.k === 'direct' ? 'élec' : 'gradué', o: c.its, m: c.m, t: load(l) ? load(l) + ' W · ' + Math.round(load(l) / l.max * 100) + ' %' : 'puissance à saisir' }); });
         return { b: b, r: r }; }).filter(function(x){ return x.r.length; }); }

@@ -3,6 +3,8 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Étiquettes : bandeaux à l'échelle des disjoncteurs pour les gradateurs AG1 / AG2 et l'armoire élec, avec une fiche de porte.
+- Versatile (Coemar, lampe Rondolux) : 1000 W comptés. Look Unique : prise dédiée au mur derrière elle, départ inconnu.
 - Prises bleues des blocs jardin : notées « direct son ».
 - Sol du Jack Jack : DMX et élec regroupés par bloc mural et par côté, en guirlande ; strobe et machine à brouillard sur leur propre prise ; ordre et longueurs dans ⚡ Élec, la fiche technique et 🧵 Câbles.
 - Fiche d'un bloc mural : façade dessinée (prises, Harting, boîtier DMX et réseau), anneau de charge sur chaque prise, détail au toucher.
