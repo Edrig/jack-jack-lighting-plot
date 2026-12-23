@@ -7,7 +7,7 @@ Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque
 - Sol du Jack Jack : Painte sur 2 cubes hauts, LEDBeam sur 4 cubes bas, dessinés sur le plan et les vues (hauteurs estimées).
 - Sol du Jack Jack : les câbles longent le lointain ; Painte reculées entre les Funstrip et les LEDBeam.
 - Élec du sol : calcul en rallonges à doublette intégrée et triplettes séparées, avec la liste à sortir dans 🧵 Câbles.
-- Sol du Jack Jack : le Versatile de cour passe du circuit 5 au 16 (prise 16G3, FID 916), plus de câble gradué à travers le plateau pour lui.
+- Sol du Jack Jack : Versatile de jardin du circuit 5 au 3 (3G3, FID 903), Versatile de cour du 5 au 18 (18G3, FID 918) : phases d'AG1 équilibrées, un seul câble gradué traverse le plateau (rampes ACL).
 - Cour lointain : boîtier « GUEST ONLY » (U8, DMX 03 et 04) séparé de la prise DMX 05 de la maison ; repères au scotch vert sur les façades.
 - Étiquettes : bandeaux à l'échelle des disjoncteurs pour les gradateurs AG1 / AG2 et l'armoire élec, avec une fiche de porte.
 - Versatile (Coemar, lampe Rondolux) : 1000 W comptés. Look Unique : prise dédiée au mur derrière elle, départ inconnu.
