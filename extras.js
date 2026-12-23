@@ -3935,7 +3935,6 @@
         return a.concat(Object.keys(g).map(function(n){ return (g[n] > 1 ? g[n] + '× ' : '') + n + ' (grill)'; })).join(', '); }
       function row(k, s, l){ var w = l ? load(l) : 0, t = l ? who(l) : ''; return '<tr' + (l && w > l.max ? ' class="over"' : '') + '><td><b>' + esc(k) + '</b>' + (s ? '<br><small>' + esc(s) + '</small>' : '') + '</td><td>' + (V || !l ? '' : t ? esc(t) + '<br><small>' + (w ? w + ' W · ' + Math.round(w / l.max * 100) + ' % de ' + (l.max / 1000).toFixed(1).replace('.', ',') + ' kW' : 'puissance inconnue') + '</small>' : '<span class="fr">libre</span>') + '</td></tr>'; }
       var ds = R.arr.filter(function(l){ return l.k === 'direct' && l.at[0] === b; }), gs = R.arr.filter(function(l){ return l.k === 'grad' && l.at.indexOf(b) >= 0; }), au = [['Harting', b.hart && b.hart + ' (mêmes circuits que les prises)'], ['Triphasé', b.tri], ['Son', b.son], ['Réseau', b.res], ['Multipaire / vidéo', b.mod], ['Repère', b.nom && b.nom.replace(/^Repère /, '')]].filter(function(x){ return x[1]; });
-      BF = el('div', { id: 'elbf', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Bloc ' + b.lbl }, document.body);
       // façade du bloc : INF[clé] = { t: titre, s: [lignes], l: ligne élec }
       var INF = {}, uOf = {}; (b.dmx || []).forEach(function(d){ uOf[d[0].slice(-2)] = d[1]; });
       function uCol(n){ var u = (/U(\d)/.exec(uOf[n] || '') || [])[1]; return (UC[u] || {}).c || '#8A8A8A'; }
