@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Jack Jack, relevé des boîtiers muraux sur photos : prises DMX du sol corrigées (U6 au lointain, U7 à la face : c'était inversé), gradués 7 à 12 jardin lointain et 13 à 18 cour lointain, deux directs par bloc (1D3 à 4D3, 7D3 à 10D3) dans ⚡ Élec, Phases et les étiquettes.
 - Feuille réseau du Jack Jack : les 12 sorties du node Netron (univers, splitters du sol, guest, gradateurs), relevées sur photos.
 
 ## 2026-12-22

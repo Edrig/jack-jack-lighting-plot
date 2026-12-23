@@ -136,7 +136,7 @@
   function wattsOf(f){ var w = window.ELEC_W ? ELEC_W(f) : 0; return w || +(lj('ot-pw', {})[f.t]) || 0; }
   function units(){ var U = [], W = wattsOf, isG = window.ELEC_ISG || function(it){ return it.uni === 'G'; }, PW = window.ELEC_POWERED || function(it){ return !!T[it.t] && !T[it.t].deco; };
     var sol = solItems().filter(PW);
-    if (window.ELEC_SOLVE){ var S = ELEC_SOLVE(sol); S.arr.forEach(function(l){ l.w = l.its.reduce(function(q, x){ return q + (x.w || wattsOf(x.it)); }, 0); if (l.its.length) U.push({ id: 'S' + l.id, lbl: (l.k === 'direct' ? 'Direct 16 A' : 'Gradué ' + l.n) + ' · ' + l.at.map(function(b){ return b.lbl; }).join(' / '), w: l.w, n: l.its.length, z: 'Sol' }); });
+    if (window.ELEC_SOLVE){ var S = ELEC_SOLVE(sol); S.arr.forEach(function(l){ l.w = l.its.reduce(function(q, x){ return q + (x.w || wattsOf(x.it)); }, 0); if (l.its.length) U.push({ id: 'S' + l.id, lbl: (l.k === 'direct' ? 'Direct ' + (l.dn || '16 A') : 'Gradué ' + l.n) + ' · ' + l.at.map(function(b){ return b.lbl; }).join(' / '), w: l.w, n: l.its.length, z: 'Sol' }); });
       S.out.filter(function(o){ return !o.l; }).forEach(function(o, i){ U.push({ id: 'Sx' + i, lbl: tn(o.it.t) + ' (sans ligne)', w: o.w, n: 1, z: 'Sol' }); }); }
     else { var g = {}; sol.forEach(function(it){ var k = (isG(it) ? 'grad' : 'dir') + '|' + (it.ln || ''); g[k] = g[k] || { id: 'S' + k, lbl: (isG(it) ? 'Gradués' : 'Directs') + ' sol' + (it.ln ? ' · ' + it.ln : ''), w: 0, n: 0, z: 'Sol' }; g[k].w += W(it); g[k].n++; }); for (var k in g) U.push(g[k]); }
     var gr = {}; F.forEach(function(f){ if (f.v !== 'grill' || !PW(f)) return; var k = pont(f.pos) + '|' + (isG(f) ? 'g' : 'd');
@@ -170,7 +170,7 @@
   /* ── 🌐 réseau ── */
   // node du Jack Jack, relevé sur photos du rack le 23/12/2026 (étiquettes et câbles branchés) : sortie, univers, où ça va
   var NODE = !JJ ? null : [['sortie', 'univers', 'destination']].concat([1, 2, 3, 4, 5].map(function(n){ return [n, 'U' + n, 'grill, par la baie RJ45 (port ' + (n + 6) + ' probable)']; }),
-    [[6, 'U6', 'splitter « SOL U6 J/C loin », 6 sorties (1 et 2 branchées)'], [7, 'U7', 'splitter « SOL U7 J/C front », 6 sorties (1 et 2 branchées)'], [8, 'U8', 'guest'], [9, 'U8', 'guest'], [10, 'U9', 'gradateurs, baie RJ45 port 20 ou 21 (AG1 / AG2)'], [11, 'U9', 'gradateurs, baie RJ45 port 20 ou 21 (AG1 / AG2)'], [12, '—', 'libre']]);
+    [[6, 'U6', 'splitter sol lointain, 6 sorties (1 et 2 branchées) → prises DMX 02 jardin lointain et DMX 05 cour lointain'], [7, 'U7', 'splitter sol face, 6 sorties (1 et 2 branchées) → prises DMX 01 jardin face et DMX 06 cour face'], [8, 'U8', 'guest seulement : prise DMX 03 ou 04, cour lointain'], [9, 'U8', 'guest seulement : prise DMX 03 ou 04, cour lointain'], [10, 'U9', 'gradateurs, baie RJ45 port 20 ou 21 (AG1 / AG2)'], [11, 'U9', 'gradateurs, baie RJ45 port 20 ou 21 (AG1 / AG2)'], [12, '—', 'libre']]);
   R.net = function(p){ var L = fixtures(), off = ls('ot-anoff'); off = off == null ? -1 : +off; var by = {};
     L.forEach(function(x){ if (x.ad && !x.ad.g) (by[x.ad.u] = by[x.ad.u] || []).push(x); });
     var r = el('div', { 'class': 'ot-row' }, p); el('label', null, r, 'Univers Art-Net ='); var so = el('select', null, r); [[-1, 'univers console − 1 (grandMA, MagicQ)'], [0, 'univers console']].forEach(function(o){ var e = el('option', { value: o[0] }, so, o[1]); if (o[0] === off) e.selected = true; }); so.onchange = function(){ ls('ot-anoff', so.value); show('net'); };
@@ -187,7 +187,7 @@
     var ng = L.filter(function(x){ return x.ad && x.ad.g; }).length, np = L.filter(function(x){ return !x.ad && x.t !== 'ext'; }).length;
     el('p', { 'class': 'ot-note' }, p, ng + ' projecteurs sur gradateurs (circuits)' + (np ? ' · ' + np + ' sans adresse' : '') + '. Adresses identiques sur un même type = projecteurs couplés (même canal), pas une erreur.');
     if (NODE){ el('h3', null, p, 'Node DMX · Netron 12 sorties'); var tn2 = el('table', null, p); NODE.forEach(function(r, i){ var tr = el('tr', null, tn2); r.forEach(function(c){ el(i ? 'td' : 'th', null, tr, String(c)); }); });
-      el('p', { 'class': 'ot-note' }, p, 'Relevé sur photos du rack (décembre 2026). Baie RJ45 : 23 = éclairage salle.'); }
+      el('p', { 'class': 'ot-note' }, p, 'Relevé sur photos du rack (décembre 2026). Baie RJ45 : 23 = éclairage salle. Prises DMX murales : XLR 5 + RJ45. Réseau au mur : ETH 01 à 04 jardin face, ETH 05 à 08 jardin lointain.'); }
     // adresses IP : sur cet appareil seulement
     el('h3', null, p, 'Adresses IP'); var ips = lj('ot-ip:' + (JJ ? 'jj' : 'tt'), [['Console', '', '255.0.0.0'], ['Pont régie (Mac / PC)', '', '255.0.0.0'], ['Node Art-Net 1', '', '255.0.0.0']]);
     var ti = el('table', null, p); ti.innerHTML = '<thead><tr><th>Appareil</th><th>IP</th><th>Masque</th><th class="noprint"></th></tr></thead>'; var tbi = el('tbody', null, ti);
