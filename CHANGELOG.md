@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Cour lointain : boîtier « GUEST ONLY » (U8, DMX 03 et 04) séparé de la prise DMX 05 de la maison ; repères au scotch vert sur les façades.
 - Étiquettes : bandeaux à l'échelle des disjoncteurs pour les gradateurs AG1 / AG2 et l'armoire élec, avec une fiche de porte.
 - Versatile (Coemar, lampe Rondolux) : 1000 W comptés. Look Unique : prise dédiée au mur derrière elle, départ inconnu.
 - Prises bleues des blocs jardin : notées « direct son ».
