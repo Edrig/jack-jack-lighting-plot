@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Sol du Jack Jack : DMX et élec regroupés par bloc mural et par côté, en guirlande ; strobe et machine à brouillard sur leur propre prise ; ordre et longueurs dans ⚡ Élec, la fiche technique et 🧵 Câbles.
 - Fiche d'un bloc mural : façade dessinée (prises, Harting, boîtier DMX et réseau), anneau de charge sur chaque prise, détail au toucher.
 - Plan du sol du Jack Jack : les carrés ⚡ aux murs s'ouvrent au clic, avec toutes les prises du bloc (DMX, directs et disjoncteurs, gradués, Harting, son, réseau) et ce que le plan y branche.
 - Plan du sol du Jack Jack : U8 guest placé au mur cour lointain, repères DMX 01 à 06 à côté de chaque univers.
