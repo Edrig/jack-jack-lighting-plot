@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- ⚡ Phases : charge de chaque gradateur du Jack Jack par phase, face à son disjoncteur (Q2 pour AG1, Q3 pour AG2, 80 A, 30 mA) ; Contrôle signale un dépassement.
 - Gradateurs du Jack Jack relevés : ADB Eurorack AG1 (circuits 1 à 24) et AG2 (25 à 48), disjoncteurs C16, 3 kW par circuit au lieu des 2 kW supposés.
 - ⚡ Élec du sol : la charge d'un circuit gradué additionne le sol et le grill (mêmes circuits, confirmé) ; le choix automatique évite les circuits déjà pris au grill.
 - Jack Jack, relevé des boîtiers muraux sur photos : prises DMX du sol corrigées (U6 au lointain, U7 à la face : c'était inversé), gradués 7 à 12 jardin lointain et 13 à 18 cour lointain, deux directs par bloc (1D3 à 4D3, 7D3 à 10D3) dans ⚡ Élec, Phases et les étiquettes.
