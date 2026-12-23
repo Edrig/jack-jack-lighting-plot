@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Jack Jack : la Harting de chaque bloc du sol (6 circuits gradués) dans ⚡ Élec, avec son étiquette.
 - Jack Jack : prises MIC, MOD, ETH et VID des boîtiers jardin dans 🌐 Réseau ; départs triphasés 32 A et prise son dans ⚡ Élec.
 - Directs du sol au Jack Jack : disjoncteur de chaque prise (C16) et son général (C40, 30 mA) dans ⚡ Élec et sur les étiquettes de prise ; charge du général Q6 dans ⚡ Phases.
 - ⚡ Phases : charge de chaque gradateur du Jack Jack par phase, face à son disjoncteur (Q2 pour AG1, Q3 pour AG2, 80 A, 30 mA) ; Contrôle signale un dépassement.
