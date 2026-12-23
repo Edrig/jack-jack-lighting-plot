@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://ntfy.sh https://bobbycorp.freeboxos.fr data: blob:; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <script>try{if(sessionStorage.getItem('so-open'))document.documentElement.classList.add('so-boot');}catch(e){}</script><style>.so-boot #plot-grill{visibility:hidden}</style>
-<script src="demo.js?v=2612240007"></script>
+<script src="demo.js?v=2612240011"></script>
 <script>try{if(!(sessionStorage.getItem('demo-mode')==='1'||/[?&]visite\b/.test(location.search)||localStorage.getItem('regie-ok')==='1'))document.documentElement.classList.add('visitor');}catch(e){}</script><style>.visitor #stock,.visitor #carte,.visitor #liste,.visitor #types,.visitor #consignes,.visitor #route,.visitor #changements,.visitor #soiree,.visitor #ficheBtn,.visitor #plShare,.visitor #shareBtn,.visitor #geBtn,.visitor .cl-pan,.visitor .lib-pan,.visitor .son-tg,.visitor .nav a[href="#stock"],.visitor .nav a[href="#carte"],.visitor .nav a[href="#liste"],.visitor .nav a[href="#types"],.visitor .nav a[href="#consignes"],.visitor .nav a[href="#route"],.visitor .nav a[href="#changements"],.visitor .nav a[href="#son"],.visitor footer a[href="son.html"]{display:none!important}</style>
-<script src="regie.js?v=2612240007"></script>
+<script src="regie.js?v=2612240011"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Playfair+Display:ital,wght@0,700;1,400&amp;family=DM+Sans:wght@400;500&amp;display=swap"></noscript>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -201,7 +201,7 @@ body.dark .theme-btn{border-color:#B794FF;color:#EDE9FF;box-shadow:0 0 8px rgba(
 }
 svg.plot text{paint-order:stroke;stroke:var(--paper);stroke-width:2.6px;stroke-linejoin:round;stroke-opacity:.92}
 </style>
-<link rel="stylesheet" href="ui.css?v=2612240007">
+<link rel="stylesheet" href="ui.css?v=2612240011">
 </head>
 <body>
 <a href="#main" class="skip-link">Aller au contenu</a>
@@ -296,8 +296,8 @@ var UC={
   3:{c:'#1A4A8B',b:'rgba(26,74,139,0.16)',t:'#0D2A5C',lbl:'U3',d:'P3'},
   4:{c:'#1A6B1A',b:'rgba(26,107,26,0.16)',t:'#0A4A0A',lbl:'U4',d:'P4'},
   5:{c:'#5C2A7A',b:'rgba(92,42,122,0.16)',t:'#3A1A5C',lbl:'U5',d:'P5'},
-  6:{c:'#0F6E6E',b:'rgba(15,110,110,0.16)',t:'#064A4A',lbl:'U6',d:'Sol fixe (LEDBeam, Painte, Atomic, brouillard)'},
-  7:{c:'#A0522D',b:'rgba(160,82,45,0.16)',t:'#6B3010',lbl:'U7',d:'Sol en option (Funstrip, COLORado latéraux)'},
+  6:{c:'#0F6E6E',b:'rgba(15,110,110,0.16)',t:'#064A4A',lbl:'U6',d:'Sol fixe (LEDBeam, Painte, brouillard)'},
+  7:{c:'#A0522D',b:'rgba(160,82,45,0.16)',t:'#6B3010',lbl:'U7',d:'Atomic et sol en option (Funstrip, COLORado latéraux)'},
   8:{c:'#555555',b:'rgba(85,85,85,0.12)',t:'#333333',lbl:'U8',d:'×2 guest'},
   X:{c:'#6A1B9A',b:'rgba(106,27,154,0.14)',t:'#4A0E70',lbl:'GROUPE',d:'Sources du groupe'},
   G:{c:'#C62828',b:'rgba(198,40,40,0.12)',t:'#8B1010',lbl:'GRAD',d:'Circuits gradués (DMX U9, adresse = circuit)'}
@@ -376,7 +376,7 @@ F.forEach(function(f){if(f.t==='quartz'||f.t==='publicl')f.throw=0.4;});
 F.forEach(function(f){if(f.pos==='Perche public'&&f.t==='pc650')f.rot=180;}); // face depuis la salle, vers le plateau
 // ═════ SOL ═════ (emplacements fictifs — encodage de base)
 add('sol','acl','G','15',303,142,'Sol lointain jardin');add('sol','acl','G','15',906,142,'Sol lointain cour');
-add('sol','atomic',6,'6.400',601,138,'Sol lointain centre');
+add('sol','atomic',7,'7.400',601,138,'Sol lointain centre');
 [['7.100',435],['7.115',481],['7.130',528]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain jardin');});
 [['7.145',681],['7.160',728],['7.175',770]].forEach(function(p){add('sol','funstripe',7,p[0],p[1],162,'Sol lointain cour');});
 add('sol','versa','G','9',303,234,'Sol jardin','Pointé vers le ciel, incliné côté face (faisceaux en l\'air, au-dessus du public).');F[F.length-1].throw=0.55;add('sol','versa','G','18',902,234,'Sol cour','Pointé vers le ciel, incliné côté face (faisceaux en l\'air, au-dessus du public).');F[F.length-1].throw=0.55;
@@ -395,7 +395,7 @@ var FID={'4.001':101,'4.046':102,'3.001':103,'3.046':104,'2.001':105,'6.201':111
  '3.100':201,'3.122':202,'3.144':203,'3.166':204,'1.100':205,'1.122':206,'1.144':207,'1.166':208,
  '6.001':209,'6.023':210,'6.045':211,'6.067':212,
  '2.100':301,'2.132':302,'2.164':303,'2.196':304,'2.116':305,'2.148':306,'2.180':307,'2.212':308,
- '6.400':601,'7.201':309,'7.217':310,'7.233':311,'7.249':312,'7.265':313,'7.281':314,'6.500':501,'2.300':401,'2.330':402,'4.480':701,'4.495':702,
+ '7.400':601,'7.201':309,'7.217':310,'7.233':311,'7.249':312,'7.265':313,'7.281':314,'6.500':501,'2.300':401,'2.330':402,'4.480':701,'4.495':702,
  '7.100':1001,'7.115':1002,'7.130':1003,'7.145':1004,'7.160':1005,'7.175':1006};
 F.forEach(function(f){if(f.uni!=='G'&&FID[f.addr])f.fid=FID[f.addr];else if(f.uni==='G'&&/^\d+$/.test(f.addr))f.fid=900+(+f.addr);});
 // Trad : ID 9xx, xx = numéro de circuit (901 → 954)
@@ -472,7 +472,7 @@ function drawSol(s){
 // « Copy grad 7…12 » : mêmes circuits que le mur jardin (la charge s'additionne). Gradateurs ADB Eurorack AG1 (circuits 1 à 24) et AG2 (25 à 48), disjoncteurs C16 par circuit (photos 23/12/2026) ; modèle 24 × 3 kW (fiche ADB).
 // Directs, relevé du tableau (photos 23/12/2026) : prise 1D3 = repère 3D01 (3 = 3 kW), un C16 par prise (q1 = disjoncteur de la première), un général C40 tétra 30 mA par groupe.
 // Hors sol : 3D29 = Q37 (C16 30 mA) ; 22D01 = Q4 et 22D02 = Q5 (C32 tétra 30 mA).
-window.ELEC_SOL={gradW:3000,back:116,slack:1,opt:['quad','funstripe'],porte:['JF'],link:{ledbeam:'JL',painte:'CL'},ded:[{t:'smoke',id:'UNI',lbl:'mur jardin, derrière la machine',nom:'Prise dédiée',x:104,y:235}],   // porte : la DMX de ce boîtier passe sous la porte et part du lointain (régisseur, 24/12/2026) ; Unique 2.1 : prise à elle, départ inconnu (régisseur, 23/12/2026)
+window.ELEC_SOL={gradW:3000,back:116,slack:1,opt:['quad','funstripe'],porte:['JF'],elec:{atomic:'CL'},ligne:{u:7,box:'JF',ordre:[309,310,311,1001,1002,1003,601,1004,1005,1006,312,313,314]},ligne6:{u:6,box:'JL',ordre:[501,209,210,211,212,112,111]},link:{ledbeam:'JL',painte:'CL'},ded:[{t:'smoke',id:'UNI',lbl:'mur jardin, derrière la machine',nom:'Prise dédiée',x:104,y:235}],   // porte : la DMX de ce boîtier passe sous la porte et part du lointain ; ligne : ordre donné par le régisseur, une seule ligne U7, Atomic compris, et une seule ligne U6 depuis DMX 02 (24/12/2026) ; Unique 2.1 : prise à elle, départ inconnu (régisseur, 23/12/2026)
  tab:[['Q1','Protection signalisation','C4 · 30 mA'],['Q4','22D01','C32 tétra · 30 mA'],['Q5','22D02','C32 tétra · 30 mA'],['Q37','3D29','C16 · 30 mA'],['à droite de Q15','PC bar','C16'],['à droite de Q15','PC bar','C16'],['à droite de Q15','Proj. ext. compost','C10'],['à droite de Q25','sans étiquette','C10 · 300 mA']],
  dirs:[{q:'Q6',a:40,from:1,to:9,q1:7},{q:'Q16',a:40,from:10,to:18,q1:17},{q:'Q26',a:40,from:19,to:28,q1:27}],racks:[{id:'AG1',q:'Q2',a:80,from:1,to:24},{id:'AG2',q:'Q3',a:80,from:25,to:48}],   // C120N C80 tétrapolaire + Vigi 30 mA chacun (photos 23/12/2026)
  note:'Circuits gradués : 3 kW par circuit (gradateurs ADB Eurorack 24 × 3 kW, disjoncteur C16). Deux directs par bloc, un disjoncteur C16 par prise ; général C40 30 mA : Q6 pour 1D3 à 9D3, Q16 pour 10D3. Une Harting par bloc reprend ses 6 circuits gradués (1G3 à 6G3, 7G3 à 12G3 deux fois, 13G3 à 18G3) : sa charge s\'ajoute à celle des prises. Prises bleues = directs réservés au son et au backline (2S3 au jardin lointain). Au tableau aussi : 3D29 (Q37, C16) et deux départs triphasés 32 A, 22D01 (Q4) et 22D02 (Q5), 30 mA chacun, emplacement des prises non relevé.',boxes:[
@@ -1142,13 +1142,13 @@ svgs.sol.addEventListener('click',function(){if(PL.on){PL.msel=[];}});
   if(typeof INS.for==='string')INS.for=-1;
   _pi();};})();
 </script>
-<script src="consignes.js?v=2612240007"></script>
-<script src="config.js?v=2612240007"></script>
-<script src="extras.js?v=2612240007"></script>
-<script src="outils.js?v=2612240007"></script>
-<script src="feuilles.js?v=2612240007"></script>
-<script src="ui.js?v=2612240007"></script>
-<script src="vues.js?v=2612240007"></script>
-<script src="tour.js?v=2612240007"></script>
+<script src="consignes.js?v=2612240011"></script>
+<script src="config.js?v=2612240011"></script>
+<script src="extras.js?v=2612240011"></script>
+<script src="outils.js?v=2612240011"></script>
+<script src="feuilles.js?v=2612240011"></script>
+<script src="ui.js?v=2612240011"></script>
+<script src="vues.js?v=2612240011"></script>
+<script src="tour.js?v=2612240011"></script>
 </body>
 </html>
