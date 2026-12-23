@@ -168,6 +168,9 @@
       ['🖨 Imprimer / PDF', function(){ printHTML('Bilan de puissance par phase', g.outerHTML + Array.prototype.map.call(p.querySelectorAll('p:not(.ot-note)'), function(q){ return '<p>' + esc(q.textContent) + '</p>'; }).join('') + t.outerHTML.replace(/<select[\s\S]*?<\/select>/g, function(m){ var v = /selected[^>]*>([^<]+)/.exec(m); return v ? v[1].replace(' (auto)', '') : ''; })); }]]); };
 
   /* ── 🌐 réseau ── */
+  // node du Jack Jack, relevé sur photos du rack le 23/12/2026 (étiquettes et câbles branchés) : sortie, univers, où ça va
+  var NODE = !JJ ? null : [['sortie', 'univers', 'destination']].concat([1, 2, 3, 4, 5].map(function(n){ return [n, 'U' + n, 'grill, par la baie RJ45 (port ' + (n + 6) + ' probable)']; }),
+    [[6, 'U6', 'splitter « SOL U6 J/C loin », 6 sorties (1 et 2 branchées)'], [7, 'U7', 'splitter « SOL U7 J/C front », 6 sorties (1 et 2 branchées)'], [8, 'U8', 'guest'], [9, 'U8', 'guest'], [10, 'U9', 'gradateurs, baie RJ45 port 20 ou 21 (AG1 / AG2)'], [11, 'U9', 'gradateurs, baie RJ45 port 20 ou 21 (AG1 / AG2)'], [12, '—', 'libre']]);
   R.net = function(p){ var L = fixtures(), off = ls('ot-anoff'); off = off == null ? -1 : +off; var by = {};
     L.forEach(function(x){ if (x.ad && !x.ad.g) (by[x.ad.u] = by[x.ad.u] || []).push(x); });
     var r = el('div', { 'class': 'ot-row' }, p); el('label', null, r, 'Univers Art-Net ='); var so = el('select', null, r); [[-1, 'univers console − 1 (grandMA, MagicQ)'], [0, 'univers console']].forEach(function(o){ var e = el('option', { value: o[0] }, so, o[1]); if (o[0] === off) e.selected = true; }); so.onchange = function(){ ls('ot-anoff', so.value); show('net'); };
@@ -183,6 +186,8 @@
       rows.push(['U' + u, d, an, u, xs.length, used, pb.join(' | ') || 'OK']); });
     var ng = L.filter(function(x){ return x.ad && x.ad.g; }).length, np = L.filter(function(x){ return !x.ad && x.t !== 'ext'; }).length;
     el('p', { 'class': 'ot-note' }, p, ng + ' projecteurs sur gradateurs (circuits)' + (np ? ' · ' + np + ' sans adresse' : '') + '. Adresses identiques sur un même type = projecteurs couplés (même canal), pas une erreur.');
+    if (NODE){ el('h3', null, p, 'Node DMX · Netron 12 sorties'); var tn2 = el('table', null, p); NODE.forEach(function(r, i){ var tr = el('tr', null, tn2); r.forEach(function(c){ el(i ? 'td' : 'th', null, tr, String(c)); }); });
+      el('p', { 'class': 'ot-note' }, p, 'Relevé sur photos du rack (décembre 2026). Baie RJ45 : 23 = éclairage salle.'); }
     // adresses IP : sur cet appareil seulement
     el('h3', null, p, 'Adresses IP'); var ips = lj('ot-ip:' + (JJ ? 'jj' : 'tt'), [['Console', '', '255.0.0.0'], ['Pont régie (Mac / PC)', '', '255.0.0.0'], ['Node Art-Net 1', '', '255.0.0.0']]);
     var ti = el('table', null, p); ti.innerHTML = '<thead><tr><th>Appareil</th><th>IP</th><th>Masque</th><th class="noprint"></th></tr></thead>'; var tbi = el('tbody', null, ti);
@@ -190,9 +195,9 @@
     ips.forEach(function(row, i){ var tr = el('tr', null, tbi); [0, 1, 2].forEach(function(j){ var td = el('td', null, tr), inp = el('input', { value: row[j], placeholder: ['Appareil', 'ex. 2.0.0.10', '255.0.0.0'][j], 'aria-label': ['Appareil', 'IP', 'Masque'][j] }, td); inp.onchange = function(){ row[j] = inp.value.trim(); saveIp(); }; });
       var x = el('button', { type: 'button', 'class': 'ot-bt noprint', 'aria-label': 'Supprimer' }, el('td', null, tr), '✕'); x.onclick = function(){ ips.splice(i, 1); saveIp(); show('net'); }; });
     btns(p, [['+ Appareil', function(){ ips.push(['', '', '255.0.0.0']); saveIp(); show('net'); }],
-      ['⬇ CSV', function(){ dl('reseau-' + SITE + '.csv', csv(rows.concat([[]], [['appareil', 'ip', 'masque']], ips))); }],
-      ['🔗 Lien de cette feuille', function(){ OUTILS.share('Feuille réseau', [{ r: rows }, { h: 'Adresses IP', r: [['appareil', 'ip', 'masque']].concat(ips) }]); }],
-      ['🖨 Imprimer / PDF', function(){ printHTML('Feuille réseau', t.outerHTML + '<h3>Adresses IP</h3><table><tr><th>Appareil</th><th>IP</th><th>Masque</th></tr>' + ips.map(function(r){ return '<tr><td>' + r.map(esc).join('</td><td>') + '</td></tr>'; }).join('') + '</table>'); }]]);
+      ['⬇ CSV', function(){ dl('reseau-' + SITE + '.csv', csv(rows.concat(NODE ? [[]].concat(NODE) : [], [[]], [['appareil', 'ip', 'masque']], ips))); }],
+      ['🔗 Lien de cette feuille', function(){ OUTILS.share('Feuille réseau', [{ r: rows }].concat(NODE ? [{ h: 'Node DMX', r: NODE }] : [], [{ h: 'Adresses IP', r: [['appareil', 'ip', 'masque']].concat(ips) }])); }],
+      ['🖨 Imprimer / PDF', function(){ printHTML('Feuille réseau', t.outerHTML + (NODE ? '<h3>Node DMX</h3>' + tn2.outerHTML : '') + '<h3>Adresses IP</h3><table><tr><th>Appareil</th><th>IP</th><th>Masque</th></tr>' + ips.map(function(r){ return '<tr><td>' + r.map(esc).join('</td><td>') + '</td></tr>'; }).join('') + '</table>'); }]]);
     el('p', { 'class': 'ot-note' }, p, 'Les IP restent sur cet appareil (pas dans le plan partagé), sauf si tu envoies le lien de cette feuille. Art-Net : réseau 2.x.x.x ou 10.x.x.x, masque 255.0.0.0.'); };
 
   /* ── 🏷 étiquettes ── */

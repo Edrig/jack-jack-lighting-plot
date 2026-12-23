@@ -2,6 +2,9 @@
 
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
+## 2026-12-23
+- Feuille réseau du Jack Jack : les 12 sorties du node Netron (univers, splitters du sol, guest, gradateurs), relevées sur photos.
+
 ## 2026-12-22
 - Pont régie 1.13 : envoi des noms des groupes et des morceaux sur les macros grandMA3 du plugin (option, numéros fixes).
 - Outils : calibre, watts, poids, crochets, gélatines, phases et départs DMX suivent la soirée sur les autres appareils de régie (pas les IP) ; jamais dans un lien d'implantation.
