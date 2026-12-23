@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Plan du sol du Jack Jack : les carrés ⚡ aux murs s'ouvrent au clic, avec toutes les prises du bloc (DMX, directs et disjoncteurs, gradués, Harting, son, réseau) et ce que le plan y branche.
 - Plan du sol du Jack Jack : U8 guest placé au mur cour lointain, repères DMX 01 à 06 à côté de chaque univers.
 - Jack Jack : la Harting de chaque bloc du sol (6 circuits gradués) dans ⚡ Élec, avec son étiquette.
 - Jack Jack : prises MIC, MOD, ETH et VID des boîtiers jardin dans 🌐 Réseau ; départs triphasés 32 A et prise son dans ⚡ Élec.

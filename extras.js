@@ -3927,7 +3927,38 @@
       pan.innerHTML = '<h3>⚡ Répartition électrique du sol</h3>' + table(R) + '<div class="note">Trait plein : ligne choisie (circuit noté ou réglage à la main) ; pointillé : ligne la plus proche, choisie automatiquement. Pour changer : sélectionne le projecteur en mode implantation ▸ Inspecteur ▸ Ligne.</div>'; }
     btn.onclick = function(){ if (!ES || !ES.boxes || !ES.boxes.length){ toast('Arrivées électriques du sol pas encore renseignées pour cette salle.', [], 5000); return; }
       ON = !ON; btn.classList.toggle('on', ON); pan.hidden = !ON; if (ON && typeof show === 'function' && svgs.sol.hasAttribute('hidden')) show('sol'); draw(); };
-    var _pdE = plDraw; plDraw = function(){ _pdE.apply(this, arguments); if (ON) draw(); };
+    // fiche d'un bloc mural : carré ⚡ cliquable en permanence sur le plan du sol
+    var BF = null, bfFrom = null;
+    function bfClose(){ if (!BF) return; BF.remove(); BF = null; if (bfFrom && bfFrom.focus) bfFrom.focus(); }
+    function bfOpen(b, from){ bfClose(); bfFrom = from; var V = VISITOR(), R = solve(items()), nm = b.lbl.charAt(0).toUpperCase() + b.lbl.slice(1).replace(/ \(.*$/, '');
+      function who(l){ var c = {}; l.its.forEach(function(o){ var n = name(o.it); c[n] = (c[n] || 0) + 1; }); var a = Object.keys(c).map(function(n){ return (c[n] > 1 ? c[n] + '× ' : '') + n; }), g = {}; (l.gi || []).forEach(function(f){ var n = name(f); g[n] = (g[n] || 0) + 1; });
+        return a.concat(Object.keys(g).map(function(n){ return (g[n] > 1 ? g[n] + '× ' : '') + n + ' (grill)'; })).join(', '); }
+      function row(k, s, l){ var w = l ? load(l) : 0, t = l ? who(l) : ''; return '<tr' + (l && w > l.max ? ' class="over"' : '') + '><td><b>' + esc(k) + '</b>' + (s ? '<br><small>' + esc(s) + '</small>' : '') + '</td><td>' + (V || !l ? '' : t ? esc(t) + '<br><small>' + (w ? w + ' W · ' + Math.round(w / l.max * 100) + ' % de ' + (l.max / 1000).toFixed(1).replace('.', ',') + ' kW' : 'puissance inconnue') + '</small>' : '<span class="fr">libre</span>') + '</td></tr>'; }
+      var ds = R.arr.filter(function(l){ return l.k === 'direct' && l.at[0] === b; }), gs = R.arr.filter(function(l){ return l.k === 'grad' && l.at.indexOf(b) >= 0; }), au = [['Harting', b.hart && b.hart + ' (mêmes circuits que les prises)'], ['Triphasé', b.tri], ['Son', b.son], ['Réseau', b.res], ['Multipaire / vidéo', b.mod], ['Repère', b.nom && b.nom.replace(/^Repère /, '')]].filter(function(x){ return x[1]; });
+      BF = el('div', { id: 'elbf', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Bloc ' + b.lbl }, document.body);
+      BF.innerHTML = '<div class="bx"><div class="hd"><h3>⚡ ' + esc(nm) + '</h3><button type="button" aria-label="Fermer">×</button></div><div class="bd">'
+        + (b.dmx ? '<h4>DMX</h4><p>' + b.dmx.map(function(d){ var u = (/U(\d)/.exec(d[1]) || [])[1]; return '<span class="dx" style="border-color:' + ((UC[u] || {}).c || '#5C4A28') + '"><b>' + esc(d[1]) + '</b> ' + esc(d[0]) + '</span>'; }).join('') + '</p>' : '')
+        + '<h4>Directs 16 A</h4><table>' + ds.map(function(l){ return row(l.dn || 'Direct', V || !l.br ? '' : 'disjoncteur ' + l.br.q + ' · général ' + l.br.g, l); }).join('') + '</table>'
+        + '<h4>Gradués</h4><table>' + gs.map(function(l){ var o = l.at.filter(function(x){ return x !== b; })[0]; return row(l.n + 'G3', o ? 'aussi au ' + o.lbl.replace(/ \(.*$/, '') : '', l); }).join('') + '</table>'
+        + (au.length ? '<h4>Autres prises</h4><table>' + au.map(function(x){ return '<tr><td><b>' + esc(x[0]) + '</b></td><td>' + esc(x[1]) + '</td></tr>'; }).join('') + '</table>' : '')
+        + (V ? '' : '<p class="nt">Occupation d\'après le plan, pas d\'après ce qui est vraiment branché. Sans ligne choisie, la prise la plus proche est supposée.</p>') + '</div></div>';
+      var x = BF.querySelector('button'); x.onclick = bfClose; x.focus(); BF.onclick = function(e){ if (e.target === BF) bfClose(); };
+      BF.onkeydown = function(e){ e.stopPropagation(); if (e.key === 'Escape') bfClose(); else if (e.key === 'Tab'){ e.preventDefault(); x.focus(); } }; }
+    function bfDraw(){ if (!ES || !ES.boxes || !ES.boxes.length) return; var o = svgs.sol.querySelector('#elecb'); if (o){ if (o !== svgs.sol.lastChild) svgs.sol.appendChild(o); return; }
+      var NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'g'); g.id = 'elecb'; svgs.sol.appendChild(g);
+      ES.boxes.forEach(function(b){ function mk(t, a, p){ var n = document.createElementNS(NS, t); for (var k in a) n.setAttribute(k, a[k]); p.appendChild(n); return n; }
+        var q = mk('g', { 'class': 'elbx', tabindex: 0, role: 'button', 'aria-label': 'Prises du ' + b.lbl }, g); mk('title', {}, q).textContent = 'Prises du ' + b.lbl.replace(/ \(.*$/, '');
+        mk('rect', { x: b.x - 26, y: b.y - 26, width: 52, height: 52, fill: 'transparent' }, q); mk('rect', { 'class': 'sq', x: b.x - 9, y: b.y - 9, width: 18, height: 18, rx: 3, fill: '#F2A33A', stroke: '#5C4A28', 'stroke-width': 1.2 }, q);
+        mk('text', { x: b.x, y: b.y + 4, 'font-size': 11, 'text-anchor': 'middle', fill: '#111' }, q).textContent = '⚡';
+        ['pointerdown', 'mousedown', 'touchstart'].forEach(function(ev){ q.addEventListener(ev, function(e){ e.stopPropagation(); }, { passive: true }); });
+        q.addEventListener('click', function(e){ e.stopPropagation(); bfOpen(b, q); }); q.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.stopPropagation(); bfOpen(b, q); } }); }); }
+    el('style', null, document.head).textContent = '.elbx{cursor:pointer;outline:none}.elbx:hover .sq,.elbx:focus-visible .sq{stroke:#C62828;stroke-width:2.6}@media print{#elecb{display:none}}'
+      + '#elbf{position:fixed;inset:0;z-index:9000;background:rgba(20,14,4,.45);display:flex;align-items:center;justify-content:center;padding:12px}#elbf .bx{background:var(--paper,#FBF7EC);color:var(--ink,#1C1408);border-radius:12px;width:100%;max-width:520px;max-height:100%;display:flex;flex-direction:column;font:14px/1.4 var(--fn,sans-serif)}'
+      + '#elbf .hd{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;border-bottom:1px solid var(--rule)}#elbf h3{margin:0;font-size:17px}#elbf .hd button{min-width:44px;min-height:44px;font-size:22px;border:0;background:none;color:inherit;cursor:pointer}#elbf .bd{overflow:auto;padding:4px 16px 14px}'
+      + '#elbf h4{margin:12px 0 4px;font-size:13px}#elbf p{margin:0}#elbf table{width:100%;border-collapse:collapse}#elbf td{padding:5px 6px 5px 0;border-bottom:1px solid var(--rule);vertical-align:top;text-align:left}#elbf td:first-child{width:42%}#elbf tr.over td{color:#C62828}#elbf .fr{color:#2E7D32}#elbf .dx{display:inline-block;border:2px solid;border-radius:8px;padding:4px 9px;margin:0 6px 6px 0}#elbf .nt{margin-top:10px;font-size:12px;opacity:.75}'
+      + '@media (max-width:640px){#elbf{align-items:flex-end;padding:0}#elbf .bx{border-radius:14px 14px 0 0;max-height:88%}}';
+    bfDraw();
+    var _pdE = plDraw; plDraw = function(){ _pdE.apply(this, arguments); if (ON) draw(); bfDraw(); };
     // Inspecteur : ligne et puissance du projecteur sélectionné
     var _piE = plInspector; plInspector = function(){ _piE.apply(this, arguments); var it = PL.items[PL.sel]; if (!ES || !PL.on || !powered(it)) return; var VIS0 = VISITOR();   // plan simple : puissance seulement, pas de choix de ligne
       var ib = $('#ib'); if (!ib || ib.querySelector('.elx')) return;
