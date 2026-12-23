@@ -3,10 +3,12 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Élec du sol : calcul en rallonges à doublette ou triplette intégrée, avec la liste à sortir dans 🧵 Câbles.
+- Sol du Jack Jack : le Versatile de cour passe du circuit 5 au 16 (prise 16G3, FID 916), plus de câble gradué à travers le plateau pour lui.
 - Cour lointain : boîtier « GUEST ONLY » (U8, DMX 03 et 04) séparé de la prise DMX 05 de la maison ; repères au scotch vert sur les façades.
 - Étiquettes : bandeaux à l'échelle des disjoncteurs pour les gradateurs AG1 / AG2 et l'armoire élec, avec une fiche de porte.
 - Versatile (Coemar, lampe Rondolux) : 1000 W comptés. Look Unique : prise dédiée au mur derrière elle, départ inconnu.
-- Prises bleues des blocs jardin : notées « direct son ».
+- Prises bleues des blocs jardin : notées « son et backline ».
 - Sol du Jack Jack : DMX et élec regroupés par bloc mural et par côté, en guirlande ; strobe et machine à brouillard sur leur propre prise ; ordre et longueurs dans ⚡ Élec, la fiche technique et 🧵 Câbles.
 - Fiche d'un bloc mural : façade dessinée (prises, Harting, boîtier DMX et réseau), anneau de charge sur chaque prise, détail au toucher.
 - Plan du sol du Jack Jack : les carrés ⚡ aux murs s'ouvrent au clic, avec toutes les prises du bloc (DMX, directs et disjoncteurs, gradués, Harting, son, réseau) et ce que le plan y branche.
