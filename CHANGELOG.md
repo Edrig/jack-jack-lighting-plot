@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Sol du Jack Jack : l'U7 jardin (DMX 01) passe sous la porte et entre dans le toron au lointain ; R1 se ferme sans COLORado, s'ouvre avec un aller et un retour.
 - Toron du sol : le DMX des options s'arrête sur quatre raccords débranchables (R1 à R4) ; les rallonges vers les COLORado et les Funstrip ne se posent qu'avec l'option.
 - Torons : chaque point où un câble entre ou sort est repéré et coté, sur le schéma, sur le plan et dans une liste du jardin à la cour.
 - Sol du Jack Jack : un seul toron de mur à mur pour les LEDBeam et les Painte, avec des attentes pour brancher les Funstrip et les COLORado en option.
