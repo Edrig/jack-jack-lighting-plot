@@ -3,7 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
-- Élec du sol : calcul en rallonges à doublette ou triplette intégrée, avec la liste à sortir dans 🧵 Câbles.
+- Élec du sol : calcul en rallonges à doublette intégrée et triplettes séparées, avec la liste à sortir dans 🧵 Câbles.
 - Sol du Jack Jack : le Versatile de cour passe du circuit 5 au 16 (prise 16G3, FID 916), plus de câble gradué à travers le plateau pour lui.
 - Cour lointain : boîtier « GUEST ONLY » (U8, DMX 03 et 04) séparé de la prise DMX 05 de la maison ; repères au scotch vert sur les façades.
 - Étiquettes : bandeaux à l'échelle des disjoncteurs pour les gradateurs AG1 / AG2 et l'armoire élec, avec une fiche de porte.
