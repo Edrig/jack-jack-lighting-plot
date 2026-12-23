@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Torons : chaque point où un câble entre ou sort est repéré et coté, sur le schéma, sur le plan et dans une liste du jardin à la cour.
 - Sol du Jack Jack : un seul toron de mur à mur pour les LEDBeam et les Painte, avec des attentes pour brancher les Funstrip et les COLORado en option.
 - Schéma des torons : les projecteurs sont dessinés à leur place, avec les câbles jusqu'à eux et la suite hors toron en trait fin.
 - Sol du Jack Jack : les DMX jardin ↔ cour repartent du projecteur dans le toron cour au lieu de traverser le plateau.
