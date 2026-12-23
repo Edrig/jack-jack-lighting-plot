@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Vue Torons : schéma de chaque toron à l'échelle, avec ses sorties, le bout de chaque câble et la longueur qui reste après la sortie.
 - Sol du Jack Jack : vue Torons (sorties repérées par lettre et cotées depuis le mur, kits des options), étiquettes des deux bouts de chaque câble, et 1 m de mou par projecteur dans toutes les longueurs.
 - DMX du sol au Jack Jack : les 4 LEDBeam chaînées entre elles (DMX 02, jardin), les 2 Painte entre elles (DMX 05, cour).
 - Sol du Jack Jack repatché : U6 (prises du lointain) = fixe, avec les Painte en 6.201 et 6.246 ; U7 (prises de face) = options, avec les COLORado de 7.201 à 7.281. Les FID ne changent pas.
