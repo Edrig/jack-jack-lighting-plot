@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- Toron du sol : l'élec des options y passe aussi (attente 4D3 pour les COLORado jardin), ainsi que celle de l'Atomic (8D3).
 - Sol du Jack Jack : une seule ligne U6 depuis DMX 02 (501, 209 à 212, 112, 111) ; DMX 05 et DMX 06 sont libres.
 - Sol du Jack Jack : une seule ligne U7 depuis DMX 01 (309 à 311, 1001 à 1003, 601, 1004 à 1006, 312 à 314) ; l'Atomic 601 passe de 6.400 à 7.400.
 - Sol du Jack Jack : l'U7 jardin (DMX 01) passe sous la porte et entre dans le toron au lointain ; R1 se ferme sans COLORado, s'ouvre avec un aller et un retour.
