@@ -3,6 +3,7 @@
 Ce qui change sur le site, du plus récent au plus ancien. Mis à jour à chaque mise en ligne.
 
 ## 2026-12-23
+- DMX du sol au Jack Jack : COLORado et Funstrip, facultatifs, passés en bout de ligne.
 - Sol du Jack Jack : Versatile de jardin en 9G3 (FID 909) et rampes ACL en 15G3 (FID 915) ; plus aucun câble élec ne vient de la face.
 - Sol du Jack Jack : raccords élec au lointain, une seule descente par groupe, tous les directs pris sur les blocs du lointain ; en DMX, plus de remontée inutile entre les groupes.
 - ⚡ Élec : tracé refait, vue Élec et vue DMX séparées, une couleur et un couloir par ligne, ordre numéroté en DMX, projecteurs reliés à leur doublette ou triplette.
